@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $installers = @(Get-ChildItem release -File -Recurse -Filter '*-x64-unsigned.exe')
+          $installers = @(Get-ChildItem release -File -Recurse -Filter 'SXCLAW-Setup-*-x64.exe')
           if ($installers.Count -ne 1) { throw 'Expected one newly built Windows installer.' }
           $installer = $installers[0].FullName
           $target = Join-Path $env:RUNNER_TEMP 'SXCLAW'

@@ -6,7 +6,7 @@ import { createReleaseHandler } from "../lib/release.mjs";
 const bytes = Buffer.from("fixture Windows installer");
 const metadata = {
   version: "1.2.3",
-  filename: "SXCLAW-1.2.3-x64.exe",
+  filename: "SXCLAW-Setup-1.2.3-x64.exe",
   assetId: 17,
   size: bytes.length,
   sha512: createHash("sha512").update(bytes).digest("base64"),

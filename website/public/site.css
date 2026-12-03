@@ -641,3 +641,56 @@ footer > a:last-child {
     gap: 30px;
   }
 }
+
+/* Draw the titanium artwork into the margins and reserve the optical centre for download. */
+.hero {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 90%, #30203e 0%, #1a1424 44%, #100e15 82%);
+  border-bottom: 1px solid #645045;
+}
+.hero::before, .hero::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: min(39vw, 690px);
+  background: url("/assets/hero.webp") center / cover no-repeat;
+  mix-blend-mode: screen;
+  opacity: .78;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, black 25%, transparent 100%);
+}
+.hero::before { left: -6%; }
+.hero::after { right: -6%; transform: scaleX(-1); }
+.hero-inner { justify-content: center; min-height: clamp(500px, 42vw, 660px); }
+.hero-copy {
+  z-index: 1;
+  width: min(100%, 760px);
+  padding: 68px 0;
+  text-align: center;
+}
+.hero-copy .eyebrow { justify-content: center; color: #dec9a8; }
+.eyebrow i { display: none; }
+.hero-copy .eyebrow::before, .hero-copy .eyebrow::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: #9e866c;
+}
+.hero h1 em { color: #e7cdae; }
+.hero-copy > p { margin-inline: auto; max-width: 46ch; }
+.hero-actions, .download-inner { justify-content: center; }
+.primary {
+  color: #241b18;
+  border-color: #ffebcf;
+  background: linear-gradient(135deg, #f7ead5, #dfc298);
+  box-shadow: 0 4px 24px #120c1b70, inset 0 1px #fffa;
+  min-height: 49px;
+}
+.primary:hover { background: #ffebcb; }
+.download { background: radial-gradient(ellipse at 50% 100%, #392941, #19151f 75%); }
+.download-inner { flex-direction: column; align-items: center; text-align: center; }
+@media (max-width: 620px) {
+  .hero::before, .hero::after { opacity: .32; width: 25vw; }
+  .hero-inner { min-height: 465px; }
+  .hero-copy { padding: 50px 0; }
+}

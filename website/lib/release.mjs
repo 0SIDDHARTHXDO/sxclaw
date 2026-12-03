@@ -1,7 +1,7 @@
 // The public routes accept only versioned Windows installer names. Repository,
 // branch, metadata paths and asset IDs are controlled by the release publisher.
 export const installerPattern =
-  /^SXCLAW-(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z-]+)*)?)-x64(?:-unsigned)?\.exe$/;
+  /^SXCLAW-(?:Setup-)?(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z-]+)*)?)-x64(?:-unsigned)?\.exe$/;
 
 export function validateRelease(value) {
   const match =
@@ -55,7 +55,7 @@ export function createReleaseHandler({ repo, token, request = fetch }) {
     )
       return finish(404, "{}");
     try {
-      const key = kind === "asset" ? match[1] : "latest";
+      const key = kind === "asset" ? match[1] : "latest-setup";
       const meta = await github(
         "/contents/windows/" + key + ".json?ref=sxclaw-downloads",
         "application/vnd.github.raw+json",

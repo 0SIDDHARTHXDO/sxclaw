@@ -73,7 +73,9 @@ if (old && old !== output)
     "This installer version was already published. Increase the app version for changed bytes.",
   );
 await writeFile(pinned, output);
-const current = await readOptional(join(dir, "latest.json"));
+// Keep the previous website's catalog readable until the owner deploys the new site.
+const latestPath = join(dir, "latest-setup.json");
+const current = await readOptional(latestPath) ?? await readOptional(join(dir, "latest.json"));
 // Use SemVer precedence, including numeric pre-release identifiers (119 < 120).
 function compare(a, b) {
   const split = (version) =>
@@ -97,4 +99,4 @@ function compare(a, b) {
   return x.length - y.length;
 }
 if (!current || compare(version, JSON.parse(current).version) >= 0)
-  await writeFile(join(dir, "latest.json"), output);
+  await writeFile(latestPath, output);

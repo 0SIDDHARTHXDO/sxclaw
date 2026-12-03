@@ -24,7 +24,7 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
   const server = createServer((req, res) => {
     if (req.url?.includes('latest.yml')) {
       requests++
-      const filename = 'SXCLAW-' + version + '-x64-unsigned.exe'
+      const filename = 'SXCLAW-Setup-' + version + '-x64.exe'
       res.end(JSON.stringify({ version, path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })

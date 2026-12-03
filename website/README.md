@@ -5,7 +5,7 @@
 From the repository root, run the following with Node 22 or later. Open the address printed by the server. This serves the real local installer and its version without GitHub access.
 
 ```sh
-node website/server.mjs release/rc120-workspace/SXCLAW-0.1.0-rc.manual.120-x64-unsigned.exe
+node website/server.mjs release/rc122-workspace/SXCLAW-Setup-0.1.1-rc.1-x64.exe
 ```
 
 ## One-time setup for sxclawai.com
@@ -18,7 +18,9 @@ node website/server.mjs release/rc120-workspace/SXCLAW-0.1.0-rc.manual.120-x64-u
 
 ## Publish your first installer
 
-Open **Releases → Draft a new release** in that private repository. Choose the commit that contains the workflow. For the supplied build, create tag `v0.1.0-rc.manual.120`. Attach `SXCLAW-0.1.0-rc.manual.120-x64-unsigned.exe` as a release asset, then click **Publish release**. The EXE is the only asset you need to upload.
+Open **Releases → Draft a new release** in that private repository. Choose the commit that contains the workflow. For this build use tag `v0.1.1-rc.1` and attach `SXCLAW-Setup-0.1.1-rc.1-x64.exe`. Click **Publish release**. The EXE is the only asset you need to upload.
+
+Production website deployment is manual. In Vercel, choose Deployments → Create Deployment and select the latest commit on `main`. The new website reads `windows/latest-setup.json`; the previous deployment continues reading its existing release metadata until you switch over.
 
 The **Publish Windows download metadata** workflow reads the actual installer, verifies its size and available GitHub digest, calculates SHA-512, and publishes two small JSON files on the private metadata branch. The website's server reads that branch. Visitors receive a temporary installer-only download URL. The site and app both use the same version and checksum. The metadata cache can take up to a minute to refresh.
 

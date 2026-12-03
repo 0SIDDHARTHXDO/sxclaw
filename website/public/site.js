@@ -51,7 +51,7 @@ async function refresh() {
     document.querySelector("[data-release]").textContent = details;
     status.textContent =
       details +
-      (data.download.endsWith("-unsigned.exe")
+      (data.download.endsWith("-unsigned.exe") || data.download.includes("/SXCLAW-Setup-") && data.version.includes("-rc.")
         ? " · Unsigned testing build"
         : "");
   } catch {
