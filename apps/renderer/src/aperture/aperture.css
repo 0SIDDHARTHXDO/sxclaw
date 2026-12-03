@@ -1,0 +1,1001 @@
+/* Aperture Core styling (PRD 3.2 + 6.8 + 6.11). Geometry/animation live in the
+   component; this file only sets layout, cross-fade transitions for non-looping
+   state changes, the custody-ring draw-on, and reduced-motion overrides. */
+
+.aperture-core {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex: none;
+}
+.aperture-core svg {
+  display: block;
+  overflow: visible;
+}
+
+/* Non-looping states cross-fade attribute changes (opacity/colour/arc path) with
+   ease.standard over 320 ms. Looping states (data-looping="true") set attributes
+   every frame, so they must NOT transition or they would lag ~320 ms behind. */
+.aperture-core[data-looping='false'] .core-ticks line,
+.aperture-core[data-looping='false'] .core-ticks circle,
+.aperture-core[data-looping='false'] .core-arcs path,
+.aperture-core[data-looping='false'] .core-pupil {
+  transition:
+    opacity 320ms cubic-bezier(0.2, 0, 0, 1),
+    stroke 320ms cubic-bezier(0.2, 0, 0, 1),
+    d 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Custody ring draws on with stroke-dashoffset over 360 ms (T26). pathLength=100
+   normalises every segment so one dasharray works regardless of arc length. */
+.core-custody {
+  stroke-dasharray: 100;
+  animation: core-custody-draw 360ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+@keyframes core-custody-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Reduced motion (6.11): cross-fades collapse to 120 ms; the custody ring appears
+   without the draw-on but is never removed. Core loops are already off (the
+   component does not subscribe to the frame scheduler in reduced mode). */
+:root[data-motion='reduced'] .aperture-core .core-ticks line,
+:root[data-motion='reduced'] .aperture-core .core-ticks circle,
+:root[data-motion='reduced'] .aperture-core .core-arcs path,
+:root[data-motion='reduced'] .aperture-core .core-pupil {
+  transition-duration: 120ms;
+}
+:root[data-motion='reduced'] .core-custody {
+  animation: none;
+  stroke-dasharray: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-custody {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  /* §13.30: the dodge jumps instantly instead of sliding (6.11 reduced-motion). */
+  .custody-pill {
+    transition: none;
+  }
+}
+
+/* ── State dot + Status pill (13.19) ─────────────────────────────────────────
+   Shape carries the state; colour cross-fades over 220 ms (6.10) with the shape
+   change. Only the Executing dot loops, its outer ring pulsing on a shared 1.2 s
+   animation so every pulsing dot on screen stays in phase. */
+.state-dot {
+  display: inline-block;
+  overflow: visible;
+  flex: none;
+}
+.state-dot line,
+.state-dot circle,
+.state-dot path,
+.state-dot rect {
+  transition:
+    fill 220ms cubic-bezier(0.2, 0, 0, 1),
+    stroke 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.state-dot-pulse {
+  transform-origin: center;
+  animation: state-dot-pulse 1200ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes state-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-s, 500 11px/1 var(--font-sans));
+  white-space: nowrap;
+}
+:root[data-motion='reduced'] .state-dot-pulse {
+  animation: none;
+}
+/* ── State Light (3.4) ───────────────────────────────────────────────────────
+   Six stacked radial-gradient layers, one per colour. Only opacity animates (set
+   per-layer inline by StateLight.tsx), so gradient values never repaint. Lives on
+   the Stage only, behind content, and never intercepts pointer events. */
+.state-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-state-light);
+  overflow: hidden;
+}
+.state-light-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.state-light-neutral {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--neutral-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--neutral-400) 50%, transparent) 0%, transparent 100%);
+}
+.state-light-volt {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--volt-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--volt-400) 50%, transparent) 0%, transparent 100%);
+}
+.state-light-iris {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--iris-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--iris-400) 50%, transparent) 0%, transparent 100%);
+}
+.state-light-amber {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--amber-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--amber-400) 50%, transparent) 0%, transparent 100%);
+}
+.state-light-seal {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--seal-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--seal-400) 50%, transparent) 0%, transparent 100%);
+}
+.state-light-red {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% -8%, var(--red-400) 0%, transparent 70%),
+    radial-gradient(circle 420px at var(--core-x, 30%) var(--core-y, 16%), color-mix(in srgb, var(--red-400) 50%, transparent) 0%, transparent 100%);
+}
+/* ── Strike Mark (3.3) ───────────────────────────────────────────────────────
+   Three slanted strokes draw in with stroke-dashoffset over 140 ms, staggered 35 ms
+   (the per-stroke delay is set inline). After 1.2 s the mark settles to text-tertiary
+   at 60 % and stays as a permanent record. Reduced motion shows the mark fully drawn
+   with an instant colour flash, no movement (6.11). */
+.strike-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  line-height: 0;
+}
+.strike-mark svg {
+  animation: strike-mark-settle 300ms cubic-bezier(0.2, 0, 0, 1) 1200ms forwards;
+}
+.strike-mark-stroke {
+  stroke-dasharray: 7;
+  stroke-dashoffset: 7;
+  animation: strike-mark-draw 140ms cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+}
+@keyframes strike-mark-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes strike-mark-settle {
+  to {
+    color: var(--text-tertiary);
+    opacity: 0.6;
+  }
+}
+.strike-mark-count {
+  font: 500 10px/1 var(--font-mono);
+  color: var(--text-tertiary);
+}
+:root[data-motion='reduced'] .strike-mark-stroke {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+:root[data-motion='reduced'] .strike-mark svg {
+  animation: strike-mark-flash 120ms linear forwards;
+}
+@keyframes strike-mark-flash {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* ── Residency glyph + Egress meter (3.7) ────────────────────────────────────
+   The glyph badge can sit outside its 16-grid, so overflow is visible. The Egress
+   meter rolls each changed digit up 8 px over 140 ms and, on each request, sends an
+   Egress Tick dot 10 px right over 220 ms. Reduced motion drops both (handled in TSX). */
+.residency-glyph {
+  overflow: visible;
+  flex: none;
+}
+.egress-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  height: var(--spine-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-s);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.egress-meter:hover {
+  background: var(--surface-hover);
+}
+.egress-glyph {
+  position: relative;
+  display: inline-flex;
+  line-height: 0;
+}
+.egress-tick {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--residency-cloud);
+  animation: egress-tick 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes egress-tick {
+  from {
+    transform: translate(0, -50%);
+    opacity: 1;
+  }
+  to {
+    transform: translate(10px, -50%);
+    opacity: 0;
+  }
+}
+.egress-count {
+  font: 500 11px/1 var(--font-mono);
+  overflow: hidden;
+}
+.egress-digit {
+  display: inline-block;
+}
+.egress-digit-roll {
+  animation: egress-roll 140ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+@keyframes egress-roll {
+  from {
+    transform: translateY(8px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.egress-unit {
+  color: var(--text-tertiary);
+}
+/* ── Dot lattice + Wake Ripple (3.5) ─────────────────────────────────────────
+   The Stage background carries a faint 24 px lattice of 1.2 px dots. The Wake Ripple
+   is the Tier B version: the same lattice, brightened to the state colour and masked
+   to a 140 px annulus that expands from the Core to the farthest corner over 780 ms.
+   --wake-r is registered so it can transition; the origin/target are set inline. */
+.stage-lattice {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-lattice);
+  background-image: radial-gradient(circle at 1px 1px, rgba(164, 178, 220, 0.045) 1.2px, transparent 0);
+  background-size: 24px 24px;
+}
+@property --wake-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.wake-ripple {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-lattice);
+  background-image: radial-gradient(circle at 1px 1px, currentColor 1.2px, transparent 0);
+  background-size: 24px 24px;
+  -webkit-mask: radial-gradient(
+    circle at var(--wake-x, 50%) var(--wake-y, 50%),
+    transparent calc(var(--wake-r) - 140px),
+    #000 calc(var(--wake-r) - 70px),
+    transparent var(--wake-r)
+  );
+  mask: radial-gradient(
+    circle at var(--wake-x, 50%) var(--wake-y, 50%),
+    transparent calc(var(--wake-r) - 140px),
+    #000 calc(var(--wake-r) - 70px),
+    transparent var(--wake-r)
+  );
+  transition:
+    --wake-r 780ms cubic-bezier(0.05, 0.7, 0.1, 1),
+    opacity 780ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+/* ── Strike Reticle on screen (3.3, place 3) ─────────────────────────────────
+   The Custody overlay draws this at each on-screen commit. Three 70° arcs collapse
+   from radius 22 to 9 (a uniform scale of the 48-unit SVG, 9/22 ≈ 0.409) while
+   rotating +30° and fading over 420 ms with ease.enter; a 3 px dot marks the point
+   for 600 ms. A typing commit draws a 2 px line under the field over 200 ms instead.
+   Sparks are removed by StrikeReticle.tsx once their animation is done. The overlay
+   never intercepts input. Tier C / reduced motion render the dot only (handled in TSX). */
+.strike-reticle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.strike-reticle-spark {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.strike-reticle-arcs {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  overflow: visible;
+  transform-origin: center;
+  animation: strike-reticle-collapse 420ms cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+}
+@keyframes strike-reticle-collapse {
+  from {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.409) rotate(30deg);
+    opacity: 0;
+  }
+}
+.strike-reticle-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  margin-top: -1.5px;
+  border-radius: var(--radius-full);
+  animation: strike-reticle-dot 600ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes strike-reticle-dot {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.strike-reticle-line {
+  position: absolute;
+  height: 2px;
+  border-radius: 1px;
+  transform-origin: left center;
+  animation: strike-reticle-line 200ms cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+}
+@keyframes strike-reticle-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Defensive: if arcs/line ever render under reduced motion, do not move them (6.11). */
+:root[data-motion='reduced'] .strike-reticle-arcs,
+:root[data-motion='reduced'] .strike-reticle-line {
+  animation: none;
+  opacity: 0;
+}
+/* ── Custody glyph (3.6 / 13.29) ─────────────────────────────────────────────
+   One monitor outline carries all eight states. The outline colour transitions
+   over 220 ms; the inner marks cross-fade over 140 ms (only the active state's
+   mark is opaque). --custody-color is set inline per state. */
+.custody-glyph {
+  overflow: visible;
+  flex: none;
+}
+.custody-glyph-outline {
+  transition: stroke 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.custody-glyph-mark {
+  opacity: 0;
+  transition: opacity 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+.custody-glyph[data-custody='off'] .custody-glyph-mark[data-mark='off'],
+.custody-glyph[data-custody='permission'] .custody-glyph-mark[data-mark='permission'],
+.custody-glyph[data-custody='ready'] .custody-glyph-mark[data-mark='ready'],
+.custody-glyph[data-custody='agent'] .custody-glyph-mark[data-mark='agent'],
+.custody-glyph[data-custody='user'] .custody-glyph-mark[data-mark='user'],
+.custody-glyph[data-custody='paused'] .custody-glyph-mark[data-mark='paused'],
+.custody-glyph[data-custody='approval'] .custody-glyph-mark[data-mark='approval'],
+.custody-glyph[data-custody='denied'] .custody-glyph-mark[data-mark='denied'] {
+  opacity: 1;
+}
+:root[data-motion='reduced'] .custody-glyph-outline,
+:root[data-motion='reduced'] .custody-glyph-mark {
+  transition-duration: 120ms;
+}
+/* ── Custody Frame (3.6) ──────────────────────────────────────────────────────
+   The frame "closes in": four corner brackets scale 0.6→1 (220 ms, spring.snappy),
+   then edges draw from each corner toward the midpoints (280 ms, ease.enter). It
+   fills its positioned parent (the app window, or a per-display overlay). */
+.custody-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-custody);
+}
+/* Edges: each side holds two halves, each anchored at its corner so it draws toward
+   the midpoint. Colour/width/opacity come from the inline custom properties. */
+.custody-frame-edge {
+  position: absolute;
+}
+.custody-frame-edge-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--custody-edge-w);
+}
+.custody-frame-edge-bottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: var(--custody-edge-w);
+}
+.custody-frame-edge-left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--custody-edge-w);
+}
+.custody-frame-edge-right {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--custody-edge-w);
+}
+.custody-frame-edge-half {
+  position: absolute;
+  background: var(--custody-edge);
+  opacity: var(--custody-edge-o);
+}
+/* Horizontal edges: two 50%-wide halves scaling in X from their corner. */
+.custody-frame-edge-top .custody-frame-edge-half,
+.custody-frame-edge-bottom .custody-frame-edge-half {
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform: scaleX(1);
+}
+.custody-frame-edge-top .custody-frame-edge-half-a,
+.custody-frame-edge-bottom .custody-frame-edge-half-a {
+  left: 0;
+  transform-origin: left center;
+}
+.custody-frame-edge-top .custody-frame-edge-half-b,
+.custody-frame-edge-bottom .custody-frame-edge-half-b {
+  right: 0;
+  transform-origin: right center;
+}
+/* Vertical edges: two 50%-tall halves scaling in Y from their corner. */
+.custody-frame-edge-left .custody-frame-edge-half,
+.custody-frame-edge-right .custody-frame-edge-half {
+  left: 0;
+  right: 0;
+  height: 50%;
+  transform: scaleY(1);
+}
+.custody-frame-edge-left .custody-frame-edge-half-a,
+.custody-frame-edge-right .custody-frame-edge-half-a {
+  top: 0;
+  transform-origin: center top;
+}
+.custody-frame-edge-left .custody-frame-edge-half-b,
+.custody-frame-edge-right .custody-frame-edge-half-b {
+  bottom: 0;
+  transform-origin: center bottom;
+}
+/* Corner brackets: an L drawn with two borders, scaling from the corner it anchors. */
+.custody-frame-bracket {
+  position: absolute;
+  width: var(--custody-bracket-len);
+  height: var(--custody-bracket-len);
+}
+.custody-frame-bracket-tl {
+  top: 0;
+  left: 0;
+  border-top: var(--custody-bracket-w) solid var(--custody-bracket);
+  border-left: var(--custody-bracket-w) solid var(--custody-bracket);
+  transform-origin: top left;
+}
+.custody-frame-bracket-tr {
+  top: 0;
+  right: 0;
+  border-top: var(--custody-bracket-w) solid var(--custody-bracket);
+  border-right: var(--custody-bracket-w) solid var(--custody-bracket);
+  transform-origin: top right;
+}
+.custody-frame-bracket-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: var(--custody-bracket-w) solid var(--custody-bracket);
+  border-left: var(--custody-bracket-w) solid var(--custody-bracket);
+  transform-origin: bottom left;
+}
+.custody-frame-bracket-br {
+  bottom: 0;
+  right: 0;
+  border-bottom: var(--custody-bracket-w) solid var(--custody-bracket);
+  border-right: var(--custody-bracket-w) solid var(--custody-bracket);
+  transform-origin: bottom right;
+}
+/* Appear: brackets scale in from their corner, then the edges draw (delayed by the
+   bracket duration via --custody-edge-delay). `both` holds the edges hidden until then. */
+.custody-frame[data-phase='in'] .custody-frame-bracket {
+  animation: custody-bracket-in var(--custody-bracket-ms) cubic-bezier(0.2, 0.85, 0.25, 1.06) both;
+}
+.custody-frame[data-phase='in'] .custody-frame-edge-top .custody-frame-edge-half,
+.custody-frame[data-phase='in'] .custody-frame-edge-bottom .custody-frame-edge-half {
+  animation: custody-edge-x var(--custody-edge-ms) cubic-bezier(0.05, 0.7, 0.1, 1) var(--custody-edge-delay) both;
+}
+.custody-frame[data-phase='in'] .custody-frame-edge-left .custody-frame-edge-half,
+.custody-frame[data-phase='in'] .custody-frame-edge-right .custody-frame-edge-half {
+  animation: custody-edge-y var(--custody-edge-ms) cubic-bezier(0.05, 0.7, 0.1, 1) var(--custody-edge-delay) both;
+}
+@keyframes custody-bracket-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes custody-edge-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes custody-edge-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+/* Removal: the frame fades over --custody-remove-ms; a plain release also collapses the
+   brackets back toward their corners (the appear sequence in reverse). Seal (hand-back)
+   just fades from its seal tint — the "Action completed" transient. */
+.custody-frame[data-phase='out'] {
+  animation: custody-frame-out var(--custody-remove-ms) cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+.custody-frame-release-plain[data-phase='out'] .custody-frame-bracket {
+  animation: custody-bracket-out var(--custody-remove-ms) cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+@keyframes custody-frame-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes custody-bracket-out {
+  from { transform: scale(1); }
+  to { transform: scale(0.6); }
+}
+/* Paused: dashed edges, 6 px dash / 4 px gap, in the edge colour. */
+.custody-frame.is-dashed .custody-frame-edge-top .custody-frame-edge-half,
+.custody-frame.is-dashed .custody-frame-edge-bottom .custody-frame-edge-half {
+  background: repeating-linear-gradient(to right, var(--custody-edge) 0 6px, transparent 6px 10px);
+}
+.custody-frame.is-dashed .custody-frame-edge-left .custody-frame-edge-half,
+.custody-frame.is-dashed .custody-frame-edge-right .custody-frame-edge-half {
+  background: repeating-linear-gradient(to bottom, var(--custody-edge) 0 6px, transparent 6px 10px);
+}
+/* Awaiting approval: once settled in "hold", the brackets breathe 50→100% on 1.4 s. */
+.custody-frame.is-breathe[data-phase='hold'] .custody-frame-bracket {
+  animation: custody-breathe 1400ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes custody-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+/* Reduced motion (6.11): no bracket/edge sequence, no breathe — a flat 120 ms fade, and
+   the persistent frame is never removed (the JS still plays the release/denied transient). */
+.custody-frame.is-reduced .custody-frame-bracket,
+.custody-frame.is-reduced .custody-frame-edge-half,
+:root[data-motion='reduced'] .custody-frame .custody-frame-bracket,
+:root[data-motion='reduced'] .custody-frame .custody-frame-edge-half {
+  animation: none !important;
+}
+.custody-frame.is-reduced[data-phase='in'] {
+  animation: custody-frame-fade 120ms linear both;
+}
+.custody-frame.is-reduced[data-phase='out'] {
+  animation: custody-frame-out 120ms linear both;
+}
+@keyframes custody-frame-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* ── Agent cursor halo (3.6) ──────────────────────────────────────────────────
+   28 px ring + three aperture arcs, following the real cursor with spring.smooth
+   (the follow is driven imperatively by CursorHalo.tsx; this only positions it). */
+.cursor-halo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: var(--z-custody);
+  will-change: transform;
+}
+/* ── Custody Pill (3.6 / 13.30) ───────────────────────────────────────────────
+   The always-on-top controller shown while SXCLAW has custody. 36 px tall glass
+   pill; drops in from y -12 with spring.snappy (T26). Lives top-centre in the
+   overlay window; here it is a self-contained component. */
+.custody-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 6px 0 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-chrome);
+  backdrop-filter: var(--blur-m);
+  -webkit-backdrop-filter: var(--blur-m);
+  box-shadow: var(--shadow-e3);
+  /* §13.30 dodging: the driver commands --custody-dodge-x; the pill slides on the independent
+     `translate` property so it composes with the drop-in `transform` animation (no conflict). */
+  translate: var(--custody-dodge-x, 0px) 0;
+  transition: translate 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: custody-pill-drop 320ms cubic-bezier(0.2, 0.85, 0.25, 1.02) both;
+}
+@keyframes custody-pill-drop {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.custody-pill-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+}
+.custody-pill-label {
+  font: var(--type-label-m, 500 12px/1 var(--font-sans));
+  color: currentColor;
+}
+.custody-pill-task {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font: var(--type-label-s, 500 11px/1 var(--font-sans));
+}
+.custody-pill-approval {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 280px;
+}
+.custody-pill-approval-title {
+  color: var(--text-primary);
+  font: var(--type-label-m, 500 12px/1.2 var(--font-sans));
+}
+.custody-pill-approval-consequence {
+  color: var(--text-tertiary);
+  font: var(--type-body-s, 400 11px/1.3 var(--font-sans));
+}
+.custody-pill-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.custody-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-default);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--type-label-s, 500 11px/1 var(--font-sans));
+  cursor: pointer;
+}
+.custody-pill-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.custody-pill-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.custody-pill-btn.is-primary {
+  background: var(--action-primary-bg);
+  border-color: transparent;
+  color: var(--text-on-primary);
+}
+.custody-pill-btn.is-danger {
+  color: var(--red-400);
+  border-color: transparent;
+}
+.custody-pill-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--red-400) 14%, transparent);
+  color: var(--red-300);
+}
+.custody-pill-keys {
+  display: inline-flex;
+  gap: 2px;
+}
+.custody-pill-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: var(--radius-xs, 4px);
+  background: var(--surface-input, rgba(150, 165, 210, 0.08));
+  font: var(--type-mono-xs, 500 10px/1 var(--font-mono));
+  color: var(--text-tertiary);
+}
+:root[data-motion='reduced'] .custody-pill {
+  animation: custody-pill-fade 120ms linear both;
+}
+@keyframes custody-pill-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── Egress Privacy popover (3.7) ────────────────────────────────────────────
+   Opened from the Spine's Egress meter. An engineered (opaque) panel that rises
+   from the meter: bytes out by destination, the cloud-call feed (time / model /
+   size), and the "Keep everything on-device" switch. AC-07: with the switch on
+   the whole panel reads 0 B. Reduced motion is a flat 120 ms fade (6.11). */
+.egress-privacy {
+  position: absolute;
+  bottom: calc(var(--spine-h, 32px) + 8px);
+  left: var(--space-2, 8px);
+  z-index: var(--z-custody, 1500);
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 14px;
+  border-radius: var(--radius-l, 10px);
+  border: 1px solid var(--line-default);
+  background: var(--surface-chrome);
+  box-shadow: var(--shadow-e3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  transform-origin: bottom left;
+  animation: egress-privacy-in 220ms cubic-bezier(0.2, 0.85, 0.25, 1.02) both;
+  outline: none;
+}
+@keyframes egress-privacy-in {
+  from { transform: translateY(8px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.egress-privacy-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.egress-privacy-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.egress-privacy-eyebrow {
+  font: var(--type-caps-xs, 600 10px/1 var(--font-sans));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.egress-privacy-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.egress-privacy-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.egress-privacy-total {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1_5, 6px);
+}
+.egress-privacy-total .residency-glyph {
+  align-self: center;
+}
+.egress-privacy-bytes {
+  font: 600 22px/1 var(--font-mono);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.egress-privacy-unit {
+  font: 500 12px/1 var(--font-mono);
+  color: var(--text-tertiary);
+}
+.egress-privacy-sub {
+  font: var(--type-body-s, 400 11px/1.3 var(--font-sans));
+  color: var(--text-secondary);
+}
+.egress-privacy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.egress-privacy-h {
+  margin: 0;
+  font: var(--type-caps-xs, 600 10px/1 var(--font-sans));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.egress-privacy-empty {
+  margin: 0;
+  font: var(--type-body-s, 400 11px/1.3 var(--font-sans));
+  color: var(--text-tertiary);
+}
+.egress-privacy-dests {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.egress-privacy-dest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px auto;
+  align-items: center;
+  gap: 8px;
+}
+.egress-privacy-dest-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-label-s, 500 11px/1.2 var(--font-sans));
+  color: var(--text-secondary);
+}
+.egress-privacy-bar {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--line-subtle);
+  overflow: hidden;
+}
+.egress-privacy-bar-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: var(--radius-full);
+  background: var(--residency-cloud);
+  transition: width 220ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+.egress-privacy-dest-bytes {
+  font: 500 11px/1 var(--font-mono);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* __EGRESS_PRIVACY_CHUNK2__ */
+.egress-privacy-calls {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 168px;
+  overflow-y: auto;
+}
+.egress-privacy-call {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: var(--radius-s);
+}
+.egress-privacy-call:hover {
+  background: var(--surface-hover);
+}
+.egress-privacy-call-time {
+  font: 500 11px/1 var(--font-mono);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.egress-privacy-call-model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-label-s, 500 11px/1.2 var(--font-sans));
+  color: var(--text-secondary);
+}
+.egress-privacy-call-size {
+  font: 500 11px/1 var(--font-mono);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.egress-privacy-foot {
+  border-top: 1px solid var(--line-subtle);
+  padding-top: 12px;
+}
+.egress-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.egress-switch-track {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: var(--radius-full);
+  background: var(--line-strong, rgba(150, 165, 210, 0.22));
+  transition: background 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+.egress-switch.is-on .egress-switch-track {
+  background: var(--action-primary-bg, var(--volt-600));
+}
+.egress-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 230ms cubic-bezier(0.2, 0.85, 0.25, 1.02);
+}
+.egress-switch.is-on .egress-switch-thumb {
+  transform: translateX(14px);
+}
+.egress-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.egress-switch-label {
+  font: var(--type-label-m, 500 12px/1.2 var(--font-sans));
+  color: var(--text-primary);
+}
+.egress-switch-hint {
+  font: var(--type-body-s, 400 11px/1.3 var(--font-sans));
+  color: var(--text-tertiary);
+}
+.egress-switch:focus-visible {
+  outline: 2px solid var(--volt-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+:root[data-motion='reduced'] .egress-privacy,
+.egress-privacy.is-reduced {
+  animation: custody-pill-fade 120ms linear both;
+}
+:root[data-motion='reduced'] .egress-privacy-bar-fill,
+:root[data-motion='reduced'] .egress-switch-track,
+:root[data-motion='reduced'] .egress-switch-thumb {
+  transition: none;
+}

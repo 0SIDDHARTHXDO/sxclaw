@@ -1,0 +1,472 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc72-acceptance-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc72-acceptance.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-coding.spec.ts",
+      "file": "ai-coding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI chat reviews the same exact context before streaming a real reply",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20242,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:48:47.590Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-4d0a3de8ef3d20d26b32",
+          "file": "ai-coding.spec.ts",
+          "line": 234,
+          "column": 1
+        },
+        {
+          "title": "AI file attachment sends the latest unsaved buffer and refreshes a reattached snapshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21413,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:49:07.855Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-2a3b6d566f7520f8838e",
+          "file": "ai-coding.spec.ts",
+          "line": 290,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "editor-workflows.spec.ts",
+      "file": "editor-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "auto-save afterDelay saves the edited file across tab and split focus changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 67579,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:49:29.308Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-4fde6a8f8493a48c18a8",
+          "file": "editor-workflows.spec.ts",
+          "line": 8,
+          "column": 3
+        },
+        {
+          "title": "auto-save onFocusChange saves the edited file across tab and split focus changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21224,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:50:36.899Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-98cd93d7c08b2df25919",
+          "file": "editor-workflows.spec.ts",
+          "line": 8,
+          "column": 3
+        },
+        {
+          "title": "Run current file uses the focused split and saves its actual buffer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 41095,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:50:58.135Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-a06f30a12c4d4f560703",
+          "file": "editor-workflows.spec.ts",
+          "line": 58,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "format.spec.ts",
+      "file": "format.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a delayed formatter cannot overwrite newer typing; a fresh format remains undoable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18821,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:51:39.264Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6ba3e4bdc37d1e7e5ab2-25da66b1707efd5ca3ad",
+          "file": "format.spec.ts",
+          "line": 13,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "lsp.spec.ts",
+      "file": "lsp.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real TypeScript server: diagnostic in Problems, navigate, fix in the editor clears it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 46428,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:51:58.119Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "07cd4eeab001377a1d93-06ed66daab5dedbe0c1a",
+          "file": "lsp.spec.ts",
+          "line": 32,
+          "column": 1
+        },
+        {
+          "title": "switching workspaces starts a fresh session instead of reusing a disposed one",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 46564,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:52:44.558Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "07cd4eeab001377a1d93-1dec0cb18a22d48aed85",
+          "file": "lsp.spec.ts",
+          "line": 90,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-editor-restore.spec.ts",
+      "file": "session-u-editor-restore.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-EDIT: an external disk change is never silently overwritten",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 31391,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T10:53:31.159Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd0093289948999b4434-a6840106530d427fae9e",
+          "file": "session-u-editor-restore.spec.ts",
+          "line": 88,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T10:48:45.543Z",
+    "duration": 317080.604,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

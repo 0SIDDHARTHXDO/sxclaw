@@ -1,0 +1,15 @@
+{
+  "fixture": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc84-live-project",
+  "receipts": [
+    {
+      "restarted": false,
+      "model": "numes ai · deepseek/deepseek-v4.1-flash:free",
+      "reasoning": "Reasoning: Off"
+    },
+    {
+      "restarted": true,
+      "model": "numes ai · deepseek/deepseek-v4.1-flash:free",
+      "reasoning": "Reasoning: Off"
+    }
+  ]
+}

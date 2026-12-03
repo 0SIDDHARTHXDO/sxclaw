@@ -1,0 +1,11 @@
+{
+  "source": "electron-v44.1.1-win32-x64.zip",
+  "sha256": "c574a22981889b74212c90a9391adcca116cd9d74e32b660ab21d0130ab50cc2",
+  "changes": [
+    {
+      "file": "electron.exe",
+      "previous": "0FDFFCEE5F06906FA934574DB577C3F6D5623DB53D6EE50F3A1A20A5A7B3680F",
+      "restored": "11246B242F4FB967283B6D50D5800FA30E7C3F43D47353A6D20FC8D6AC07B87F"
+    }
+  ]
+}

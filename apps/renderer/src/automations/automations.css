@@ -1,0 +1,373 @@
+/* Automations screen (PRD §11.8) — dark-only Aperture surface. Imported by AutomationsScreen.tsx
+   (never by main.tsx). Every colour/space/line/text value is a token; no literals for theming.
+   Covers the screen shell, the 52 px list rows, the WHEN/DO/THEN sentence with its node-dot
+   connector + point-7 enabling animation, the run-history column (docked 360 px at ≥1280, stacked
+   below under that), and the detail header. Defines its own .ap-spin so it never depends on
+   models.css load order, and guards every motion behind prefers-reduced-motion. */
+
+/* ---- Screen shell ---------------------------------------------------------------------------- */
+.ap-automations {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface-stage);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.ap-automations-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line-subtle);
+  flex: 0 0 auto;
+}
+.ap-automations-title { margin: 0; color: var(--text-primary); }
+.ap-automations-header-spacer { flex: 1 1 auto; }
+.ap-automations-fails {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--red-400) 40%, var(--line-subtle));
+  background: color-mix(in srgb, var(--red-400) 14%, transparent);
+  color: var(--red-300);
+}
+.ap-automations-body { display: flex; flex: 1 1 auto; min-height: 0; }
+.ap-automations-body.is-empty { align-items: flex-start; justify-content: center; padding: var(--space-6); }
+.ap-automations-empty { margin-top: var(--space-6); max-width: 420px; }
+/* List: a fixed left column that scrolls independently of the detail. */
+.ap-automations-list {
+  flex: 0 0 360px;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  gap: var(--space-1);
+  border-right: 1px solid var(--line-subtle);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.ap-automations-detail-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ---- List row (52 px, two lines) ------------------------------------------------------------- */
+.ap-auto-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  outline: none;
+  transition: background 120ms ease;
+}
+.ap-auto-row:hover { background: var(--surface-hover); }
+.ap-auto-row:focus-visible { box-shadow: var(--focus-ring); }
+.ap-auto-row.is-selected { background: var(--surface-selected); }
+.ap-auto-row-glyph {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--volt-500) 18%, transparent);
+  color: var(--volt-200);
+}
+.ap-auto-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ap-auto-row-line1 { display: flex; align-items: baseline; gap: var(--space-1); min-width: 0; }
+.ap-auto-row-name {
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ap-auto-chip-autopilot {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--amber-400) 16%, transparent);
+  color: var(--amber-300);
+}
+.ap-auto-autopilot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--amber-400);
+}
+.ap-auto-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.ap-auto-chip.is-unavailable {
+  background: color-mix(in srgb, var(--red-400) 16%, transparent);
+  color: var(--red-300);
+}
+.ap-auto-row-line2 {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ap-auto-row-meta { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.ap-auto-next { color: var(--text-secondary); white-space: nowrap; }
+.ap-auto-next[data-disabled] { color: var(--text-disabled); }
+.ap-auto-last { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ap-auto-last-glyph { display: inline-flex; align-items: center; }
+.ap-auto-last-glyph.is-ok { color: var(--state-completed, var(--seal-400)); }
+.ap-auto-last-glyph.is-failed { color: var(--state-error, var(--red-400)); }
+.ap-auto-last-glyph.is-running { color: var(--volt-200); }
+.ap-auto-last-glyph.is-skipped { color: var(--text-tertiary); }
+.ap-auto-last-text { color: var(--text-tertiary); }
+.ap-auto-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.ap-auto-row-toggle { display: inline-flex; flex: 0 0 auto; }
+
+/* ---- Detail shell ---------------------------------------------------------------------------- */
+.ap-auto-detail { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.ap-auto-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-subtle);
+  flex: 0 0 auto;
+}
+.ap-auto-detail-id { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex: 1 1 auto; }
+.ap-auto-detail-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--volt-500) 22%, transparent);
+  color: var(--volt-200);
+}
+.ap-auto-detail-mark.is-folder { background: color-mix(in srgb, var(--iris-400) 22%, transparent); color: var(--iris-400); }
+.ap-auto-detail-mark.is-app-event { background: color-mix(in srgb, var(--amber-400) 22%, transparent); color: var(--amber-300); }
+.ap-auto-detail-mark.is-at-login { background: color-mix(in srgb, var(--seal-400) 22%, transparent); color: var(--seal-400); }
+.ap-auto-detail-mark.is-manual { background: var(--surface-input); color: var(--text-secondary); }
+.ap-auto-detail-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.ap-auto-detail-name-input { max-width: 380px; }
+.ap-auto-detail-sub { color: var(--text-tertiary); white-space: nowrap; }
+.ap-auto-detail-actions { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.ap-auto-detail-toggle { display: inline-flex; }
+.ap-auto-save {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  transition: color 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+.ap-auto-save.is-pending { color: var(--text-tertiary); background: var(--surface-input); }
+.ap-auto-save.is-saved {
+  color: var(--state-completed, var(--seal-400));
+  background: color-mix(in srgb, var(--seal-400) 16%, transparent);
+}
+.ap-auto-save.is-idle { opacity: 0; }
+
+.ap-auto-detail-body { display: flex; flex: 1 1 auto; min-height: 0; }
+.ap-auto-detail-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-4);
+}
+/* Docked run history: a fixed 360 px column beside the scrolling sentence at ≥1280 (PRD §11.8). */
+.ap-auto-detail-history {
+  flex: 0 0 360px;
+  width: 360px;
+  min-width: 0;
+  border-left: 1px solid var(--line-subtle);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface-raised);
+}
+.ap-auto-detail-history-below { margin-top: var(--space-5); }
+/* ---- Automation Sentence (WHEN / DO / THEN) + node-dot connector ----------------------------- */
+.ap-auto-sentence {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--reading-max-w);
+}
+/* the connector rail behind the node dots */
+.ap-auto-sentence::before,
+.ap-auto-sentence::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+}
+.ap-auto-sentence::before { background: var(--line-default); }
+/* the lit overlay that runs top→bottom when the automation is enabled (point 7) */
+.ap-auto-sentence::after {
+  background: linear-gradient(var(--volt-400), var(--volt-500));
+  transform: scaleY(0);
+  transform-origin: top;
+  opacity: 0;
+  transition: transform 320ms var(--ease-out, cubic-bezier(.2, .8, .2, 1)), opacity 220ms ease;
+}
+.ap-auto-sentence.is-enabled::after { transform: scaleY(1); opacity: 1; }
+
+.ap-auto-block { position: relative; display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); align-items: start; }
+.ap-auto-node {
+  width: 9px;
+  height: 9px;
+  margin: 5px auto 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-stage);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  z-index: 1;
+  transition: background 220ms ease, box-shadow 220ms ease;
+}
+.ap-auto-sentence.is-enabled .ap-auto-node {
+  background: var(--volt-400);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--volt-500) 28%, transparent);
+}
+.ap-auto-sentence.is-enabled .ap-auto-block:nth-child(2) .ap-auto-node { transition-delay: 60ms; }
+.ap-auto-sentence.is-enabled .ap-auto-block:nth-child(3) .ap-auto-node { transition-delay: 120ms; }
+.ap-auto-block-frame {
+  min-width: 0;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-l);
+  background: var(--surface-raised);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ap-auto-block-kicker { margin: 0; color: var(--text-tertiary); letter-spacing: 0.08em; }
+.ap-auto-block-body { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.ap-auto-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-items: start; }
+.ap-auto-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.ap-auto-field-label { color: var(--text-secondary); }
+.ap-auto-nextruns { display: flex; flex-direction: column; gap: 2px; }
+.ap-auto-nextruns-item { color: var(--text-tertiary); }
+.ap-auto-hint { margin: 0; color: var(--text-tertiary); }
+
+.ap-auto-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.ap-auto-chip-add { display: inline-flex; align-items: center; gap: 4px; }
+.ap-auto-chip-input {
+  min-width: 120px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.ap-auto-chip-input::placeholder { color: var(--text-tertiary); }
+.ap-auto-chip-input:focus-visible { border-color: transparent; box-shadow: var(--focus-ring); }
+
+.ap-auto-guardrails { display: flex; flex-direction: column; gap: var(--space-3); }
+.ap-auto-guardrail { display: flex; flex-direction: column; gap: var(--space-2); }
+.ap-auto-autopilot-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--amber-400) 40%, var(--line-subtle));
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--amber-400) 12%, transparent);
+  color: var(--amber-300);
+}
+/* ---- Run history ----------------------------------------------------------------------------- */
+.ap-auto-history { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.ap-auto-history-head { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
+.ap-auto-history-title { flex: 1 1 auto; text-transform: uppercase; letter-spacing: 0.05em; }
+.ap-auto-history-count {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-input);
+  color: var(--text-tertiary);
+}
+.ap-auto-history-empty { margin: 0; color: var(--text-tertiary); }
+.ap-auto-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.ap-auto-run {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-m);
+  background: var(--surface-stage);
+}
+.ap-auto-run-glyph { flex: 0 0 auto; display: inline-flex; align-items: flex-start; padding-top: 1px; }
+.ap-auto-run-glyph.is-ok { color: var(--state-completed, var(--seal-400)); }
+.ap-auto-run-glyph.is-failed { color: var(--state-error, var(--red-400)); }
+.ap-auto-run-glyph.is-running { color: var(--volt-200); }
+.ap-auto-run-glyph.is-skipped { color: var(--text-tertiary); }
+.ap-auto-run-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.ap-auto-run-line1 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.ap-auto-run-word { color: var(--text-primary); }
+.ap-auto-run-time { color: var(--text-tertiary); flex: 0 0 auto; }
+.ap-auto-run-line2 { display: flex; align-items: center; gap: var(--space-1); color: var(--text-tertiary); min-width: 0; }
+.ap-auto-run-dur { flex: 0 0 auto; }
+.ap-auto-run-sep { color: var(--line-strong); }
+.ap-auto-run-outputs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ap-auto-run-reason { color: var(--red-300); overflow: hidden; text-overflow: ellipsis; }
+/* ---- Responsive: narrow the list + collapse the grid on small widths ------------------------- */
+@media (max-width: 900px) {
+  .ap-automations-list { flex-basis: 300px; width: 300px; }
+  .ap-auto-grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ---- Local spinner (automations.css owns this so it never depends on models.css load order) --- */
+.ap-spin { animation: ap-spin 900ms linear infinite; transform-origin: center; }
+@keyframes ap-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-spin { animation-duration: 0ms; }
+  .ap-auto-row { transition: none; }
+  .ap-auto-node { transition: none; }
+  .ap-auto-sentence::after { transition: none; }
+  .ap-auto-save { transition: none; }
+  .ap-auto-chip-input { transition: none; }
+}
+
+
+
+
+
+
+

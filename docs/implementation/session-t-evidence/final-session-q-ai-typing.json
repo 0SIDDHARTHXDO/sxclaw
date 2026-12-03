@@ -1,0 +1,14 @@
+{
+  "host": "win32",
+  "openTabs": 30,
+  "perKeyMs": [
+    20.8,
+    15.8,
+    6.8,
+    15.2,
+    7.1
+  ],
+  "medianMs": 15.2,
+  "p95Ms": 20.8,
+  "streamingStillActive": true
+}

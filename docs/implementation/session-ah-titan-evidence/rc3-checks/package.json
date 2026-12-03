@@ -1,0 +1,564 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\playwright.ah-packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence/rc3-checks/package-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "crash-recovery.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "renderer-security.spec.ts",
+          "voice-lifecycle.spec.ts",
+          "approval-ownership.spec.ts",
+          "schedule-runtime.spec.ts",
+          "schedule-ui.spec.ts",
+          "app-surfaces.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\package.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "approval-ownership.spec.ts",
+      "file": "approval-ownership.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9457,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:02.214Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "47503c25788295e66a7a-6124c150f425f9f863fc",
+          "file": "approval-ownership.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "packaged-startup.spec.ts",
+      "file": "packaged-startup.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12749,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:11.716Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "packaged-editor",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\package-results\\packaged-startup-packaged--bbdd8-erves-protocol-registration\\attachments\\packaged-editor-d5325c2efa0efe1f3b2dfef9e25db13da07ddb4d.png"
+                    },
+                    {
+                      "name": "packaged-runtime-evidence",
+                      "contentType": "application/json",
+                      "body": "ewogICJpZGVudGl0eSI6IHsKICAgICJwYWNrYWdlZCI6IHRydWUsCiAgICAiYXBwUGF0aCI6ICJDOlxcVXNlcnNcXFNJREhVXFxEb2N1bWVudHNcXE5FV0FQXFxyZWxlYXNlXFxzZXNzaW9uLWFoLXJjM1xcd2luLXVucGFja2VkXFxyZXNvdXJjZXNcXGFwcC5hc2FyIiwKICAgICJleGVjdXRhYmxlIjogIkM6XFxVc2Vyc1xcU0lESFVcXERvY3VtZW50c1xcTkVXQVBcXHJlbGVhc2VcXHNlc3Npb24tYWgtcmMzXFx3aW4tdW5wYWNrZWRcXFNYQ0xBVy5leGUiLAogICAgImN3ZCI6ICJDOlxcVXNlcnNcXFNJREhVXFxBcHBEYXRhXFxMb2NhbFxcVGVtcFxcc3hjbGF3LXBhY2thZ2VkLW5vcm1hbC1QQnNuQlAiLAogICAgInVzZXJEYXRhIjogIkM6XFxVc2Vyc1xcU0lESFVcXEFwcERhdGFcXExvY2FsXFxUZW1wXFxzeGNsYXctcGFja2FnZWQtbm9ybWFsLVBCc25CUCIsCiAgICAidmVyc2lvbiI6ICIwLjEuMC1yYy5haC4zIiwKICAgICJlMmUiOiBudWxsLAogICAgInJlbmRlcmVyT3ZlcnJpZGUiOiBudWxsLAogICAgImRhdGFiYXNlUm93IjogewogICAgICAidmFsdWUiOiA0MgogICAgfSwKICAgICJvbm54TG9hZGVkIjogdHJ1ZSwKICAgICJwdHlMb2FkZWQiOiB0cnVlLAogICAgInNhZmVTdG9yYWdlQXZhaWxhYmxlIjogdHJ1ZQogIH0sCiAgImZpcnN0V2luZG93TXMiOiA5NzYuNzI5Njk5OTk5OTk5OSwKICAidXNhYmxlRWRpdG9yTXMiOiAxMTUyMy4yMTQzLAogICJuYXRpdmVXb3JrZXJzIjogWwogICAgewogICAgICAibGFiZWwiOiAiZWRpdG9yV29ya2VyU2VydmljZSIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJqc29uIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogImNzcyIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJodG1sIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogInR5cGVzY3JpcHQiLAogICAgICAiaW5pdGlhbGl6ZWQiOiB0cnVlCiAgICB9CiAgXSwKICAibWV0cmljcyI6IFsKICAgIHsKICAgICAgInR5cGUiOiAiQnJvd3NlciIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDI0OTQ4MAogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiR1BVIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMTc2MDUyCiAgICB9LAogICAgewogICAgICAidHlwZSI6ICJVdGlsaXR5IiwKICAgICAgIm5hbWUiOiAiTmV0d29yayBTZXJ2aWNlIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogNTA2MDQKICAgIH0sCiAgICB7CiAgICAgICJ0eXBlIjogIlV0aWxpdHkiLAogICAgICAibmFtZSI6ICJTWENMQVcgR2F0ZXdheSIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDExMjc5MgogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiVGFiIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMjY4Mzg4CiAgICB9CiAgXSwKICAicmVuZGVyZXIiOiAiZmlsZTovLy9DOi9Vc2Vycy9TSURIVS9Eb2N1bWVudHMvTkVXQVAvcmVsZWFzZS9zZXNzaW9uLWFoLXJjMy93aW4tdW5wYWNrZWQvcmVzb3VyY2VzL2FwcC5hc2FyL291dC9yZW5kZXJlci9pbmRleC5odG1sIiwKICAibm90ZSI6ICJGaXJzdCBwcm9maWxlLCBub3QgT1MtY2FjaGUtY29sZDsgaW5jbHVkZXMgcmVhbCBidW5kbGVkLXJ1bnRpbWUgc2V0dXAgYW5kIFVJIG5hdmlnYXRpb24uIE5vIGRldiBzZXJ2ZXIsIHNvdXJjZSBhcHAgYXJndW1lbnQgb3IgRTJFIHZhcmlhYmxlcy4iCn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b7856453c222fee303ba-f2b1f3203995d0dd4ffb",
+          "file": "packaged-startup.spec.ts",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "renderer-security.spec.ts",
+      "file": "renderer-security.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-SEC-01: unmanaged renderer cannot invoke privileged application IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10527,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:24.494Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "36e6b0ba69b2ff7688a5-95716f6cb70172fa4681",
+          "file": "renderer-security.spec.ts",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-01: bounded recording bytes persist through real IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10228,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:35.038Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "36e6b0ba69b2ff7688a5-88455ab035a9f0626665",
+          "file": "renderer-security.spec.ts",
+          "line": 30,
+          "column": 1
+        },
+        {
+          "title": "AH-SEC-03: camera and denied microphone requests fail without starting capture",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7608,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:45.281Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "36e6b0ba69b2ff7688a5-42dd3edcf4116056e91f",
+          "file": "renderer-security.spec.ts",
+          "line": 60,
+          "column": 1
+        },
+        {
+          "title": "AH-SEC-02: untrusted window cannot obtain microphone or camera permission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9657,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:12:52.906Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "36e6b0ba69b2ff7688a5-69a14bbf6753f15f3162",
+          "file": "renderer-security.spec.ts",
+          "line": 93,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "schedule-runtime.spec.ts",
+      "file": "schedule-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-AUTO-01: cron task executes through gateway using the exact selected provider",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9133,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:13:02.594Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d21c3f7c5360b7b1f591-702dde467a9a378cd289",
+          "file": "schedule-runtime.spec.ts",
+          "line": 27,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "schedule-ui.spec.ts",
+      "file": "schedule-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH UI: scheduler exact-provider control and voice privacy remain reachable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:13:11.757Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "Schedule model and cron preview",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\package-results\\schedule-ui-AH-UI-schedule-a375f-ce-privacy-remain-reachable\\attachments\\Schedule-model-and-cron-preview-b3922845cf014c03f4ec1b7a80c551fa2af3a385.png"
+                    },
+                    {
+                      "name": "Schedule accessible controls",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\package-results\\schedule-ui-AH-UI-schedule-a375f-ce-privacy-remain-reachable\\attachments\\Schedule-accessible-controls-fd6387f496f30c36c85c85e7333b6f295fc51af4.png"
+                    },
+                    {
+                      "name": "Meeting recording privacy",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\package-results\\schedule-ui-AH-UI-schedule-a375f-ce-privacy-remain-reachable\\attachments\\Meeting-recording-privacy-06a7438a198bfc08b8c37a1cdc729a05176f7d84.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e56c1e2d7fcd85b47df9-c8d6fa848145ab4803fa",
+          "file": "schedule-ui.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "voice-lifecycle.spec.ts",
+      "file": "voice-lifecycle.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8128,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:13:21.473Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "14a5b518065764730aba-f057e301a93bda2b2a12",
+          "file": "voice-lifecycle.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8909,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:13:29.617Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "14a5b518065764730aba-e7958728dd63909aef9c",
+          "file": "voice-lifecycle.spec.ts",
+          "line": 67,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8561,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T15:13:38.544Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "14a5b518065764730aba-7c0639e2fc1724a12ca0",
+          "file": "voice-lifecycle.spec.ts",
+          "line": 110,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-07T15:12:00.608Z",
+    "duration": 106541.97499999999,
+    "expected": 11,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

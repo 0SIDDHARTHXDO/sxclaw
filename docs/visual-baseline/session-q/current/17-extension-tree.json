@@ -1,0 +1,14 @@
+{
+  "view": "Contributed extension tree",
+  "theme": "dark",
+  "fixture": "vsix-explorer",
+  "expected": [
+    "activity icon",
+    "real tree roots/children"
+  ],
+  "file": "17-extension-tree.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 75422,
+  "sha256": "e6355003e61b4360fc1e3cfa048b455bfbc69df07eab3b8c06259ecaa5ee1d45"
+}

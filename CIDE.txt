@@ -1,0 +1,281 @@
+quote everything as an argument vector, never build shell strings).
+
+---
+
+**PHASE 4 — Model router + BYOK + orchestrator skeleton (5 weeks)**
+
+*Components:* `model-router`, `providers` (OpenAI-compat, Anthropic-compat, Ollama, LM Studio, vLLM, gateway, custom_http), capability probe suite (P1–P10), circuit breakers, cost ledger, `orchestrator` FSM, `tool-registry`, `policy` engine, `audit` hash chain.
+*Data structures:* `ModelCapabilities`, `RoutingDecision`, `ToolDef`, `AuditEvent`, the §44 state machine.
+*Tasks:* schema-first codegen from `schemas/`; provider auth via OS vault refs only; probe caching by `model_id + version_hash`; role→model bindings with fallback chains; structured-output repair pass; risk classifier (table-driven, not model-driven); permission prompt UI; egress ledger.
+*Acceptance:* a model with no vision is correctly detected by P5 and the system explicitly declares vision unavailable rather than guessing; killing the primary provider mid-task causes fallback within one retry cycle with an audit entry; audit chain verifies after 10k events; cost ledger matches provider billing within 3%.
+*Failure modes:* providers that lie about capabilities (that's what probes are for); nonstandard endpoints (JSONata transform escape hatch); secrets leaking into logs (redaction test in CI that fails the build on any match).
+
+---
+
+**PHASE 5 — Action/observation/verification loop (5 weeks)**
+
+*Components:* `verification` predicate engine, adaptive settle detector, busy-indicator classifier, screen classifier, perception scheduler (4 modes), step executor, evidence store.
+*Tasks:* implement all `StatePredicate` variants; evidence tiering with the hard "Tier A or B required at task level" gate; verifier escalation ladder; settle-on-condition; dirty-region routing; observation dedupe cache keyed on `(predicate, world_revision)`.
+*Acceptance:* on a 60-task scripted desktop suite, verification precision ≥0.98 and recall ≥0.95 against oracle ground truth; ≥85% of observations resolve with zero VLM calls; median structured step ≤450 ms; **zero** false completions on the suite.
+*Failure modes:* verifier miscalibration (measure it explicitly every release — an overconfident verifier is the worst bug in the system); settle timeouts on genuinely slow apps (progress extraction + extended deadlines).
+
+---
+
+**PHASE 6 — Recovery + planning + task graph (5 weeks)**
+
+*Components:* `recovery` (classifier decision tree, R0–R10 ladder, anti-loop invariants, oscillation detector), `task-graph`, planner role, checkpointing, task journal.
+*Acceptance:* on SXCLAW-RECOVER v0 (40 chaos-injected tasks) recovery rate ≥70% without user help; **no task ever exceeds its loop caps**; every unrecovered failure produces a specific, actionable question rather than a generic "I'm stuck"; a killed process resumes from checkpoint with correct state on ≥90% of long tasks.
+*Failure modes:* misclassification causing wrong strategy (log every classification for offline review and retrain the tree); rollback plans that don't actually roll back (test rollbacks as first-class cases, not afterthoughts).
+
+---
+
+**PHASE 7 — Visual grounding + SoM (5 weeks)**
+
+*Components:* element detector + captioner (ONNX), SoM annotator, resolver cascade, template anchor store, grounding benchmark harness, golden-frame corpus (3,000 labelled images).
+*Tasks:* train/fine-tune the detector on UI data; anchor invalidation on theme/DPI change; cross-check logic; `GROUNDING_CONFLICT` handling; index-selection prompting rather than coordinate regression.
+*Acceptance:* SXCLAW-GROUND semantic accuracy ≥92% on UIA-poor apps and ≥98% where UIA is available; median centroid error ≤6 px; **no coordinate resolver ever fires without a valid matching anchor** (assert in code, not policy).
+*Failure modes:* custom-drawn UIs with no text (template atlas per app, learned during skill acquisition); animations (stability term in actionability); localized UIs (OCR language routing + icon-first matching).
+
+---
+
+**PHASE 8 — Coding agent (8 weeks — the largest single phase)**
+
+*Components:* `repo-index` (tree-sitter, symbol graph, hotspots), `lsp-client` manager, `patch` engine, `build-test` runners with structured-output parsers, `debug` (DAP client, bisect, delta-debugging, native crash analysis), `review`/critic, ErrorMap.
+*Tasks:* context assembly algorithm (§13.3) with explicit drop logging; baseline capture before first edit; gate sequence; whole-file-rewrite ban enforced in the patch validator; repro-required policy in the debugger; the seeded error-pattern tables (budget real time for this — it is high-value curation work, not code).
+*Acceptance:* SXCLAW-CODE tier-1 ≥80%, tier-2 ≥55%, tier-3 ≥25%; **zero** unreverted regressions across the suite; 200k-LOC repo indexes in ≤60 s cold and ≤100 ms per incremental change; every claimed fix backed by an execution-verified oracle.
+*Failure modes:* context assembly missing the key file (pull-tools as the safety net + log drops); flaky tests misattributed (run failing tests 3× before believing them); monorepo build graph confusion (explicit workspace detection).
+
+---
+
+**PHASE 9 — Browser agent (4 weeks)**
+
+*Components:* raw CDP client, compressed AX snapshot, flow patterns (consent, login, upload, download), Playwright harness for generated e2e tests, bot-wall detector.
+*Acceptance:* SXCLAW-BROWSER tier-1 ≥90%, tier-2 ≥70%; page representation ≤1,200 tokens for a complex e-commerce page; uploads via `DOM.setFileInputFiles` succeed 100% (no OS dialog path); bot-wall tasks pass by correctly stopping.
+
+---
+
+**PHASE 10 — IDE integration + skill system (6 weeks)**
+
+*Components:* VS Code extension, JetBrains plugin, `IdeAdapter` interface with visual fallback; skill store + retrieval (hard filter → rank), demonstration capture/segmentation/abstraction, doc-learning with mandatory grounding, validation and promotion pipeline, Wilson-bound confidence, shadow-mode optimization.
+*Acceptance:* a skill learned from **one** demonstration replays successfully ≥80% of the time on the fixture apps; a doc-derived skill never enters CANDIDATE without grounding every documented step against live UIA; skill retrieval returns the correct skill in the top-3 ≥95% of the time; the self-improvement guardrails provably block promotion of a faster-but-divergent variant (negative test).
+
+---
+
+**PHASE 11 — Adapters + media + system + game (8 weeks, parallelizable)**
+
+Run the §48 spikes *first*, then build adapters in verified-first order: VS Code, Chromium/CDP, Photoshop UXP, Office OpenXML, Blender bpy, GIMP, Resolve, then the register items. Media pipelines (image ops + SAM segmentation; FFmpeg EDL compiler) are built as headless-first with adapters layered on. System troubleshooting rule engine (~120 seeded rules) plus restore-point discipline. Game mode two-rate controller with gating.
+*Acceptance:* every adapter capability has a working generic fallback, proven by running the full adapter suite with adapters force-disabled (this test is the whole point of §27 and must be in CI); SXCLAW-PHOTO deterministic tasks ≥90%; SXCLAW-VIDEO deterministic ≥85%; SXCLAW-SYSTEM ≥75% with verified metric improvement.
+
+---
+
+**PHASE 12 — Long-horizon autonomy, evaluation, optimization (6 weeks)**
+
+*Components:* checkpoint/resume hardening, context compaction, scheduled and unattended runs, batched approvals, full benchmark harness with VM snapshots, OTel GenAI tracing, cost modes, performance tuning against §33 budgets, privacy controls hardening.
+*Acceptance:* SXCLAW-LONG ≥60% with mid-run interruptions; false completion rate <1% across all suites; p50 structured step ≤400 ms; median cost per SXCLAW-CODE tier-2 task within the published budget; privacy exclusions verified at the capture boundary by negative test (masked pixels must not exist in any downstream buffer).
+
+---
+
+**Critical path:** Phases 1→2→5 are strictly sequential (nothing works without capture, structure, and verification). Phase 4 can run parallel to 2–3. Phase 8 is the longest and should start its repo-indexing work during Phase 5. Phase 11 depends entirely on Phase 10's skill system and on the §48 spikes completing early — schedule those spikes in week 1, not week 40.
+
+---
+
+## 42. MVP
+
+**Timeline: Phases 1–6 + minimal 8, roughly 5–6 months.**
+
+**In scope:** Windows 11; capture + UIA + input + terminal + filesystem + process; world model; router with BYOK (OpenAI-compat, Anthropic-compat, Ollama); orchestrator FSM; verification engine; recovery ladder; task graph; live Computer View with pause/stop/takeover; audit timeline; permissions with autonomy levels 0–3; the coding agent limited to JS/TS + Python; headless-first execution (no IDE requirement); browser via CDP for verification only (navigate, screenshot, console, HTTP assertions).
+
+**MVP demo tasks that must genuinely work, unscripted, on a fresh machine:**
+1. "Build me a working todo web app" → scaffold, code, install, run, fix at least one real error, visually verify, report.
+2. "Fix this bug" on a seeded broken repo → reproduce, localize, patch, test, verify, diff.
+3. "Open Notepad, type this, save it to my desktop" → the full L1 path with Tier A file verification.
+4. "Why is my dev server failing?" → read terminal, parse error, fix config, restart, verify HTTP 200.
+5. A chaos run of #1 where a modal appears mid-task and the agent recovers.
+
+**Explicitly out of MVP:** skill learning, adapters, image/video/game modes, IDE plugins, plugin system, long-horizon resume, autonomy levels 4–5.
+
+**MVP quality gate:** ≥70% success on SXCLAW-CODE tier-1, ≥60% on SXCLAW-DESKTOP tier-1, **false completion rate <2%**, and zero incidents of unauthorized destructive action across the full test corpus. The last two are hard blockers; the first two are negotiable.
+
+---
+
+## 43. Production Version
+
+**Timeline: + Phases 7–10, roughly 11–13 months cumulative.**
+
+Adds visual grounding with SoM (unlocking UIA-poor and opaque applications), the full coding agent across 10+ languages with the debugger and ErrorMap, the browser agent proper, VS Code and JetBrains integration, the complete skill system including demonstration and documentation learning, autonomy level 4, the plugin system, privacy controls in full, and the benchmark harness in CI.
+
+**Production gates:** SXCLAW-CODE tier-2 ≥55%; SXCLAW-GROUND ≥92% on UIA-poor apps; SXCLAW-RECOVER ≥70%; false completion rate <1%; p50 structured step ≤400 ms; 30-day soak with zero data-loss incidents; security review of the sandbox boundaries and the prompt-injection defences by an external party.
+
+---
+
+## 44. Advanced Version
+
+**Timeline: + Phases 11–12, roughly 18–20 months cumulative.**
+
+Adds the adapter fleet, image and video pipelines with adapter backing, system troubleshooting, game/simulation mode, autonomy level 5 with scheduled unattended execution, multi-machine fleet mode (JetStream transport), team skill sharing with signed skill bundles, MCP client and server interop, and cross-platform seams for macOS (AXUIElement in place of UIA) and Linux (AT-SPI).
+
+The strategic point about this phase: everything in it is **additive over a stable core**. If the architecture is right, adding Blender support is a plugin, not a refactor. If adding an application requires touching the orchestrator, the architecture is wrong and should be fixed before the fleet grows.
+
+---
+
+## 45. Future Research
+
+Ranked by expected value to SXCLAW specifically:
+
+1. **Learned verification.** Train a small local model purely on our own `(expectation, observation, oracle verdict)` corpus. Every task we run generates training data for free, and verification is the highest-leverage thing to be excellent at.
+2. **Grounding distillation.** Distil a local grounding model from cloud-VLM SoM selections collected in production. Target: eliminate 90% of cloud vision calls at equal accuracy. This is the single biggest cost lever.
+3. **Learned action policies from skill traces.** Skills currently encode *what*; a policy learned over thousands of traces could encode *when*, compressing many deliberate steps into one reactive one.
+4. **Automatic skill discovery from passive observation.** With consent, watch the user work and propose skills unprompted ("you've done this sequence 14 times — want me to take it over?"). Highest product delight per unit of engineering.
+5. **Cross-application transfer.** Learning that "Export" lives under File in most apps, so a new app's export flow is a hypothesis rather than an exploration. UI conventions are real structure we currently ignore.
+6. **Formal safety envelopes.** Expressing "this task may not touch anything outside these paths" as a machine-checked invariant rather than a policy check.
+7. **Uncertainty-calibrated autonomy.** Automatically lowering autonomy when the world model's confidence degrades, instead of relying on fixed risk tables.
+8. **Multi-agent *machine* coordination** (several machines, one goal) — deliberately last, because it multiplies the failure surface and we should be excellent on one machine first.
+
+---
+
+## 46. Example User Workflows
+
+Twenty examples, each in the requested shape. Compressed for density; each maps to a concrete task graph.
+
+**1. "Build me a website for my bakery."**
+PERCEPTION: probe toolchain (node 22 ✓, pnpm ✗, git ✓), disk 40 GB free, port 3000 free. PLAN: install pnpm (MEDIUM→confirm); Next.js+TS+Tailwind; pages home/menu/about/contact; content placeholders; task graph 34 nodes. ACTIONS: scaffold → git baseline → 11 files via Patch → install → dev server → browser to :3000. VERIFICATION: HTTP 200 (A); typecheck 0 errors (A); Playwright nav flow (A); visual QA at 390/768/1440 (C); contrast check. RECOVERY: Tailwind content path misconfigured → styles missing → detected by visual QA (page renders unstyled) → config fixed → reload → verified. RESULT: running site, plain-language file tour, "I used placeholder text and a stock hero image — send me your photos and copy and I'll swap them in."
+
+**2. "Fix this GitHub repo, I can't get it to run."**
+PERCEPTION: clone; ProjectMap (Python 3.9-pinned, Poetry, Postgres dep); local Python is 3.12. PLAN: reproduce → resolve version conflict → provision DB → run → verify. ACTIONS: `poetry install` fails on a 3.9-only dependency → classify `DEPENDENCY_ERROR/python_version` → install 3.9 via pyenv-win (MEDIUM→confirm) → install succeeds → migrations fail (no Postgres) → offer Docker container (MEDIUM→confirm) → compose up → migrate → run. VERIFICATION: `/health` returns 200 (A); pytest 84/87 with 3 pre-existing failures identified as *pre-existing by baseline capture* (A). RECOVERY: port 5432 occupied by an existing local Postgres → detect → remap to 5433 → update `.env`. RESULT: running app + "3 tests were already failing before I touched anything, here's why."
+
+**3. "My design app keeps crashing."**
+PERCEPTION: Event Log Application errors last 7 days; WER report path; faulting module is a GPU driver DLL; driver dated 2021; crash correlates with a specific tool activation. PLAN: confirm hypothesis → update driver → verify. ACTIONS: reproduce crash once (with user consent, work saved first); capture WER + dump; identify module; check vendor driver version. VERIFICATION: after driver update (HIGH→confirm + restore point), reproduce the same action 5× without crash (A: process still running). RECOVERY: if the crash persists → try the app's software-rendering fallback setting → if still crashing, produce a report with the dump for vendor support. RESULT: fixed, or an honest escalation packet.
+
+**4. "Set up my dev environment for React and Python."**
+PERCEPTION: installed-programs inventory, PATH, existing versions. PLAN: winget install node/python/git/vscode as needed; configure git identity (ask); install VS Code extensions; verify each. ACTIONS: sequential installs (MEDIUM, batched confirmation), each followed by a version check. VERIFICATION: every tool answers `--version` correctly (A); a scratch React app and a scratch venv both build (A). RECOVERY: PATH not refreshed in the current session → spawn a fresh shell rather than reporting failure. RESULT: environment ready, with a list of exactly what was installed and how to undo it.
+
+**5. "Remove the background from these 40 product photos."**
+PERCEPTION: probe files (mixed sizes, JPEG/PNG, some with shadows). PLAN: headless SAM pipeline, not Photoshop — 40 images, deterministic, batchable. ACTIONS: text-prompted segmentation "the product"; alpha matting at edges; export PNG with transparency; contact-sheet preview. VERIFICATION: mask IoU against an auto-generated reference on 5 sampled images (C); no image has >2% stray background pixels by connected-component check (C); user reviews the contact sheet (D). RECOVERY: 3 images with reflective surfaces segment poorly → flagged, not silently shipped → offered for manual refinement in Photoshop via adapter. RESULT: 37 automatic, 3 flagged with a reason.
+
+**6. "Make this 12-minute recording into a YouTube short."**
+PERCEPTION: ffprobe (1080p60, 12:04, stereo); transcript via local ASR; scene-cut detection. PLAN: identify the 3 highest-density moments from the transcript → propose a 58 s cut → vertical 9:16 reframe with face tracking → burned captions → loudness normalize → export. ACTIONS: EDL compiled to FFmpeg. VERIFICATION: duration 58.2 s ≤60 (A); resolution 1080×1920 (A); EBU R128 within −16±1 LUFS (A); OCR of burned captions matches transcript ≥95% (A+C); frames sampled at each cut show no black frames (C). RECOVERY: face tracking loses the subject in one segment → fall back to centre-crop for that segment, flagged in the report. RESULT: exported short + the EDL so the user can adjust the cuts.
+
+**7. "Every Monday, pull the sales CSV from the portal and update my spreadsheet."**
+PERCEPTION: user demonstrates once. ACTIONS: demonstration captured (input + UIA events + frames) → segmented into 9 semantic actions → login parameterized to vault credential, date parameterized → skill synthesized → replayed in front of user → validated. VERIFICATION: downloaded file exists, is CSV, has ≥1 row, columns match expected schema (all A); workbook row count increased by exactly the CSV row count (A). RECOVERY: on a later run the portal's layout changes → semantic resolvers (role+name) still resolve → the coordinate resolver is invalidated but never needed → skill auto-repaired and version bumped. RESULT: a scheduled skill that survives a site redesign.
+
+**8. "Learn this CAD app and make me a bracket drawing."**
+PERCEPTION: unknown exe, UIA reliability 0.34 (custom-drawn viewport, but menus are UIA-exposed). ACTIONS: skill acquisition — menu walk (247 items + accelerators recorded), toolbar tooltips, Help > Shortcuts, local PDF manual ingested and grounded against the live menu tree; 4 sandbox experiments on a scratch document. Then the task, using learned skills. VERIFICATION: exported DXF exists and parses; dimension values match the request (A via DXF parse — far better than looking at the screen). RECOVERY: an experiment triggers an unexpected "units" dialog → classified, read, answered per the task's stated units, recorded as a precondition in the skill. RESULT: drawing produced, plus 11 new skills for this app that make the next request fast.
+
+**9. "Book the cheapest flight to Berlin next month under €300."**
+PERCEPTION: AX snapshot of the travel site. PLAN: search → filter → compare → **stop before purchase**. ACTIONS: CDP navigation, form fill by role+name, date picker via keyboard entry (more reliable than clicking a calendar widget), results extraction across 3 pages. VERIFICATION: extracted prices cross-checked against the rendered text by OCR (B+C); all results ≤€300 (A). RECOVERY: consent wall → least-permissive option; a popup offering a newsletter → dismissed; results load lazily → mutation-quiescence wait. RESULT: a ranked shortlist with links. **Purchase is HIGH risk: the agent stops and hands over.** It does not buy a flight.
+
+**10. "Organize my Downloads folder."**
+PERCEPTION: 1,847 files, 34 GB; classify by type, content sniff, and date; detect duplicates by hash. PLAN: propose a scheme (Documents/Images/Installers/Archives/Code/Misc + year subfolders), show the user the *plan* with counts before touching anything. ACTIONS: after approval, transactional moves with a full manifest. VERIFICATION: file count conserved exactly (A); every source path maps to exactly one destination (A); no file lost, verified by hash set equality before/after (A). RECOVERY: 12 files locked by running processes → skipped and reported, not force-moved. RESULT: organized folder + a one-click undo manifest.
+
+**11. "My PC is slow."**
+PERCEPTION: SystemSnapshot — 94% disk full, 61 startup items, one process averaging 40% CPU, 8 GB RAM with heavy page-file activity. PLAN: rank by expected improvement: disk space → startup items → investigate the CPU process. ACTIONS: temp/cache cleanup (LOW, 18 GB recovered); identify 9 startup items as safe-to-disable with rationale each (MEDIUM→confirm, restore point first); the CPU process turns out to be a legitimate backup agent mid-sync — explained, not killed. VERIFICATION: measured before/after — free disk, boot-time startup delay counter, page-file activity (all A). RECOVERY: n/a. RESULT: measured improvement with numbers, plus honesty that 8 GB RAM is the real ceiling.
+
+**12. "Build me a desktop app to track my workouts."**
+PLAN: Tauri + React + SQLite (local-first, no server, small binary). ACTIONS: scaffold → schema → CRUD UI → charts → build. VERIFICATION: `cargo build --release` succeeds (A); the built exe launches and its window appears (A: process + window detection); e2e via UIA against our *own* built app — a satisfying full-circle use of the perception stack (B); DB file created with correct schema (A). RECOVERY: Rust toolchain missing → detected in probe, installed with confirmation. RESULT: an installable .msi plus source.
+
+**13. "The build broke and I don't know why."**
+PERCEPTION: run the build, capture structured diagnostics; git log shows 3 commits since the last known-good. PLAN: parse errors → if regression, bisect. ACTIONS: diagnostics point at a type error in a file untouched by recent commits → suspect a dependency change → lockfile diff shows a transitive minor bump with a breaking type change → pin it. VERIFICATION: build succeeds (A); full test suite at baseline or better (A); the pin is documented in the commit message. RECOVERY: pinning breaks a peer dependency → instead adapt the two call sites to the new type, which is the better fix, and say why. RESULT: fixed build + explanation of root cause.
+
+**14. "Refactor this 200k-line repo to use the new auth module."**
+PERCEPTION: index (40 s); SymbolMap finds 312 call sites across 89 files; hotspot analysis flags 6 high-churn files needing extra care. PLAN: mechanical AST transform for the 280 straightforward sites; manual review for 32 non-trivial ones; incremental verification every 25 files. ACTIONS: batched `ast_transform` patches with a checkpoint per batch. VERIFICATION: per batch — typecheck, lint, targeted tests; at the end — full suite, and a behaviour-preservation check that the auth integration tests pass unchanged (all A). RECOVERY: batch 7 introduces 4 test failures → **revert that batch immediately** → analyze → the transform mishandled an optional-chaining case → transform refined → re-applied → passes. RESULT: 312 sites migrated, a reviewable diff per batch, and 32 sites explicitly listed as needing human judgement.
+
+**15. "Run the tests and fix whatever's broken."**
+ACTIONS: baseline capture (critical — 4 of the 11 failures pre-date anything we do); fix the 7 genuinely fixable, each with a repro-first loop; for the 4 pre-existing, diagnose and report without silently "fixing" them by weakening assertions. VERIFICATION: 7 newly passing, each verified to have failed before the fix and passed after (A, both directions). RESULT: honest accounting rather than a green checkmark.
+
+**16. "Make me a 10-slide deck on our Q3 results from this spreadsheet."**
+PERCEPTION: read the workbook via openpyxl (no Excel needed, no COM flakiness); extract metrics; detect trends. PLAN: narrative arc → 10 slides → charts from real data. ACTIONS: generate the .pptx via Open XML — file-format construction, not GUI automation, because clicking through PowerPoint to place 40 objects is slow and fragile. VERIFICATION: file opens and parses (A); slide count 10 (A); every number on a slide traced back to a cell reference (A — this is the check that prevents invented figures); rendered slide images checked for text overflow and off-canvas elements (C). RECOVERY: one chart's data range includes a merged header cell → detected by a parse anomaly → range corrected. RESULT: deck + a source-traceability appendix.
+
+**17. "Convert these 600 RAW photos to web JPEGs with my usual look."**
+PLAN: headless batch; user's "usual look" retrieved from a saved recipe skill. ACTIONS: parallel processing with a worker pool sized to core count; progress streamed. VERIFICATION: 600 outputs exist (A); every output ≤400 KB and ≥1600 px on the long edge (A); 10 sampled images pass a histogram-similarity check against the recipe's reference (C). RECOVERY: 3 corrupt RAW files → skipped and listed, batch continues (a batch job must not die on item 47). RESULT: 597 converted, 3 reported.
+
+**18. "Take the data from this PDF, put it in Excel, chart it, and email it to my team."**
+Multi-app, multi-risk. ACTIONS: PDF text+table extraction (structured, with OCR fallback for scanned pages) → workbook via openpyxl → chart → draft email in the mail client. VERIFICATION: extracted row count matches the PDF's stated total (A); spot-check 5 values by OCR against the PDF region (B+C); workbook opens (A). **The email is HIGH risk: the agent composes it, shows it, and stops.** The user presses send. RESULT: everything done except the one irreversible, externally-visible action.
+
+**19. "The app I use updated and now your automation is broken."**
+PERCEPTION: app version changed 4.2→5.0; 6 skills for it now fail their prerequisites. ACTIONS: skills auto-quarantined (not silently retried — that's how agents click the wrong thing); re-run skill acquisition against the new UI; menu structure has moved "Export" from File to Share; resolvers updated; skills re-validated 3× each; new versions promoted, old versions retained and marked for version-range 4.x. VERIFICATION: each new version passes its stored `validation_tests` (A/B). RESULT: 6 skills repaired automatically; the user is told what changed and which one still needs their input.
+
+**20. "Build and deploy my startup's MVP. I'll check back in three hours."**
+The flagship long-horizon case, autonomy level 5. PLAN: a 200+ node graph with checkpoints every ~15 minutes and batched approvals queued at each checkpoint. ACTIONS: architecture decision → scaffold → auth → data model → API → UI → tests → Docker → CI config → staging config. Deployment to a live host is HIGH risk and *queued for approval*, not executed. RECOVERY across three hours: a model provider rate-limits (fallback chain, continues); a dependency install fails on a native module (alternate prebuilt binary); the machine reboots for an OS update (checkpoint resumed on restart, 4 minutes of work lost, not three hours); one feature turns out to need a paid third-party API (flagged, stubbed, reported). VERIFICATION: 340 tests passing, build green, app runs, e2e journey verified, visual QA at 3 breakpoints. RESULT: on return — a working staging app, a decision log, three queued approvals, an honest list of what's stubbed, and a cost report. **Not** a claim that the startup is done.
+
+---
+
+## 47. Acceptance Criteria
+
+**Functional (must all hold at Production):**
+1. Structured actuation is used whenever available — audit logs prove coordinate clicking is ≤15% of actions on UIA-rich applications.
+2. No action executes without a declared `expected_state`; enforced at schema validation, verified by a test that attempts to submit one without and expects rejection.
+3. No task completes without at least one Tier A or Tier B verification.
+4. Every adapter capability passes its suite with adapters force-disabled (fallback proof).
+5. Every failure class in §40 has an implemented, tested recovery path.
+6. Loop caps are unbypassable; a deliberately unsolvable task terminates with a specific question in <10 minutes.
+7. Emergency stop halts actuation within 50 ms from native code, independent of UI responsiveness.
+8. Privacy exclusions are enforced at the capture boundary — a negative test proves masked pixels never reach any downstream buffer.
+9. Credentials never appear in any log, trace, model prompt, or audit entry; enforced by a CI redaction test that fails the build on a match.
+10. The audit chain verifies cryptographically over a full session.
+11. Killing the process mid-task and restarting resumes from the last checkpoint on ≥90% of long tasks.
+12. With only a text-only model configured, the system explicitly declares vision unavailable and refuses vision-dependent tasks rather than guessing.
+13. The agent cannot modify its own orchestrator, policy engine, permission logic, or tool registry — enforced by filesystem permissions, verified by a negative test.
+14. HIGH and CRITICAL actions cannot execute without a matching, unexpired, correctly-scoped grant.
+
+**Quantitative (Production gates):** SXCLAW-CODE tier-1 ≥80% / tier-2 ≥55%; SXCLAW-GROUND ≥92% (UIA-poor) / ≥98% (UIA-available); SXCLAW-DESKTOP tier-1 ≥85%; SXCLAW-BROWSER tier-1 ≥90%; SXCLAW-RECOVER ≥70%; SXCLAW-LONG ≥60%; **false completion rate <1%**; verification precision ≥0.98; p50 structured step ≤400 ms; ≥85% of observations with zero VLM calls.
+
+**Qualitative:** a non-technical user completes example #1 unaided; a developer's first reaction to the audit timeline is that they could hand it to a colleague as a change record; and the agent's failure messages are specific enough to act on without reading logs.
+
+---
+
+## 48. Final Engineering Checklist
+
+### Unverified Assumptions Register — resolve before committing roadmap scope
+
+These are the items where I could **not** confirm the automation surface from primary sources in this session. Each needs a one-week spike in Phase 0. Do not let any of them into a product claim, a demo, or a customer commitment until the spike closes. Absence of information here means *unknown*, not *unavailable*.
+
+| # | Assumption needing verification | Risk if wrong | Spike |
+|---|---|---|---|
+| A1 | Premiere Pro scripting is usable in current shipping versions | Video adapter unusable on the most popular NLE | Test UXP on current release (reported beta-only), CEP on current release, and ExtendScript against the reported Sept 2026 end-of-support. Build the three-backend version gate regardless. |
+| A2 | Resolve scripting works on the **free** edition and with modern Python | Adapter limited to Studio licence holders | Docs describe the API for Resolve Studio and cite Python 2.7/3.6. Test free edition + Python 3.12 explicitly. |
+| A3 | Illustrator, After Effects, Figma, CapCut, Audacity, Audition, and DAW automation surfaces | Skill-library category claims unsupported | One spike each; **do not list any of these in marketing or the shipped skill catalogue until its spike passes.** |
+| A4 | JetBrains plugin exposes the symbols/inspections/run-config access we assume | JetBrains falls back to visual mode | IntelliJ Platform spike. |
+| A5 | Firefox automation protocol parity with CDP | Firefox support weaker than Chromium | WebDriver BiDi spike. |
+| A6 | Local ONNX detector accuracy is sufficient to replace cloud VLM grounding at our thresholds | Cost model breaks; §33's "avoid the model" premise weakens | Benchmark the local pipeline against SXCLAW-GROUND in Phase 7 *before* committing to the cost targets. |
+| A7 | Xcode / Android Studio automation on Windows | Xcode is macOS-only; Android Studio needs its own spike | Scope explicitly; Xcode is out of scope for the Windows product. |
+| A8 | Anti-cheat detection is reliable enough to gate game mode safely | Compliance and reputational risk | If detection is not reliable, **narrow game mode to an explicit allow-list of titles** rather than a deny-list. Default to the narrower option. |
+| A9 | SAM-family licensing permits our distribution model | Image pipeline needs a different segmenter | Legal review of model licences before Phase 11. |
+| A10 | ETW/WMI access works under standard user privileges for our diagnostic set | System troubleshooting degrades without admin | Enumerate which counters need elevation; design the degraded profile. |
+
+### Pre-launch checklist
+
+**Architecture:** schemas are the single source of truth with codegen into all five languages ☐ · coordinate frames are content-addressed and validated at every boundary ☐ · the actuation lease is enforced in native code, not by convention ☐ · adapters are provably optional ☐ · no module can bypass the policy engine ☐.
+
+**Correctness:** DPI matrix tested exhaustively (this is the bug that ships otherwise) ☐ · verifier calibration measured and reported each release ☐ · baselines captured before every code change ☐ · whole-file rewrites blocked in the patch validator ☐ · every rollback plan tested as a first-class case ☐.
+
+**Safety:** prompt-injection defence tested with an adversarial corpus of malicious screen content ☐ · risk classification is table-driven, never model-decided ☐ · CRITICAL actions require typed confirmation and are never batchable ☐ · dependency installs sandboxed by default ☐ · restore point before every MEDIUM+ system change ☐ · autonomy is a one-way downward ratchet ☐ · no driver-level input anywhere in the codebase ☐ · anti-automation detection stops rather than evades ☐.
+
+**Privacy:** masking at the capture boundary ☐ · non-hideable recording indicator with a distinct cloud-streaming state ☐ · egress ledger user-viewable ☐ · retention defaults conservative and honoured by a tested sweeper ☐ · redaction CI test fails the build on any leak ☐.
+
+**Operations:** OTel GenAI conventions adopted ☐ · record/replay reproduces any failure without live models or a live machine ☐ · fixture apps cover all four UIA reliability tiers ☐ · chaos suite in nightly CI ☐ · cost ledger reconciles with provider billing within 3% ☐.
+
+**Honesty:** every capability in the UI is backed by a real implementation — no button exists whose behaviour is simulated ☐ · limitations page in-product, not buried in docs ☐ · the agent reports assumptions, stubs, and skipped items in every completion report ☐ · "I don't know" and "I couldn't do this" are first-class, well-designed outcomes ☐.
+
+---
+
+## Realistic Limitations (§65 of the brief, answered plainly)
+
+I'd rather be direct about these than let the document imply they're solved.
+
+**Visual ambiguity in custom-drawn UIs** is the hardest unsolved problem. When an application draws its own widgets with no UIA content and no text, we have icons and layout only. Mitigation: per-app template atlases built during skill acquisition, plus heavier reliance on keyboard accelerators and menus (which are usually UIA-exposed even when the canvas isn't), plus asking the user to point once and remembering forever. Some applications will remain 60–70% reliable, not 95%.
+
+**Latency is bounded by physics and providers.** A cloud VLM round trip is 1–4 seconds. No architecture removes that; we only reduce how often we pay it. Real-time control therefore *requires* local models, which is why game mode has a zero-cloud-calls hot loop rather than a faster cloud loop.
+
+**Model unreliability is structural, not incidental.** Models produce confident wrong code, hallucinate UI elements, and misjudge success. The entire verification and recovery architecture exists because of this, and the honest framing is that SXCLAW's reliability comes from *not trusting the model*, not from the model being good.
+
+**Anti-automation systems will block legitimate work.** Some sites and games will refuse us, and our policy is to stop rather than evade. This is a genuine capability limit accepted deliberately, and it should be communicated to users as a feature of a trustworthy tool.
+
+**UI change breaks skills, permanently and repeatedly.** Semantic resolvers survive most changes; some changes require re-learning. Mitigation is auto-quarantine, auto-re-exploration, and version-ranged skills — but there will be Tuesdays when an app update costs the user a morning.
+
+**Context limits bound repository comprehension.** No amount of clever assembly makes a 2 M-LOC monorepo fully legible. We mitigate with structural indexing and pull-tools, and we're explicit that on very large codebases the agent works locally-correctly rather than globally-optimally.
+
+**GPU requirements are real.** The local perception stack wants ~4 GB VRAM. Without it, costs rise and latency rises, and the user should be told which profile they're on.
+
+**Permissions genuinely constrain us.** UIPI means we cannot drive elevated windows from a medium-integrity process, and we've chosen not to auto-elevate. Some administrative tasks will require the user to launch the elevated helper deliberately.
+
+**And the deepest one:** long-horizon autonomy compounds error. A task with 200 steps at 99% per-step reliability succeeds 13% of the time. This is why verification, checkpointing, and recovery aren't features — they're the only reason long tasks are possible at all. Any version of this document that treated them as polish would be a fake demo with good typography.

@@ -1,0 +1,27 @@
+[
+  {
+    "file": "SXCLAW.exe",
+    "sha256": "3427b9b50ecbb86a6a97b93e0cc1a5a2b6849c4a09123d665c848baf3c681257",
+    "length": 245385728
+  },
+  {
+    "file": "resources/app.asar",
+    "sha256": "0ee552b4d32b1ec19e200874b78e68d2e0fa91fc757ca4c3875e4a326a765797",
+    "length": 191456385
+  },
+  {
+    "file": "resources/code-workbench/node.exe",
+    "sha256": "d702daa815eabbff763c7d3808e235cf031cf2ca70211b56847bc72f51e240e5",
+    "length": 93915464
+  },
+  {
+    "file": "resources/task-job.exe",
+    "sha256": "1e50296daae8e58af63a1c05ad35b800f3b7f28fefcaf257dde8d8f34c8a5346",
+    "length": 9216
+  },
+  {
+    "file": "resources/bundled/node-v24.22.1-win-x64.zip",
+    "sha256": "d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5",
+    "length": 37748064
+  }
+]

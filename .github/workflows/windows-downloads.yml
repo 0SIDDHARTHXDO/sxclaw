@@ -1,0 +1,49 @@
+name: Publish Windows download metadata
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag, for example v0.1.0-rc.manual.120
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: sxclaw-download-metadata
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare metadata-only branch
+        run: |
+          gh auth setup-git
+          repo="https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code --heads "$repo" sxclaw-downloads; then
+            git clone --single-branch --branch sxclaw-downloads --depth 1 "$repo" "$RUNNER_TEMP/catalog"
+          else
+            git init -b sxclaw-downloads "$RUNNER_TEMP/catalog"
+            git -C "$RUNNER_TEMP/catalog" remote add origin "$repo"
+          fi
+      - name: Verify installer and prepare feed
+        run: node website/scripts/publish.mjs "$RUNNER_TEMP/catalog"
+      - name: Publish metadata
+        working-directory: ${{ runner.temp }}/catalog
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add windows/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Windows download metadata"
+            git push origin HEAD:refs/heads/sxclaw-downloads
+          fi

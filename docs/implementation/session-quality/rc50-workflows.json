@@ -1,0 +1,581 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc50-workflows-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc50-workflows.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "adaptive-ide.spec.ts",
+      "file": "adaptive-ide.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Smart Entry maps a Flutter goal to the real Flutter template and writes a genuine scaffold",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21275,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:36:21.642Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-69a6c231af22741e8c8f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "Work with AI leaves the IDE for the real Agent workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12028,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:36:42.966Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-0490af7386d2adfc58e2",
+          "file": "adaptive-ide.spec.ts",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "adaptive tools hide Android for a Node workspace, can be overridden, and reset",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19593,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:36:55.011Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-0914696c2da8ea5a263e",
+          "file": "adaptive-ide.spec.ts",
+          "line": 70,
+          "column": 1
+        },
+        {
+          "title": "named layouts change real panels and persist across a reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17777,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:37:14.622Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-bb14f67bae7de582450f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 104,
+          "column": 1
+        },
+        {
+          "title": "project library pins, safe switching and continue-recent work through the real app",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23428,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:37:32.409Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-2c5acd45fff2561daa2c",
+          "file": "adaptive-ide.spec.ts",
+          "line": 137,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "new-project.spec.ts",
+      "file": "new-project.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create python opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11024,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:37:55.880Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-9542d318800820518de9",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create cpp-cmake opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10452,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:38:06.917Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-63b7c95328b457d84c1b",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create csharp-framework opens its starting file and relevant workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 24444,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('tab', { name: 'Build', exact: true })\nExpected: \u001b[32m\"\u001b[7mtru\u001b[27me\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7mfals\u001b[27me\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('tab', { name: 'Build', exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button role=\"tab\" data-active=\"false\" aria-selected=\"false\" class=\"code-bottom-tab\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"false\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('tab', { name: 'Build', exact: true })\nExpected: \u001b[32m\"\u001b[7mtru\u001b[27me\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7mfals\u001b[27me\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('tab', { name: 'Build', exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button role=\"tab\" data-active=\"false\" aria-selected=\"false\" class=\"code-bottom-tab\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"false\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\new-project.spec.ts:50:77",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                      "column": 77,
+                      "line": 50
+                    },
+                    "snippet": "  48 |       if (template === 'android-kotlin') await expect(page.locator('.code-android')).toBeVisible()\n  49 |       if (template === 'cpp-cmake' || template === 'csharp-framework') {\n> 50 |         await expect(page.getByRole('tab', { name: 'Build', exact: true })).toHaveAttribute('aria-selected', 'true')\n     |                                                                             ^\n  51 |       }\n  52 |       await expect(page.locator('.code-preview-action')).toHaveCount(0)\n  53 |     } finally {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                        "column": 77,
+                        "line": 50
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('tab', { name: 'Build', exact: true })\nExpected: \u001b[32m\"\u001b[7mtru\u001b[27me\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7mfals\u001b[27me\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('tab', { name: 'Build', exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button role=\"tab\" data-active=\"false\" aria-selected=\"false\" class=\"code-bottom-tab\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"false\"\u001b[22m\n\n\n  48 |       if (template === 'android-kotlin') await expect(page.locator('.code-android')).toBeVisible()\n  49 |       if (template === 'cpp-cmake' || template === 'csharp-framework') {\n> 50 |         await expect(page.getByRole('tab', { name: 'Build', exact: true })).toHaveAttribute('aria-selected', 'true')\n     |                                                                             ^\n  51 |       }\n  52 |       await expect(page.locator('.code-preview-action')).toHaveCount(0)\n  53 |     } finally {\n    at D:\\NEWAP\\tests\\e2e\\new-project.spec.ts:50:77"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:38:17.383Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc50-workflows-results\\new-project-create-csharp--a9a1b-file-and-relevant-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc50-workflows-results\\new-project-create-csharp--a9a1b-file-and-relevant-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                    "column": 77,
+                    "line": 50
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-7b2052c0b0a8d917a109",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create android-kotlin opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9988,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:38:43.063Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-6de3f6cdc355653978ca",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create flutter-app opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:38:53.074Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-90ec4a94641e2ea334d3",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "New Project scaffold writes the static site, opens src/main.js, and refuses to clobber",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 40796,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-tree').getByText('src', { exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <span title=\"src\" class=\"code-tree-name\">src</span>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  52 × retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n",
+                    "stack": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-tree').getByText('src', { exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <span title=\"src\" class=\"code-tree-name\">src</span>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  52 × retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\new-project.spec.ts:112:72",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                      "column": 72,
+                      "line": 112
+                    },
+                    "snippet": "  110 |\n  111 |     // --- Open src/main.js in the real editor -------------------------------\n> 112 |     await page.locator('.code-tree').getByText('src', { exact: true }).click()\n      |                                                                        ^\n  113 |     await page.locator('.code-tree').getByText('main.js', { exact: true }).click()\n  114 |     await expect(page.locator('.code-crumb[data-file=\"true\"]')).toHaveAttribute('title', 'src/main.js', {\n  115 |       timeout: 25_000"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                        "column": 72,
+                        "line": 112
+                      },
+                      "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-tree').getByText('src', { exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <span title=\"src\" class=\"code-tree-name\">src</span>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not stable\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  2 × retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m      - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  52 × retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\u001b[2m       - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div role=\"presentation\" class=\"trustflow-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\n\n  110 |\n  111 |     // --- Open src/main.js in the real editor -------------------------------\n> 112 |     await page.locator('.code-tree').getByText('src', { exact: true }).click()\n      |                                                                        ^\n  113 |     await page.locator('.code-tree').getByText('main.js', { exact: true }).click()\n  114 |     await expect(page.locator('.code-crumb[data-file=\"true\"]')).toHaveAttribute('title', 'src/main.js', {\n  115 |       timeout: 25_000\n    at D:\\NEWAP\\tests\\e2e\\new-project.spec.ts:112:72"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:39:03.616Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc50-workflows-results\\new-project-New-Project-sc-6ac5e-n-js-and-refuses-to-clobber\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc50-workflows-results\\new-project-New-Project-sc-6ac5e-n-js-and-refuses-to-clobber\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\new-project.spec.ts",
+                    "column": 72,
+                    "line": 112
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-39a2b04296ace03e2702",
+          "file": "new-project.spec.ts",
+          "line": 60,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-15T07:36:17.899Z",
+    "duration": 206576.97699999998,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

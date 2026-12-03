@@ -1,0 +1,425 @@
+{
+  "tool": "scripts/visual-compare.mjs",
+  "baseline": "docs/visual-baseline/session-q/baseline",
+  "current": "docs/visual-baseline/session-q/current",
+  "tolerance": 0.01,
+  "channelTolerance": 12,
+  "approved": false,
+  "reason": null,
+  "failed": 0,
+  "total": 23,
+  "results": [
+    {
+      "file": "01-smart-entry-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "01-smart-entry-1600.diff.png",
+      "baselineSha256": "fb6e2c117aa8737f87619fa723529c52dd5f4af021746a350016f45d9d5b0819",
+      "currentSha256": "fb6e2c117aa8737f87619fa723529c52dd5f4af021746a350016f45d9d5b0819"
+    },
+    {
+      "file": "02-node-dark-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1550,
+      "changedRatio": 0.001137,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.065,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 263,
+        "height": 15
+      },
+      "diff": "02-node-dark-1600.diff.png",
+      "baselineSha256": "f6bf38b736c59cd49a5d8b5c0c01fc19948c345af631a36aa2b990ae3cac0832",
+      "currentSha256": "3434a91084d644cdadd0f7716021e1c9212c757079f13112b20a5edcb33ac485"
+    },
+    {
+      "file": "03-node-dark-1366.png",
+      "status": "pass",
+      "width": 1350,
+      "height": 729,
+      "changedPixels": 3310,
+      "changedRatio": 0.003363,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.159,
+      "bounds": {
+        "x": 133,
+        "y": 49,
+        "width": 605,
+        "height": 15
+      },
+      "diff": "03-node-dark-1366.diff.png",
+      "baselineSha256": "cbe065485f2f986a7d68a30d3c7f76dd0c09d2aa9024e6c55f77f5aa248b87fd",
+      "currentSha256": "57d897f3a6fa2297b98ddd3d99029b7af88eb3d2f83f8fccc3a8cb2426a18fc0"
+    },
+    {
+      "file": "04-node-dark-1920.png",
+      "status": "pass",
+      "width": 1904,
+      "height": 1041,
+      "changedPixels": 1550,
+      "changedRatio": 0.000782,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.045,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 263,
+        "height": 15
+      },
+      "diff": "04-node-dark-1920.diff.png",
+      "baselineSha256": "203b6a5f5c39f29d0d4949e9c86eaf18ba06400bfb59327d8e1b5c917d5c6465",
+      "currentSha256": "70845723081799335defb0410f9e8d461362134e2579ea1b1df8d0bfc15337e4"
+    },
+    {
+      "file": "05-task-execution-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1550,
+      "changedRatio": 0.001137,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.065,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 263,
+        "height": 15
+      },
+      "diff": "05-task-execution-1600.diff.png",
+      "baselineSha256": "c5ece4c20e2f1ca90ef26c76786f5346e29e9b909ef6f6662472aa72de7e58fd",
+      "currentSha256": "83fa4811d2125c35005e068a54330ea05f84d9412ec99cc780109183f3540672"
+    },
+    {
+      "file": "06-readiness-node-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1550,
+      "changedRatio": 0.001137,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.065,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 263,
+        "height": 15
+      },
+      "diff": "06-readiness-node-1600.diff.png",
+      "baselineSha256": "ac5ab74f3879938a881b064e56cbff77fa719ebc259032ee6971e2cf6c48b367",
+      "currentSha256": "767b3d2fde02233d58c839ec5c63059918e0ee2cec6ea7b63dd81cb688badb82"
+    },
+    {
+      "file": "07-ai-chat-activity-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1635,
+      "changedRatio": 0.001199,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.069,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 957,
+        "height": 633
+      },
+      "diff": "07-ai-chat-activity-1600.diff.png",
+      "baselineSha256": "b9ae82454b9429133bee54fc0ff05f35b396e32fb146f3607c38010c6f4314cb",
+      "currentSha256": "3cb040ca99c7aae43e0b75ac49e6febf11b87e2ae877db834f096ef92513d856"
+    },
+    {
+      "file": "08-debugger-stopped-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1635,
+      "changedRatio": 0.001199,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.069,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 957,
+        "height": 633
+      },
+      "diff": "08-debugger-stopped-1600.diff.png",
+      "baselineSha256": "941b6f6bf9cef4d0c812722f8239487988d634211e3df8ffe5fbd7b30ae52c72",
+      "currentSha256": "0055048e647de3f651dc12dc8a17d00812fead57bcf74349959b3c08442bdf0a"
+    },
+    {
+      "file": "09-node-light-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1531,
+      "changedRatio": 0.001123,
+      "maxChannelDelta": 167,
+      "meanChannelDelta": 0.067,
+      "bounds": {
+        "x": 526,
+        "y": 49,
+        "width": 957,
+        "height": 612
+      },
+      "diff": "09-node-light-1600.diff.png",
+      "baselineSha256": "16662c093ec2e303925b45ca5f3fee665965af1d5939714383c8b5f59fea5aa2",
+      "currentSha256": "5d537978a7f38b9a540e404ff513339f1a2d775a1c8506487f0d0a280f2c9f98"
+    },
+    {
+      "file": "10-multilanguage-readiness-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1705,
+      "changedRatio": 0.00125,
+      "maxChannelDelta": 167,
+      "meanChannelDelta": 0.084,
+      "bounds": {
+        "x": 553,
+        "y": 49,
+        "width": 293,
+        "height": 15
+      },
+      "diff": "10-multilanguage-readiness-1600.diff.png",
+      "baselineSha256": "3947103c62268567c8a1d8a15354db88e1f35fd35e2e3729ad35317ba4b2ddc5",
+      "currentSha256": "4e9ec4cd7e8429d8d8735f2877fa4154e8760b8350f4826dcf86d3a1d920f95f"
+    },
+    {
+      "file": "11-marketplace-browse.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 854,
+      "changedRatio": 0.000776,
+      "maxChannelDelta": 45,
+      "meanChannelDelta": 0.03,
+      "bounds": {
+        "x": 790,
+        "y": 228,
+        "width": 6,
+        "height": 474
+      },
+      "diff": "11-marketplace-browse.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "12-marketplace-detail.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "12-marketplace-detail.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "13-marketplace-permission-review.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "13-marketplace-permission-review.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "14-marketplace-installed.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "14-marketplace-installed.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "15-marketplace-unsupported.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "15-marketplace-unsupported.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "16-extension-webview.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1832,
+      "changedRatio": 0.001664,
+      "maxChannelDelta": 159,
+      "meanChannelDelta": 0.099,
+      "bounds": {
+        "x": 272,
+        "y": 49,
+        "width": 471,
+        "height": 722
+      },
+      "diff": "16-extension-webview.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "17-extension-tree.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1593,
+      "changedRatio": 0.001447,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.091,
+      "bounds": {
+        "x": 522,
+        "y": 49,
+        "width": 258,
+        "height": 15
+      },
+      "diff": "17-extension-tree.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "18-extension-configuration.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1593,
+      "changedRatio": 0.001447,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.091,
+      "bounds": {
+        "x": 522,
+        "y": 49,
+        "width": 258,
+        "height": 15
+      },
+      "diff": "18-extension-configuration.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "19-python-debugger-stopped.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 5052,
+      "changedRatio": 0.00459,
+      "maxChannelDelta": 206,
+      "meanChannelDelta": 0.319,
+      "bounds": {
+        "x": 210,
+        "y": 10,
+        "width": 484,
+        "height": 216
+      },
+      "diff": "19-python-debugger-stopped.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "20-multiwindow-project-b.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 2211,
+      "changedRatio": 0.002009,
+      "maxChannelDelta": 201,
+      "meanChannelDelta": 0.122,
+      "bounds": {
+        "x": 212,
+        "y": 49,
+        "width": 545,
+        "height": 722
+      },
+      "diff": "20-multiwindow-project-b.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "21-multiwindow-project-a.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1315,
+      "changedRatio": 0.001195,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.081,
+      "bounds": {
+        "x": 544,
+        "y": 49,
+        "width": 216,
+        "height": 15
+      },
+      "diff": "21-multiwindow-project-a.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "22-inline-ai-red-green.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1050,
+      "changedRatio": 0.000954,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.06,
+      "bounds": {
+        "x": 464,
+        "y": 49,
+        "width": 197,
+        "height": 15
+      },
+      "diff": "22-inline-ai-red-green.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    },
+    {
+      "file": "23-inline-ai-hunk-decisions.png",
+      "status": "pass",
+      "width": 1424,
+      "height": 773,
+      "changedPixels": 1061,
+      "changedRatio": 0.000964,
+      "maxChannelDelta": 150,
+      "meanChannelDelta": 0.064,
+      "bounds": {
+        "x": 472,
+        "y": 49,
+        "width": 200,
+        "height": 15
+      },
+      "diff": "23-inline-ai-hunk-decisions.diff.png",
+      "baselineSha256": null,
+      "currentSha256": null
+    }
+  ]
+}

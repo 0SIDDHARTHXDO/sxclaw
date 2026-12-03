@@ -1,0 +1,18 @@
+{
+  "source": "Current application services, invoked directly in publisher-signed system Node with publisher-signed Git and GCM",
+  "fixture": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ide-git-service-IDRohH",
+  "commit": "ec5377b008a91231b3e1e7716bb0dcdd55bef192",
+  "githubAccountCount": 0,
+  "actions": [
+    "Empty workspace repository detection",
+    "Initialize repository and show untracked main.py",
+    "Initial branch caption",
+    "Stage file",
+    "Compare modified file",
+    "Unstage and retain worktree edits",
+    "Commit message and author",
+    "Committed blob and clean worktree",
+    "GitHub account detection matches signed Git Credential Manager",
+    "Run saves the focused split editor and survives same-workspace refresh"
+  ]
+}

@@ -1,0 +1,741 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\playwright.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence/regression-03/electron-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": {
+      "command": "npx vite --host 127.0.0.1 --port 4173",
+      "url": "http://127.0.0.1:4173/tests/ui/screens.html",
+      "reuseExistingServer": true,
+      "timeout": 30000
+    }
+  },
+  "suites": [
+    {
+      "title": "e2e\\ai-build-integration.spec.ts",
+      "file": "e2e/ai-build-integration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16950,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "AD-AI-10 setup+provider+workspace: 1372ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 baseline real build/run 42: 8008ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 AI proposal approved on disk: 1535ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 rebuilt+ran 43: 3965ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 ctest through product service: 454ms\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:14:49.699Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ai-build-integration",
+                      "contentType": "application/json",
+                      "body": "ewogICJzdGFnZXMiOiBbCiAgICAiYmFzZWxpbmUgYnVpbGQvcnVuIDQyIiwKICAgICJBSSBpbmxpbmUgcHJvcG9zYWwgYXBwcm92ZWQgb24gZGlzayIsCiAgICAicmVidWlsZCArIHJ1biA0MyIsCiAgICAiQ1Rlc3QgdmlhIHByb2R1Y3Qgc2VydmljZSIKICBdLAogICJ0b29sY2hhaW4iOiAiTVNWQyAxNC40NC4zNTIwNyAoY29tcGlsZXIgdmVyc2lvbiAxOS40NCkgdmlhIHVzZXItc2VsZWN0ZWQgQnVpbGRUb29scyIsCiAgInByb3ZpZGVyIjogImxvb3BiYWNrIE9wZW5BSS1jb21wYXRpYmxlIGZpeHR1cmUgKG5vIGxpdmUga2V5KSIsCiAgIm5vdGUiOiAiRXZlcnkgc3RhZ2UgdXNlZCB0aGUgcHJvZHVjdGlvbiBzZXJ2aWNlczogaW5saW5lIHByZXZpZXcsIHBhdGNoIGVuZ2luZSwgbWFuYWdlZCB0YXNrIHJ1bm5lciwgQ01ha2UvQ1Rlc3Qgc2VydmljZXMuIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e13c9ed9825fcd4b932-2b19e0df3db7056ec7d1",
+          "file": "e2e/ai-build-integration.spec.ts",
+          "line": 72,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\app-surfaces.spec.ts",
+      "file": "e2e/app-surfaces.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "settings owns model configuration and its dialogs open and dismiss with Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4450,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:06.700Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d8ec27fe6818a4a2530-9636766e3ad79e8a73af",
+          "file": "e2e/app-surfaces.spec.ts",
+          "line": 11,
+          "column": 1
+        },
+        {
+          "title": "Meeting Notes is its own workspace and navigation returns without losing state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3298,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:11.163Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d8ec27fe6818a4a2530-80de4cdcf0a1df6d4e70",
+          "file": "e2e/app-surfaces.spec.ts",
+          "line": 39,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\approval-ownership.spec.ts",
+      "file": "e2e/approval-ownership.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3497,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:14.495Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "83559b6b1291180993d7-735045546b7a73c83d06",
+          "file": "e2e/approval-ownership.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\extension-runtime.spec.ts",
+      "file": "e2e/extension-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6555,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:18.035Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "01-workspace-fs-tree.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-real-ae975-ick-and-validated-Input-Box\\attachments\\01-workspace-fs-tree-png-b2878c88c082e5a6c0dfc10dd6d17692b88b2dd6.png"
+                    },
+                    {
+                      "name": "02-output-channel.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-real-ae975-ick-and-validated-Input-Box\\attachments\\02-output-channel-png-2e5c51825536987874a1d3070ffbc5306da31b4d.png"
+                    },
+                    {
+                      "name": "03-quickpick-input-box.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-real-ae975-ick-and-validated-Input-Box\\attachments\\03-quickpick-input-box-png-9f14f604bf37862cc60b291146b4342ca426d321.png"
+                    },
+                    {
+                      "name": "03b-input-validation.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-real-ae975-ick-and-validated-Input-Box\\attachments\\03b-input-validation-png-67ecd7a6428c19f1c6d3e5f4e87041c772f1845b.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d3dd17954493a2698fc5-d2bdde18fb9406961824",
+          "file": "e2e/extension-runtime.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6029,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:24.601Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "04-interactive-webview.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-a-co-bf023-es-messages-and-is-isolated\\attachments\\04-interactive-webview-png-0c303911a927cc8024eefeedad847d9e86b12853.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d3dd17954493a2698fc5-6125a3107be18c49c712",
+          "file": "e2e/extension-runtime.spec.ts",
+          "line": 193,
+          "column": 1
+        },
+        {
+          "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18480,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:30.641Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "05-second-window-output.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-two--13d77-a-killed-host-stay-isolated\\attachments\\05-second-window-output-png-d3b68a64ac7fa6764d5db6dd72dc4fa3f087fdd5.png"
+                    },
+                    {
+                      "name": "06-host-failure-isolation.png",
+                      "contentType": "image/png",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results\\e2e-extension-runtime-two--13d77-a-killed-host-stay-isolated\\attachments\\06-host-failure-isolation-png-c68bbd9d0fc8fad1e09b4c269ccf57ca757983e1.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d3dd17954493a2698fc5-8afd3cf76a01034f3bc2",
+          "file": "e2e/extension-runtime.spec.ts",
+          "line": 266,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\native-multi-window.spec.ts",
+      "file": "e2e/native-multi-window.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-WIN: closing an actual native build window leaves another window Node debugger running",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7246,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:49.151Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "13e27a7998928ba28377-23922de45026d5fcea1f",
+          "file": "e2e/native-multi-window.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\renderer-security.spec.ts",
+      "file": "e2e/renderer-security.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-SEC-01: unmanaged renderer cannot invoke privileged application IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3813,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:15:56.444Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1384685cd550c9e6d023-f37ed9f53ae30c1b7436",
+          "file": "e2e/renderer-security.spec.ts",
+          "line": 6,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-01: bounded recording bytes persist through real IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2777,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:00.268Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1384685cd550c9e6d023-009be5e1bf9d73b9ad29",
+          "file": "e2e/renderer-security.spec.ts",
+          "line": 30,
+          "column": 1
+        },
+        {
+          "title": "AH-SEC-03: camera and denied microphone requests fail without starting capture",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2754,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:03.057Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1384685cd550c9e6d023-c0d6c1dec72b1e051009",
+          "file": "e2e/renderer-security.spec.ts",
+          "line": 60,
+          "column": 1
+        },
+        {
+          "title": "AH-SEC-02: untrusted window cannot obtain microphone or camera permission",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2455,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:05.823Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1384685cd550c9e6d023-141e96e6ad86b6eb90d3",
+          "file": "e2e/renderer-security.spec.ts",
+          "line": 93,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\schedule-runtime.spec.ts",
+      "file": "e2e/schedule-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-AUTO-01: cron task executes through gateway using the exact selected provider",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2615,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:08.320Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3fe489842a23bd1d69c4-28362b5794e52ae3ec16",
+          "file": "e2e/schedule-runtime.spec.ts",
+          "line": 27,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e2e\\voice-lifecycle.spec.ts",
+      "file": "e2e/voice-lifecycle.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4758,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:10.980Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bea88e7b40e5351d9741-ff489ab488c79c813bbb",
+          "file": "e2e/voice-lifecycle.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3332,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:15.749Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bea88e7b40e5351d9741-60625f5b9bef166394e9",
+          "file": "e2e/voice-lifecycle.spec.ts",
+          "line": 67,
+          "column": 1
+        },
+        {
+          "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3997,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T13:16:19.092Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bea88e7b40e5351d9741-9db35f224876410af6c5",
+          "file": "e2e/voice-lifecycle.spec.ts",
+          "line": 110,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-07T13:14:47.088Z",
+    "duration": 96129.78300000001,
+    "expected": 16,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

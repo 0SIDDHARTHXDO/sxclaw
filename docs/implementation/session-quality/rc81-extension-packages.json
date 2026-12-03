@@ -1,0 +1,141 @@
+[
+  {
+    "id": "dracula-theme.theme-dracula",
+    "version": "2.25.1",
+    "filename": "dracula-theme.theme-dracula-2.25.1.vsix",
+    "url": "https://open-vsx.org/api/dracula-theme/theme-dracula/2.25.1/file/dracula-theme.theme-dracula-2.25.1.vsix",
+    "sha256": "f4d8c28fc64874b1b959cc90dbd39c84d5d35c9cf203e32b7a758dc9abf5b1cb",
+    "size": 483084,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "themes"
+    ],
+    "icon": "icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "GitHub.github-vscode-theme",
+    "version": "6.3.5",
+    "filename": "GitHub.github-vscode-theme-6.3.5.vsix",
+    "url": "https://open-vsx.org/api/GitHub/github-vscode-theme/6.3.5/file/GitHub.github-vscode-theme-6.3.5.vsix",
+    "sha256": "a85236a58ad490b1600ec5a0fd0cea7eec56fb9d33660a1ac82c6da639ad3af4",
+    "size": 91023,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "themes"
+    ],
+    "icon": "icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "akamud.vscode-theme-onedark",
+    "version": "2.3.0",
+    "filename": "akamud.vscode-theme-onedark-2.3.0.vsix",
+    "url": "https://open-vsx.org/api/akamud/vscode-theme-onedark/2.3.0/file/akamud.vscode-theme-onedark-2.3.0.vsix",
+    "sha256": "46b7471523cc2c0fcf526ed63b87b502e4102f3c3cde68d9f2eae9c9887a2e85",
+    "size": 18955,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "themes"
+    ],
+    "icon": "icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "sdras.night-owl",
+    "version": "2.1.1",
+    "filename": "sdras.night-owl-2.1.1.vsix",
+    "url": "https://open-vsx.org/api/sdras/night-owl/2.1.1/file/sdras.night-owl-2.1.1.vsix",
+    "sha256": "5ddeaad8d4afedbd1d6d514ed3641c92963270db558119401de5e1cc6f3bc1e3",
+    "size": 1441564,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "themes"
+    ],
+    "icon": "owl-icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "EricSia.pythonsnippets3",
+    "version": "3.3.18",
+    "filename": "EricSia.pythonsnippets3-3.3.18.vsix",
+    "url": "https://open-vsx.org/api/EricSia/pythonsnippets3/3.3.18/file/EricSia.pythonsnippets3-3.3.18.vsix",
+    "sha256": "2e7f358648639620ee7f8cc58b9d0dd9c10ff6c250d0460940b9af2650169ece",
+    "size": 85689,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "snippets"
+    ],
+    "icon": "icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "xabikos.JavaScriptSnippets",
+    "version": "1.8.0",
+    "filename": "xabikos.JavaScriptSnippets-1.8.0.vsix",
+    "url": "https://open-vsx.org/api/xabikos/JavaScriptSnippets/1.8.0/file/xabikos.JavaScriptSnippets-1.8.0.vsix",
+    "sha256": "5c13c2a95cbeb3f2498a3e5d731be52df141628b155e34a5bdb69a437b3883fd",
+    "size": 10862,
+    "main": null,
+    "browser": null,
+    "contributions": [
+      "snippets"
+    ],
+    "icon": "images/javascript.png",
+    "dependencies": []
+  },
+  {
+    "id": "ms-python.python",
+    "version": "2026.10.0",
+    "filename": "ms-python.python-2026.10.0.vsix",
+    "url": "https://open-vsx.org/api/ms-python/python/win32-x64/2026.10.0/file/ms-python.python-2026.10.0@win32-x64.vsix",
+    "sha256": "d09641352173dcc0b2cea8dfa6f3cc07232b9f46a5f9006aff79dc1df7a79168",
+    "size": 9178730,
+    "main": "./out/client/extension",
+    "browser": "./dist/extension.browser.js",
+    "contributions": [
+      "problemMatchers",
+      "walkthroughs",
+      "breakpoints",
+      "commands",
+      "configuration",
+      "debuggers",
+      "grammars",
+      "jsonValidation",
+      "keybindings",
+      "languages",
+      "menus",
+      "submenus",
+      "viewsWelcome",
+      "yamlValidation",
+      "languageModelTools"
+    ],
+    "icon": "icon.png",
+    "dependencies": []
+  },
+  {
+    "id": "formulahendry.code-runner",
+    "version": "0.12.2",
+    "filename": "formulahendry.code-runner-0.12.2.vsix",
+    "url": "https://open-vsx.org/api/formulahendry/code-runner/0.12.2/file/formulahendry.code-runner-0.12.2.vsix",
+    "sha256": "99246afaaff6bedec962976ea2cdd07e70ddd58b840666fdcf67fe21e3513dbe",
+    "size": 747744,
+    "main": "./out/src/extension",
+    "browser": null,
+    "contributions": [
+      "commands",
+      "keybindings",
+      "menus",
+      "configuration",
+      "languages",
+      "grammars"
+    ],
+    "icon": "images/logo.png",
+    "dependencies": []
+  }
+]

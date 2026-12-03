@@ -1,0 +1,127 @@
+[
+  {
+    "name": "freeze",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\freeze.log",
+    "startedAt": "2026-11-07T05:30:19.459Z",
+    "finishedAt": "2026-11-07T05:30:19.847Z",
+    "durationMs": 385.9823,
+    "exit": 0
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "typecheck"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\typecheck.log",
+    "startedAt": "2026-11-07T05:30:19.847Z",
+    "finishedAt": "2026-11-07T05:30:39.059Z",
+    "durationMs": 19211.4869,
+    "exit": 0
+  },
+  {
+    "name": "unit",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "test"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\unit.log",
+    "startedAt": "2026-11-07T05:30:39.059Z",
+    "finishedAt": "2026-11-07T05:33:45.512Z",
+    "durationMs": 186452.9683,
+    "exit": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\build.log",
+    "startedAt": "2026-11-07T05:33:45.513Z",
+    "finishedAt": "2026-11-07T05:34:55.267Z",
+    "durationMs": 69753.89970000001,
+    "exit": 0
+  },
+  {
+    "name": "redaction",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "redaction-gate"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\redaction.log",
+    "startedAt": "2026-11-07T05:34:55.267Z",
+    "finishedAt": "2026-11-07T05:34:55.883Z",
+    "durationMs": 615.3653000000049,
+    "exit": 0
+  },
+  {
+    "name": "electron",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\electron.log",
+    "startedAt": "2026-11-07T05:34:55.883Z",
+    "finishedAt": "2026-11-07T05:55:19.018Z",
+    "durationMs": 1223134.8031000001,
+    "exit": 1
+  },
+  {
+    "name": "visual",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "visual:compare"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\visual.log",
+    "startedAt": "2026-11-07T05:55:19.088Z",
+    "finishedAt": "2026-11-07T05:55:22.943Z",
+    "durationMs": 3854.443900000071,
+    "exit": 0
+  },
+  {
+    "name": "calibration",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "calibration"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\calibration.log",
+    "startedAt": "2026-11-07T05:55:22.943Z",
+    "finishedAt": "2026-11-07T05:55:23.586Z",
+    "durationMs": 642.4950999999419,
+    "exit": 0
+  },
+  {
+    "name": "prd",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "prd:coverage"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-af-evidence\\final-af\\prd.log",
+    "startedAt": "2026-11-07T05:55:23.586Z",
+    "finishedAt": "2026-11-07T05:55:24.082Z",
+    "durationMs": 496.5725000000093,
+    "exit": 0
+  }
+]

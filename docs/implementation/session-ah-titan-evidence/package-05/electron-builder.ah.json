@@ -1,0 +1,104 @@
+{
+  "appId": "com.siddharth.sxclaw",
+  "productName": "SXCLAW",
+  "copyright": "Copyright © Siddharth",
+  "directories": {
+    "output": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ah-rc5",
+    "buildResources": "build"
+  },
+  "files": [
+    "out/**/*",
+    "package.json",
+    "!**/*.map",
+    "!**/*.test.*",
+    "!**/*.spec.*",
+    "!**/node_modules/**/{test,tests,__tests__}/**/*",
+    "!**/node_modules/better-sqlite3/prebuilds/{darwin-*,linux-*,linuxmusl-*,win32-arm64}.node",
+    "!**/node_modules/node-pty/prebuilds/{darwin-arm64,darwin-x64,win32-arm64}/**/*",
+    "!**/node_modules/node-pty/third_party/conpty/*/win10-arm64/**/*",
+    "!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**/*",
+    "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "build/windows/task-job.exe",
+      "to": "task-job.exe"
+    },
+    {
+      "from": "build/windows/task-job-build.json",
+      "to": "task-job-build.json"
+    },
+    {
+      "from": "build/bundled",
+      "to": "bundled",
+      "filter": [
+        "**/*"
+      ]
+    },
+    {
+      "from": "docs/implementation/session-ag-evidence/onnxruntime-v1.29.0-LICENSE.txt",
+      "to": "licenses/onnxruntime-v1.29.0-LICENSE.txt"
+    }
+  ],
+  "protocols": [
+    {
+      "name": "SXCLAW sign-in",
+      "schemes": [
+        "axiom"
+      ]
+    }
+  ],
+  "npmRebuild": false,
+  "asarUnpack": [
+    "**/*.node",
+    "**/node_modules/node-pty/**",
+    "**/node_modules/@vscode/ripgrep-*/bin/**",
+    "**/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/**"
+  ],
+  "win": {
+    "target": [
+      "nsis"
+    ],
+    "icon": "build/icon.ico",
+    "signExecutable": false
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowElevation": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "SXCLAW",
+    "menuCategory": "SXCLAW",
+    "runAfterFinish": false,
+    "deleteAppDataOnUninstall": false,
+    "installerLanguages": [
+      "en_US"
+    ],
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico",
+    "installerHeaderIcon": "build/icon.ico"
+  },
+  "mac": {
+    "target": [
+      "dmg"
+    ],
+    "category": "public.app-category.productivity",
+    "icon": "build/icon.icns",
+    "hardenedRuntime": true
+  },
+  "linux": {
+    "target": [
+      "AppImage"
+    ],
+    "category": "Utility",
+    "icon": "build/icon.png"
+  },
+  "publish": null,
+  "electronDist": "node_modules/electron/dist",
+  "extraMetadata": {
+    "version": "0.1.0-rc.ah.5"
+  },
+  "artifactName": "SXCLAW-${version}-${arch}-unsigned.${ext}"
+}

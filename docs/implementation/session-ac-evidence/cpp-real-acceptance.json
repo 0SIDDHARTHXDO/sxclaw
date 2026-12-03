@@ -1,0 +1,170 @@
+{
+  "recordedAt": "2026-11-06T15:21:47.203Z",
+  "fixtureRoot": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB",
+  "toolchain": {
+    "buildTools": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools",
+    "cmake": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe",
+    "ctest": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\ctest.exe",
+    "generator": "Visual Studio 17 2022",
+    "msvcVersion": "14.44.35207"
+  },
+  "steps": [
+    {
+      "label": "cmake-version",
+      "exit": 0,
+      "stdout": "cmake version 3.31.6-msvc6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+      "stderr": "",
+      "error": null,
+      "step": "cmake-version",
+      "durationMs": 51
+    },
+    {
+      "label": "configure",
+      "exit": 0,
+      "stdout": "-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.19045.\n-- The CXX compiler identification is MSVC 19.44.35228.0\n-- Detecting CXX compiler ABI info\n-- Detecting CXX compiler ABI info - done\n-- Check for working CXX compiler: C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped\n-- Detecting CXX compile features\n-- Detecting CXX compile features - done\n-- Configuring done (4.5s)\n-- Generating done (0.1s)\n-- Build files have been written to: C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/build-vs\n",
+      "stderr": "",
+      "error": null,
+      "step": "configure",
+      "durationMs": 4640
+    },
+    {
+      "label": "build-debug",
+      "exit": 0,
+      "stdout": "MSBuild version 17.14.51+25f168cee for .NET Framework\r\n\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ZERO_CHECK.vcxproj]\r\n  1>Checking Build System\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\acmath.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  math.cpp\r\n  acmath.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\acmath.lib\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ac_test.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  test_math.cpp\r\n  ac_test.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\ac_test.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  main.cpp\r\n  answer.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\answer.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ALL_BUILD.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "build-debug",
+      "durationMs": 5147
+    },
+    {
+      "label": "build-release",
+      "exit": 0,
+      "stdout": "MSBuild version 17.14.51+25f168cee for .NET Framework\r\n\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ZERO_CHECK.vcxproj]\r\n  1>Checking Build System\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\acmath.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  math.cpp\r\n  acmath.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Release\\acmath.lib\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ac_test.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  test_math.cpp\r\n  ac_test.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Release\\ac_test.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n  main.cpp\r\n  answer.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Release\\answer.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ALL_BUILD.vcxproj]\r\n  Building Custom Rule C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/CMakeLists.txt\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "build-release",
+      "durationMs": 2723
+    },
+    {
+      "label": "run-debug",
+      "exit": 0,
+      "stdout": "ac-native-answer=42\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "run-debug",
+      "durationMs": 21
+    },
+    {
+      "label": "run-release",
+      "exit": 0,
+      "stdout": "ac-native-answer=42\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "run-release",
+      "durationMs": 21
+    },
+    {
+      "step": "pdb-check",
+      "exit": 0,
+      "detail": {
+        "pdb": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\answer.pdb"
+      }
+    },
+    {
+      "label": "ctest-debug",
+      "exit": 0,
+      "stdout": "Internal ctest changing into directory: C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/build-vs\nTest project C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/build-vs\n    Start 1: math_answer\n1/1 Test #1: math_answer ......................   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 1\n\nTotal Test time (real) =   0.02 sec\n",
+      "stderr": "",
+      "error": null,
+      "step": "ctest-debug",
+      "durationMs": 50
+    },
+    {
+      "label": "ctest-release",
+      "exit": 0,
+      "stdout": "Internal ctest changing into directory: C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/build-vs\nTest project C:/Users/SIDHU/AppData/Local/Temp/sxclaw-ac-cpp-iXnwnB/build-vs\n    Start 1: math_answer\n1/1 Test #1: math_answer ......................   Passed    0.01 sec\n\n100% tests passed, 0 tests failed out of 1\n\nTotal Test time (real) =   0.01 sec\n",
+      "stderr": "",
+      "error": null,
+      "step": "ctest-release",
+      "durationMs": 43
+    },
+    {
+      "label": "build-controlled-failure",
+      "exit": 1,
+      "stdout": "MSBuild version 17.14.51+25f168cee for .NET Framework\r\n\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ZERO_CHECK.vcxproj]\r\n  1>Checking Build System\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\acmath.vcxproj]\r\n  acmath.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\acmath.lib\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ac_test.vcxproj]\r\n  ac_test.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\ac_test.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\n  main.cpp\r\nC:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\src\\main.cpp(3,14): error C2065: 'this_is_not_valid_cxx': undeclared identifier [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\nC:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\src\\main.cpp(3,36): error C2143: syntax error: missing ';' before '}' [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "build-controlled-failure",
+      "durationMs": 2773
+    },
+    {
+      "label": "build-restored",
+      "exit": 0,
+      "stdout": "MSBuild version 17.14.51+25f168cee for .NET Framework\r\n\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ZERO_CHECK.vcxproj]\r\n  1>Checking Build System\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\acmath.vcxproj]\r\n  acmath.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\acmath.lib\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ac_test.vcxproj]\r\n  ac_test.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\ac_test.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\answer.vcxproj]\r\n  main.cpp\r\n  answer.vcxproj -> C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\Debug\\answer.exe\r\nC:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppBuild.targets(548,5): warning MSB8029: The Intermediate directory or Output directory cannot reside under the Temporary directory as it could lead to issues with incremental build. [C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-ac-cpp-iXnwnB\\build-vs\\ALL_BUILD.vcxproj]\r\n",
+      "stderr": "",
+      "error": null,
+      "step": "build-restored",
+      "durationMs": 2616
+    }
+  ],
+  "summary": {
+    "steps": [
+      {
+        "step": "cmake-version",
+        "exit": 0,
+        "durationMs": 51
+      },
+      {
+        "step": "configure",
+        "exit": 0,
+        "durationMs": 4640
+      },
+      {
+        "step": "build-debug",
+        "exit": 0,
+        "durationMs": 5147
+      },
+      {
+        "step": "build-release",
+        "exit": 0,
+        "durationMs": 2723
+      },
+      {
+        "step": "run-debug",
+        "exit": 0,
+        "durationMs": 21
+      },
+      {
+        "step": "run-release",
+        "exit": 0,
+        "durationMs": 21
+      },
+      {
+        "step": "pdb-check",
+        "exit": 0,
+        "durationMs": null
+      },
+      {
+        "step": "ctest-debug",
+        "exit": 0,
+        "durationMs": 50
+      },
+      {
+        "step": "ctest-release",
+        "exit": 0,
+        "durationMs": 43
+      },
+      {
+        "step": "build-controlled-failure",
+        "exit": 1,
+        "durationMs": 2773
+      },
+      {
+        "step": "build-restored",
+        "exit": 0,
+        "durationMs": 2616
+      }
+    ],
+    "genuineAcceptancePassed": true
+  }
+}

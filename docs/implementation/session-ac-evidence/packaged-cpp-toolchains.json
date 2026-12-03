@@ -1,0 +1,641 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ac-evidence/packaged-cpp-toolchains-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-ac-evidence/packaged-cpp-toolchains.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "development-ownership.spec.ts",
+      "file": "development-ownership.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R-WIN: two native project windows keep toolchain selections and project actions isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17151,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:24:20.749Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c9f7b96e97a209a9bc8f-9dc985919c584de602f2",
+          "file": "development-ownership.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "native-launch-profile.spec.ts",
+      "file": "native-launch-profile.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-NDBG: native launch profiles never substitute Node and failed prebuild never launches old output",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11212,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:24:37.969Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fada848b825660c410fd-ed381c84a696a8195e55",
+          "file": "native-launch-profile.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "native-multi-window.spec.ts",
+      "file": "native-multi-window.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-WIN: closing an actual native build window leaves another window Node debugger running",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19080,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:24:49.231Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2e05542cb7bd4f0dbec5-29c679dce380ef129a0e",
+          "file": "native-multi-window.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "professional-projects.spec.ts",
+      "file": "professional-projects.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 25534,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:25:08.347Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-048615eae8fdef8a83b7",
+          "file": "professional-projects.spec.ts",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "title": "S-PROJ: solution hierarchy opens real C# source without passive build or restore",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13583,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:25:33.895Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-193e2d4200b98df301cf",
+          "file": "professional-projects.spec.ts",
+          "line": 82,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-presets.spec.ts",
+      "file": "session-u-presets.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-PRESET: real configured presets build, run, test and persist across reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20555,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:25:47.519Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-62a2e4f8512c872c2441",
+          "file": "session-u-presets.spec.ts",
+          "line": 27,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: a preset pinned to another compiler is refused without starting a task",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15458,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:26:08.093Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-4b2aff2dc20bf0bda2be",
+          "file": "session-u-presets.spec.ts",
+          "line": 89,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: untrusted preset files are never evaluated by CMake",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13717,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:26:23.580Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-d7141bb8dd036058f510",
+          "file": "session-u-presets.spec.ts",
+          "line": 114,
+          "column": 1
+        },
+        {
+          "title": "U-WIN: two windows retain independent configure-preset selections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16074,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:26:37.307Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-21a347412e7f75ffc2d3",
+          "file": "session-u-presets.spec.ts",
+          "line": 133,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-v-ctest.spec.ts",
+      "file": "session-v-ctest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21542,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:26:53.412Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-83637ec6fe9bc9522b22",
+          "file": "session-v-ctest.spec.ts",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: an untrusted CMake workspace never evaluates its CTest definitions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13907,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:27:14.966Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-90c17520b1427163cd87",
+          "file": "session-v-ctest.spec.ts",
+          "line": 179,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: CTest cancellation is managed and two windows keep independent CTest state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18448,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:27:28.882Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-7c0fb5902bff77231146",
+          "file": "session-v-ctest.spec.ts",
+          "line": 195,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "toolchain-selection.spec.ts",
+      "file": "toolchain-selection.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R-ENV: native installation picker validates MSVC, project UI builds/runs real C++ and persists selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33751,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:27:47.360Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-d35b6a4eb081818c0df7",
+          "file": "toolchain-selection.spec.ts",
+          "line": 9,
+          "column": 1
+        },
+        {
+          "title": "R-ENV: an invalid existing installation leaves configuration unchanged",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16293,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-06T15:28:21.122Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-b7b665136e5a276afb6f",
+          "file": "toolchain-selection.spec.ts",
+          "line": 68,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-06T15:24:18.639Z",
+    "duration": 258837.27099999998,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

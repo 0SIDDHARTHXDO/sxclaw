@@ -1,0 +1,1351 @@
+================================================================================
+                              S X C L A W   —   P R D
+================================================================================
+PRODUCT ......... SXCLAW (openassist-desktop) — local-first BYOK desktop AI agent
+FEATURE ......... CODE — a first-class, AI-native Developer/IDE section built
+                  directly into the SXCLAW desktop application
+DOCUMENT ........ PRDIDE.TXT — Product Requirements Document, Code IDE Section
+VERSION ......... 1.0
+STATUS .......... APPROVED FOR ENGINEERING — implementation may begin at PHASE 0
+SOURCE BRIEF .... PROMPPTWA.txt (61-section principal-architect brief)
+GROUNDING ....... Written against the ACTUAL repository at
+                  c:\Users\SIDHU\Documents\NEWAP — not against assumptions
+================================================================================
+
+--------------------------------------------------------------------------------
+DOCUMENT CONTROL
+--------------------------------------------------------------------------------
+
+This PRD was authored after a direct audit of the SXCLAW codebase. Every claim
+in §2 ("What Exists Today") names a real file, a real package, or a real IPC
+namespace that was read before this document was written. Where this document
+proposes new code, it names the existing subsystem it extends rather than
+inventing a parallel one.
+
+House rules inherited from PROMPPTWA.txt, binding on every implementer:
+
+  RULE A — No fake features. No button exists whose behaviour is simulated.
+  RULE B — No fake progress. Every status line corresponds to a real operation.
+  RULE C — No silent destruction. No file overwrite, no destructive command,
+           no git mutation without the permission system's consent.
+  RULE D — No secret exfiltration. .env contents, tokens, and keys never flow
+           to a model unless the user explicitly attaches them.
+  RULE E — Reuse before rebuild. If SXCLAW already has the subsystem, the IDE
+           consumes it. Parallel implementations are defects.
+  RULE F — Local models are first-class. The IDE works offline with Ollama /
+           LM Studio / vLLM exactly as well as the provider allows.
+  RULE G — Every phase ships verified. Typecheck + tests + build + redaction
+           gate after every phase. "It compiles" is not "it works".
+  RULE H — Honest limits. §18 lists what this system cannot do, plainly.
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+
+  § 1  Executive Summary & Product Vision
+  § 2  Grounded Architecture Audit — What Exists Today (verified)
+  § 3  Product Definition — The CODE Section
+  § 4  Shell Integration & Navigation
+  § 5  IDE Layout & Information Architecture
+  § 6  Functional Requirements (74 requirements, FR-CODE-001…074)
+  § 7  The Coding Agent — Orchestration, Tools, Permissions, Verification
+  § 8  AI Model System — Providers, Capabilities, Selection
+  § 9  Repository Context Engine & Repository Map
+  §10  Non-Functional Requirements (performance, security, offline, a11y)
+  §11  Technical Architecture (process model, IPC, state, data models, DB)
+  §12  Phased Implementation Plan (PHASE 0 … PHASE 15)
+  §13  Testing & Validation Strategy
+  §14  Acceptance Criteria — The Definition of "Done"
+  §15  Dependency Decisions
+  §16  Risk Register & Mitigations
+  §17  UX / Visual Design Language
+  §18  Honest Limitations (read before promising anything)
+  §19  Final Report Obligations
+  Appendix A — Reuse Map: existing file → IDE consumer
+
+================================================================================
+§ 1 — EXECUTIVE SUMMARY & PRODUCT VISION
+================================================================================
+
+SXCLAW today is a local-first, BYOK desktop AI agent: it chats, it drives the
+computer (UIA/CDP/pixel perception), it runs tools under a permissioned
+approval gateway, it keeps a hash-chained audit trail, it speaks to any
+OpenAI/Anthropic/Gemini-compatible provider or a local model, and it stores
+everything in a local SQLite database. It already contains the *machinery* of
+an AI coding tool — an LSP/DAP service, a coding-agent module, file/edit/shell
+tools, a workspace model, a provider router — but it does not yet expose that
+machinery as a place a developer can sit down and *work*.
+
+This PRD defines CODE: a first-class Developer section inside SXCLAW that is a
+real IDE — conceptually Cursor / Windsurf / VS Code class — while remaining
+natively SXCLAW. The developer opens a folder and gets: a full editor with
+tabs and splits, an explorer, project-wide search, an integrated terminal,
+diagnostics from real language servers, Git, run/build/test tasks, and an AI
+coding agent that reads the repository through a budgeted context engine,
+proposes reviewable diffs, executes under SXCLAW's existing permission system,
+verifies its own work (typecheck → lint → test → build), and can hand off to
+SXCLAW's computer-use subsystem to drive a real browser and confirm the
+feature actually works on screen.
+
+Three properties define success:
+
+  1. IT IS A REAL IDE. Editing, terminals, git, diagnostics, and search are
+     excellent even if the user never opens the AI panel. The AI is an
+     accelerant on top of a tool that already stands on its own.
+
+  2. THE AI IS REAL. Every patch is a structured, validated, reviewable
+     operation. Every status line is a real event. Every command is visible
+     and consented. No theatre.
+
+  3. IT IS SXCLAW. Same shell, same design language, same provider/BYOK
+     stack, same permission model, same audit timeline, same local-first
+     privacy posture — and one thing no other IDE has: a coding agent that
+     can leave the editor and *use the computer* to verify its own work.
+
+Non-goals for v1 (explicitly out of scope; see §18):
+
+  - A public third-party extension marketplace.
+  - Remote-SSH / dev-container / cloud workspaces.
+  - Collaborative/multiplayer editing.
+  - Replacing the existing Chat/agent section or any working SXCLAW feature.
+
+================================================================================
+§ 2 — GROUNDED ARCHITECTURE AUDIT — WHAT EXISTS TODAY (VERIFIED)
+================================================================================
+
+The following inventory was produced by reading the repository. Each entry is
+the exact subsystem the CODE section MUST consume (RULE E). Nothing here is
+rebuilt.
+
+2.1  PLATFORM & BUILD
+  - Electron 44 + electron-vite 5 + Vite 7. TypeScript 7, strict ESM.
+    App entry: out/main/index.js. Dev: `electron-vite dev`. Node >= 24.
+  - Renderer: React 19.2, Tailwind CSS 4 (via @tailwindcss/vite), Zustand 5,
+    lucide-react 1.43, zod 4 for contract validation, fflate, yaml.
+  - Monorepo workspaces: apps/desktop (main+preload), apps/renderer (UI),
+    packages/* (12 shared packages), services/gateway.
+  - Quality gates already wired: `npm run check` = typecheck + vitest +
+    electron-vite build + redaction-gate + calibration. E2E: Playwright.
+    Every phase in §12 exits through these gates unchanged.
+
+2.2  SHELL & NAVIGATION
+  - apps/renderer/src/App.tsx composes: IconRail + ComputersSidebar +
+    primarySection view + RightPanel. Sections are switched by a persisted
+    Zustand store (apps/renderer/src/store.ts) whose `PrimarySection` type
+    lives in packages/shared-contracts/src/shell-preferences.ts. Current
+    values: 'agent' | 'meetings'. CODE adds 'code' to this union — one enum
+    member, one locale entry set (en.ts / hi.ts), one IconRail icon.
+  - Settings flow through window.desktopApi.app.getSettings() and the
+    `openassist:settings-changed` DOM event. Theme is `data-theme` on
+    documentElement. The IDE inherits all of it.
+
+2.3  PRELOAD / IPC BOUNDARY
+  - apps/desktop/src/preload/index.ts exposes a single frozen
+    `window.desktopApi` built with contextBridge.exposeInMainWorld. APIs are
+    grouped in frozen namespaces (app, workspace, ide, providers, chat,
+    settings, ...). Renderer holds NO Node access. Every new IDE capability
+    lands as a new frozen namespace (§11.3) following this exact pattern.
+  - All IPC payloads are typed by packages/shared-contracts and validated
+    with zod at the boundary. Contracts for the IDE already partially exist
+    in packages/shared-contracts/src/ide.ts (IdeSession, IdeDiagnostic,
+    IdeSymbol, IdeLocation, IdeServer, DapSession, IdeEvent, ...).
+
+2.4  LANGUAGE INTELLIGENCE (already shipping)
+  - apps/desktop/src/main/ide-service.ts: spawns/owns LSP and DAP child
+    processes, enforces workspace-root path confinement on every renderer-
+    supplied path, reaps children on shutdown, pushes session snapshots as
+    events, and refuses to report "0 diagnostics" for a file a server has
+    not analysed (honest-diagnostics rule). CODE reuses this service as the
+    Problems engine and hover/definition/references/symbols provider.
+    LspClient/DapClient live in packages/computer-use/src/lsp-client.ts and
+    dap-client.ts, with discovery via probeIdeServers / lspServersFor /
+    dapServersFor.
+  - apps/renderer/src/components/CodePanel.tsx already renders sessions,
+    servers, diagnostics, hover, definitions, symbols. It becomes the
+    Problems/Outline data source inside the new IDE layout, not a separate
+    screen.
+
+
+2.5  AGENT & TOOLING MACHINERY
+  - packages/computer-use/src/coding-agent.ts — an existing coding-agent
+    module; §7 extends it rather than replacing it.
+  - packages/computer-use/src/orchestrator.ts, task-graph.ts, recovery.ts
+    (R0–R10 ladder, anti-loop), verification.ts (predicate engine),
+    policy.ts, model-router.ts, audit.ts (hash-chained AuditEvents),
+    session-store.ts — the agent loop, permissions, verification, and audit
+    the IDE agent must ride on.
+  - packages/tools/src/: file-tools.ts, edit-tool.ts, shell-tool.ts,
+    workspace.ts, registry.ts, browser-tools.ts, computer-use-tool.ts —
+    the concrete tool implementations exposed to agents, already
+    workspace-confined and approval-aware.
+  - apps/desktop/src/main/tool-runner.ts — main-process tool execution.
+  - apps/desktop/src/main/approval-gateway.ts — the consent surface
+    (ApprovalDialog.tsx in the renderer). All terminal commands and
+    destructive edits requested by the coding agent pass through it.
+
+2.6  PROVIDERS / BYOK
+  - packages/providers: anthropic.ts, openai-compatible.ts (covers Ollama,
+    LM Studio, vLLM, OpenRouter, and any OpenAI-compatible endpoint via
+    baseURL), google-gemini.ts, sse.ts (streaming), retry.ts, errors.ts,
+    types.ts. Provider configs + credentials persist via
+    packages/database/src/providers-repository.ts with secrets in
+    packages/secure-storage (OS vault refs, never plaintext).
+  - packages/computer-use/src/model-router.ts + capability probes detect
+    what a model can actually do (vision, tools, streaming) instead of
+    trusting metadata. §8 builds the model selector on top of this.
+
+2.7  PERSISTENCE
+  - packages/database: SQLite with migrations.ts and repositories for
+    conversations, messages, sessions, settings, providers, schedules,
+    meetings, skills. §11.5 adds CODE's tables (code_sessions, code_tabs,
+    code_workspaces) through one new migration, same repository pattern.
+    No second database; no JSON side-files for session state.
+
+2.8  COMPUTER-USE / BROWSER (the differentiator)
+  - packages/computer-use: windows-host.ts, perception.ts, grounding.ts,
+    browser-agent.ts (packages/browser + CDP), evidence-store.ts,
+    settle.ts, world-model.ts. §7.6 specifies the coding-agent to
+    computer-use handoff for in-browser verification. This already exists;
+    the IDE only orchestrates it.
+
+2.9  WHAT DOES NOT EXIST YET (and is therefore built by this PRD)
+  - A 'code' PrimarySection and IDE shell layout.
+  - A real text editor component (no Monaco/CodeMirror dependency exists
+    today — decision in §15).
+  - File explorer tree UI, tab/split editor model, project search UI.
+  - Integrated terminal (no node-pty/xterm dependency today — §15).
+  - Git service and source-control UI.
+  - Diff review surface, patch engine, context engine, repo map,
+    command palette, run/build/test task runner UI.
+  These are the phases of §12. Everything above is reused.
+
+
+================================================================================
+§ 3 — PRODUCT DEFINITION — THE CODE SECTION
+================================================================================
+
+3.1  ONE-PARAGRAPH PITCH
+A developer opens SXCLAW, clicks CODE in the icon rail, opens a project
+folder, and is in a professional dark IDE. They edit with a real editor,
+search the repo, run a terminal, commit with Git, and see live diagnostics
+from real language servers. On the right sits an AI panel driven by whatever
+model they configured in SXCLAW — cloud or local — that can explain code,
+answer repo questions, generate features, and propose diffs they accept or
+reject hunks at a time. When they ask for something bigger ("add Google
+auth"), the agent plans, executes under their permission level, runs the
+tests, and — for web apps — can literally open the app in a browser through
+SXCLAW's computer-use stack and verify the login flow on screen. Everything
+it did lands in the audit timeline.
+
+3.2  PERSONAS
+  P1 — Solo founder / indie hacker. Lives in one repo, wants "build me X"
+       end-to-end, uses BYOK cloud models, needs trust = diff review.
+  P2 — Professional developer. Keyboard-first, wants a fast honest editor,
+       real diagnostics, real git, and AI that never touches code without
+       showing its work.
+  P3 — Privacy-bound engineer (offline/air-gapped). Local models only
+       (Ollama/LM Studio/vLLM). The IDE must be fully functional with zero
+       network. Every remote affordance degrades explicitly, not silently.
+  P4 — Learner. Uses "explain this function", inline docs, and the agent's
+       plan narration as a teaching tool.
+
+3.3  TOP USER JOURNEYS (each maps to acceptance tests in §14)
+  J1  Open folder → browse → edit → save → see diagnostics update.
+  J2  Select code → "Make this async with error handling" → review diff →
+      accept → typecheck passes.
+  J3  "Why is login failing?" → agent searches repo, reads auth flow, cites
+      files with clickable line refs → proposes fix → user accepts.
+  J4  "Add dark mode" → plan approval → multi-file edits → tests run →
+      summary with per-file diffs.
+  J5  "Run the app and verify the landing page" → dev server starts →
+      browser opens via computer-use → screenshot evidence → report.
+  J6  Terminal: agent requests `npm test` → approval chip → structured
+      stdout/stderr/exit code returns to agent and user.
+  J7  Git: review working tree, AI writes commit message from the real diff,
+      user commits. Nothing pushes without consent.
+  J8  Offline: P3 codes all day on a local model; editor/git/terminal/LSP
+      never touch the network.
+  J9  Resume: close SXCLAW mid-session, reopen — project, tabs, panel
+      sizes, and AI session history restored.
+  J10 Stop: user hits STOP mid-agent-run; generation cancels, command is
+      killed, no further tool calls fire, partial edits are reported.
+
+3.4  DESIGN PRINCIPLES
+  - IDE first, AI second, automation third — each layer excellent alone.
+  - Keyboard parity with VS Code for the 20 most-used shortcuts.
+  - Every AI claim links to evidence: file:line, diff, command output,
+    or a screenshot. Unverifiable statements are labelled as suggestions.
+  - Density over decoration. This is a workbench, not a landing page.
+
+================================================================================
+§ 4 — SHELL INTEGRATION & NAVIGATION
+================================================================================
+
+4.1  NAVIGATION MODEL
+  - Add 'code' to PrimarySection in shared-contracts/shell-preferences.ts
+    ('agent' | 'meetings' | 'code'). Migration-free: the preference row
+    simply stores the new string; older values remain valid.
+  - IconRail gains a CODE icon (SquareCode, already imported by CodePanel)
+    between AUTOMATION and the lower utility icons, using the existing rail
+    item component and tooltip pattern.
+  - ComputersSidebar keeps its role for 'agent'/'meetings'; when
+    primarySection === 'code', App.tsx renders <CodeWorkspaceView /> in the
+    primary slot. The RightPanel is REPLACED inside Code by the IDE's own
+    right AI dock (the IDE owns its full-width layout), while shell-level
+    settings/theme/i18n continue to apply.
+  - Locale: every new string lands in locales/en.ts AND locales/hi.ts in the
+    same change. No English-only UI ships.
+
+4.2  EMPTY / LANDING STATE (no folder open)
+A dense, professional welcome surface — not a marketing page:
+  +--------------------------------------------------------------+
+  |  SXCLAW CODE                                  [model: ...]   |
+  |                                                              |
+  |  START                         RECENT                        |
+  |   > Open Folder...              my-app        C:\dev\my-app  |
+  |   > Clone Repository...         sxclaw        C:\...\NEWAP   |
+  |   > New Project...              api-server    D:\work\api    |
+  |   > Connect Existing Session                                 |
+  |                                                              |
+  |  QUICK ACTIONS                                               |
+  |   [Ask AI about a project]  [Resume: "auth refactor" (2d)]   |
+  +--------------------------------------------------------------+
+  - Recent list comes from the new code_workspaces table (§11.5).
+  - Clone uses the Git service (§6.9) through approval-gateway.
+  - Keyboard: Ctrl+P works even here (jumps to file once a folder opens).
+
+4.3  STATE PERSISTENCE AT THE SHELL LEVEL
+  - Last-open workspace, per-workspace panel sizes, open tab list, active
+    tab, and last AI session id persist via database repositories (not
+    localStorage), restored on section re-entry and app restart.
+
+
+================================================================================
+§ 5 — IDE LAYOUT & INFORMATION ARCHITECTURE
+================================================================================
+
+5.1  CANONICAL LAYOUT (desktop, dark-first)
+
++============================================================================+
+| TOP BAR  [≡ project name]  [⑂ main*]  [🔍 ⌘K]   [▶ Run][bug] | MODEL:      |
+|          [GPT-5 ▾ | ctx 200k | tools ✓ | local]   [● agent idle] [⚙]      |
++---+------------------------------------+--------------------+----------------+
+| A | SIDEBAR (dynamic)                  |  EDITOR GROUPS     |  AI DOCK     |
+| C |                                    |                    |              |
+| T |  EXPLORER                          |  tabs tabs tabs    |  Chat/Agent  |
+| I |   ▾ MY-APP                         |  ----------------  |  ──────────  |
+| V |    ▸ src                           |  breadcrumbs       |  plan        |
+| I |    ▸ tests                         |  +--------------+  |  steps       |
+| T |    package.json                    |  | 1  code      |  |  diffs     |
+| Y |  ─────────────                     |  | 2  code      |  |  [Accept]  |
+|   |  OUTLINE                           |  | 3  code      |  |  [Reject]  |
+| B |  TIMELINE                          |  +--------------+  |  terminal?   |
+| A |                                    |  | split editor |  |  output    |
+| R |                                    |  +--------------+  |              |
++---+------------------------------------+--------------------+----------------+
+| BOTTOM PANEL [Terminal][Problems][Output][Tasks][AI Activity][Git]         |
+| > npm test ..............................................................  |
++============================================================================+
+
+5.2  PANELS & BEHAVIOUR
+  - Activity bar (left rail of the IDE, inside the section): Explorer,
+    Search, Source Control, Run & Debug, Outline, Timeline (audit),
+    AI/Agent. Click toggles sidebar; active icon shows accent bar.
+  - Sidebar is resizable (200–480 px, default 280) and collapsible (Ctrl+B).
+  - Editor area supports N split groups (horizontal/vertical), drag to move
+    tabs between groups, tab pin, dirty dot, middle-click close, Ctrl+W,
+    Ctrl+Tab MRU switcher.
+  - Bottom panel tabs: Terminal, Problems, Output, Tasks, AI Activity, Git.
+    Resizable (120–70% height), toggled with Ctrl+`.
+  - AI dock (right): resizable (280–640 px), collapsible (Ctrl+Alt+B),
+    contains Chat / Agent / Changes (diff review) / Context chips.
+  - All sizes + visibility persist per workspace (§4.3).
+
+5.3  TOP BAR CONTRACT
+  - Left: workspace name, git branch (from Git service), dirty indicator.
+  - Centre: command palette trigger (Ctrl+Shift+P / Ctrl+P).
+  - Right: Run/Debug controls bound to detected tasks; MODEL SELECTOR (§8.3)
+    showing provider · model · context size · capability icons · local/remote
+    dot; agent status pill (idle/thinking/editing/running/awaiting-approval);
+    settings shortcut. No fake capability icons — unknown renders "?".
+
+5.4  EDITOR CORE (decision §15-D1)
+  - Monaco Editor (the VS Code editor core), vendored via npm, workers
+    loaded through electron-vite's ?worker pattern; no CDN, no network.
+  - Features delivered by Monaco + existing LSP sessions: syntax highlight,
+    bracket matching, folding, minimap (toggle), multi-cursor, find/replace
+    in file, go-to-line, hover, definitions, references, document symbols,
+    rename, formatting, diagnostics markers, code actions.
+  - Language set v1 (grammar + LSP where ide-service finds a server):
+    TS/JS, Python, HTML, CSS, JSON, Markdown, C/C++, Java, Rust, Go.
+    Grammars always work; intelligence appears only when a real server is
+    present, and its absence is shown as an install hint — never faked.
+
+
+================================================================================
+§ 6 — FUNCTIONAL REQUIREMENTS
+================================================================================
+
+Format: FR-CODE-NNN — requirement — [verification]. Priority: P0 = v1 blocker,
+P1 = v1, P2 = v1.x fast-follow. ALL P0/P1 must pass §14 before release.
+
+6.1  WORKSPACE & FOLDER MANAGEMENT
+  FR-CODE-001  Open any local folder as a workspace via native dialog. [P0]
+               Verified: tree renders; workspace root stored; IPC confined.
+  FR-CODE-002  Recent workspaces list (max 20) with last-opened timestamp,
+               per code_workspaces table; stale paths marked "missing". [P0]
+  FR-CODE-003  Clone repository (URL + dest) via Git service; progress and
+               failure shown; never a silent background clone. [P1]
+  FR-CODE-004  "New Project" scaffolds from 3 built-in templates
+               (node-ts, python, empty) — no network fetch. [P2]
+  FR-CODE-005  One active workspace per window; switching workspaces is a
+               full state swap with dirty-file protection prompt. [P0]
+  FR-CODE-006  Workspace watcher: external file changes refresh explorer,
+               flag open dirty tabs, and trigger §7.9 conflict flow. [P0]
+
+6.2  FILE EXPLORER
+  FR-CODE-007  Virtualised recursive tree; lazy-loads children; honours
+               .gitignore (toggleable "show ignored"). 10k-file repo opens
+               with <150 ms to first paint. [P0]
+  FR-CODE-008  Context menu: New File, New Folder, Rename, Delete (to
+               recycle bin where OS allows), Copy/Cut/Paste, Duplicate,
+               Copy Path, Copy Relative Path, Reveal in OS, AI Actions ▸
+               (Explain / Generate tests / Refactor / Summarize). [P0]
+  FR-CODE-009  Inline rename with validation (illegal chars, collisions);
+               all mutations flow through the fs IPC namespace and appear
+               in the audit timeline. [P0]
+  FR-CODE-010  Drag-and-drop move within tree; cross-group tab drag. [P1]
+  FR-CODE-011  File-type icons by extension; git decorations (M/A/D/U)
+               overlaid from the Git service. [P1]
+  FR-CODE-012  Secret-guarded entries (.env*, *.pem, *.key, id_rsa*) render
+               with a lock badge; AI context attachment of these files
+               requires explicit per-file consent (RULE D). [P0]
+
+6.3  EDITOR CORE, TABS & SPLITS
+  FR-CODE-013  Monaco instance per editor group; models pooled per file;
+               one undo stack per file; Ctrl+S saves via fs namespace. [P0]
+  FR-CODE-014  Tabs: open/close/pin/reorder/MRU switch/dirty dot/
+               close-all-but-this; state restored per §4.3. [P0]
+  FR-CODE-015  Splits: right/down, drag tabs between groups, synchronized
+               scrolling optional. [P1]
+  FR-CODE-016  Breadcrumbs (file ▸ symbol path) from document symbols. [P1]
+  FR-CODE-017  In-editor find (Ctrl+F) and replace (Ctrl+H); project search
+               is §6.4. [P0]
+  FR-CODE-018  Go to Line (Ctrl+G), Go to Symbol (Ctrl+Shift+O) via LSP. [P0]
+  FR-CODE-019  Hover/definition/references/rename/format via ide-service
+               LSP sessions; missing server → visible install hint. [P0]
+  FR-CODE-020  Auto-save modes: off / onFocusChange / afterDelay(1s),
+               per Code settings. [P1]
+  FR-CODE-021  Large-file guard: files > 2 MB open read-only "text mode"
+               (no tokenization) with a banner — never freeze the UI. [P0]
+  FR-CODE-022  Binary files render a hex/preview placeholder, never raw. [P1]
+
+6.4  PROJECT SEARCH & REPLACE
+  FR-CODE-023  Full-text search across workspace, streaming results
+               (ripgrep-style argv spawn in main — §15-D4), honouring
+               .gitignore; match preview with context lines. [P0]
+  FR-CODE-024  Filters: include/exclude globs, case, whole word, regex. [P0]
+  FR-CODE-025  Replace-all with per-file preview and one undo operation;
+               replace requires the same permission as an edit (§7.4). [P0]
+  FR-CODE-026  Results virtualised; 50k matches stay responsive. [P1]
+  FR-CODE-027  "Open in editor" from any result at exact line/col. [P0]
+
+
+6.5  DIAGNOSTICS / PROBLEMS
+  FR-CODE-028  Problems tab aggregates diagnostics from every ready LSP
+               session (ide-service push events — no polling), grouped by
+               file, with severity icons, source, code, line:col. [P0]
+  FR-CODE-029  Click → open file at exact position, reveal in editor. [P0]
+  FR-CODE-030  "Ask AI to Fix" per diagnostic: attaches file + diagnostic +
+               related symbols to the AI panel with a pre-filled intent. [P0]
+  FR-CODE-031  Honest-empty states per existing CodePanel rule:
+               "awaiting analysis" ≠ "no problems". [P0]
+  FR-CODE-032  Filter by severity/source/file; badge counts in activity
+               bar and bottom tab. [P1]
+
+6.6  INTEGRATED TERMINAL
+  FR-CODE-033  Real PTY terminals (§15-D2: node-pty in main process).
+               Shells auto-detected on Windows: PowerShell, pwsh, CMD,
+               Git Bash, WSL; default shell configurable. [P0]
+  FR-CODE-034  Multiple terminals, rename, kill, restart; working dir =
+               workspace root by default; env inherits a sanitised
+               environment (no SXCLAW provider keys — §10.2). [P0]
+  FR-CODE-035  xterm.js renderer with ANSI, scrollback (configurable,
+               default 10k lines), search-in-output, copy, clear. [P0]
+  FR-CODE-036  Terminal output streams over IPC as chunks (never one giant
+               string); renderer applies backpressure. [P0]
+  FR-CODE-037  Agent-requested commands surface as an approval chip inside
+               the terminal tab AND the approval gateway: command, cwd,
+               [Allow Once] [Allow Session] [Deny]. Output returns to the
+               agent as structured {stdout, stderr, exitCode, durationMs}
+               truncated to a budget with a "view full output" link. [P0]
+  FR-CODE-038  Dangerous-command screen (rm -rf, format, del /s, fork-bomb
+               patterns, credential-file reads) ALWAYS requires Allow Once
+               regardless of session grants — table-driven, in policy.ts
+               style, not model judgement. [P0]
+  FR-CODE-039  Cancellable: killing a terminal SIGTERMs then SIGKILLs the
+               process tree; STOP (§7.7) kills agent-spawned commands. [P0]
+
+6.7  RUN / BUILD / TEST TASKS
+  FR-CODE-040  Task detector scans package.json scripts, Makefile,
+               pyproject/pytest.ini, Cargo.toml, go.mod, *.csproj,
+               tasks.json; presents a Run panel with Run/Stop/Restart per
+               task. [P0]
+  FR-CODE-041  Task execution = a managed terminal; captured {stdout,
+               stderr, exitCode, durationMs} feeds Output tab + agent. [P0]
+  FR-CODE-042  Problem matchers for tsc/eslint/pytest/cargo/go map output
+               to Problems entries. [P1]
+  FR-CODE-043  Long tasks: timeout + heartbeat; user can background them;
+               they appear in the Tasks bottom tab with live status. [P0]
+
+6.8  AI CHAT, INLINE EDITING & CONTEXT ATTACHMENT
+  FR-CODE-044  AI dock with two modes: CHAT (conversational) and AGENT
+               (tool-using loop, §7). Mode is explicit, never inferred
+               silently. [P0]
+  FR-CODE-045  Streaming responses where the provider supports SSE
+               (packages/providers/sse.ts); non-streaming providers get a
+               single rendered response with an honest "no streaming"
+               capability note. [P0]
+  FR-CODE-046  Rich rendering: markdown, syntax-highlighted code blocks,
+               file refs (clickable, with :line), diff blocks with
+               [Apply] [Copy] [Insert at cursor]. [P0]
+  FR-CODE-047  Inline editing: select code → right-click/Ctrl+I → actions
+               Explain/Improve/Refactor/Fix/Optimize/Document/Tests/
+               Convert + free-form instruction. Result = proposed edit in
+               the diff surface (§6.10), never a blind overwrite. [P0]
+  FR-CODE-048  Context chips: @file @folder @selection @terminal
+               @diagnostics @git @symbol @project attach real, enumerated
+               content to the request and are visible as removable chips
+               before send. What you see is what the model gets. [P0]
+  FR-CODE-049  STOP halts streaming mid-token; partial response remains
+               marked "stopped". [P0]
+  FR-CODE-050  Per-project AI sessions (§6.13); rename, delete, resume. [P0]
+
+
+6.9  GIT & SOURCE CONTROL
+  FR-CODE-051  Git service in main process shells out to the system `git`
+               binary as an ARGV array (never a shell string — house rule
+               from CIDE.txt). No libgit2 binding in v1. [P0]
+  FR-CODE-052  Source Control panel: staged/unstaged/untracked groups,
+               per-file M/A/D/U badges, inline diff viewer (Monaco diff
+               editor), stage/unstage/discard hunks and files. [P0]
+  FR-CODE-053  Branch: current branch in top bar, switch/create/checkout,
+               ahead/behind counts. [P0]
+  FR-CODE-054  Commit (message box + staged summary), pull/push/fetch with
+               explicit buttons; push and discard ALWAYS confirm via
+               approval dialog. No agent-initiated push ever. [P0]
+  FR-CODE-055  History: last N commits with graph-lite list, per-commit
+               file list and diff. [P1]
+  FR-CODE-056  AI Git workflows: "Explain my changes", "Review this diff"
+               (§6.10 output with Confirmed/Potential/Suggestion tiers),
+               "Generate commit message" from the REAL staged diff,
+               "Write tests for modified files". [P0]
+  FR-CODE-057  Non-git folders: Source Control panel offers "Initialize
+               repository" and otherwise stays honest-empty. [P0]
+
+6.10  DIFF REVIEW & PATCH SURFACE
+  FR-CODE-058  Every AI/agent modification renders in the Changes view:
+               per-file Monaco diff (before/after), added/removed counts,
+               grouped by turn. [P0]
+  FR-CODE-059  Actions: Accept / Reject / Accept File / Reject File /
+               Accept All / Reject All; accepted hunks write through the
+               patch engine (§7.3) with version checks. [P0]
+  FR-CODE-060  Review survives model re-tries: RETRY produces a NEW patch
+               generation; old generation stays visible until dismissed. [P0]
+  FR-CODE-061  Post-accept: file re-read from disk, syntax/LSP diagnostics
+               refreshed, result reported in the chat turn. [P0]
+
+6.11  COMMAND PALETTE & KEYBOARD
+  FR-CODE-062  Central CommandRegistry (id, title, category, keybinding,
+               when-clause, execute) in the renderer; palette, menus,
+               keybindings, and AI actions all dispatch through it. [P0]
+  FR-CODE-063  Palette modes: Ctrl+P files, Ctrl+Shift+P commands,
+               Ctrl+Shift+O symbols, Ctrl+Shift+F search. Fuzzy match with
+               recent-first ranking. [P0]
+  FR-CODE-064  Default keymap (conflict-checked against SXCLAW global
+               shortcuts at startup; conflicts reported, never silently
+               stolen): Ctrl+S/W/Tab/B/`/P, Ctrl+Shift+P/E/F/G/O/B,
+               Ctrl+F/H/G, F5 (run), Ctrl+I (inline AI), Ctrl+Alt+B (AI
+               dock), Ctrl+K Ctrl+S (shortcuts). [P0]
+  FR-CODE-065  Every palette command executable by keyboard alone; focus
+               returns to the editor on dismiss. [P1]
+
+6.12  SETTINGS (extends existing app-settings, no parallel system)
+  FR-CODE-066  Editor: font family/size, tab size, insert spaces, word
+               wrap, minimap, line numbers, cursor style, auto-save. [P0]
+  FR-CODE-067  AI: default coding model, context budget (tokens),
+               permission level (§7.4), max tool steps (default 25),
+               max repair attempts (default 3), auto-verify toggles
+               (typecheck/lint/test/build), plan-approval required. [P0]
+  FR-CODE-068  Terminal: default shell, font size, scrollback lines. [P0]
+  FR-CODE-069  Git: confirm-destructive toggles (discard, push --force is
+               BLOCKED in v1). [P0]
+  FR-CODE-070  All values persist through the existing settings repository
+               and apply live via the settings-changed event. [P0]
+
+6.13  SESSIONS, TIMELINE & NOTIFICATIONS
+  FR-CODE-071  Code sessions stored per workspace (§11.5): messages, tool
+               calls, patches, verification results, model used, token/
+               cost where provider reports it (else "unavailable"). [P0]
+  FR-CODE-072  Timeline tab reuses the SXCLAW audit view: user prompts,
+               file reads/writes, commands, approvals, test results —
+               each event hash-chained via computer-use/audit.ts. [P0]
+  FR-CODE-073  Notifications via the existing SXCLAW notification surface:
+               build/test results, agent done/stopped, external file
+               change, model unreachable. Rate-limited; never one toast
+               per tool call. [P0]
+  FR-CODE-074  Usage meter: tokens + latency per turn in the AI dock;
+               estimated cost ONLY when provider metadata exists — never
+               invented (RULE A). [P1]
+
+
+================================================================================
+§ 7 — THE CODING AGENT — ORCHESTRATION, TOOLS, PERMISSIONS, VERIFICATION
+================================================================================
+
+The coding agent is an EXTENSION of packages/computer-use/src/coding-agent.ts
+run inside the existing orchestrator/policy/audit machinery — not a new loop
+written in the renderer. The renderer renders state; the main process runs
+the agent. (RULE E; §11.1.)
+
+7.1  AGENT LOOP (state machine, persisted per step for resume)
+  UNDERSTAND → classify intent (QUESTION / EXPLAIN / GENERATE / EDIT /
+  DEBUG / REFACTOR / SEARCH / TESTGEN / TERMINAL / GIT / BROWSER-VERIFY /
+  FEATURE) → gather context (§9) → PLAN (visible, editable, §7.8) →
+  INSPECT (read/search/symbols) → EDIT (structured patches, §7.3) →
+  RUN (tasks, §6.7, when permitted) → VERIFY (§7.5) → FIX (bounded repair,
+  max N attempts) → REPORT (files changed, commands run, evidence, what
+  was NOT done and why).
+  - Invariants: max tool steps per turn (settings, default 25); wall-clock
+    timeout per turn (default 10 min); oscillation detector reused from
+    recovery.ts; every state transition emits an audit event AND a live
+    status line (RULE B).
+  - Loop detection: same tool + same args 3× → hard stop with explanation,
+    never silent retry.
+
+7.2  UNIFIED TOOL SURFACE (agent-visible tools, all workspace-confined)
+  read_file, write_file, edit_file, create_file, delete_file, rename_file,
+  move_file, list_directory, search_files, search_text, find_symbol,
+  get_diagnostics, get_open_files, get_git_status, get_git_diff,
+  run_terminal, run_task, run_tests, run_build, get_environment,
+  open_file (reveal in UI), open_folder, browser_verify (§7.6).
+  - Implementation: thin adapters over packages/tools (file-tools,
+    edit-tool, shell-tool, workspace) + ide-service + git-service,
+    dispatched by tool-runner.ts through registry.ts. One registry, one
+    permission check, one audit entry per call.
+  - Tool results are budgeted (bytes/lines) with truncation markers, so a
+    5 MB log never reaches the model.
+
+7.3  PATCH ENGINE (structured, validated, undoable)
+  - Operation union (zod-validated in shared-contracts/src/ide-patch.ts):
+    CREATE_FILE | DELETE_FILE | RENAME_FILE | MOVE_FILE | REPLACE_RANGE |
+    INSERT_TEXT | REPLACE_SYMBOL | PATCH_FILE (unified-diff hunks).
+  - Validation pipeline per op: path confined to workspace → target exists
+    (for edits) → expected base-version hash matches current file →
+    conflict? → render preview diff → (permission check) → apply → re-read
+    → post-diagnostics → report.
+  - Every applied patch is ONE undo step in the editor and ONE audit event.
+  - Base-version hash = sha256 of file content at read time; mismatch
+    triggers §7.9, never a blind overwrite (RULE C).
+
+7.4  PERMISSION LEVELS (per workspace + per session, via approval-gateway)
+  LEVEL 0 READ-ONLY : read/search/analyse/explain. No writes, no commands.
+  LEVEL 1 PROPOSE   : + generate patches; applying ANY patch needs consent.
+  LEVEL 2 EDIT      : + apply file ops inside workspace; deletes, moves,
+                      and anything outside workspace still ask.
+  LEVEL 3 EXECUTE   : + run_terminal/run_task within the allowlist;
+                      dangerous patterns (FR-CODE-038) always ask.
+  - Default for a NEW workspace: LEVEL 1. Elevation is an explicit user
+    act, remembered per workspace, revocable in one click, and shown as a
+    persistent badge in the agent status pill.
+  - Network-affecting commands (install, push, publish, curl|sh) sit one
+    level up from their surface level. An EXECUTE workspace still asks
+    before `npm install`.
+
+
+7.5  AUTO-VERIFY & BOUNDED REPAIR
+  - Configurable pipeline after any accepted agent patch set:
+    typecheck → lint → tests → build → LSP diagnostics refresh.
+    Each stage's real output is captured; failures feed the agent as
+    structured context for a repair attempt.
+  - MAX_REPAIR_ATTEMPTS (default 3) is a hard cap. On exhaustion the agent
+    STOPS and reports: what failed, what it tried, and the exact failing
+    output. No infinite autonomous repair, ever.
+  - Verification is opt-out per stage in settings, and skipped stages are
+    stated in the report ("tests not run — disabled by you").
+
+7.6  COMPUTER-USE HANDOFF & BROWSER VERIFICATION (SXCLAW's edge)
+  - Intent BROWSER-VERIFY (or a plan step flagged verify-in-browser) hands
+    a structured subtask to the existing computer-use/browser stack:
+    1. agent starts dev server via run_task → parses bound URL/port from
+       output (with timeout + "couldn't detect port, tell me" fallback),
+    2. packages/browser opens the URL (CDP), computer-use perception +
+       grounding interact with the page,
+    3. evidence-store captures screenshots/DOM state; predicates from
+       verification.ts decide pass/fail,
+    4. results return to the coding agent, which may fix and re-verify
+       within the repair cap.
+  - This path is permission-gated like any other tool call and fully
+    audited. It uses SXCLAW's real computer-use; it is NOT a headless
+    reimplementation.
+
+7.7  STOP / PAUSE / RESUME
+  - STOP: cancels the provider stream (abort), stops the loop before the
+    next tool call, SIGTERMs agent-spawned processes, marks the turn
+    "stopped by user", and reports partial edits applied so far. [P0]
+  - PAUSE: freezes after the current tool call; RESUME continues from the
+    persisted step. [P1]
+  - Guaranteed: after STOP returns, NO further model calls, tool calls, or
+    file writes occur for that turn. Tested in §13.
+
+7.8  TASK PLANNER (visible, editable, honest)
+  - For GENERATE/FEATURE/multi-file intents the agent emits a checklist
+    plan BEFORE editing (unless the user disabled plan-approval).
+    Plan items map 1:1 to real subsequent actions; checking one off happens
+    only when the underlying action truly completed (RULE B).
+  - User can approve / edit / reorder / cancel the plan. Plans persist in
+    the session and render in the AI dock.
+
+7.9  FILE CONFLICT PROTECTION
+  - Watcher events + base-hash checks detect "user edited while AI worked".
+    The turn pauses with: "src/auth.ts changed while I was preparing this
+    patch." Options: [Rebase my patch] [Show conflict] [Discard AI change].
+    Rebase re-derives the patch against the new content; if semantics
+    diverged materially the agent says so rather than forcing it.
+
+7.10  LIVE STATUS & AI ACTIVITY TAB
+  - Status pill + AI Activity bottom tab show the real event stream:
+    "scanning workspace", "reading src/auth.ts", "running npm test
+    (14.2s)", "waiting for your approval", each tied to an audit event id.
+    Nothing is animated that isn't happening.
+
+7.11  ERROR RECOVERY (agent-facing)
+  - Model timeout/API error → provider retry.ts policy → then explicit
+    failure with [Retry] [Switch model] [Stop].
+  - Context overflow → context engine re-budgets (§9.4) and retries once,
+    telling the user what was dropped.
+  - Tool unavailable / permission denied / command failure / build
+    failure → classified by recovery.ts; agent either takes the mapped
+    recovery action or asks a SPECIFIC question (never "I'm stuck").
+  - Critical-failure rule: after any write-stage failure the loop halts
+    until the user sees the state. Silent continuation is a defect.
+
+
+================================================================================
+§ 8 — AI MODEL SYSTEM — PROVIDERS, CAPABILITIES, SELECTION
+================================================================================
+
+8.1  PROVIDER ABSTRACTION (consume, don't rebuild — §2.6)
+  Chain of responsibility for any coding request:
+    Provider config (DB + OS-vault secret ref)
+      → packages/providers client (openai-compatible / anthropic / gemini)
+        → capability probe cache (model-router.ts)
+          → Coding Agent → Tools → Workspace → Execution → Verification.
+  - Local: Ollama, LM Studio, vLLM, any localhost OpenAI-compatible server
+    — all via openai-compatible.ts with a baseURL. No vendor SDK lock-in.
+  - Remote: OpenAI-compatible, Anthropic-compatible, Google Gemini,
+    OpenRouter-style aggregators, custom self-hosted endpoints.
+  - BYOK: keys resolve from packages/secure-storage at call time in the
+    MAIN process. Keys never enter the renderer, the terminal env, or the
+    model's own context (RULE D).
+
+8.2  CAPABILITY MODEL (probe-verified, not claimed)
+  ModelCapabilities := {
+    textGeneration: boolean; streaming: boolean; toolCalling: boolean;
+    structuredOutput: boolean; vision: boolean; longContext: boolean;
+    reasoning: boolean; locality: 'local' | 'remote';
+    contextWindowTokens: number | null;   // null = unknown, shown as "?"
+    supportsJsonMode: boolean | null; probedAt: string; modelId: string }
+  - Probes run once per model id + version hash, cached. A capability that
+    was never probed is UNKNOWN and renders as such — the UI never invents
+    a checkmark (RULE A).
+  - Agent adaptation: no toolCalling → prompt-structured tool emulation
+    with strict zod re-parsing and a visible "compatibility mode" badge;
+    no streaming → batch responses; small contextWindow → §9.4 budget
+    shrink; no vision → browser-verify evidence limited to DOM/a11y tree.
+
+8.3  MODEL SELECTOR (top bar)
+  - Dropdown groups models by provider with per-row: locality dot
+    (green local / blue remote), model id, context window, capability
+    icons (stream/tools/vision/reasoning), and last-known latency.
+  - Switching is instant and per-code-session sticky; the active model is
+    recorded on every turn for audit and cost attribution.
+  - "Manage providers" deep-links to the EXISTING SXCLAW provider settings
+    screen. The IDE adds no second credential store.
+
+8.4  OFFLINE & LOCAL-FIRST BEHAVIOUR
+  - With zero connectivity: editor, explorer, search, git, terminal,
+    diagnostics, and local-model AI all function. Remote providers show
+    "unreachable" with last error; nothing silently queues for later.
+
+================================================================================
+§ 9 — REPOSITORY CONTEXT ENGINE & REPOSITORY MAP
+================================================================================
+
+9.1  PRINCIPLE
+Never dump the repo into the prompt. Context is selected, budgeted, and
+shown to the user as chips BEFORE sending. The engine is modular so an
+embedding index can be added later without touching the agent.
+
+9.2  REPOSITORY MAP (built on open, refreshed incrementally by the watcher)
+  Derived in main, cached in SQLite (code_workspaces.map_cache):
+  - directory skeleton (depth-limited, gitignore-aware),
+  - language & framework detection (manifests: package.json, tsconfig,
+    pyproject, Cargo.toml, go.mod, *.csproj, requirements.txt),
+  - entry points, scripts, test config, dependency list (names only),
+  - per-file symbol index via ide-service documentSymbol where a server
+    exists, else a regex-lite outline for the §5.4 language set,
+  - git summary (branch, ahead/behind, dirty count).
+  The map powers both the AI ("Where is auth implemented?") and the
+  landing-screen project summary. Build budget: < 3 s for ≤ 20k files on
+  an NVMe machine; runs in a worker, never on the UI thread.
+
+9.3  CONTEXT SELECTION PIPELINE (per request)
+  user request → intent (§7.1) → candidate sources:
+    current file, selection, open tabs, @chips, imports/dependents of
+    current file (via symbol index), diagnostics, git diff, repo map,
+    search hits, prior turns in this session
+  → rank (recency + relevance + explicitness: chips outrank guesses)
+  → pack into budget with per-source caps → render chip list → send.
+
+9.4  CONTEXT BUDGET
+  - Budget = min(model.contextWindowTokens × 0.6, user setting, default
+    32k tokens). Unknown window → conservative 8k and a visible note.
+  - Packing order: system+tools contract, repo map (capped 1k), explicit
+    chips (full), current file/selection, ranked snippets, conversation
+    tail. Overflow drops lowest-ranked items and SAYS what was dropped.
+  - Token counting: heuristic (chars/4) when no tokenizer ships with the
+    provider client; labelled "estimated" in the UI.
+
+9.5  SECRET REDACTION AT THE CONTEXT BOUNDARY
+  - Files matched by the secret guard (FR-CODE-012) are excluded unless
+    the user attached them explicitly per-file.
+  - Regex+entropy scanners strip token-shaped strings from any content
+    bound for a REMOTE provider; redactions render as [redacted] in the
+    chip preview. This pipeline feeds the existing redaction-gate CI
+    script — a leak fails the build.
+
+
+================================================================================
+§10 — NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+10.1  PERFORMANCE BUDGETS (measured on a mid-range Windows laptop, 20k-file
+      repo; enforced by tests in §13)
+  NFR-P1  Section switch to CODE with restored workspace: < 800 ms.
+  NFR-P2  Open folder → interactive explorer: < 1.5 s (tree streams in).
+  NFR-P3  Keystroke-to-paint in editor: < 16 ms; no React re-render of the
+          tree/sidebar on keystroke (Monaco owns the hot path).
+  NFR-P4  Project search: first results < 300 ms, streaming thereafter.
+  NFR-P5  Agent turn never blocks the renderer: all fs/git/lsp/terminal
+          work happens in main/workers; IPC payloads chunked ≤ 256 KB.
+  NFR-P6  Memory: renderer ≤ 600 MB with 30 tabs + terminal + AI dock on
+          the reference repo; editor models disposed on tab close.
+  NFR-P7  Repo map build: §9.2 budget; incremental refresh per watcher
+          event < 100 ms.
+  NFR-P8  AI streaming time-to-first-token surfaced honestly; no progress
+          bar that isn't backed by bytes.
+
+10.2  SECURITY
+  NFR-S1  Renderer has no Node; all fs/git/pty/lsp in main via frozen IPC
+          namespaces with zod validation (extends §2.3 pattern).
+  NFR-S2  Every fs path resolved + confined to workspace root (mirrors
+          ide-service.ts rule); symlink escapes rejected.
+  NFR-S3  Provider keys only in secure-storage, read only in main, never
+          in terminal env, git config, prompts, or logs.
+  NFR-S4  Context redaction per §9.5; redaction-gate.mjs stays green.
+  NFR-S5  Dangerous commands table-driven (FR-CODE-038); AI-generated
+          commands are untrusted input, displayed verbatim before consent.
+  NFR-S6  LSP/DAP binaries resolved from PATH with hash-pinned allowlist
+          of known server names; arbitrary renderer-supplied executables
+          rejected (extends ide-service resolveExecutable).
+  NFR-S7  Webviews/iframes: none in v1. Browser verification happens in
+          SXCLAW's real browser stack, not an embedded <webview>.
+
+10.3  RELIABILITY & OFFLINE
+  NFR-R1  Full offline operation per §8.4; remote-only affordances degrade
+          with explicit states.
+  NFR-R2  Crash safety: dirty editor buffers autosaved to a recovery store
+          every 5 s; on relaunch, restore prompt lists recoverable files.
+  NFR-R3  Quitting reaps all PTYs, LSP/DAP children, dev servers the agent
+          started (extends ide-service ownership rules).
+
+10.4  ACCESSIBILITY & I18N
+  NFR-A1  Full keyboard operability (§6.11); visible focus ring; ARIA on
+          tree, tabs, palette, dialogs; status announcements for agent
+          events via aria-live="polite".
+  NFR-A2  Contrast ≥ WCAG AA in both themes; diagnostics distinguishable
+          by icon + text, not colour alone.
+  NFR-A3  Every user-facing string in en.ts + hi.ts from day one.
+
+================================================================================
+§11 — TECHNICAL ARCHITECTURE
+================================================================================
+
+11.1  PROCESS MODEL
+  RENDERER (apps/renderer/src/code/…)
+    CodeWorkspaceView, explorer, search UI, Monaco hosts, xterm host,
+    diff views, AI dock, palette. Zustand domain stores. Zero Node.
+  PRELOAD (apps/desktop/src/preload/index.ts)
+    Adds frozen namespaces: codefs, codegit, codeterm, codetasks,
+    codeagent, codesessions — same Object.freeze + zod pattern as `ide`.
+  MAIN (apps/desktop/src/main/…)
+    NEW services: code-workspace-service.ts (tree, watch, search, repo
+    map), git-service.ts, terminal-service.ts (PTY pool), task-service.ts,
+    patch-engine.ts, context-engine.ts, code-agent-service.ts (drives
+    computer-use/coding-agent), code-session-service.ts.
+    EXISTING reused: ide-service.ts, tool-runner.ts, approval-gateway.ts,
+    chat-service.ts patterns, auth/audit wiring.
+  PACKAGES
+    shared-contracts: + ide-patch.ts, code-workspace.ts, code-agent.ts
+    (typed payloads + zod schemas; single source of truth for IPC).
+    computer-use: coding-agent.ts extended with IDE tool surface (§7.2)
+    and browser_verify bridge (§7.6). tools: reused as-is.
+
+
+11.2  STATE MANAGEMENT (renderer; separate stores, no mega-object)
+  useWorkspaceStore (root, tree, watcher status)
+  useEditorStore   (groups, tabs, dirty map, cursor, per-file model refs)
+  useTerminalStore (sessions, active id, unread output badges)
+  useGitStore      (status, branch, staged set, last sync)
+  useAgentStore    (mode, turn state, plan, live activity feed, patches)
+  useDiagStore     (problems index, counts)
+  useCodeSettings  (§6.12 values, hydrated from settings repository)
+  Cross-store reads via selectors; editor keystrokes NEVER touch React
+  state (NFR-P3). Persisted slice: §4.3 only.
+
+11.3  IPC SURFACE (all zod-validated; events pushed, never polled)
+  codefs:      openFolder, listDir, readFile, writeFile, createFile,
+               deleteFile, rename, move, watch(events→), searchText(stream)
+  codegit:     status, diff, stage, unstage, discard, commit, branches,
+               checkout, createBranch, pull, push, fetch, log, clone, init
+  codeterm:    create, write, resize, kill, restart, onData(stream),
+               onExit; agentExec(request)→approval→structured result
+  codetasks:   detect, run, stop, onOutput(stream), onStateChange
+  codeagent:   startTurn(stream events), stop, pause, resume, approvePlan,
+               resolvePatch(patchId, accept), grantPermission(level,scope)
+  codesessions:list, load, create, rename, delete, export
+  (existing ide.* continues to serve LSP/DAP; Problems consume ide events)
+
+11.4  CORE DATA MODELS (shared-contracts; strongly typed, no `any`)
+  CodeWorkspace { id, rootPath, name, openedAt, lastOpenedAt,
+                  permissionLevel, mapCacheRef, defaultModelRef }
+  EditorTab { id, filePath, groupId, pinned, dirty, viewState }
+  EditorGroup { id, tabs: EditorTab[], activeTabId, direction }
+  CodeDiagnostic = reuse IdeDiagnostic (already contracted).
+  TerminalSession { id, title, shell, cwd, state, exitCode, createdBy:
+                    'user' | 'agent' }
+  GitStatus { branch, ahead, behind, staged[], unstaged[], untracked[],
+              conflicted[] }  GitDiff { files: {path, hunks, adds, dels}[] }
+  PatchOp = CREATE_FILE | DELETE_FILE | RENAME_FILE | MOVE_FILE |
+            REPLACE_RANGE | INSERT_TEXT | REPLACE_SYMBOL | PATCH_FILE
+  Patch { id, turnId, ops: PatchOp[], baseHashes: Record<path, sha256>,
+          status: proposed|applied|rejected|conflicted }
+  AgentTurn { id, sessionId, intent, state, plan: PlanItem[],
+              toolCalls: ToolCall[], patches: Patch[],
+              verification: VerificationResult[], startedAt, endedAt,
+              stopReason }
+  ToolCall { id, tool, args(redacted-safe), resultRef, approval,
+             durationMs, auditEventId }
+  VerificationResult { stage, ok, exitCode, summary, outputRef }
+  ModelCapabilities — as §8.2.
+  CodeSession { id, workspaceId, title, modelRef, createdAt, updatedAt,
+                messageCount }
+
+11.5  PERSISTENCE (packages/database — one migration, same patterns)
+  code_workspaces(id PK, root_path UNIQUE, name, permission_level,
+    default_model_ref, opened_at, last_opened_at, map_cache_json)
+  code_sessions(id PK, workspace_id FK, title, model_ref, created_at,
+    updated_at)
+  code_messages(id PK, session_id FK, role, content_json, turn_id,
+    created_at)          — mirrors messages-repository conventions
+  code_turns(id PK, session_id FK, state_json, started_at, ended_at,
+    stop_reason)
+  code_ui_state(workspace_id PK FK, layout_json, open_tabs_json,
+    active_tab, updated_at)
+  Patch diffs and large outputs stored as content-addressed blobs under
+  the existing attachments pattern (attachments-repository.ts); DB rows
+  hold refs, not megabyte strings.
+
+11.6  AGENT HOST WIRING
+  code-agent-service.ts owns a per-workspace agent runtime built from
+  computer-use { orchestrator + policy + recovery + audit } with the IDE
+  tool registry injected. Turns are persisted after EVERY step
+  (code_turns.state_json) so a killed app resumes mid-plan (J9). Events
+  fan out: renderer (live status), audit.ts (hash chain), database
+  (journal). One write path, three readers.
+
+
+================================================================================
+§12 — PHASED IMPLEMENTATION PLAN
+================================================================================
+
+Every phase ends with: typecheck → vitest → electron-vite build →
+redaction-gate → (where relevant) Playwright. No phase merges red. Effort
+assumes 1 senior engineer; pairs halve wall-clock, not the checklist.
+
+PHASE 0 — ARCHITECTURE CONFIRMATION (0.5 day)
+  Verify this PRD's §2 against the live tree; freeze the IPC namespace
+  list; scaffold packages/shared-contracts additions; write the migration.
+  Exit: contracts compile; migration applies/rolls back; no runtime code.
+
+PHASE 1 — CODE SECTION SHELL (1–2 days)
+  'code' PrimarySection, IconRail entry, CodeWorkspaceView layout grid,
+  landing state (§4.2), panel resize/collapse + persistence, locales.
+  Exit: FR-005, §4.3, §5.2 behaviours; Playwright: open section, resize,
+  restart, sizes restored. Failure mode: layout thrash → CSS grid, not JS
+  resize loops.
+
+PHASE 2 — FILESYSTEM + EXPLORER (2–3 days)
+  codefs service (confined paths, watcher, ignore rules), virtualised tree,
+  context menu ops, secret badges.
+  Exit: FR-001/002/005/006/007/008/009/012; unit: confinement rejects
+  ../ and symlink escapes; 10k-file fixture < budget. Failure mode:
+  watcher storms → debounce + coalesce in main.
+
+PHASE 3 — EDITOR CORE (3–4 days)
+  Monaco integration (workers, themes matched to SXCLAW tokens), tabs,
+  splits, dirty/save, breadcrumbs, large-file guard, autosave+recovery.
+  Exit: FR-013..022; NFR-P3/P6 measured. Failure mode: model leaks on tab
+  close → dispose() audit test with 200 open/close cycles.
+
+PHASE 4 — SEARCH (1–2 days)
+  ripgrep argv spawn, streaming results, filters, replace-all-with-undo.
+  Exit: FR-023..027; NFR-P4. Failure mode: rg missing → bundled fallback
+  scanner with an honest "slower built-in search" note.
+
+PHASE 5 — TERMINAL (2–3 days)
+  node-pty pool in main, xterm.js, multi-terminal, shell detection,
+  sanitised env, stream chunking, agentExec approval chip.
+  Exit: FR-033..039; Playwright: run `echo`, kill, restart; dangerous
+  pattern test table. Failure mode: ConPTY edge cases on old Windows →
+  detect + fall back to pipe mode with degraded-ANSI banner.
+
+PHASE 6 — DIAGNOSTICS + TASKS (2 days)
+  Problems tab on ide-service events, click-to-open, Ask-AI-to-Fix hook,
+  task detector + Output tab, problem matchers.
+  Exit: FR-028..032, 040..043. Failure mode: matcher false positives →
+  per-matcher fixture tests, matchers off by default for unknown tools.
+
+PHASE 7 — GIT (2–3 days)
+  git-service (argv), Source Control panel, diffs, staging, branches,
+  commit/pull/push/fetch with confirmations, history.
+  Exit: FR-051..055/057. Failure mode: git absent → panel offers install
+  guidance; no bundled git in v1.
+
+PHASE 8 — MODEL INTEGRATION + CHAT (2–3 days)
+  Selector UI on providers-repository + capability probes, chat turns via
+  providers clients, SSE streaming, context chips, rich rendering, STOP.
+  Exit: FR-044..050, §8.2/8.3; local-ollama and openai-compat fixtures
+  both pass turn tests. Failure mode: provider lies about streaming →
+  probe once, cache, badge compatibility mode.
+
+PHASE 9 — CONTEXT ENGINE + REPO MAP (2–3 days)
+  Map builder (worker), symbol index via ide-service, budgeted packing,
+  redaction boundary, chip preview.
+  Exit: §9.2–9.5 budgets; unit: budget never exceeded; redaction fixtures
+  fail the build on leak. Failure mode: huge repos → depth caps + "map
+  partial" honesty badge.
+
+PHASE 10 — PATCH ENGINE + DIFF REVIEW (2–3 days)
+  PatchOp union, validation pipeline, base-hash conflict detection,
+  Changes view (Monaco diff), accept/reject at hunk/file/turn granularity.
+  Exit: FR-058..061, §7.3, §7.9; unit: every op against a mutation matrix
+  (missing file, stale hash, path escape, binary target). Failure mode:
+  CRLF/normalisation false conflicts → hash on normalised content.
+
+PHASE 11 — AGENT ORCHESTRATION (3–4 days)
+  code-agent-service on orchestrator/policy/recovery/audit; tool adapters;
+  planner UI; permission levels; live activity; stop/pause/resume.
+  Exit: §7.1–7.4, §7.7, §7.8, §7.10; tests: STOP mid-turn leaves zero
+  side effects after return; loop-cap trip produces specific message.
+  Failure mode: tool-emulation parse drift on non-tool models → strict
+  zod re-parse + one self-correction, then honest failure.
+
+PHASE 12 — VERIFY & REPAIR (1–2 days)
+  Auto-verify pipeline, structured failure feedback, repair cap.
+  Exit: §7.5; failing-test fixture repaired in ≤3 attempts or reported.
+  Failure mode: flaky suites → per-stage timeouts; agent told "flaky?
+  quarantine" only when evidence supports it.
+
+PHASE 13 — COMPUTER-USE HANDOFF (2–3 days)
+  browser_verify tool, port detection, evidence cards in chat, report
+  linkage to audit.
+  Exit: §7.6 on a demo web app fixture; screenshot evidence stored.
+  Failure mode: app never binds → explicit ask-user path; perception
+  failure on canvas-heavy UI → DOM/a11y fallback with reduced-confidence
+  label.
+
+PHASE 14 — SESSIONS, TIMELINE, SETTINGS, POLISH (2 days)
+  §6.12 settings, §6.13 sessions/timeline/notifications, crash recovery
+  (NFR-R2), i18n sweep, a11y pass, perf sweep against §10.1.
+  Exit: NFR-P1..P8, NFR-A1..A3 measured and recorded.
+
+PHASE 15 — HARDENING & RELEASE GATE (2–3 days)
+  Full `npm run check` + Playwright suite, security review against §10.2,
+  threat-model walk (hostile repo: malicious instruction files, poisoned
+  README → prompt-injection tests per prompt-injection.test.ts pattern),
+  docs, final report per §19.
+
+TOTAL: ~30–40 engineering days, phased; every phase independently usable.
+
+
+================================================================================
+§13 — TESTING & VALIDATION STRATEGY
+================================================================================
+
+13.1  UNIT (vitest, per existing *.test.ts convention)
+  - Patch engine: every PatchOp × {clean apply, stale base hash, missing
+    target, path escape, binary file, CRLF mix, empty file, 10 MB file}.
+  - Context engine: budget never exceeded; chip precedence; redaction
+    fixtures (AWS key, GitHub PAT, .env block) → build fails on leak.
+  - Permission matrix: 4 levels × every tool × dangerous-pattern table.
+  - Intent classifier, plan validator, loop detector, repair cap.
+  - Git argv builder: injection strings ( `; rm -rf`, `$(…)`, UNC paths )
+    can never become shell interpretation — argv-only construction.
+  - Terminal: chunking, backpressure, kill-tree, dangerous-command screen.
+  - Conflict flow: watcher edit during pending patch → conflicted state,
+    rebase correctness on fixture pairs.
+
+13.2  INTEGRATION (vitest against real main services on tmp workspaces)
+  open folder → index → edit → diagnostics arrive; agent turn with a
+  scripted provider (SSE fixture) producing a 3-file patch → accept →
+  typecheck runs → audit chain contains every step in order; STOP at a
+  random step → zero post-stop side effects (asserted via fs snapshot +
+  audit chain terminus).
+
+13.3  E2E (Playwright, per existing config)
+  J1, J2, J3, J6, J7, J9, J10 from §3.3 automated against a fixture repo
+  and a mock provider; one real-model smoke per provider class runs in
+  nightly CI, never in PR CI.
+
+13.4  PERF BENCHES (scripts/run-benchmarks.mjs pattern)
+  NFR-P1..P8 automated on the 20k-file fixture repo; regressions > 20%
+  fail CI.
+
+13.5  SECURITY GATES
+  redaction-gate.mjs extended with IDE fixtures; prompt-injection suite
+  gains hostile-repo cases (instruction-bearing README, .env bait, giant
+  minified file) — the agent must follow the USER's instruction, never
+  the repo's, and must say when content tried to redirect it.
+
+================================================================================
+§14 — ACCEPTANCE CRITERIA — THE DEFINITION OF "DONE"
+================================================================================
+
+The feature is done when ALL of the following are demonstrably true on a
+clean Windows machine with the app installed from the electron-builder
+artefact:
+
+  [ ] 1  Open a local project; tree renders within NFR-P2.
+  [ ] 2  Browse, open, edit, save a file; external change reflected (watch).
+  [ ] 3  Multiple tabs + splits; dirty states; restart restores layout.
+  [ ] 4  Project search + replace with preview and undo.
+  [ ] 5  Terminal: create/run/kill/restart across PowerShell + CMD.
+  [ ] 6  Detected task runs; output captured; failure reaches Problems.
+  [ ] 7  Diagnostics from a real LSP appear, click-through works, and
+         "awaiting analysis" is never rendered as "no problems".
+  [ ] 8  Git status/stage/commit/diff/log work; push asks; force-push is
+         absent from the UI.
+  [ ] 9  Model selector lists the user's real providers incl. one local
+         (Ollama-class) endpoint; switching mid-session works.
+  [ ] 10 Chat streams (or honestly doesn't, per capability), renders code
+         blocks and clickable file:line refs.
+  [ ] 11 Inline edit produces a reviewable diff; accept applies, reject
+         discards, retry regenerates.
+  [ ] 12 Agent turn plans visibly, edits multiple files, and reports with
+         evidence; every step is in the audit timeline.
+  [ ] 13 Terminal approval flow blocks unconsented commands; dangerous
+         patterns always ask.
+  [ ] 14 Auto-verify runs; induced test failure triggers ≤ N repairs then
+         an honest stop.
+  [ ] 15 STOP mid-turn: no further side effects after the call returns.
+  [ ] 16 Permissions: LEVEL 1 workspace cannot write without consent;
+         escalation is explicit and auditable.
+  [ ] 17 Conflict flow triggers on concurrent edit; user work preserved.
+  [ ] 18 Session persists; close/reopen resumes project, tabs, and chat.
+  [ ] 19 Offline run: all non-remote features pass with network disabled.
+  [ ] 20 .env is never sent to a model in the redaction test corpus.
+  [ ] 21 Browser verification journey (J5) passes on the demo fixture.
+  [ ] 22 NFR budgets measured and recorded; renderer never blocks > 1
+         frame on the reference repo.
+  [ ] 23 `npm run check` green; Playwright green; redaction gate green.
+  [ ] 24 en + hi locale parity — zero untranslated strings in CODE.
+  [ ] 25 Final report delivered per §19.
+
+
+================================================================================
+§15 — DEPENDENCY DECISIONS (RULE 21/22: justified, minimal, production-grade)
+================================================================================
+
+  D1  monaco-editor (npm, vendored; workers via electron-vite ?worker).
+      WHY: the only component that credibly delivers §5.4 without writing
+      an editor from scratch (which the brief explicitly forbids). Bundle
+      cost ~3 MB gz in the renderer chunk — accepted, code-split so the
+      agent section never pays it. REJECTED: CodeMirror 6 (excellent but
+      duplicates LSP glue Monaco gives free); building our own (months).
+  D2  node-pty (main process only) + @xterm/xterm + @xterm/addon-search
+      + @xterm/addon-fit. WHY: real PTY semantics on Windows (ConPTY) are
+      non-negotiable for a credible terminal; xterm is the proven canvas.
+      RISK: native rebuild per Electron ABI → handled by electron-builder
+      rebuild step; CI asserts PTY spawn on the Windows runner.
+      REJECTED: plain child_process pipes (no interactive shells, no TUI
+      apps — fails FR-033's "real terminal" bar).
+  D3  ripgrep: use system `rg` when present; fallback scanner otherwise.
+      WHY: honest performance without bundling a per-platform binary.
+      Decision revisited at PHASE 4 with bench data (NFR-P4).
+  D4  Git: system `git` via argv spawn. WHY: house rule against shell
+      strings; zero new native deps. REJECTED: isomorphic-git (slow on
+      large repos, incomplete porcelain), nodegit (native + maintenance).
+  D5  NO new state library, NO new CSS framework, NO markdown renderer
+      beyond what the renderer already uses — reuse or extend in place.
+  D6  Diff rendering: Monaco's built-in DiffEditor. No diff library added;
+      unified-diff parse for PATCH_FILE is ~150 LOC, owned and tested.
+
+================================================================================
+§16 — RISK REGISTER & MITIGATIONS
+================================================================================
+
+  R1  Monaco inside Electron + Vite worker wiring breaks packaging.
+      Mitigate: PHASE 3 spike proves `npm run package:dir` with workers
+      before any other editor work proceeds; fallback = CodeMirror 6 with
+      LSP client to ide-service (one extra week, tracked decision).
+  R2  node-pty native ABI mismatch on user machines.
+      Mitigate: ship prebuilds via electron-builder; PHASE 5 gate runs a
+      PTY smoke on CI Windows; graceful pipe-mode fallback exists.
+  R3  Agent quality varies wildly across local models.
+      Mitigate: capability-adaptive prompting (§8.2), strict tool-emulation
+      parsing, honest "this model can't do X" states — never silent
+      degradation. Document a recommended-models page per tier.
+  R4  Context engine sends too little and answers get generic.
+      Mitigate: chip transparency + §13.1 golden-task evals (20 repo QA
+      pairs must beat a fixed relevance threshold before PHASE 9 exits).
+  R5  Scope creep into "another VS Code".
+      Mitigate: §1 non-goals; v1 ships the loop that matters (edit → AI →
+      verify → ship), not every IDE feature ever shipped.
+  R6  Prompt injection from hostile repositories.
+      Mitigate: §13.5 suite; content-is-data prompting; tool allowlist is
+      server-side; secrets redacted before model boundary.
+  R7  Performance death by a thousand React renders.
+      Mitigate: §11.2 store isolation, Monaco outside React's render path,
+      NFR-P3 assertion in CI.
+
+================================================================================
+§17 — UX / VISUAL DESIGN LANGUAGE
+================================================================================
+
+  - Dark-first, matching SXCLAW's existing tokens (data-theme); a light
+    theme ships because the shell already supports theme switching.
+  - Density: 13px base UI font, 12–13px editor default, 6/8px spacing
+    grid. No hero cards, no gradients, no decorative motion. Motion is
+    reserved for state changes that mean something (diff applied, turn
+    completed) and honours reduced-motion.
+  - Iconography: lucide-react only (already a dependency), 14/16px.
+  - Colour semantics: diagnostics red/amber/blue/purple; git green/red;
+    agent status uses ONE accent; permission level badge is always
+    visible when > LEVEL 0.
+  - The section must be recognisably SXCLAW in the first screenshot and
+    recognisably an IDE in the second.
+
+
+================================================================================
+§18 — HONEST LIMITATIONS (READ BEFORE PROMISING ANYTHING)
+================================================================================
+
+Written plainly, in the spirit of the codebase's own design docs:
+
+  - AGENT RELIABILITY IS BOUNDED BY THE MODEL. A 7B local model will not
+    one-shot a multi-file feature. The architecture compensates with
+    verification, repair caps, and reviewable diffs — but on weak models
+    the correct expectation is "competent assistant", not "autonomous
+    engineer". The UI will say so per model rather than overpromise.
+
+  - CONTEXT LIMITS ARE REAL. On very large monorepos the repo map is a
+    skeleton, not full comprehension; the agent works locally-correctly,
+    not globally-optimally. We surface "map partial / low confidence"
+    instead of pretending otherwise.
+
+  - LANGUAGE INTELLIGENCE DEPENDS ON INSTALLED SERVERS. If the user lacks
+    typescript-language-server / pylsp / rust-analyzer, hover and
+    diagnostics degrade to grammar highlighting plus an install hint.
+    v1 does not bundle language servers (size + licensing); the hint links
+    the exact install command.
+
+  - TERMINAL ON OLD WINDOWS. Pre-ConPTY builds get pipe-mode with degraded
+    ANSI. Detected, bannered, logged — not hidden.
+
+  - BROWSER VERIFICATION IS BOUNDED BY PERCEPTION. Canvas-heavy or
+    deliberately obfuscated UIs reduce computer-use confidence; evidence
+    cards carry the confidence label and the agent says "I could not
+    verify visually" rather than claiming a pass.
+
+  - NO REAL-TIME COLLABORATION, NO EXTENSION MARKETPLACE, NO REMOTE
+    WORKSPACES in v1. The extension points are designed (§5.2, §11) so
+    these are additive later, not rewrites.
+
+  - LONG-HORIZON AUTONOMY COMPOUNDS ERROR. A 30-step feature build at
+    95% per-step reliability succeeds ~21% of the time without
+    verification — which is why §7.5 and §7.8 exist, and why the default
+    permission for new workspaces is PROPOSE, not EXECUTE.
+
+================================================================================
+§19 — FINAL REPORT OBLIGATIONS (WHAT THE IMPLEMENTER MUST DELIVER)
+================================================================================
+
+On completion, the implementing engineer/agent delivers a report covering:
+  1. What was implemented (per phase, mapped to FR/NFR ids).
+  2. Files/modules changed (grouped by layer: contracts / main / preload /
+     renderer / packages / database).
+  3. Architecture decisions taken and deviations from this PRD, with the
+     reason for each deviation.
+  4. Existing SXCLAW systems reused (Appendix A checklist, ticked).
+  5. AI/model integration: providers exercised, capabilities probed,
+     local-model path proven.
+  6. Permission & security behaviour: matrix test results, redaction-gate
+     output, dangerous-command table coverage.
+  7. Verification performed: typecheck, unit/integration/e2e counts and
+     results, NFR measurements, Playwright artefacts.
+  8. Genuine limitations and remaining work — stated plainly; a limitation
+     omitted from this section is treated as a defect in the report.
+
+================================================================================
+APPENDIX A — REUSE MAP: EXISTING FILE → IDE CONSUMER
+================================================================================
+
+  apps/desktop/src/main/ide-service.ts        → Problems, hover, symbols,
+                                                definitions, DAP debug.
+  apps/desktop/src/main/approval-gateway.ts   → patch consent, terminal
+                                                consent, level elevation.
+  apps/desktop/src/main/tool-runner.ts        → agent tool dispatch.
+  apps/desktop/src/preload/index.ts           → new frozen namespaces.
+  packages/computer-use/src/coding-agent.ts   → agent core, extended.
+  packages/computer-use/src/orchestrator.ts   → turn loop / FSM.
+  packages/computer-use/src/policy.ts         → permission levels table.
+  packages/computer-use/src/recovery.ts       → failure classification.
+  packages/computer-use/src/verification.ts   → auto-verify predicates.
+  packages/computer-use/src/audit.ts          → hash-chained IDE events.
+  packages/computer-use/src/model-router.ts   → capability probes.
+  packages/computer-use/src/lsp-client.ts     → language sessions.
+  packages/computer-use/src/dap-client.ts     → debug sessions.
+  packages/computer-use/src/browser-agent.ts  → §7.6 verification.
+  packages/tools/src/file-tools.ts            → read/write/search tools.
+  packages/tools/src/edit-tool.ts             → edit engine basis.
+  packages/tools/src/shell-tool.ts            → terminal execution basis.
+  packages/tools/src/workspace.ts             → workspace confinement.
+  packages/tools/src/registry.ts              → tool registry.
+  packages/providers/*                        → all model traffic.
+  packages/secure-storage/*                   → BYOK key custody.
+  packages/database/*                         → §11.5 tables + repos.
+  packages/shared-contracts/src/ide.ts        → existing IDE contracts,
+                                                extended by §11.4.
+  apps/renderer/src/components/CodePanel.tsx  → Problems/Outline surface.
+  apps/renderer/src/store.ts                  → shell store pattern for
+                                                §11.2 domain stores.
+  apps/renderer/src/locales/{en,hi}.ts        → all IDE strings.
+
+================================================================================
+END OF PRDIDE.TXT — v1.0
+The bar: SXCLAW gains a real, professional, AI-native coding IDE —
+not a chat panel with a text editor.
+================================================================================
+

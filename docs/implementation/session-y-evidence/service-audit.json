@@ -1,0 +1,31 @@
+{
+  "session": "Y",
+  "date": "2026-11-05",
+  "existingServicesExtended": {
+    "flutterRunner": "apps/desktop/src/main/flutter.ts",
+    "flutterDap": ["apps/desktop/src/main/flutter-debug.ts", "apps/desktop/src/main/ide-service.ts"],
+    "flutterVirtualManager": "apps/desktop/src/main/android-virtual-manager.ts",
+    "toolchainSelection": "apps/desktop/src/main/toolchain-selections.ts",
+    "managedRunner": "apps/desktop/src/main/code-task-service.ts",
+    "developmentModel": "apps/desktop/src/main/development-workspace.ts",
+    "projectDetection": "packages/environment/src/project-detection.ts",
+    "testDiscovery": "packages/environment/src/test-discovery.ts",
+    "serverRegistry": "packages/computer-use/src/server-registry.ts",
+    "explorer": "apps/renderer/src/code/CodeProjectHierarchy.tsx",
+    "androidPanelFlutterSection": "apps/renderer/src/code/CodeAndroidPanel.tsx",
+    "debugPanelFlutterMode": "apps/renderer/src/code/CodeDebugPanel.tsx"
+  },
+  "newPassiveModel": "apps/desktop/src/main/flutter-project.ts",
+  "newContracts": "packages/shared-contracts/src/flutter.ts",
+  "newSelectionModel": "apps/renderer/src/code/flutter-selection.ts",
+  "noDuplicateRunner": true,
+  "runtimeClaims": {
+    "realFlutterSdk": false,
+    "realDartSdk": false,
+    "realDevice": false,
+    "realHotReload": false,
+    "realDapSession": false,
+    "realPubResolution": false,
+    "realLspSession": false
+  }
+}

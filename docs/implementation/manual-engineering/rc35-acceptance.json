@@ -1,0 +1,4108 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/manual-engineering/rc35-acceptance-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/manual-engineering/rc35-acceptance.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "accessibility.spec.ts",
+      "file": "accessibility.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "command palette, AI composer focus and reduced-motion mode work without a mouse",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8256,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:30:15.163Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-2b24067f134a308b0487",
+          "file": "accessibility.spec.ts",
+          "line": 12,
+          "column": 1
+        },
+        {
+          "title": "computed workbench text and focus indicators meet WCAG contrast ratios",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7936,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:30:23.440Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-3d2c83e8e01e8a4f46d6",
+          "file": "accessibility.spec.ts",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "125%, 150% and 200% text scaling keep the workbench usable without horizontal overflow",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12056,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:30:31.389Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-5606cffedf70ffa1ee2d",
+          "file": "accessibility.spec.ts",
+          "line": 128,
+          "column": 1
+        },
+        {
+          "title": "forced-colors mode keeps essential workbench controls visible and non-color state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14325,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:30:43.456Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-b6ec31c356883efc951d",
+          "file": "accessibility.spec.ts",
+          "line": 168,
+          "column": 1
+        },
+        {
+          "title": "core surfaces expose roles, accessible names and selected state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:30:57.791Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-cb78023b6a1d9d01bfa5",
+          "file": "accessibility.spec.ts",
+          "line": 208,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "agent-response.spec.ts",
+      "file": "agent-response.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a task streams a real reply through the local provider and renders it fully",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13062,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:31:14.011Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9d04a8fa2582b0a9ba88-8f4ac7dd40dcf049f3c1",
+          "file": "agent-response.spec.ts",
+          "line": 146,
+          "column": 1
+        },
+        {
+          "title": "Stop ends a streaming reply and the UI reports it as stopped",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12509,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:31:27.083Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9d04a8fa2582b0a9ba88-a0270c1bffdbfe072189",
+          "file": "agent-response.spec.ts",
+          "line": 209,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "ai-build-integration.spec.ts",
+      "file": "ai-build-integration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 26356,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.development-project[data-kind=\"cmake\"]')\nExpected substring: \u001b[32m\"answer\"\u001b[39m\nReceived string:    \u001b[31m\"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[39m\nTimeout: 10000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]')\u001b[22m\n\u001b[2m    13 × locator resolved to <details open=\"\" data-project=\"\" data-kind=\"cmake\" class=\"development-project\">…</details>\u001b[22m\n\u001b[2m       - unexpected value \"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.development-project[data-kind=\"cmake\"]')\nExpected substring: \u001b[32m\"answer\"\u001b[39m\nReceived string:    \u001b[31m\"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[39m\nTimeout: 10000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]')\u001b[22m\n\u001b[2m    13 × locator resolved to <details open=\"\" data-project=\"\" data-kind=\"cmake\" class=\"development-project\">…</details>\u001b[22m\n\u001b[2m       - unexpected value \"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\ai-build-integration.spec.ts:121:27",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\ai-build-integration.spec.ts",
+                      "column": 27,
+                      "line": 121
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 119 |\u001b[39m     }\n \u001b[90m 120 |\u001b[39m     \u001b[36mconst\u001b[39m project \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m openProjects()\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 121 |\u001b[39m     \u001b[36mawait\u001b[39m expect(project)\u001b[33m.\u001b[39mtoContainText(\u001b[32m'answer'\u001b[39m)\n \u001b[90m     |\u001b[39m                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 122 |\u001b[39m     \u001b[36mawait\u001b[39m chooseCustomOption(page\u001b[33m,\u001b[39m project\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Generator for AiNative'\u001b[39m)\u001b[33m,\u001b[39m \u001b[32m'Ninja'\u001b[39m)\n \u001b[90m 123 |\u001b[39m     \u001b[36mawait\u001b[39m chooseCustomOption(page\u001b[33m,\u001b[39m project\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Compiler kit for AiNative'\u001b[39m)\u001b[33m,\u001b[39m \u001b[32m'msvc'\u001b[39m)\n \u001b[90m 124 |\u001b[39m     \u001b[36mconst\u001b[39m run \u001b[33m=\u001b[39m \u001b[36masync\u001b[39m (action\u001b[33m:\u001b[39m string\u001b[33m,\u001b[39m label\u001b[33m:\u001b[39m string)\u001b[33m:\u001b[39m \u001b[33mPromise\u001b[39m\u001b[33m<\u001b[39m\u001b[36mvoid\u001b[39m\u001b[33m>\u001b[39m \u001b[33m=>\u001b[39m {\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\ai-build-integration.spec.ts",
+                        "column": 27,
+                        "line": 121
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.development-project[data-kind=\"cmake\"]')\nExpected substring: \u001b[32m\"answer\"\u001b[39m\nReceived string:    \u001b[31m\"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[39m\nTimeout: 10000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]')\u001b[22m\n\u001b[2m    13 × locator resolved to <details open=\"\" data-project=\"\" data-kind=\"cmake\" class=\"development-project\">…</details>\u001b[22m\n\u001b[2m       - unexpected value \"AiNativeCMake targets · (root)Build configurationDebugGeneratorAutomatic / existingCompiler kitCurrent Environment selectionCMake presetsRefresh presetsConfigure presetExplicit command workflowBuild presetExplicit buildTest presetExplicit CTestPreset details and limitationsNo CMakePresets.json or CMakeUserPresets.json was found. The explicit configure/build workflow is active.No CMakePresets.json or CMakeUserPresets.json was found at the project root; the explicit configure/build workflow remains active.This verified subset reads the two root preset files and refuses unsupported schema versions/fields, environment-dependent build paths and unresolvable inheritance. Configure, build and test commands are executed by the installed CMake/CTest CLI; SXCLAW does not reconstruct preset semantics.ConfiguredNoGeneratorNot configured (default generator on configure)Configuration modelNot configuredBuild directorybuildCompilerNot recorded in cacheCompile commandsNot generated by this generator/configurationTargetDefault / allCMakeLists.txtTargets are statically declared add_executable entries until Configure produces a File API reply.Not InstalledNo compatible native debugger is installed/selected. Choose an existing approved LLDB-DAP or GDB 14+ DAP build in Environment.C++ intelligence · clangd not installedCompilation database: missing · 0 entriesSemantic completion and diagnostics remain unverified until tested with the real server.Compatibility requirementsA Debug executable, compatible architecture, matching symbols and a successful native DAP transport probe are required. Runtime verification needs a real source breakpoint, locals and stepping.No runnable target is present in this configuration.E-COMPDB-MISSING: Selected CMake cache does not exist.clangd is not installed/selected. Choose an existing approved clangd executable in Environment; nothing is downloaded.Recorded MSVC arguments and include paths are not rewritten. Workspace clangd configuration and compiler query-driver execution are disabled.Real completion, definition and diagnostic acceptance requires an installed language server and a functional project test.Configure Build Run Test CleanRebuildBuild and DebugView CMake outputToolchains\"\u001b[22m\n\n\n  119 |     }\n  120 |     const project = await openProjects()\n> 121 |     await expect(project).toContainText('answer')\n      |                           ^\n  122 |     await chooseCustomOption(page, project.getByLabel('Generator for AiNative'), 'Ninja')\n  123 |     await chooseCustomOption(page, project.getByLabel('Compiler kit for AiNative'), 'msvc')\n  124 |     const run = async (action: string, label: string): Promise<void> => {\n    at D:\\NEWAP\\tests\\e2e\\ai-build-integration.spec.ts:121:27"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "AD-AI-10 setup+provider+workspace: 13221ms\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:31:39.626Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\ai-build-integration-AI-pr-406ae-d-executable-output-→-CTest\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\ai-build-integration-AI-pr-406ae-d-executable-output-→-CTest\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\ai-build-integration.spec.ts",
+                    "column": 27,
+                    "line": 121
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "249c4abc41de3716517d-40d80072b9d08ed6a490",
+          "file": "ai-build-integration.spec.ts",
+          "line": 73,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "ai-coding.spec.ts",
+      "file": "ai-coding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "explain selection sends the real selection to the provider and shows the answer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13215,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:32:07.383Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-6a0a24b5f02f517e2e03",
+          "file": "ai-coding.spec.ts",
+          "line": 203,
+          "column": 1
+        },
+        {
+          "title": "AI chat reviews the same exact context before streaming a real reply",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12576,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:32:20.620Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-4d0a3de8ef3d20d26b32",
+          "file": "ai-coding.spec.ts",
+          "line": 234,
+          "column": 1
+        },
+        {
+          "title": "a custom-model provider configured outside CODE appears in IDE chat and receives the selected request",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19084,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:32:33.206Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-2d56069905632932909d",
+          "file": "ai-coding.spec.ts",
+          "line": 290,
+          "column": 1
+        },
+        {
+          "title": "fix code proposes a reviewable patch; accepting writes exactly the approved file",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11023,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:32:52.312Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-ee465e586f6bc3276e3d",
+          "file": "ai-coding.spec.ts",
+          "line": 352,
+          "column": 1
+        },
+        {
+          "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16002,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:33:03.347Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-301042953e54eb2d701b",
+          "file": "ai-coding.spec.ts",
+          "line": 381,
+          "column": 1
+        },
+        {
+          "title": "hunk-level review accepts one edit, rejects another and applies only the accepted hunks",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12502,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:33:19.363Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-3031dbe4ad1a67150acb",
+          "file": "ai-coding.spec.ts",
+          "line": 439,
+          "column": 1
+        },
+        {
+          "title": "multi-file proposal: accept one file, reject the other; the decision persists across restart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16442,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:33:31.883Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-b31f2d32da51e02e72ab",
+          "file": "ai-coding.spec.ts",
+          "line": 493,
+          "column": 1
+        },
+        {
+          "title": "a traversal proposal is refused before any file is touched",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10042,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:33:48.334Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-e8ab81ed59da263a4d74",
+          "file": "ai-coding.spec.ts",
+          "line": 543,
+          "column": 1
+        },
+        {
+          "title": "a symlink escape becomes a visible issue and cannot be accepted",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11808,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:33:58.385Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-e8afaeea0019345c079a",
+          "file": "ai-coding.spec.ts",
+          "line": 569,
+          "column": 1
+        },
+        {
+          "title": "a proposal that goes stale on disk is refused instead of overwriting",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14660,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:34:10.202Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-4c674744428d33e1d6df",
+          "file": "ai-coding.spec.ts",
+          "line": 597,
+          "column": 1
+        },
+        {
+          "title": "dirty buffers block approval; project switching isolates conversations and proposals",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18029,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:34:24.871Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-de31312c3df9facdd96a",
+          "file": "ai-coding.spec.ts",
+          "line": 629,
+          "column": 1
+        },
+        {
+          "title": "build failure explanation and approved test runs use the real task services",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20764,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:34:42.913Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-0a59a6c67c9685bb7174",
+          "file": "ai-coding.spec.ts",
+          "line": 679,
+          "column": 1
+        },
+        {
+          "title": "without a configured provider the action refuses honestly",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12283,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:35:03.686Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-fbaa33fdf82baca6a8b7",
+          "file": "ai-coding.spec.ts",
+          "line": 719,
+          "column": 1
+        },
+        {
+          "title": "P0: an AI proposal never hijacks the editor; changes open only on explicit review",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12021,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:35:15.985Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-320ec89735f32f6b98d6",
+          "file": "ai-coding.spec.ts",
+          "line": 742,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "ai-typing-stream.spec.ts",
+      "file": "ai-typing-stream.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "typing in 30 open tabs stays responsive during AI streaming",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 34411,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "STREAM-COMPLETE {\"chunksWritten\":200,\"providerElapsedMs\":14039,\"verification\":1,\"chat\":2}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:35:28.038Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "15c64f1cd64b0395cd82-bf0bab2b7fe196376c8c",
+          "file": "ai-typing-stream.spec.ts",
+          "line": 69,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "code-journeys.spec.ts",
+      "file": "code-journeys.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "CODE journeys — offline & deterministic",
+          "file": "code-journeys.spec.ts",
+          "line": 18,
+          "column": 6,
+          "specs": [
+            {
+              "title": "J1/J8: open a folder, edit a file, save, and the change lands on disk (offline)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 13566,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-12T16:36:02.490Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4294f1bcb2e8101b08f1-1f44e56e42ad2bb2716a",
+              "file": "code-journeys.spec.ts",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "J9: reopening the same profile restores the workspace and its open tab",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 17924,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-12T16:36:16.069Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4294f1bcb2e8101b08f1-c16c2e133f8d74e647e9",
+              "file": "code-journeys.spec.ts",
+              "line": 65,
+              "column": 3
+            },
+            {
+              "title": "§13.5 / FR-CODE-069: force-push is a locked, non-toggleable guarantee",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 11335,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-12T16:36:34.001Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4294f1bcb2e8101b08f1-72b13511dc585f38eb96",
+              "file": "code-journeys.spec.ts",
+              "line": 98,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "compiled-refusal.spec.ts",
+      "file": "compiled-refusal.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "compiled and mobile build tasks name the missing toolchain instead of faking a run",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33734,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:36:45.376Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "79a94ead89389fbc88da-bbfccd182ff8987daec3",
+          "file": "compiled-refusal.spec.ts",
+          "line": 22,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "crash-recovery.spec.ts",
+      "file": "crash-recovery.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a real renderer crash triggers the product auto-reload (product-log evidence)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18431,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:37:19.141Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "renderer-crash-recovery",
+                      "contentType": "application/json",
+                      "body": "ewogICJzY2VuYXJpbyI6ICJmb3JjZWZ1bGx5Q3Jhc2hSZW5kZXJlciBvbiB0aGUgbWFpbiB3aW5kb3c7IHByb2Nlc3MgdGVybWluYXRlZCBhZnRlciB0aGUgaGFuZGxlciByYW4iLAogICJwcm9kdWN0RXZpZGVuY2UiOiAic3RhcnR1cC5qc29ubCByZWNvcmRzIHJlbmRlcmVyX2F1dG9fcmVsb2FkIGFuZCBubyByZW5kZXJlcl9jcmFzaF9sb29wOyBzYXZlZCBieXRlcyBpbnRhY3Qgb24gZGlzayIsCiAgImhhcm5lc3NOb3RlIjogIlBsYXl3cmlnaHQgY2Fubm90IGludGVyYWN0IHdpdGggYSBjcmFzaGVkIEVsZWN0cm9uIHJlbmRlcmVyIChyZXRhaW5lZCBhdHRlbXB0cyAxLTcpOyB0aGUgcHJvZHVjdCBsb2cgaXMgdGhlIGF1dGhvcml0YXRpdmUgYXV0by1yZWxvYWQgZXZpZGVuY2UuIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "820dd5e31064a66abb56-35d04f74378d173d45c9",
+          "file": "crash-recovery.spec.ts",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "hard termination and relaunch restore the workspace, tabs and saved source",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20319,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:37:37.580Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "abnormal-termination-recovery",
+                      "contentType": "application/json",
+                      "body": "ewogICJzY2VuYXJpbyI6ICJTSUdLSUxMIG9mIHRoZSBtYWluIHByb2Nlc3MsIHNpbmdsZXRvbi1sb2NrIGNsZWFudXAsIHJlbGF1bmNoIHdpdGggdGhlIHNhbWUgcHJvZmlsZSIsCiAgImFzc2VydGlvbnMiOiBbCiAgICAicmVsYXVuY2ggc3VjY2VlZHMiLAogICAgIndvcmtzcGFjZSB0cmVlIHJlc3RvcmVkIiwKICAgICJzYXZlZCBzb3VyY2UgYnl0ZXMgaW50YWN0IGFuZCByZW9wZW5lZCIsCiAgICAibm8gc291cmNlIGNvcnJ1cHRpb24iCiAgXQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "820dd5e31064a66abb56-7250a6798ed5f943b6a6",
+          "file": "crash-recovery.spec.ts",
+          "line": 108,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "debug.spec.ts",
+      "file": "debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real debugpy: gutter breakpoint, launch, stop, frame, variables, continue, disconnect",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12638,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:37:57.939Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5ee6126738e1012db859-34a6fd7d5dd4686d8a24",
+          "file": "debug.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "real Node.js: built-in inspector adapter stops on a breakpoint with real variables",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11056,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:38:10.585Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5ee6126738e1012db859-a95435293e62e7fd6e6e",
+          "file": "debug.spec.ts",
+          "line": 95,
+          "column": 1
+        },
+        {
+          "title": "conditional breakpoint pauses only on a match, then a logpoint prints without pausing",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13126,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:38:21.653Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5ee6126738e1012db859-307c9863008b784423a3",
+          "file": "debug.spec.ts",
+          "line": 161,
+          "column": 1
+        },
+        {
+          "title": "attaches to an externally started Node process and detaches without stopping it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11255,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:38:34.787Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5ee6126738e1012db859-0b91e6f7b0d4330173dc",
+          "file": "debug.spec.ts",
+          "line": 243,
+          "column": 1
+        },
+        {
+          "title": "Restart starts a new execution that hits the same breakpoint again",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12350,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:38:46.052Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5ee6126738e1012db859-75a3398a66bc83df4518",
+          "file": "debug.spec.ts",
+          "line": 322,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "development-ownership.spec.ts",
+      "file": "development-ownership.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R-WIN: two native project windows keep toolchain selections and project actions isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11357,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:38:58.426Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c9f7b96e97a209a9bc8f-9dc985919c584de602f2",
+          "file": "development-ownership.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-marketplace.spec.ts",
+      "file": "extension-marketplace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "marketplace searches with pagination, opens real details and installs a verified package",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 17766,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb(3\u001b[7m2\u001b[27m, 3\u001b[7m5\u001b[27m, \u001b[7m40\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(3\u001b[7m7\u001b[27m, 3\u001b[7m7\u001b[27m, \u001b[7m38\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    2 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m    - unexpected value \"rgba(37, 37, 38, 0.9)\"\u001b[22m\n\u001b[2m    10 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(37, 37, 38)\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb(3\u001b[7m2\u001b[27m, 3\u001b[7m5\u001b[27m, \u001b[7m40\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(3\u001b[7m7\u001b[27m, 3\u001b[7m7\u001b[27m, \u001b[7m38\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    2 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m    - unexpected value \"rgba(37, 37, 38, 0.9)\"\u001b[22m\n\u001b[2m    10 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(37, 37, 38)\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:193:25\n    at captureView (D:\\NEWAP\\tests\\e2e\\visual-capture.ts:45:3)\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:185:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                      "column": 25,
+                      "line": 193
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 191 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mmouse\u001b[33m.\u001b[39mmove(bounds\u001b[33m.\u001b[39mx \u001b[33m+\u001b[39m \u001b[35m12\u001b[39m\u001b[33m,\u001b[39m bounds\u001b[33m.\u001b[39my \u001b[33m+\u001b[39m \u001b[35m8\u001b[39m)\n \u001b[90m 192 |\u001b[39m       \u001b[90m// OBSIDIAN secondary surface replaces the previous graphite #262626.\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 193 |\u001b[39m       \u001b[36mawait\u001b[39m expect(row)\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'rgb(32, 35, 40)'\u001b[39m)\n \u001b[90m     |\u001b[39m                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 194 |\u001b[39m     })\n \u001b[90m 195 |\u001b[39m     \u001b[36mawait\u001b[39m market\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Load more'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mclick()\n \u001b[90m 196 |\u001b[39m     \u001b[36mawait\u001b[39m expect(market\u001b[33m.\u001b[39mlocator(\u001b[32m'.code-market-results-head'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[32m'55 results'\u001b[39m)\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                        "column": 25,
+                        "line": 193
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb(3\u001b[7m2\u001b[27m, 3\u001b[7m5\u001b[27m, \u001b[7m40\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(3\u001b[7m7\u001b[27m, 3\u001b[7m7\u001b[27m, \u001b[7m38\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    2 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m    - unexpected value \"rgba(37, 37, 38, 0.9)\"\u001b[22m\n\u001b[2m    10 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(37, 37, 38)\"\u001b[22m\n\n\n  191 |       await page.mouse.move(bounds.x + 12, bounds.y + 8)\n  192 |       // OBSIDIAN secondary surface replaces the previous graphite #262626.\n> 193 |       await expect(row).toHaveCSS('background-color', 'rgb(32, 35, 40)')\n      |                         ^\n  194 |     })\n  195 |     await market.getByRole('button', { name: 'Load more', exact: true }).click()\n  196 |     await expect(market.locator('.code-market-results-head')).toContainText('55 results')\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:193:25\n    at captureView (D:\\NEWAP\\tests\\e2e\\visual-capture.ts:45:3)\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:185:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:39:09.812Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-marketplace-mark-23902-installs-a-verified-package\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-marketplace-mark-23902-installs-a-verified-package\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                    "column": 25,
+                    "line": 193
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-cca32693f3faf7be905f",
+          "file": "extension-marketplace.spec.ts",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "title": "extension discovery requires review; direct registry installation is refused",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10799,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:39:29.086Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-6a3871a0d01b328e91ac",
+          "file": "extension-marketplace.spec.ts",
+          "line": 254,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-runtime-perf.spec.ts",
+      "file": "extension-runtime-perf.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "extension activation, webview startup, output bounds and process cleanup are measured",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15911,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "SESSION_J_PERF {\"installVsixMs\":233,\"treeActivationMs\":480,\"bulkOutputMs\":1195,\"outputChars\":101976,\"webviewStartupMs\":516,\"metricsWithHosts\":8,\"metricsWithHostsDetail\":[{\"type\":\"Browser\",\"name\":null,\"serviceName\":null,\"pid\":5792,\"workingSetKb\":208868},{\"type\":\"GPU\",\"name\":null,\"serviceName\":\"GPU\",\"pid\":9668,\"workingSetKb\":305768},{\"type\":\"Utility\",\"name\":\"Network Service\",\"serviceName\":\"network.mojom.NetworkService\",\"pid\":7056,\"workingSetKb\":53476},{\"type\":\"Utility\",\"name\":\"SXCLAW Gateway\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":9396,\"workingSetKb\":111512},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":7796,\"workingSetKb\":274824},{\"type\":\"Utility\",\"name\":\"sxclaw-extension-host:sxclaw.fixture-developer-tools\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":556,\"workingSetKb\":121476},{\"type\":\"Utility\",\"name\":\"sxclaw-extension-host:sxclaw.fixture-webview\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":3684,\"workingSetKb\":113016},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":5772,\"workingSetKb\":105328}],\"metricsAfterStop\":6,\"metricsAfterStopDetail\":[{\"type\":\"Browser\",\"name\":null,\"serviceName\":null,\"pid\":5792,\"workingSetKb\":209324},{\"type\":\"GPU\",\"name\":null,\"serviceName\":\"GPU\",\"pid\":9668,\"workingSetKb\":306148},{\"type\":\"Utility\",\"name\":\"Network Service\",\"serviceName\":\"network.mojom.NetworkService\",\"pid\":7056,\"workingSetKb\":53492},{\"type\":\"Utility\",\"name\":\"SXCLAW Gateway\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":9396,\"workingSetKb\":111512},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":7796,\"workingSetKb\":275732},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":5772,\"workingSetKb\":104984}],\"workingSetBaselineKb\":909960,\"workingSetWithHostsKb\":1294268,\"workingSetAfterStopKb\":1061192}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:39:39.939Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "48e96cbb8f829902de62-bc1b15478b384d1f72a7",
+          "file": "extension-runtime-perf.spec.ts",
+          "line": 43,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-runtime.spec.ts",
+      "file": "extension-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18745,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:39:55.890Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "01-workspace-fs-tree.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\01-workspace-fs-tree-png-85efbdd16445a27bfe96a4bf4803bb5917ca6a7b.png"
+                    },
+                    {
+                      "name": "02-output-channel.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\02-output-channel-png-8efadebeb22b272e81ca30c700ba60fe55e7d72a.png"
+                    },
+                    {
+                      "name": "03-quickpick-input-box.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\03-quickpick-input-box-png-461b78854b1d388820e97f22193c1325ffe1cc2a.png"
+                    },
+                    {
+                      "name": "03b-input-validation.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\03b-input-validation-png-e80e9d19b9468adff9349c5f153d513124629ea7.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-837a974cffe672ea9779",
+          "file": "extension-runtime.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19488,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:40:14.650Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "04-interactive-webview.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-a-contri-c1da1-es-messages-and-is-isolated\\attachments\\04-interactive-webview-png-26ae44475dfd2fdf027ba3a8762118ed4002d122.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-6a013549973520de9801",
+          "file": "extension-runtime.spec.ts",
+          "line": 193,
+          "column": 1
+        },
+        {
+          "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 30117,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:40:34.155Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "05-second-window-output.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\05-second-window-output-png-7db22460950b4ff248172255363a7ba1d13b2abc.png"
+                    },
+                    {
+                      "name": "06-host-failure-isolation.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\06-host-failure-isolation-png-527f1cab536018074ef57861b971c8bea5cde44e.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-22af615319063706c2f8",
+          "file": "extension-runtime.spec.ts",
+          "line": 266,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-ui.spec.ts",
+      "file": "extension-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a VSIX contributes a real activity-bar view, tree, commands, configuration and keybinding",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17957,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:41:04.320Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1f9c3b2c09516cfd204f-4f9b3863f739160cc520",
+          "file": "extension-ui.spec.ts",
+          "line": 33,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extensions.spec.ts",
+      "file": "extensions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "install → disable → enable → restart → uninstall a declarative extension",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19395,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:41:22.308Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "77721f388e082dfbb74b-77f32741014a3bc9c998",
+          "file": "extensions.spec.ts",
+          "line": 98,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "marketplace-scale.spec.ts",
+      "file": "marketplace-scale.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a 5,000-record catalog stays virtualized and search-responsive",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11759,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:41:41.745Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c1496c2746938cc185dc-582cd8f6c68fb46cd4c7",
+          "file": "marketplace-scale.spec.ts",
+          "line": 12,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "model-setup-and-toolchains.spec.ts",
+      "file": "model-setup-and-toolchains.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "the composer raises the one provider-setup dialog instead of a dead click",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9232,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:41:53.540Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8756e8768d10d6d87e4e-ef2b4bef928571458d5b",
+          "file": "model-setup-and-toolchains.spec.ts",
+          "line": 18,
+          "column": 1
+        },
+        {
+          "title": "Settings › Environment opens on Languages with real probe states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7706,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:42:02.784Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8756e8768d10d6d87e4e-7e40447d15801694fe50",
+          "file": "model-setup-and-toolchains.spec.ts",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "a run-file refusal offers the toolchain surface in the editor",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10882,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:42:10.499Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8756e8768d10d6d87e4e-de49c00de5f6d5c6629c",
+          "file": "model-setup-and-toolchains.spec.ts",
+          "line": 85,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "multi-window.spec.ts",
+      "file": "multi-window.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI context and proposals stay in their originating window",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22361,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:42:21.438Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-0d9c391b298117413667",
+          "file": "multi-window.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "concurrent tasks run in both windows with isolated output and cancellation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22197,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:42:43.809Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-c43aa07e3b4432ffb738",
+          "file": "multi-window.spec.ts",
+          "line": 170,
+          "column": 1
+        },
+        {
+          "title": "a restart restores both project windows, layouts and open tabs without restarting work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24931,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:43:06.015Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-136bb3fb27cf6e26f32a",
+          "file": "multi-window.spec.ts",
+          "line": 291,
+          "column": 1
+        },
+        {
+          "title": "two windows debug independently and stopping one leaves the other at its breakpoint",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19423,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:43:30.957Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-dbdc2da3deb4c44b3e6e",
+          "file": "multi-window.spec.ts",
+          "line": 374,
+          "column": 1
+        },
+        {
+          "title": "both projects can build at the same time without sharing scheduler state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15453,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:43:50.390Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-237e8dbc4d77191f8dc3",
+          "file": "multi-window.spec.ts",
+          "line": 436,
+          "column": 1
+        },
+        {
+          "title": "dirty window close offers Cancel, Discard or Save All without silent data loss",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21851,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:44:05.852Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-a35f6c2592e1685e5bba",
+          "file": "multi-window.spec.ts",
+          "line": 493,
+          "column": 1
+        },
+        {
+          "title": "VSIX contributed views and settings stay scoped to their workspace window",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15013,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:44:27.716Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-933e46e8a694898c2e7f",
+          "file": "multi-window.spec.ts",
+          "line": 556,
+          "column": 1
+        },
+        {
+          "title": "create project in a new window leaves the launching window untouched",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15384,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:44:42.738Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-3549aaa354576686e34e",
+          "file": "multi-window.spec.ts",
+          "line": 629,
+          "column": 1
+        },
+        {
+          "title": "light shell theme keeps the Monaco editor in the same theme",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11959,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:44:58.132Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-ea6615f6753312c37c4b",
+          "file": "multi-window.spec.ts",
+          "line": 658,
+          "column": 1
+        },
+        {
+          "title": "the project library reports a missing project without deleting its history",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20411,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:45:10.100Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-b3554f5de5d2bdda0ed8",
+          "file": "multi-window.spec.ts",
+          "line": 711,
+          "column": 1
+        },
+        {
+          "title": "two native windows keep independent projects, files, layouts and same-project focus policy",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16464,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:45:30.520Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3a9faf5d8e07dcc425ea-dcde0c4c04aeeb834149",
+          "file": "multi-window.spec.ts",
+          "line": 774,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "native-launch-profile.spec.ts",
+      "file": "native-launch-profile.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-NDBG: native launch profiles never substitute Node and failed prebuild never launches old output",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10335,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:45:47.010Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fada848b825660c410fd-ed381c84a696a8195e55",
+          "file": "native-launch-profile.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "native-multi-window.spec.ts",
+      "file": "native-multi-window.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-WIN: closing an actual native build window leaves another window Node debugger running",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18168,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:45:57.377Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2e05542cb7bd4f0dbec5-29c679dce380ef129a0e",
+          "file": "native-multi-window.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "obsidian-theme.spec.ts",
+      "file": "obsidian-theme.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Cursor-neutral IDE colours reach the real shell, dialogs, portals and editor in both themes",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 18039,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail')\nExpected: \u001b[32m\"rgb(\u001b[7m30, 30, 30\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m24, 24, 24\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail')\u001b[22m\n\u001b[2m    14 × locator resolved to <aside tabindex=\"-1\" class=\"agent-rail\" aria-label=\"Agent navigation\">…</aside>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(24, 24, 24)\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail')\nExpected: \u001b[32m\"rgb(\u001b[7m30, 30, 30\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m24, 24, 24\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail')\u001b[22m\n\u001b[2m    14 × locator resolved to <aside tabindex=\"-1\" class=\"agent-rail\" aria-label=\"Agent navigation\">…</aside>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(24, 24, 24)\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts:59:49",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                      "column": 49,
+                      "line": 59
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 57 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.app-shell'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39mtext)\n \u001b[90m 58 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.chat-pane'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39mworkspace)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 59 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.agent-rail'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m panel)\n \u001b[90m    |\u001b[39m                                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 60 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.right-panel'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m panel)\n \u001b[90m 61 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.composer'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39minput)\n \u001b[90m 62 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.agent-rail-new'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39mprimary)\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                        "column": 49,
+                        "line": 59
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail')\nExpected: \u001b[32m\"rgb(\u001b[7m30, 30, 30\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m24, 24, 24\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail')\u001b[22m\n\u001b[2m    14 × locator resolved to <aside tabindex=\"-1\" class=\"agent-rail\" aria-label=\"Agent navigation\">…</aside>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(24, 24, 24)\"\u001b[22m\n\n\n  57 |       await expect(page.locator('.app-shell')).toHaveCSS('color', palette.text)\n  58 |       await expect(page.locator('.chat-pane')).toHaveCSS('background-color', palette.workspace)\n> 59 |       await expect(page.locator('.agent-rail')).toHaveCSS('background-color', panel)\n     |                                                 ^\n  60 |       await expect(page.locator('.right-panel')).toHaveCSS('background-color', panel)\n  61 |       await expect(page.locator('.composer')).toHaveCSS('background-color', palette.input)\n  62 |       await expect(page.locator('.agent-rail-new')).toHaveCSS('background-color', palette.primary)\n    at D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts:59:49"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:46:15.574Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\obsidian-theme-Cursor-neut-1ad73-s-and-editor-in-both-themes\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\obsidian-theme-Cursor-neut-1ad73-s-and-editor-in-both-themes\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                    "column": 49,
+                    "line": 59
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "092cb3c6db4cac42a3e8-6dd470f3ea583173cca2",
+          "file": "obsidian-theme.spec.ts",
+          "line": 41,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "packaged-startup.spec.ts",
+      "file": "packaged-startup.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12731,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:46:34.965Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "packaged-editor",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\packaged-startup-packaged--bbdd8-erves-protocol-registration\\attachments\\packaged-editor-abfeefb630afe2947494c23467c1a3ae20012e90.png"
+                    },
+                    {
+                      "name": "packaged-runtime-evidence",
+                      "contentType": "application/json",
+                      "body": "ewogICJpZGVudGl0eSI6IHsKICAgICJwYWNrYWdlZCI6IHRydWUsCiAgICAiYXBwUGF0aCI6ICJEOlxcTkVXQVBcXHJlbGVhc2VcXG1hbnVhbC1lbmdpbmVlcmluZy1yYzM1XFx3aW4tdW5wYWNrZWRcXHJlc291cmNlc1xcYXBwLmFzYXIiLAogICAgImV4ZWN1dGFibGUiOiAiRDpcXE5FV0FQXFxyZWxlYXNlXFxtYW51YWwtZW5naW5lZXJpbmctcmMzNVxcd2luLXVucGFja2VkXFxTWENMQVcuZXhlIiwKICAgICJjd2QiOiAiQzpcXFVzZXJzXFxTSURIVVxcQXBwRGF0YVxcTG9jYWxcXFRlbXBcXHN4Y2xhdy1wYWNrYWdlZC1ub3JtYWwtV3RKRGo2IiwKICAgICJ1c2VyRGF0YSI6ICJDOlxcVXNlcnNcXFNJREhVXFxBcHBEYXRhXFxMb2NhbFxcVGVtcFxcc3hjbGF3LXBhY2thZ2VkLW5vcm1hbC1XdEpEajYiLAogICAgInZlcnNpb24iOiAiMC4xLjAtcmMubWFudWFsLjM1IiwKICAgICJlMmUiOiBudWxsLAogICAgInJlbmRlcmVyT3ZlcnJpZGUiOiBudWxsLAogICAgImRhdGFiYXNlUm93IjogewogICAgICAidmFsdWUiOiA0MgogICAgfSwKICAgICJvbm54TG9hZGVkIjogdHJ1ZSwKICAgICJwdHlMb2FkZWQiOiB0cnVlLAogICAgInNhZmVTdG9yYWdlQXZhaWxhYmxlIjogdHJ1ZQogIH0sCiAgImZpcnN0V2luZG93TXMiOiA4NTguNjgzOTAwMDAwMDAwMiwKICAidXNhYmxlRWRpdG9yTXMiOiAxMTI2Ny4yMTQzLAogICJuYXRpdmVXb3JrZXJzIjogWwogICAgewogICAgICAibGFiZWwiOiAiZWRpdG9yV29ya2VyU2VydmljZSIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJqc29uIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogImNzcyIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJodG1sIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogInR5cGVzY3JpcHQiLAogICAgICAiaW5pdGlhbGl6ZWQiOiB0cnVlCiAgICB9CiAgXSwKICAibWV0cmljcyI6IFsKICAgIHsKICAgICAgInR5cGUiOiAiQnJvd3NlciIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDM5NTcwOAogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiR1BVIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMzI5MjUyCiAgICB9LAogICAgewogICAgICAidHlwZSI6ICJVdGlsaXR5IiwKICAgICAgIm5hbWUiOiAiTmV0d29yayBTZXJ2aWNlIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogNTA3MjgKICAgIH0sCiAgICB7CiAgICAgICJ0eXBlIjogIlV0aWxpdHkiLAogICAgICAibmFtZSI6ICJTWENMQVcgR2F0ZXdheSIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDExNjAyMAogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiVGFiIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMjk2OTQwCiAgICB9CiAgXSwKICAicmVuZGVyZXIiOiAiZmlsZTovLy9EOi9ORVdBUC9yZWxlYXNlL21hbnVhbC1lbmdpbmVlcmluZy1yYzM1L3dpbi11bnBhY2tlZC9yZXNvdXJjZXMvYXBwLmFzYXIvb3V0L3JlbmRlcmVyL2luZGV4Lmh0bWwiLAogICJub3RlIjogIkZpcnN0IHByb2ZpbGUsIG5vdCBPUy1jYWNoZS1jb2xkOyBpbmNsdWRlcyByZWFsIGJ1bmRsZWQtcnVudGltZSBzZXR1cCBhbmQgVUkgbmF2aWdhdGlvbi4gTm8gZGV2IHNlcnZlciwgc291cmNlIGFwcCBhcmd1bWVudCBvciBFMkUgdmFyaWFibGVzLiIKfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b7856453c222fee303ba-f2b1f3203995d0dd4ffb",
+          "file": "packaged-startup.spec.ts",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "performance-instrumented.spec.ts",
+      "file": "performance-instrumented.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "measure cold file-open and warm tab-switch latency inside the renderer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23208,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:46:47.737Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87bd1ff441911dd4d2d5-dcaed47fe1f232ea435b",
+          "file": "performance-instrumented.spec.ts",
+          "line": 27,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "preview-multi-window.spec.ts",
+      "file": "preview-multi-window.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a crashed preview renderer stops only its own server and leaves the IDE alive",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8966,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:47:10.983Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "006280a4c3420fded1af-95cdb1db3de712ec920e",
+          "file": "preview-multi-window.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "two project windows preview simultaneously; closing one preview never stops the other",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12769,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:47:19.963Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "006280a4c3420fded1af-8410b9222ccb988693ec",
+          "file": "preview-multi-window.spec.ts",
+          "line": 69,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "preview.spec.ts",
+      "file": "preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9394,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:47:32.775Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-54589d8768e39b1f6af4",
+          "file": "preview.spec.ts",
+          "line": 17,
+          "column": 1
+        },
+        {
+          "title": "New Project static site previews immediately, and a workspace switch stops it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11107,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:47:42.180Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-0e41081cc9894ba12c06",
+          "file": "preview.spec.ts",
+          "line": 112,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "professional-projects.spec.ts",
+      "file": "professional-projects.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 28776,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:47:53.326Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-048615eae8fdef8a83b7",
+          "file": "professional-projects.spec.ts",
+          "line": 10,
+          "column": 1
+        },
+        {
+          "title": "S-PROJ: solution hierarchy opens real C# source without passive build or restore",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9223,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:48:22.117Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-193e2d4200b98df301cf",
+          "file": "professional-projects.spec.ts",
+          "line": 83,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "project-setup-review.spec.ts",
+      "file": "project-setup-review.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "project setup stays scoped, asks trust first and does nothing on decline",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12107,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:48:31.373Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "533ed5917489cb205d27-cf77d7d63af5a04c3660",
+          "file": "project-setup-review.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "python-debug.spec.ts",
+      "file": "python-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "launch.json starts a real Python process and stops at a genuine breakpoint",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13929,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:48:43.507Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6db2722105b068cf219e-4178b4d550bfb1794e97",
+          "file": "python-debug.spec.ts",
+          "line": 26,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "reliability-controls.spec.ts",
+      "file": "reliability-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "custom model/profile/reasoning dropdowns select cached model and preserve it on remount without changing default",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10195,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:48:57.479Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6f114b8e392aad4b49c7-c85940eb5025f24f0a84",
+          "file": "reliability-controls.spec.ts",
+          "line": 71,
+          "column": 1
+        },
+        {
+          "title": "ordinary IDE Enter sends directly; explicit file chip is removable and only selected context leaves the app",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12507,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:49:07.683Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6f114b8e392aad4b49c7-27e412c260919fa4f9e0",
+          "file": "reliability-controls.spec.ts",
+          "line": 116,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "run-file.spec.ts",
+      "file": "run-file.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "runs the active JavaScript file and streams its real output",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10879,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:49:20.223Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b6552a56a292213fc3ab-b81104ea78f9091f93e6",
+          "file": "run-file.spec.ts",
+          "line": 14,
+          "column": 1
+        },
+        {
+          "title": "detects the language from CONTENT when the extension is unknown",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10017,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:49:31.115Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b6552a56a292213fc3ab-0bfb6622511f911076ea",
+          "file": "run-file.spec.ts",
+          "line": 60,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-editor-restore.spec.ts",
+      "file": "session-u-editor-restore.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19059,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:49:41.174Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd0093289948999b4434-c76d63b58a9fb17f4660",
+          "file": "session-u-editor-restore.spec.ts",
+          "line": 7,
+          "column": 1
+        },
+        {
+          "title": "U-EDIT: an external disk change is never silently overwritten",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9443,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:50:00.247Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd0093289948999b4434-a6840106530d427fae9e",
+          "file": "session-u-editor-restore.spec.ts",
+          "line": 88,
+          "column": 1
+        },
+        {
+          "title": "U-EDIT: a missing restored file is actionable and Retry loads it after it returns",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12571,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:50:09.701Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bd0093289948999b4434-d2e0bd9f72e934c55c41",
+          "file": "session-u-editor-restore.spec.ts",
+          "line": 115,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-presets.spec.ts",
+      "file": "session-u-presets.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-PRESET: real configured presets build, run, test and persist across reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21175,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:50:22.308Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-62a2e4f8512c872c2441",
+          "file": "session-u-presets.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: a preset pinned to another compiler is refused without starting a task",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 18945,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\session-u-presets.spec.ts:107:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                      "column": 25,
+                      "line": 12
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mcustom-select.ts:12\n\n\u001b[0m \u001b[90m 10 |\u001b[39m   \u001b[36mawait\u001b[39m expect(matches)\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'aria-disabled'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'true'\u001b[39m)\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m matches\u001b[33m.\u001b[39mclick()\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 12 |\u001b[39m   \u001b[36mawait\u001b[39m expect(trigger)\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-value'\u001b[39m\u001b[33m,\u001b[39m value)\n \u001b[90m    |\u001b[39m                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 13 |\u001b[39m }\n \u001b[90m 14 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                        "column": 25,
+                        "line": 12
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n\n\n   at custom-select.ts:12\n\n  10 |   await expect(matches).not.toHaveAttribute('aria-disabled', 'true')\n  11 |   await matches.click()\n> 12 |   await expect(trigger).toHaveAttribute('data-value', value)\n     |                         ^\n  13 | }\n  14 |\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\session-u-presets.spec.ts:107:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:50:43.494Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\session-u-presets-U-PRESET-52685-sed-without-starting-a-task\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\session-u-presets-U-PRESET-52685-sed-without-starting-a-task\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                    "column": 25,
+                    "line": 12
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-4b2aff2dc20bf0bda2be",
+          "file": "session-u-presets.spec.ts",
+          "line": 89,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: untrusted preset files are never evaluated by CMake",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8668,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:51:03.564Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-d7141bb8dd036058f510",
+          "file": "session-u-presets.spec.ts",
+          "line": 114,
+          "column": 1
+        },
+        {
+          "title": "U-WIN: two windows retain independent configure-preset selections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13788,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:51:12.249Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-21a347412e7f75ffc2d3",
+          "file": "session-u-presets.spec.ts",
+          "line": 133,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-v-ctest.spec.ts",
+      "file": "session-v-ctest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13275,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:51:26.073Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-83637ec6fe9bc9522b22",
+          "file": "session-v-ctest.spec.ts",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: an untrusted CMake workspace never evaluates its CTest definitions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7439,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:51:39.360Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-90c17520b1427163cd87",
+          "file": "session-v-ctest.spec.ts",
+          "line": 179,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: CTest cancellation is managed and two windows keep independent CTest state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19205,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:51:46.817Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-7c0fb5902bff77231146",
+          "file": "session-v-ctest.spec.ts",
+          "line": 195,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-w-dotnet.spec.ts",
+      "file": "session-w-dotnet.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "W-SDK/PROJ: runtime-only readiness, global.json, Solution Explorer metadata and refused build",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10235,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:52:06.057Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3f92a5e4dffa2bc75374-0d45efd4036a7e9fc685",
+          "file": "session-w-dotnet.spec.ts",
+          "line": 62,
+          "column": 1
+        },
+        {
+          "title": "W-WIN: two windows resolve independent global.json SDK requests",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11040,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:52:16.304Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3f92a5e4dffa2bc75374-5b0b4ff27e98d870f8cb",
+          "file": "session-w-dotnet.spec.ts",
+          "line": 159,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-x-android.spec.ts",
+      "file": "session-x-android.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22456,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:52:27.387Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-3b32618095bd78143822",
+          "file": "session-x-android.spec.ts",
+          "line": 106,
+          "column": 1
+        },
+        {
+          "title": "X-SAFE: trusted Android status never runs poisoned workspace version probes or Gradle bootstrap",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10578,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:52:49.856Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-e9e22549f4936532869d",
+          "file": "session-x-android.spec.ts",
+          "line": 171,
+          "column": 1
+        },
+        {
+          "title": "X-WIN: closing Android A preserves the real running Node debugger and AI/file state in B",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17412,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:53:00.446Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-8f0e5677accd6be57b24",
+          "file": "session-x-android.spec.ts",
+          "line": 218,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-y-flutter.spec.ts",
+      "file": "session-y-flutter.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Y-PROJECT: Flutter/Dart metadata, dependency state, Explorer navigation and restart selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18613,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:53:17.887Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "20a8d9612a9d890be165-f57a20ebcdff4b3f963a",
+          "file": "session-y-flutter.spec.ts",
+          "line": 110,
+          "column": 1
+        },
+        {
+          "title": "Y-WIN: closing Flutter A preserves the real running Node debugger and AI/file state in B",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14315,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:53:36.510Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "20a8d9612a9d890be165-3d0b40065ff20b93bdb8",
+          "file": "session-y-flutter.spec.ts",
+          "line": 185,
+          "column": 1
+        },
+        {
+          "title": "Y-DART: a standalone Dart package stays distinct and offers no Flutter runtime action",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8755,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:53:50.834Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "20a8d9612a9d890be165-52a306b27d0f29ebdd2d",
+          "file": "session-y-flutter.spec.ts",
+          "line": 255,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "soak-100.spec.ts",
+      "file": "soak-100.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "100 real mixed cycles keep processes and tasks bounded",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 45511,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:53:59.624Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "625369dc9c1edc5a8ac9-55bd1a7384cfdfdd63ca",
+          "file": "soak-100.spec.ts",
+          "line": 45,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "soak.spec.ts",
+      "file": "soak.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "repeated task, debugger and project lifecycles stay bounded",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16384,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:54:45.174Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c6beb51bfea44d74f96f-877612cbc59cade3d657",
+          "file": "soak.spec.ts",
+          "line": 36,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "tasks.spec.ts",
+      "file": "tasks.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real npm build/test, a failing task, cancellation, Python/TS run-file and a missing toolchain",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13586,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:55:01.590Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d2d3f88df070d751ab05-4938a42d5c88807e80a7",
+          "file": "tasks.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "terminal.spec.ts",
+      "file": "terminal.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "opens a real terminal, executes a command, and shows its output",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9406,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:55:15.205Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8f9206fb64e745a9d86f-5a164319e12ec760c921",
+          "file": "terminal.spec.ts",
+          "line": 16,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "toolchain-selection.spec.ts",
+      "file": "toolchain-selection.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R-ENV: native installation picker validates MSVC, project UI builds/runs real C++ and persists selection",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 43021,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.toolchain-selections')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.toolchain-selections')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.toolchain-selections')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.toolchain-selections')\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts:26:57",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts",
+                      "column": 57,
+                      "line": 26
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 24 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.code-languages'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible()\n \u001b[90m 25 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'.code-readiness-actions'\u001b[39m)\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[35m/Environment/\u001b[39m })\u001b[33m.\u001b[39mfirst()\u001b[33m.\u001b[39mclick()\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 26 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.toolchain-selections'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m30000\u001b[39m })\n \u001b[90m    |\u001b[39m                                                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 27 |\u001b[39m     \u001b[36mawait\u001b[39m chooseCustomOption(page\u001b[33m,\u001b[39m page\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Toolchain type'\u001b[39m)\u001b[33m,\u001b[39m \u001b[32m'msvc'\u001b[39m)\n \u001b[90m 28 |\u001b[39m     \u001b[36mawait\u001b[39m chooseCustomOption(page\u001b[33m,\u001b[39m page\u001b[33m.\u001b[39mgetByLabel(\u001b[32m'Toolchain scope'\u001b[39m)\u001b[33m,\u001b[39m \u001b[32m'workspace'\u001b[39m)\n \u001b[90m 29 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Select existing installation'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mclick()\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts",
+                        "column": 57,
+                        "line": 26
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.toolchain-selections')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.toolchain-selections')\u001b[22m\n\n\n  24 |     await expect(page.locator('.code-languages')).toBeVisible()\n  25 |     await page.locator('.code-readiness-actions').getByRole('button', { name: /Environment/ }).first().click()\n> 26 |     await expect(page.locator('.toolchain-selections')).toBeVisible({ timeout: 30000 })\n     |                                                         ^\n  27 |     await chooseCustomOption(page, page.getByLabel('Toolchain type'), 'msvc')\n  28 |     await chooseCustomOption(page, page.getByLabel('Toolchain scope'), 'workspace')\n  29 |     await page.getByRole('button', { name: 'Select existing installation', exact: true }).click()\n    at D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts:26:57"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:55:24.635Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\toolchain-selection-R-ENV--1406b-al-C-and-persists-selection\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-acceptance-results\\toolchain-selection-R-ENV--1406b-al-C-and-persists-selection\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts",
+                    "column": 57,
+                    "line": 26
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-d35b6a4eb081818c0df7",
+          "file": "toolchain-selection.spec.ts",
+          "line": 10,
+          "column": 1
+        },
+        {
+          "title": "R-ENV: an invalid existing installation leaves configuration unchanged",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7236,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:56:08.685Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-b7b665136e5a276afb6f",
+          "file": "toolchain-selection.spec.ts",
+          "line": 69,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "typing-benchmark.spec.ts",
+      "file": "typing-benchmark.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "single-file Monaco input appears promptly",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7232,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T16:56:15.965Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "254a031996a3e5023d1d-59fc6bb2ad0c1a91333f",
+          "file": "typing-benchmark.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-12T16:30:12.330Z",
+    "duration": 1570903.291,
+    "expected": 95,
+    "skipped": 0,
+    "unexpected": 5,
+    "flaky": 0
+  }
+}

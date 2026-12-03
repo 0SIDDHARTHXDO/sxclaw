@@ -1,0 +1,355 @@
+SX
+SXCLAW
+Skip to content
+NEWAP
+Idle
+Trusted for writes
+SX
+NEWAP
+D:/NEWAP
+No commits yet on master
+NODE.JS
+typescript
+18 projects
+Project setup
+Custom
+Project
+Run current file
+Open folder
+Preview
+1
+EXPLORER
+ignored
+Projects & solutions
+__agent__
+.agents
+.claude
+.exe
+.github
+.kombai
+.local
+.utim
+.utim_tmp
+.zed
+apps
+auth-site
+docs
+outputs
+packages
+release
+release-authfix
+release-ship
+release-ship-2
+release-verify
+scripts
+services
+supabase
+test-results
+tests
+.editorconfig
+.env
+.env.example
+.gitignore
+{})
+all.txt
+arreui.txt
+AUTH_SETUP_GUIDE.md
+auth-build-current.log
+auth-retry-2026-09-29.log
+auth-site-live-test-current.log
+baseline-gate.log
+bench-2026-09-29.log
+build-authfix.err.log
+build-authfix.log
+build-authfix.pid
+build-ccccccccc.log
+build-session-2026-09-29-files-context-skills.log
+build-session-2026-09-29.log
+build-shell-mount.log
+calibration-final-2026-09-29.log
+CapFSFDSFture.PNG
+CIDE.txt
+dump-fixtures.mjs
+e2e-code-journeys-2026-09-29.log
+electron-builder.rc.yml
+electron-builder.yml
+electron.vite.config.ts
+EMERGENCY.txt
+FINAL_REPORT.txt
+final-build-retry-2026-09-29.log
+final-gate-2026-09-29.log
+final-gate-prd-keyboard-2026-09-29.log
+final-gate-search-2026-09-29.log
+final-gate-visual-premium-2026-09-29.log
+final-playwright-prd-2026-09-29.log
+final-playwright-search-2026-09-29.log
+final-playwright-visual-premium-2026-09-29.log
+final-test-retry-2026-09-29.log
+FINALUIUXPRD.txt
+gate-2026-09-27.log
+GPT6_ASTRA_PROMPT.md
+handoff-auth-readiness.md
+inc-gate.log
+memory.txt
+NEXT_SESSION_PROMPT.md
+package-2026-09-27.log
+package-2026-09-29-live-domain.log
+package-authfix.err.log
+package-authfix.log
+package-authfix.pid
+package-final-prd-2026-09-29.log
+package-lock.json
+package-rebuild-2026-09-27.log
+package-search-2026-09-29.log
+package-visual-premium-2026-09-29.log
+package.json
+playwright.config.ts
+playwright.packaged.config.ts
+PRD_AUTONOMOUS_ENGINE_ULTRA.txt
+PRD_COMPUTER_USE_ULTRA.txt
+PRD_DETAILED.txt
+PRD.txt
+PRDIDE.TXT
+PROMPPTWA.txt
+PW-Arjuna-Backlog-Timetable.txt
+rc7-build-console.log
+redaction-gate-final-2026-09-29.log
+redaction-search-2026-09-29.log
+redaction-visual-premium-2026-09-29.log
+RESUME_HERE.md
+SXCLAW — Next-Generation Desktop UI UX PRD.md
+SXCLAW_RELEASE_MANIFEST.json
+tc-baseline.txt
+tc-p9.txt
+tc-p9b.txt
+tc-p9c.txt
+test-authfix.clean.log
+test-authfix.err.log
+test-authfix.log
+test-authfix.pid
+test-session-2026-09-29-files-context-skills.log
+trace-dump.mjs
+tsconfig.base.json
+tsconfig.node.json
+typecheck-renderer.log
+typecheck.log
+ui-screen-regression-2026-09-29.log
+ui-skills-debug.log
+verify-aaaaaaaaa.txt
+verify-bbbbbbbbb.txt
+verify-ccccccccc.txt
+verify-package-2026-09-26.txt
+verify-ssssssss.txt
+verify-tttttttt.txt
+verify-uuuuuuuu.txt
+verify-vvvvvvvv.txt
+verify-wwwwwwww.txt
+verify-xxxxxxxx.txt
+verify-yyyyyyyy.txt
+verify-zzzzzzzz.txt
+visual-premium-build-2-2026-09-29.log
+visual-premium-build-3-2026-09-29.log
+visual-preview-build-2026-09-29.log
+vitest.config.ts
+workflow.txt
+package.json
+NEWAP
+package.json
+3.5 KB
+·
+83 lines
+·
+json
+·
+70ed83ac
+Save
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+{
+  "name": "openassist-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SXCLAW — local-first BYOK desktop AI agent",
+  "author": "Siddharth",
+  "type": "module",
+  "main": "out/main/index.js",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "node scripts/build-windows-task-job.mjs && npm run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p apps/renderer/tsconfig.json && npm run typecheck --workspace @openassist/sentinel && npm run typecheck --workspace @openassist/database && npm run typecheck --workspace @openassist/secure-storage && npm run typecheck --workspace @openassist/providers && npm run typecheck --workspace @openassist/agent-runtime && npm run typecheck --workspace @openassist/computer-use && npm run typecheck --workspace @openassist/tools && npm run typecheck --workspace @openassist/environment && npm run typecheck --workspace @openassist/memory && npm run typecheck --workspace @openassist/browser && npm run typecheck --workspace @openassist/skills && npm run typecheck --workspace @openassist/gateway",
+    "test": "vitest run",
+Terminal
+Problems
+Tasks
+Tests
+Build
+Output
+SAVED CONFIGURATIONS
+0/100
+
+No saved configurations. Use the bookmark button on a detected task to save it for later.
+
+DETECTED TASKS
+npm run dev
+package.json
+npm run build
+package.json
+npm run preview
+package.json
+npm run typecheck
+package.json
+npm run test
+package.json
+npm run test:watch
+package.json
+npm run redaction-gate
+package.json
+npm run calibration
+package.json
+npm run prd:coverage
+package.json
+npm run visual:capture
+package.json
+npm run visual:compare
+package.json
+npm run check:runtime
+package.json
+npm run bench
+package.json
+npm run auth-site:build
+package.json
+npm run check
+package.json
+npm run package
+package.json
+npm run package:dir
+package.json
+npm run package:rc
+package.json
+npm ci
+package.json
+npm ci --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)
+package.json
+npm run test
+packages/agent-runtime/
+package.json
+npm run typecheck
+packages/agent-runtime/
+package.json
+npm run test
+packages/browser/
+package.json
+npm run typecheck
+packages/browser/
+package.json
+npm run typecheck
+packages/computer-use/
+package.json
+npm run test
+packages/database/
+package.json
+npm run typecheck
+packages/database/
+package.json
+npm run test
+packages/environment/
+package.json
+npm run typecheck
+packages/environment/
+package.json
+npm run test
+packages/memory/
+package.json
+npm run typecheck
+packages/memory/
+package.json
+npm run test
+packages/providers/
+package.json
+npm run typecheck
+packages/providers/
+package.json
+npm run test
+packages/secure-storage/
+package.json
+npm run typecheck
+packages/secure-storage/
+package.json
+npm run test
+packages/sentinel/
+package.json
+npm run typecheck
+packages/sentinel/
+package.json
+npm run test
+packages/skills/
+package.json
+npm run typecheck
+packages/skills/
+package.json
+npm run test
+packages/tools/
+package.json
+npm run typecheck
+packages/tools/
+package.json
+pytest
+scripts/
+python
+npm run typecheck
+services/gateway/
+package.json
+npm run test
+services/gateway/
+package.json
+List connected Android devices
+.local/flutter-android-probe/android/
+android
+npm run typecheck
+running…
+
+> openassist-desktop@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p apps/renderer/tsconfig.json && npm run typecheck --workspace @openassist/sentinel && npm run typecheck --workspace @openassist/database && npm run typecheck --workspace @openassist/secure-storage && npm run typecheck --workspace @openassist/providers && npm run typecheck --workspace @openassist/agent-runtime && npm run typecheck --workspace @openassist/computer-use && npm run typecheck --workspace @openassist/tools && npm run typecheck --workspace @openassist/environment && npm run typecheck --workspace @openassist/memory && npm run typecheck --workspace @openassist/browser && npm run typecheck --workspace @openassist/skills && npm run typecheck --workspace @openassist/gateway
+
+
+> @openassist/sentinel@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+
+No commits yet on master
+0
+0
+Spaces: 2
+json
+Ln 1, Col 1
+Changed on disk
+×2
+Local
+Online
+Code
+EN
+Dark
+Downloads

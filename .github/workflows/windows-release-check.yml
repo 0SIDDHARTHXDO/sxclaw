@@ -1,0 +1,57 @@
+name: Windows installer qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/prepare-bundled-runtime.mjs --version 24.22.1
+      - run: node scripts/prepare-code-workbench.mjs
+      - name: Build the Windows installer
+        env:
+          MAIN_VITE_SUPABASE_URL: ${{ vars.MAIN_VITE_SUPABASE_URL }}
+          MAIN_VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MAIN_VITE_SUPABASE_PUBLISHABLE_KEY }}
+          MAIN_VITE_AUTH_SITE_URL: ${{ vars.MAIN_VITE_AUTH_SITE_URL }}
+        run: node scripts/build-windows-candidate.mjs test-results/build
+      - run: npm run redaction-gate
+      - name: Install and exercise the candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem release -File -Recurse -Filter '*-x64-unsigned.exe')
+          if ($installers.Count -ne 1) { throw 'Expected one newly built Windows installer.' }
+          $installer = $installers[0].FullName
+          $target = Join-Path $env:RUNNER_TEMP 'SXCLAW'
+          $setup = Start-Process -FilePath $installer -ArgumentList "/S /D=$target" -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $env:SXCLAW_PACKAGED_EXECUTABLE = Join-Path $target 'SXCLAW.exe'
+          $env:SXCLAW_PACKAGED_REPORT = 'test-results/qualification.json'
+          $env:SXCLAW_PACKAGED_RESULTS = 'test-results/windows'
+          $unpacked = Join-Path $installers[0].DirectoryName 'win-unpacked'
+          node scripts/verify-installed-payload.mjs $unpacked $target test-results/installed-payload.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node node_modules/playwright/cli.js test --config playwright.packaged.config.ts packaged-startup.spec.ts provider-editor-acceptance.spec.ts warehouse-project.spec.ts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash $installer | Select-Object Algorithm, Hash | ConvertTo-Json | Set-Content test-results/installer-hash.json
+      - name: Preserve the test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-check
+          path: test-results/
+          if-no-files-found: warn

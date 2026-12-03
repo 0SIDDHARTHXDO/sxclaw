@@ -1,0 +1,14 @@
+[
+  {
+    "maxTokens": 8,
+    "status": 200,
+    "contentType": "text/event-stream",
+    "body": "data: {\"choices\":[{\"delta\":{\"reasoning\":\"We\",\"reasoning_details\":[{\"text\":\"We\",\"type\":\"reasoning.text\"}],\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{\"reasoning\":\" need answer\",\"reasoning_details\":[{\"text\":\" need answer\",\"type\":\"reasoning.text\"}]},\"finish_reason\":null,\"index\":0}],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{\"reasoning\":\" single\",\"reasoning_details\":[{\"text\":\" single\",\"type\":\"reasoning.text\"}]},\"finish_reason\":null,\"index\":0}],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{\"reasoning\":\" word OK. Need\",\"reasoning_details\":[{\"text\":\" word OK. Need\",\"type\":\"reasoning.text\"}]},\"finish_reason\":null,\"index\":0}],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\",\"index\":0}],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[],\"created\":1795803092,\"id\":\"f8411850-8ee7-46d9-bee8-9c44ea1f3061\",\"model\":\"deepseek/deepseek-v4.1-flash:free\",\"object\":\"chat.completion.chunk\",\"usage\":{\"completion_tokens\":8,\"completion_tokens_details\":{\"reasoning_tokens\":8},\"cost\":0,\"cost_details\":{\"upstream_inference_cost\":0},\"native_tokens\":{\"prompt_tokens\":37,\"completion_tokens\":8,\"reasoning_tokens\":8,\"cache_read_tokens\":0},\"prompt_tokens\":37,\"prompt_tokens_details\":{\"cached_tokens\":0},\"token_count_basis\":\"provider_native\",\"total_tokens\":45,\"usage_meter\":\"provider-native-v1\"}}\n\ndata: [DONE]\n\n"
+  },
+  {
+    "maxTokens": 256,
+    "status": 429,
+    "contentType": "application/json",
+    "body": "{\"error\":{\"code\":429,\"message\":\"provider capacity is exhausted\",\"metadata\":{\"error_type\":\"provider_overloaded\"}}}\n"
+  }
+]

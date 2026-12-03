@@ -1,0 +1,54 @@
+# SXCLAW EMERGENCY HANDOFF — resume from here
+Date: 2026-09-19. Session: major overhaul. DO NOT build the exe until Siddharth explicitly says so.
+
+## WHERE WE STOPPED (exact next step)
+ALL of tasks 1-5 DONE + verified (typecheck PASS, build PASS, redaction gate PASS,
+builtin-skills vitest PASS). Task 5 was a FOUNDATIONAL pass (design tokens + key surfaces),
+per user's choice. NEXT: get the user to RUN THE APP and eyeball the UI — I could not
+visually verify (no Electron screenshot here). Then iterate surface-by-surface on whatever
+looks off. Exe build still gated: user said "not yet".
+
+## DONE THIS RESUME (2026-09-19, verified)
+- Task 1 WIRED ProfilePanel: PanelContent.tsx (import + ProfilePanelHost wrapper calling useAuth + `if (activeTab==='profile')` branch); RightPanel.tsx (`{id:'profile',icon:UserRound}` after home + import); en.ts + hi.ts got `profile` label; styles.css got full .profile-* block.
+- FIXED 2 pre-existing breakages that blocked build: (a) shared-contracts/src/index.ts had an ORPHAN `import {` (buddy-removal leftover) on line 31 → removed; (b) shared-contracts/src/index.test.ts still asserted buddyGet/buddyTrain → swapped to profileGet/profileUpdate + fixed the `it(...)` description.
+- Task 2 ONBOARDING: created apps/renderer/src/components/Onboarding.tsx (exports OnboardingGate). AuthGate.tsx now wraps signed-in children in <OnboardingGate auth={status}>. Reuses INTEREST_OPTIONS + ageFromDateOfBirth from ProfilePanel. Failed profile read never blocks the app. styles.css got .onboarding-* block.
+- Task 3 AUTH-FIRST/Google-primary: AuthGate.tsx reordered — big `.auth-google-primary` button on top, "or use email" divider, then tabs + email/password form whose submit is now `.auth-secondary`. GoogleMark takes optional size. styles.css got .auth-google-primary + .auth-secondary.
+- Task 4 SEED SKILLS: created apps/desktop/src/main/builtin-skills.ts (BUILTIN_SKILLS: web-research/commit-message/explain-code/pr-description — instruction-only, command:[], shell:false, no requiredEnv, each with a slash). Added SkillManager.seedBuiltins() (idempotent, self-healing, preserves user enable/select; writes SKILL.md + skills.state builtin record + integrity via hashSkillDirectory). Wired `await skills.seedBuiltins(BUILTIN_SKILLS)` in main index.ts after SkillManager construct (best-effort try/catch, logStartup). Added builtin-skills.test.ts (3 tests PASS).
+
+## COMPLETED THIS SESSION (verified typecheck-clean at last check)
+- Contract: added userProfileSchema / userProfilePatchSchema / userProfileResultSchema + ProfileInterest enum in packages/shared-contracts/src/auth.ts.
+- Contract: added IPC channels profileGet 'profile:get', profileUpdate 'profile:update' in packages/shared-contracts/src/index.ts; added DesktopApi.profile {get, update}; imported UserProfilePatch/UserProfileResult.
+- Main: created apps/desktop/src/main/profile-service.ts (ProfileService — stores profile in SQLite settings keyed to auth user id, `profile.user.<id>` or `profile.local`; NEVER sent to Supabase).
+- Main: AuthService gained currentUserId() and currentDisplayName() (auth-service.ts).
+- Main index.ts: imported ProfileService, type UserProfileResult; added `profile` param to registerIpcHandlers (after auth); constructed `const profile = new ProfileService(database, () => auth.currentUserId())` after auth.restore(); added profileGet/profileUpdate ipcMain.handle after authSignOut; passed `profile` into registerIpcHandlers call.
+- Preload: replaced buddy bridge with `profile` bridge (get/update, validated with userProfileResultSchema/userProfilePatchSchema); fixed imports.
+- **BUDDY TRAINING DOJO FULLY REMOVED** (all 13 files): deleted BuddyView.tsx, buddy-service.ts, buddy-service.test.ts, packages/shared-contracts/src/buddy.ts, buddy.test.ts. Removed from App.tsx (import+render), IconRail.tsx (Bot import+nav item), shell-preferences.ts (primarySection now ['agent','meetings']), contracts index (export/re-exports/channels/buddyResultSchema/BuddyResult type/desktopApi.buddy), preload (bridge+imports), main index.ts (BuddyResult import, BuddyService import, param, 4 handlers, construction, wiring), styles.css (buddy/dojo block 351-379, kept .panel-description).
+- shell-preferences.ts: rightTabSchema now includes 'profile' (after 'home'); primarySection dropped 'buddy'.
+- ProfilePanel.tsx created (right-sidebar profile: identity, display name, DOB, headline, interests chips, sign-out; exports INTEREST_OPTIONS + ageFromDateOfBirth for reuse by onboarding).
+- Earlier this session (before overhaul): removed orphan .module-placeholder CSS; bumped tiny fonts (6.5px→9.5px, font:8px→10.5px).
+
+## PENDING TASKS (in priority order)
+1. [DONE ✓] Wire ProfilePanel into PanelContent + RightPanel tab.
+2. [DONE ✓] ONBOARDING one-time step gated in AuthGate via OnboardingGate.
+3. [DONE ✓] AUTH-FIRST with Google as the primary button.
+4. [DONE ✓] SEED BUILT-IN SKILLS (SkillManager.seedBuiltins + builtin-skills.ts, wired in index.ts).
+5. [DONE ✓ — foundational pass] PRO UI OVERHAUL. styles.css :root now has a token vocabulary (surface-3, border-strong, accent-glow, gradient-accent/surface, shadow-1/2/3, ring, radius-sm/md/lg, ease) + font smoothing + Inter cv/ss features + optimizeLegibility. app-shell ambient bg gradient; right-panel depth (gradient + edge shadow); chat-header backdrop blur; new-chat-button glow + hover lift; starter cards depth + hover lift. NOT visually verified (no Electron screenshot in that session) — user should run the app and iterate surface-by-surface.
+6. TYPECHECK + BUILD + redaction gate after each stage. Run: `npm run typecheck`, `npm run build`, `node scripts/redaction-gate.mjs`. (builtin skills: `npx vitest run apps/desktop/src/main/builtin-skills.test.ts`.)
+
+## DEFERRED / HONEST LIMITATION
+- MICROPHONE dictation: chat mic uses webkitSpeechRecognition which stock Electron does NOT ship → button hides itself. Meeting recorder (getUserMedia) IS permitted and works. Real dictation needs a bundled STT engine (Whisper) — LARGE task, told user honestly, deferred. My earlier "file:// not secure context" claim was WRONG.
+- "Self-upgrade/learner": the REAL learner already exists in packages/computer-use (skills.ts Wilson-gated promotion, skill-capture.ts, computer-use-service #learnFromSession) — real but never live-run. The FAKE one was the dojo (now removed).
+
+## HARD CONSTRAINTS (unchanged)
+- Supabase creds env-var only (MAIN_VITE_SUPABASE_URL / MAIN_VITE_SUPABASE_PUBLISHABLE_KEY in .env). Active project ref: bmdprpuehhalabhtndmf. NEVER service_role/secret key in client. Publishable key is client-safe.
+- Profile data is LOCAL-ONLY (SQLite), never synced to Supabase.
+- Do NOT commit unless asked. Do NOT rename @openassist/* packages. English in code. Do NOT build exe until user says.
+- Run typecheck+build; never claim PASS unless the command actually ran. A green vitest run is NOT a typecheck.
+
+## KEY FILES
+- Contract: packages/shared-contracts/src/{auth.ts, index.ts, shell-preferences.ts}
+- Main: apps/desktop/src/main/{index.ts, profile-service.ts, auth-service.ts, skill-manager.ts}
+- Preload: apps/desktop/src/preload/index.ts
+- Renderer: apps/renderer/src/{App.tsx, store.ts, useAuth.ts, components/{AuthGate.tsx, IconRail.tsx, RightPanel.tsx, PanelContent.tsx, ProfilePanel.tsx, SkillsPanel.tsx, MeetingsView.tsx}}
+- CSS: apps/renderer/src/styles.css (need profile-panel styles: .profile-identity, .profile-avatar, .profile-fields, .profile-field, .interest-grid, .interest-chip, .profile-saved, .profile-headline, .profile-signout, .profile-interest-summary — NOT YET STYLED)
+- Full transcript: C:\Users\SIDHU\.claude\projects\C--Users-SIDHU-Documents-NEWAP\cf4243cd-a494-40ff-aac8-5866783d4d34.jsonl

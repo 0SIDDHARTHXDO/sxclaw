@@ -1,0 +1,16 @@
+{
+  "state": {
+    "url": "file:///C:/Users/SIDHU/Documents/NEWAP/release/session-ah-rc5/win-unpacked/resources/app.asar/out/renderer/index.html",
+    "bodyText": "SX\nSXCLAW\n\nYour local-first AI workspace. Chats, memory, and keys stay on your machine.\n\nEnd-to-end local data — nothing leaves without your say\nBring your own keys, stored encrypted on-device\nSign in once, resume everywhere on this device\nMade with ❤️ by Siddharth\nWelcome back\n\nSign in to open your SXCLAW workspace.\n\nContinue with Google\nor use email\nSign in\nSign up\nEmail\nPassword\nForgot password?\nSign in with email\n\nYour chats and API keys stay on this device. Sign-in only links your account.",
+    "hasOffline": false,
+    "buttons": [
+      "Continue with Google",
+      "Sign in",
+      "Sign up",
+      "Forgot password?",
+      "Sign in with email"
+    ]
+  },
+  "consoleLines": [],
+  "profile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-diag-1794089660366"
+}

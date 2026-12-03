@@ -1,0 +1,26 @@
+{
+  "recordedAt": "2026-11-06T14:38:39.403Z",
+  "root": "C:\\Users\\SIDHU\\Documents\\NEWAP",
+  "branch": {
+    "exit": 0,
+    "stdout": "master\n",
+    "stderr": ""
+  },
+  "head": {
+    "exit": 128,
+    "stdout": "",
+    "stderr": "fatal: Needed a single revision\n"
+  },
+  "tracked": 0,
+  "indexBytes": 32,
+  "indexSha256": "79dc0d556c3c637aad3efa1d3a1906e5abea7aa1ffdbb3d3ed9932eec3bf6954",
+  "indexUnchanged": true,
+  "indexLock": false,
+  "ignored": {
+    "exit": 0,
+    "count": 25134
+  },
+  "objects": "count: 0\nsize: 0\nin-pack: 1335\npacks: 1\nsize-pack: 438619\nprune-packable: 0\ngarbage: 179\nsize-garbage: 11566284\n",
+  "availableBytes": 15207673856,
+  "noInstallSignPublish": true
+}

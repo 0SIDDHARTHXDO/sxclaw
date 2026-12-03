@@ -1,0 +1,14 @@
+*
+!website/
+!website/public/
+!website/public/**
+!website/lib/
+!website/lib/release.mjs
+!website/scripts/
+!website/scripts/build-static.mjs
+!website/api/
+!website/api/release.mjs
+!website/package.json
+!api/
+!api/release.mjs
+!vercel.json

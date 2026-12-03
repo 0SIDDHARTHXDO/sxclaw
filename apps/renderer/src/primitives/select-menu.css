@@ -1,0 +1,135 @@
+/* Dropdowns own their styles: no renderer entrypoint or global stylesheet edits. */
+.ap-dropdown-host {
+  position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+  max-width: none; max-height: none; border: 0; background: transparent; overflow: visible;
+  pointer-events: none; color: var(--text-primary); z-index: var(--z-dropdown, 1000);
+  /* Portals inherit the active theme, including nested modal focus hosts. */
+}
+.ap-dropdown-host > .ap-floating-panel { padding: 10px; overflow: auto; gap: 8px; }
+.ap-dropdown-host > .ap-floating-panel .code-project-list { max-height: none; }
+.ap-dropdown-host > .ap-floating-panel .code-project-search { color: var(--text-primary); background: var(--surface-input); border: 1px solid var(--line-strong); border-radius: 7px; padding: 7px 9px; }
+.ap-dropdown-host > .ap-floating-panel button { color: var(--text-primary); }
+.ap-dropdown-host > .ap-floating-panel button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.ap-dropdown-host > .ap-floating-panel .code-project-row[data-current="true"] { background: var(--surface-selected); }
+.ap-dropdown-host > .ap-floating-panel .code-project-row-path { color: var(--text-tertiary); }
+.ap-dropdown-host::backdrop { background: transparent; pointer-events: none; }
+.ap-dropdown-host > .ap-dropdown-surface {
+  pointer-events: auto; position: fixed; box-sizing: border-box; display: flex; flex-direction: column;
+  margin: 0; padding: 4px; min-width: 0; overflow: hidden; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m, 7px); background: var(--surface-elevated); color: var(--text-primary);
+  box-shadow: var(--shadow-e3); backdrop-filter: none; isolation: isolate;
+  font: 13px/20px var(--font-sans); animation: none;
+}
+.ap-dropdown-host > .ap-dropdown-surface[data-state="opening"] { animation: ap-dropdown-enter var(--ap-drop-enter, 140ms) var(--ap-drop-ease) both; }
+.ap-dropdown-host > .ap-dropdown-surface[data-state="closing"] { pointer-events: none; animation: ap-dropdown-exit var(--ap-drop-exit, 92ms) var(--ap-drop-exit-ease) both; }
+.ap-dropdown-surface[data-state="opening"] .ap-option,
+.ap-dropdown-surface[data-state="opening"] .ap-menu-item { animation: ap-dropdown-row 100ms ease-out both; animation-delay: calc(var(--ap-option-index, 0) * var(--ap-drop-stagger, 12ms)); }
+@keyframes ap-dropdown-enter { from { opacity: 0; transform: translateY(var(--ap-drop-shift)) scale(var(--ap-drop-scale)); } to { opacity: 1; transform: none; } }
+@keyframes ap-dropdown-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(var(--ap-drop-scale)); } }
+@keyframes ap-dropdown-row { from { opacity: .35; } to { opacity: 1; } }
+.ap-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; vertical-align: middle; }
+.ap-select > .ap-select-trigger {
+  display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; min-width: 0;
+  min-height: var(--control-m, 28px); padding: 3px 8px; margin: 0; cursor: pointer; text-align: left;
+  border: 1px solid var(--line-default); border-radius: var(--radius-s, 5px); background: var(--surface-input);
+  color: var(--text-primary); font: 13px/20px var(--font-sans); white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.ap-select[data-size="s"] > .ap-select-trigger { min-height: var(--control-s, 24px); padding-block: 1px; }
+.ap-select[data-size="l"] > .ap-select-trigger { min-height: var(--control-l, 32px); }
+.ap-select > .ap-select-trigger--toolbar { background: transparent; border-color: transparent; }
+.ap-select > .ap-select-trigger:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-strong); }
+.ap-select > .ap-select-trigger.is-open { border-color: var(--border-strong); background: var(--surface-selected); }
+.ap-select > .ap-select-trigger:focus-visible, .ap-dropdown-surface .ap-menu-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ap-select > .ap-select-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.ap-select-prefix { color: var(--text-tertiary); }
+.ap-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-select-value.is-placeholder { color: var(--text-tertiary); }
+.ap-select-chev { flex: none; color: var(--text-tertiary); transition: transform 140ms ease; }
+.ap-select-trigger.is-open .ap-select-chev { transform: rotate(180deg); }
+.ap-dropdown-surface .ap-select-search { display: flex; flex: none; align-items: center; gap: 6px; margin: 0 0 4px; padding: 6px 8px; border-bottom: 1px solid var(--line-subtle); color: var(--text-tertiary); }
+.ap-dropdown-surface .ap-select-search-input { width: 100%; min-width: 0; padding: 0; margin: 0; border: 0; outline: none; background: transparent; color: var(--text-primary); font: inherit; }
+.ap-dropdown-surface .ap-select-search-input::placeholder { color: var(--text-tertiary); }
+.ap-dropdown-surface .ap-select-list, .ap-dropdown-surface .ap-menu-list { list-style: none; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; min-height: 0; outline: none; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.ap-dropdown-surface .ap-select-group { list-style: none; margin: 0; padding: 0; }
+.ap-dropdown-surface .ap-option, .ap-dropdown-surface .ap-menu-item { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 28px; height: auto; width: 100%; margin: 0; padding: 4px 8px; border: 0; border-radius: var(--radius-s, 5px); background: transparent; color: var(--text-primary); text-align: left; font: inherit; cursor: pointer; }
+.ap-dropdown-surface .ap-option.is-active, .ap-dropdown-surface .ap-menu-item.is-active { background: var(--surface-selected); }
+.ap-dropdown-surface .ap-option { transition: background-color 120ms ease, box-shadow 120ms ease; }
+.ap-dropdown-surface .ap-option.is-selected { background: var(--surface-selected); box-shadow: inset 2px 0 0 var(--text-tertiary); }
+.ap-dropdown-surface .ap-option.is-selected.is-active { background: var(--surface-selected-strong); }
+.ap-dropdown-surface .ap-option-description { display: block; margin-top: 1px; font-size: 11px; line-height: 16px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.ap-dropdown-surface .ap-option-badge { flex: none; font-size: 10px; line-height: 16px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 6px; color: var(--text-tertiary); }
+.ap-dropdown-surface mark { color: inherit; background: rgba(204,204,204,.22); border-radius: 2px; }
+.ap-dropdown-surface .ap-select-clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; color: var(--text-tertiary); border: 0; border-radius: 5px; background: transparent; }
+.ap-dropdown-surface .ap-select-clear:hover { background: var(--surface-selected); color: var(--text-primary); }
+.ap-dropdown-surface .ap-select-clear:focus-visible { outline: 2px solid var(--focus-ring); }
+.ap-dropdown-surface .ap-select-feedback { padding: 8px; color: var(--text-tertiary); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+[data-motion="reduced"] .ap-dropdown-surface .ap-option { transition: none; }
+.ap-dropdown-surface .ap-option.is-disabled, .ap-dropdown-surface .ap-menu-item[aria-disabled="true"] { color: var(--text-disabled); cursor: not-allowed; }
+.ap-dropdown-surface .ap-menu-item--danger { color: var(--red-300); }
+.ap-dropdown-surface .ap-menu-item--danger.is-active { background: var(--surface-error-subtle); }
+.ap-dropdown-surface .ap-option-mark, .ap-dropdown-surface .ap-option-icon, .ap-dropdown-surface .ap-menu-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.ap-dropdown-surface .ap-option-mark { color: var(--volt-400); }
+.ap-dropdown-surface .ap-option-label, .ap-dropdown-surface .ap-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-dropdown-surface .ap-option-check { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--radius-xs); }
+.ap-dropdown-surface .ap-option-check.is-on { color: var(--text-primary); background: var(--surface-selected-strong); border-color: var(--focus-ring); }
+.ap-dropdown-surface .ap-menu-sep { height: 1px; margin: 4px 6px; background: var(--line-subtle); }
+.ap-dropdown-surface .ap-menu-group { padding: 6px 8px 2px; color: var(--text-tertiary); font-size: 11px; font-weight: 600; }
+.ap-dropdown-surface .ap-select-empty { padding: 8px; color: var(--text-tertiary); }
+.ap-select .ap-select-validity, .ap-dropdown-surface .ap-select-sr-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; pointer-events: none; }
+[data-motion="reduced"] .ap-dropdown-surface { --ap-drop-scale: 1 !important; --ap-drop-shift: 0px !important; --ap-drop-stagger: 0ms !important; }
+[data-motion="reduced"] .ap-select-chev { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .ap-dropdown-surface { --ap-drop-scale: 1 !important; --ap-drop-shift: 0px !important; --ap-drop-stagger: 0ms !important; }
+  :root:not([data-motion="full"]) .ap-select-chev { transition: none; }
+}
+
+/* ── Local (non-portaled) selection menus ─────────────────────────────
+   The ModeSwitch menu, the Computer-access menu, the chat session menus and
+   the Aperture model popover stay anchored to their triggers, but they ride
+   the SAME presence contract as the portaled surfaces: the shared
+   useDropdownPresence hook sets data-state and the inline --ap-drop-*
+   variables, and the rules below turn those into one enter/exit motion for
+   every selection surface in the app. transform-origin follows the side the
+   menu grows from so the scale tween reads as a lift, not a zoom. */
+.ap-mode-menu[data-ap-dropdown-popup], .ap-how-access-menu[data-ap-dropdown-popup],
+.session-menu[data-ap-dropdown-popup], .ap-model-popover[data-ap-dropdown-popup] {
+  transform-origin: top left;
+}
+.ap-how-access-menu[data-ap-dropdown-popup] { transform-origin: bottom left; }
+.ap-mode-menu[data-ap-dropdown-popup], .ap-how-access-menu[data-ap-dropdown-popup],
+.session-menu[data-ap-dropdown-popup], .ap-model-popover[data-ap-dropdown-popup] {
+  /* Same layered surface as the shared dropdown: soft top light, refined
+     border ring, no flat black panel. */
+  background: linear-gradient(160deg, rgba(255, 255, 255, .025), transparent 65%), var(--surface-elevated, var(--surface));
+}
+.ap-mode-menu[data-state="opening"], .ap-how-access-menu[data-state="opening"],
+.session-menu[data-state="opening"], .ap-model-popover[data-state="opening"] {
+  animation: ap-dropdown-enter var(--ap-drop-enter, 140ms) var(--ap-drop-ease, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+.ap-mode-menu[data-state="closing"], .ap-how-access-menu[data-state="closing"],
+.session-menu[data-state="closing"], .ap-model-popover[data-state="closing"] {
+  pointer-events: none; animation: ap-dropdown-exit var(--ap-drop-exit, 92ms) var(--ap-drop-exit-ease, ease-in) both;
+}
+/* Rows cascade in behind the surface, capped at eight steps like the shared menu. */
+.ap-mode-menu[data-state="opening"] .ap-mode-menuitem, .ap-how-access-menu[data-state="opening"] .ap-how-access-item,
+.session-menu[data-state="opening"] button, .ap-model-popover[data-state="opening"] .ap-model-option {
+  animation: ap-dropdown-row 100ms ease-out both; animation-delay: calc(var(--ap-option-index, 0) * var(--ap-drop-stagger, 12ms));
+}
+/* Hover and selected-state feedback transitions for the local option rows,
+   matching the 120 ms the shared options use. */
+.ap-mode-menuitem, .ap-how-access-item, .ap-model-option, .session-menu button {
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+/* Reduced motion: no transform tween at all, matching the shared surfaces'
+   stricter local contract (the old `animation: none` behaviour). */
+[data-motion="reduced"] .ap-mode-menu[data-ap-dropdown-popup], [data-motion="reduced"] .ap-how-access-menu[data-ap-dropdown-popup],
+[data-motion="reduced"] .session-menu[data-ap-dropdown-popup], [data-motion="reduced"] .ap-model-popover[data-ap-dropdown-popup] { animation: none; }
+[data-motion="reduced"] .ap-mode-menu[data-state="opening"] .ap-mode-menuitem, [data-motion="reduced"] .ap-how-access-menu[data-state="opening"] .ap-how-access-item,
+[data-motion="reduced"] .session-menu[data-state="opening"] button, [data-motion="reduced"] .ap-model-popover[data-state="opening"] .ap-model-option { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .ap-mode-menu[data-ap-dropdown-popup], :root:not([data-motion="full"]) .ap-how-access-menu[data-ap-dropdown-popup],
+  :root:not([data-motion="full"]) .session-menu[data-ap-dropdown-popup], :root:not([data-motion="full"]) .ap-model-popover[data-ap-dropdown-popup] { animation: none; }
+  :root:not([data-motion="full"]) .ap-mode-menu[data-state="opening"] .ap-mode-menuitem, :root:not([data-motion="full"]) .ap-how-access-menu[data-state="opening"] .ap-how-access-item,
+  :root:not([data-motion="full"]) .session-menu[data-state="opening"] button, :root:not([data-motion="full"]) .ap-model-popover[data-state="opening"] .ap-model-option { animation: none; }
+}

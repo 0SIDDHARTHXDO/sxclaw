@@ -1,0 +1,15 @@
+{
+  "view": "Marketplace details",
+  "theme": "dark",
+  "fixture": "loopback-registry-tools",
+  "expected": [
+    "real metadata",
+    "sanitized README",
+    "checksum honesty"
+  ],
+  "file": "12-marketplace-detail.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 144534,
+  "sha256": "73a292e38d81a40758c711284f0f048749db4499e0bb5f7f1cc990c50458fde0"
+}

@@ -1,0 +1,769 @@
+{
+  "recordedAt": "2026-11-07",
+  "total": 84,
+  "counts": {
+    "PASS": 53,
+    "BLOCKED": 30,
+    "NOT TESTED": 1
+  },
+  "rule": "PASS = the named scenario ran for real. BLOCKED = prerequisite tool absent. Zero FAIL; no BLOCKED counted as PASS.",
+  "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985",
+  "rows": [
+    {
+      "id": "AD-PKG-01",
+      "requirement": "packaged launch",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-02",
+      "requirement": "Monaco+preload",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-03",
+      "requirement": "real file save",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-04",
+      "requirement": "settings persist",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-05",
+      "requirement": "toolchain paths resolve",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-06",
+      "requirement": "extension host",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-07",
+      "requirement": "AI config secure",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-PKG-08",
+      "requirement": "source-revision protections",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-01",
+      "requirement": "CMake configure",
+      "result": "PASS",
+      "evidence": "ai-build-source-attempt8.log + ai-build-packaged.log (real MSVC cycle)",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-02",
+      "requirement": "MSVC Debug build",
+      "result": "PASS",
+      "evidence": "ai-build-source-attempt8.log + ai-build-packaged.log (real MSVC cycle)",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-03",
+      "requirement": "Release build",
+      "result": "PASS",
+      "evidence": "AC cpp-real-acceptance.json build-release exit 0",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-04",
+      "requirement": "executable stdout",
+      "result": "PASS",
+      "evidence": "ai-build-source-attempt8.log + ai-build-packaged.log (real MSVC cycle) (42->43)",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-05",
+      "requirement": "CTest",
+      "result": "PASS",
+      "evidence": "ai-build-source-attempt8.log + ai-build-packaged.log (real MSVC cycle); AC ctest Debug/Release",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-06",
+      "requirement": "artifact/config selection",
+      "result": "PASS",
+      "evidence": "S-CMAKE target/build-dir isolation pattern",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-07",
+      "requirement": "native breakpoint",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "LLDB-DAP/GDB/clangd absent; Stage 1 plan",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-08",
+      "requirement": "stack/variables/step",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "LLDB-DAP/GDB/clangd absent; Stage 1 plan",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-09",
+      "requirement": "clangd",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "LLDB-DAP/GDB/clangd absent; Stage 1 plan",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-CPP-10",
+      "requirement": "process cleanup",
+      "result": "PASS",
+      "evidence": "extension-runtime-perf 8->6; soak; Job-Object ownership",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-01",
+      "requirement": "SDK/global.json resolution",
+      "result": "PASS",
+      "evidence": "packaged W-SDK/PROJ + W-WIN (no SDK reported honestly)",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-02",
+      "requirement": "SDK build",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-03",
+      "requirement": "console execution",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-04",
+      "requirement": "compiler diagnostics",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-05",
+      "requirement": "tests",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-06",
+      "requirement": "managed debugger",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-07",
+      "requirement": "breakpoint/variables",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-NET-08",
+      "requirement": "adapter cleanup",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "Stage 2 plan (SDK/NetCoreDbg absent)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-01",
+      "requirement": "JDK/SDK readiness",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 3 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-02",
+      "requirement": "Gradle evaluation",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 3 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-03",
+      "requirement": "APK build",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 3 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-04",
+      "requirement": "artifact provenance",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 3 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-05",
+      "requirement": "ADB discovery",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-06",
+      "requirement": "emulator boot",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-07",
+      "requirement": "APK installation",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-08",
+      "requirement": "app launch",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-09",
+      "requirement": "runtime evidence",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-ANDROID-10",
+      "requirement": "device cleanup",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 4 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-01",
+      "requirement": "Flutter/Dart SDK",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-02",
+      "requirement": "Pub consent",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-03",
+      "requirement": "Dart LSP",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-04",
+      "requirement": "device discovery",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-05",
+      "requirement": "Flutter run",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-06",
+      "requirement": "debugger",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-07",
+      "requirement": "breakpoint/variables",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-08",
+      "requirement": "Hot Reload",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-09",
+      "requirement": "Hot Restart",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-FLT-10",
+      "requirement": "Flutter tests",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "Stage 5 plan; refusal journeys re-passed",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-01",
+      "requirement": "provider receives request",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-02",
+      "requirement": "exact model ID",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-03",
+      "requirement": "custom Base URL",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-04",
+      "requirement": "streaming/cancellation",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-05",
+      "requirement": "real file context",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-06",
+      "requirement": "inline red/green",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-07",
+      "requirement": "reject writes nothing",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-08",
+      "requirement": "accept writes approved hunks",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-09",
+      "requirement": "stale refuses",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-AI-10",
+      "requirement": "approve->genuine build/test",
+      "result": "PASS",
+      "evidence": "ai-build-source-attempt8.log + ai-build-packaged.log (real MSVC cycle)",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-01",
+      "requirement": "VSIX installs",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-02",
+      "requirement": "permission review",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-03",
+      "requirement": "activation",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-04",
+      "requirement": "activity bar",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-05",
+      "requirement": "tree view",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-06",
+      "requirement": "command",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-07",
+      "requirement": "webview",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-08",
+      "requirement": "configuration",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-09",
+      "requirement": "disable/uninstall cleanup",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-EXT-10",
+      "requirement": "packaged execution",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json (91/91) + ai-build-source-attempt8.log",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-01",
+      "requirement": "invalid IPC rejected",
+      "result": "PASS",
+      "evidence": "ipc-payload tests + preload schema journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-02",
+      "requirement": "forged window ID rejected",
+      "result": "PASS",
+      "evidence": "sender-derived window scope; cross-window refusal journey",
+      "blocker": "mapping PASS; forged-sender E2E is a carried depth item",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-03",
+      "requirement": "cross-workspace refused",
+      "result": "PASS",
+      "evidence": "traversal/symlink journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-04",
+      "requirement": "extension permissions",
+      "result": "PASS",
+      "evidence": "permission-review journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-05",
+      "requirement": "AI unauthorized command",
+      "result": "PASS",
+      "evidence": "consent/task-gate journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-06",
+      "requirement": "unapproved AI writes",
+      "result": "PASS",
+      "evidence": "approval-gate journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-07",
+      "requirement": "secret redaction",
+      "result": "PASS",
+      "evidence": "final-ad/redaction.log; sanitiseEnv family tests",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-08",
+      "requirement": "stale cleanup refused",
+      "result": "PASS",
+      "evidence": "X-WIN/Y-WIN/V-TEST/S-WIN ownership journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-09",
+      "requirement": "device ownership",
+      "result": "NOT TESTED",
+      "evidence": null,
+      "blocker": "no device exists (post-Stage 4)",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-SEC-10",
+      "requirement": "no unauthorized installation",
+      "result": "PASS",
+      "evidence": "session receipts: zero installs/downloads/licenses",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-01",
+      "requirement": "30-tab restoration",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-02",
+      "requirement": "typing under streaming",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-03",
+      "requirement": "project-switch stress",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-04",
+      "requirement": "extension lifecycle soak",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-05",
+      "requirement": "debugger lifecycle soak",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-06",
+      "requirement": "multi-window cleanup",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-07",
+      "requirement": "no reproducible P0 leak",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    },
+    {
+      "id": "AD-REL-08",
+      "requirement": "startup/restart integrity",
+      "result": "PASS",
+      "evidence": "final-ad/packaged.json soak/typing/restoration journeys",
+      "blocker": null,
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "2a45c23d4db5d20bfd4b2c9e8ca56646d9690e0f36293187e4e04caf934f3985"
+    }
+  ]
+}

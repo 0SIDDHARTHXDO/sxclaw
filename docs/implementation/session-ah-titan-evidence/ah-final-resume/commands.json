@@ -1,0 +1,16 @@
+[
+  {
+    "name": "source",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json",
+      "--output=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final-resume\\source-results"
+    ],
+    "startedAt": "2026-11-07T18:34:20.679Z",
+    "finishedAt": "2026-11-07T19:01:55.305Z",
+    "exit": 1,
+    "signal": null,
+    "error": null
+  }
+]

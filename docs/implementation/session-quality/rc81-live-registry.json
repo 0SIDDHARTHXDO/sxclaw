@@ -1,0 +1,127 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.rc81.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc81-live-registry-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "live-extension-registry.spec.ts",
+          "real-extensions.spec.ts",
+          "chat-history-layout.spec.ts",
+          "motion-preference.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "adaptive-ide.spec.ts",
+          "agent-response.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc81-live-registry.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "live-extension-registry.spec.ts",
+      "file": "live-extension-registry.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "live Open VSX marketplace shows documentation and downloads a checksum-reviewed theme",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 79535,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:44:04.415Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-registry",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpZXdUZXh0IjogIkluc3RhbGxhdGlvbiByZXZpZXdcbmRyYWN1bGEtdGhlbWUudGhlbWUtZHJhY3VsYUAyLjI1LjFcbm9wZW4tdnN4XG5jb21wYXRpYmxlXG5TSEEtMjU2IHByb3ZpZGVkIGJ5IHRoZSByZWdpc3RyeTsgdmVyaWZpZWQgZHVyaW5nIGluc3RhbGxhdGlvbi5cbkRFQ0xBUkVEIFBFUk1JU1NJT05TXG5cblRoaXMgcGFja2FnZSBkZWNsYXJlcyBubyBjb2RlIHBlcm1pc3Npb25zLlxuXG5ERUNMQVJFRCBDT05UUklCVVRJT05TXG5cbuKAlFxuXG5DYW5jZWxcbkNvbmZpcm0gaW5zdGFsbCIsCiAgInB5dGhvbiI6IHsKICAgICJvayI6IGZhbHNlLAogICAgImVycm9yIjogewogICAgICAiY29kZSI6ICJFLUVYVC1WU0NPREUtQVBJIiwKICAgICAgIm1lc3NhZ2UiOiAiUHl0aG9uIHJlcXVpcmVzIGEgZnVsbCBWUyBDb2RlIGV4dGVuc2lvbiBob3N0LiBUaGlzIHZlcnNpb24gb2YgU1hDTEFXIHByb3ZpZGVzIGEgbGltaXRlZCBob3N0IGFuZCBjYW5ub3QgcnVuIHRoaXMgcGFja2FnZSdzIGNvZGUuIE5vdGhpbmcgd2FzIGluc3RhbGxlZC4gRm9yIFB5dGhvbiBwcm9qZWN0cywgdXNlIExhbmd1YWdlcyBmb3IgbGFuZ3VhZ2Utc2VydmVyIHNldHVwIGFuZCBSdW4gLyBEZWJ1ZyBmb3IgdGhlIGJ1aWx0LWluIFB5dGhvbiB0b29scy4gVGhlIE1pY3Jvc29mdCBQeXRob24gZXh0ZW5zaW9uIGl0c2VsZiBpcyBub3QgYXZhaWxhYmxlIGluIHRoaXMgaG9zdC4iCiAgICB9CiAgfQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "da4792647fdc7809ca34-4e2e7d40e383c28af0c7",
+          "file": "live-extension-registry.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T19:44:02.259Z",
+    "duration": 81790.803,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

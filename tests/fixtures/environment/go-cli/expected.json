@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "go",
+      "runtimeConstraint": ">=1.22",
+      "constraintSource": "go.mod:3",
+      "pkgManager": "go",
+      "depsState": null
+    }
+  ]
+}

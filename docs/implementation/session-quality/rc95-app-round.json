@@ -1,0 +1,819 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc95-app-round-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc95-app-round.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "accessibility.spec.ts",
+      "file": "accessibility.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "command palette, AI composer focus and reduced-motion mode work without a mouse",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 31567,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:08:48.779Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-2b24067f134a308b0487",
+          "file": "accessibility.spec.ts",
+          "line": 12,
+          "column": 1
+        },
+        {
+          "title": "computed workbench text and focus indicators meet WCAG contrast ratios",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20774,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:09:20.401Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-3d2c83e8e01e8a4f46d6",
+          "file": "accessibility.spec.ts",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "125%, 150% and 200% text scaling keep the workbench usable without horizontal overflow",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20171,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:09:41.221Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-5606cffedf70ffa1ee2d",
+          "file": "accessibility.spec.ts",
+          "line": 128,
+          "column": 1
+        },
+        {
+          "title": "forced-colors mode keeps essential workbench controls visible and non-color state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 26145,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:10:01.407Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-b6ec31c356883efc951d",
+          "file": "accessibility.spec.ts",
+          "line": 168,
+          "column": 1
+        },
+        {
+          "title": "core surfaces expose roles, accessible names and selected state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24941,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:10:27.569Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ddd864604af8a6a0198f-cb78023b6a1d9d01bfa5",
+          "file": "accessibility.spec.ts",
+          "line": 208,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "adaptive-ide.spec.ts",
+      "file": "adaptive-ide.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Smart Entry maps a Flutter goal to the real Flutter template and writes a genuine scaffold",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24001,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:10:52.600Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-69a6c231af22741e8c8f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "Work with AI leaves the IDE for the real Agent workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22129,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:11:16.617Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-0490af7386d2adfc58e2",
+          "file": "adaptive-ide.spec.ts",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "workspace tools keep Android out of Node and allow customizing relevant tools",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21420,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:11:38.762Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-adfd0eee3582251dca82",
+          "file": "adaptive-ide.spec.ts",
+          "line": 70,
+          "column": 1
+        },
+        {
+          "title": "named layouts change real panels and persist across a reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 31304,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:12:00.196Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-bb14f67bae7de582450f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "desktop layout puts project tools on the right, resizes correctly and restores after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24291,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:12:31.530Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-044e9d00ac4b6c650343",
+          "file": "adaptive-ide.spec.ts",
+          "line": 140,
+          "column": 1
+        },
+        {
+          "title": "project library pins, safe switching and continue-recent work through the real app",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 71092,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:12:55.845Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-2c5acd45fff2561daa2c",
+          "file": "adaptive-ide.spec.ts",
+          "line": 176,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "app-surfaces.spec.ts",
+      "file": "app-surfaces.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "settings owns model configuration and its dialogs open and dismiss with Escape",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 40204,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:14:07.115Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "20cdf7eb4f9a7b30ea90-5e21b27c16fff17abcf4",
+          "file": "app-surfaces.spec.ts",
+          "line": 10,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "computer-use-surface.spec.ts",
+      "file": "computer-use-surface.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-CU-01: preview, guidance and refusal paths through real IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33375,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:14:47.369Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5661184b180e941bb37b-da4cb36487a7cabb8652",
+          "file": "computer-use-surface.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "diagnostics.spec.ts",
+      "file": "diagnostics.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "shows real measurements and cleans only disposable data",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21572,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:15:20.957Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80bb835772e7bc2f1ed9-4055ee94b48166f79bff",
+          "file": "diagnostics.spec.ts",
+          "line": 14,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-ui.spec.ts",
+      "file": "extension-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a VSIX contributes a real activity-bar view, tree, commands, configuration and keybinding",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 53349,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:15:42.721Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1f9c3b2c09516cfd204f-4f9b3863f739160cc520",
+          "file": "extension-ui.spec.ts",
+          "line": 33,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "memory-controls.spec.ts",
+      "file": "memory-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Explicit memory: CRUD, toggles, JSON files and deleted state survive restart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 45368,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:16:36.153Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "70dc391c14e8a5a5b22f-400782e63a3a1c32329c",
+          "file": "memory-controls.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "schedule-ui.spec.ts",
+      "file": "schedule-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH UI: scheduler exact-provider control remains reachable",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 39246,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveRole\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('dialog').getByLabel('Model', { exact: true })\nExpected: \u001b[32m\"combobox\"\u001b[39m\nReceived: \u001b[31m\"button\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveRole\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog').getByLabel('Model', { exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" aria-label=\"Model\" id=\"_r_8_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"button\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveRole\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('dialog').getByLabel('Model', { exact: true })\nExpected: \u001b[32m\"combobox\"\u001b[39m\nReceived: \u001b[31m\"button\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveRole\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog').getByLabel('Model', { exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" aria-label=\"Model\" id=\"_r_8_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"button\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\schedule-ui.spec.ts:19:63",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\schedule-ui.spec.ts",
+                      "column": 63,
+                      "line": 19
+                    },
+                    "snippet": "  17 |     expect(bounds).not.toBeNull()\n  18 |     expect(bounds!.height).toBeLessThanOrEqual(viewport.height - 40)\n> 19 |     await expect(dialog.getByLabel('Model', { exact: true })).toHaveRole('combobox')\n     |                                                               ^\n  20 |     await expect(dialog.getByLabel('Model', { exact: true })).toContainText('Automatic only with one configured provider')\n  21 |     await dialog.getByLabel('Name', { exact: true }).fill('AH UI draft')\n  22 |     await dialog.getByRole('button', { name: 'Cron', exact: true }).click()"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\schedule-ui.spec.ts",
+                        "column": 63,
+                        "line": 19
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveRole\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('dialog').getByLabel('Model', { exact: true })\nExpected: \u001b[32m\"combobox\"\u001b[39m\nReceived: \u001b[31m\"button\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveRole\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('dialog').getByLabel('Model', { exact: true })\u001b[22m\n\u001b[2m    13 × locator resolved to <button data-value=\"\" type=\"button\" aria-label=\"Model\" id=\"_r_8_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"button\"\u001b[22m\n\n\n  17 |     expect(bounds).not.toBeNull()\n  18 |     expect(bounds!.height).toBeLessThanOrEqual(viewport.height - 40)\n> 19 |     await expect(dialog.getByLabel('Model', { exact: true })).toHaveRole('combobox')\n     |                                                               ^\n  20 |     await expect(dialog.getByLabel('Model', { exact: true })).toContainText('Automatic only with one configured provider')\n  21 |     await dialog.getByLabel('Name', { exact: true }).fill('AH UI draft')\n  22 |     await dialog.getByRole('button', { name: 'Cron', exact: true }).click()\n    at D:\\NEWAP\\tests\\e2e\\schedule-ui.spec.ts:19:63"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T08:17:21.636Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc95-app-round-results\\schedule-ui-AH-UI-schedule-19ac8-r-control-remains-reachable\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc95-app-round-results\\schedule-ui-AH-UI-schedule-19ac8-r-control-remains-reachable\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\schedule-ui.spec.ts",
+                    "column": 63,
+                    "line": 19
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e56c1e2d7fcd85b47df9-7e0d45b4e46d002777ce",
+          "file": "schedule-ui.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-29T08:08:44.849Z",
+    "duration": 556141.115,
+    "expected": 16,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

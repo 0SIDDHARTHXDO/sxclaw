@@ -1,0 +1,48 @@
+[
+  {
+    "label": "production-build",
+    "command": [
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-29T15:53:03.478Z",
+    "finishedAt": "2026-11-29T15:54:59.873Z",
+    "durationMs": 116391.6195,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc101-build\\production-build.log"
+  },
+  {
+    "label": "prepare-electron-runtime",
+    "command": [
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+      "scripts/prepare-electron-package-runtime.mjs"
+    ],
+    "startedAt": "2026-11-29T15:54:59.881Z",
+    "finishedAt": "2026-11-29T15:55:08.027Z",
+    "durationMs": 8145.6247,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc101-build\\prepare-electron-runtime.log"
+  },
+  {
+    "label": "package-win",
+    "command": [
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+      "node_modules/electron-builder/cli.js",
+      "--config",
+      "electron-builder.rc.yml",
+      "-c.directories.output=D:\\NEWAP\\release\\rc101-round",
+      "-c.extraMetadata.version=0.1.0-rc.manual.101",
+      "--win",
+      "--x64",
+      "--publish",
+      "never"
+    ],
+    "startedAt": "2026-11-29T15:55:08.027Z",
+    "finishedAt": "2026-11-29T15:57:06.407Z",
+    "durationMs": 118380.072,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc101-build\\package-win.log"
+  }
+]

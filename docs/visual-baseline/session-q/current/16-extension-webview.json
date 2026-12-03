@@ -1,0 +1,15 @@
+{
+  "view": "Contributed sidebar webview",
+  "theme": "dark",
+  "fixture": "vsix-webview",
+  "expected": [
+    "activity icon",
+    "sandboxed iframe",
+    "real extension output"
+  ],
+  "file": "16-extension-webview.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 76757,
+  "sha256": "73e9798db383e9a85e97298660fcd6b07c6b534ed0a75545eaf6cda850dcc76d"
+}

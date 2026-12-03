@@ -1,0 +1,37 @@
+{
+  "name": "fixture-failure",
+  "publisher": "sxclaw",
+  "version": "1.0.0",
+  "displayName": "SXCLAW Failure Fixture",
+  "description": "A real VSIX fixture for denied permissions, unsupported API reporting, command errors and host termination.",
+  "main": "./extension.js",
+  "activationEvents": ["onView:sxclawFailure.tree"],
+  "sxclaw": {
+    "tier": 1,
+    "permissions": ["commands", "views", "workspace-read"]
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "sxclawFailure", "title": "Failure Lab", "icon": "media/failure.svg" }
+      ]
+    },
+    "views": {
+      "sxclawFailure": [
+        { "id": "sxclawFailure.tree", "name": "Failure Lab" }
+      ]
+    },
+    "commands": [
+      { "command": "sxclawFailure.unsupported", "title": "Report Unsupported APIs", "category": "Failure Lab" },
+      { "command": "sxclawFailure.throw", "title": "Throw Command Error", "category": "Failure Lab" },
+      { "command": "sxclawFailure.hang", "title": "Hang Host", "category": "Failure Lab" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "sxclawFailure.unsupported", "when": "true" },
+        { "command": "sxclawFailure.throw", "when": "true" },
+        { "command": "sxclawFailure.hang", "when": "true" }
+      ]
+    }
+  }
+}

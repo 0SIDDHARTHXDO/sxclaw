@@ -1,0 +1,13 @@
+.activity-atmosphere { position:absolute; inset:0; pointer-events:none; z-index:1; border-radius:inherit; opacity:0; border:1px solid transparent; overflow:hidden; transition:opacity 180ms ease; }
+.activity-atmosphere[data-active="true"] { opacity:1; border-color:color-mix(in srgb,var(--accent,#a3b8bf) 20%,transparent); }
+.activity-atmosphere[data-animate="true"] { animation:activity-boundary 7s ease-in-out infinite; }
+.activity-atmosphere-accent { position:absolute; inset:0 auto 0 -30%; width:26%; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent,#a3b8bf) 6%,transparent),transparent); transform:translateX(0); animation:activity-sweep 1000ms cubic-bezier(.2,0,0,1) both; }
+.activity-atmosphere[data-variant="2"] .activity-atmosphere-accent,.activity-atmosphere[data-variant="6"] .activity-atmosphere-accent { animation-direction:reverse; }
+@keyframes activity-sweep { from{transform:translateX(0);opacity:0} 30%{opacity:.75} to{transform:translateX(520%);opacity:0} }
+@keyframes activity-boundary { 0%,100%{border-color:color-mix(in srgb,var(--accent,#a3b8bf) 12%,transparent)} 50%{border-color:color-mix(in srgb,var(--accent,#a3b8bf) 27%,transparent)} }
+:root[data-motion="reduced"] .activity-atmosphere { animation:none !important; transition:none; }
+:root[data-motion="reduced"] .activity-atmosphere-accent { display:none; }
+@media(prefers-reduced-motion:reduce){.activity-atmosphere{animation:none !important}.activity-atmosphere-accent{display:none}}
+/* This bounded layer replaces the legacy always-running ownership shimmer. */
+.chat-pane:has(> .activity-atmosphere)::before,
+.code-ai-dock:has(> .activity-atmosphere)::before { animation:none !important; }

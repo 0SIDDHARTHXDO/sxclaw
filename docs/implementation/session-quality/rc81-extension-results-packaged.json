@@ -1,0 +1,54 @@
+[
+  {
+    "id": "dracula-theme.theme-dracula",
+    "version": "2.25.1",
+    "result": "installed; package logo decoded; theme applied to real editor",
+    "background": "rgb(40, 42, 54)"
+  },
+  {
+    "id": "GitHub.github-vscode-theme",
+    "version": "6.3.5",
+    "result": "installed; package logo decoded; theme applied to real editor",
+    "background": "rgb(255, 255, 255)"
+  },
+  {
+    "id": "akamud.vscode-theme-onedark",
+    "version": "2.3.0",
+    "result": "installed; package logo decoded; theme applied to real editor",
+    "background": "rgb(40, 44, 52)"
+  },
+  {
+    "id": "sdras.night-owl",
+    "version": "2.1.1",
+    "result": "installed; package logo decoded; theme applied to real editor",
+    "background": "rgb(1, 22, 39)"
+  },
+  {
+    "id": "EricSia.pythonsnippets3",
+    "version": "3.3.18",
+    "result": "installed; package logo decoded; contributes snippets"
+  },
+  {
+    "id": "xabikos.JavaScriptSnippets",
+    "version": "1.8.0",
+    "result": "installed; package logo decoded; contributes snippets"
+  },
+  {
+    "id": "ms-python.python",
+    "version": "2026.10.0",
+    "result": "unsupported runtime; not installed"
+  },
+  {
+    "id": "formulahendry.code-runner",
+    "version": "0.12.2",
+    "result": "unsupported runtime; not installed"
+  },
+  {
+    "file": "sample.js",
+    "result": "published snippet expanded in editor"
+  },
+  {
+    "file": "sample.py",
+    "result": "published snippet expanded in editor"
+  }
+]

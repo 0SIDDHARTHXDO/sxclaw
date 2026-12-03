@@ -1,0 +1,15 @@
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Continue offline","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Continue","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Code","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Keep read-only","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Click to trust this workspace and allow approved model writes and execution.","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Tasks","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Run: npm run build","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"npm run build","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Run: npm run test","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"npm run test","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Run: npm run audit","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"npm run audit","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Serves this folder over loopback and opens it in a preview window.","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Close preview","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Save (Ctrl+S)","family":"general"}

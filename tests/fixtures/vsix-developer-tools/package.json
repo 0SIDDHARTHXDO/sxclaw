@@ -1,0 +1,206 @@
+{
+  "name": "fixture-developer-tools",
+  "publisher": "sxclaw",
+  "version": "1.0.0",
+  "displayName": "SXCLAW Developer Tools",
+  "description": "A real VSIX fixture using Uri, read-only workspace.fs, output channels, Quick Pick, Input Box, settings and a tree view.",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onView:sxclawTools.dev",
+    "onCommand:sxclawTools.readFile"
+  ],
+  "sxclaw": {
+    "tier": 1,
+    "permissions": [
+      "commands",
+      "workspace-read",
+      "workspace-edit",
+      "workspace-save",
+      "views",
+      "configuration",
+      "output",
+      "ui",
+      "notifications",
+      "authentication"
+    ]
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sxclawTools",
+          "title": "Developer Tools",
+          "icon": "media/tools.svg"
+        }
+      ]
+    },
+    "views": {
+      "sxclawTools": [
+        {
+          "id": "sxclawTools.dev",
+          "name": "Workspace Files"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "sxclawTools.modules",
+        "title": "Inspect Packaged Modules",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.readFile",
+        "title": "Read README",
+        "category": "Developer Tools",
+        "icon": "$(book)"
+      },
+      {
+        "command": "sxclawTools.fsInfo",
+        "title": "Show URI and Directory Info",
+        "category": "Developer Tools",
+        "icon": "$(info)"
+      },
+      {
+        "command": "sxclawTools.pick",
+        "title": "Choose Project Action",
+        "category": "Developer Tools",
+        "icon": "$(list-selection)"
+      },
+      {
+        "command": "sxclawTools.input",
+        "title": "Enter Project Label",
+        "category": "Developer Tools",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "sxclawTools.output",
+        "title": "Write Output Channel",
+        "category": "Developer Tools",
+        "icon": "$(output)"
+      },
+      {
+        "command": "sxclawTools.bulk",
+        "title": "Write Bulk Output",
+        "category": "Developer Tools",
+        "icon": "$(output)"
+      },
+      {
+        "command": "sxclawTools.state",
+        "title": "Exercise Extension State and Secrets",
+        "category": "Developer Tools",
+        "icon": "$(database)"
+      },
+      {
+        "command": "sxclawTools.stateRead",
+        "title": "Read Persisted Extension State",
+        "category": "Developer Tools",
+        "icon": "$(database)"
+      },
+      {
+        "command": "sxclawTools.auth",
+        "title": "Request Local Authentication",
+        "category": "Developer Tools",
+        "icon": "$(account)"
+      },
+      {
+        "command": "sxclawTools.authRemove",
+        "title": "Sign Out Local Authentication",
+        "category": "Developer Tools",
+        "icon": "$(sign-out)"
+      },
+      {
+        "command": "sxclawTools.textTypes",
+        "title": "Check Editor Coordinates",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.document",
+        "title": "Read Current Editor Document",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.editDocument",
+        "title": "Edit Current Document",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.saveDocument",
+        "title": "Save Current Document",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.batchDocument",
+        "title": "Edit Two Documents",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.observeDocument",
+        "title": "Observe Document",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.observedState",
+        "title": "Read Observed Document State",
+        "category": "Developer Tools"
+      },
+      {
+        "command": "sxclawTools.selection",
+        "title": "Read Editor Selection",
+        "category": "Developer Tools"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "sxclawTools.readFile",
+          "when": "view == sxclawTools.dev",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "sxclawTools.readFile",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.fsInfo",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.pick",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.input",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.output",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.bulk",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.state",
+          "when": "true"
+        },
+        {
+          "command": "sxclawTools.stateRead",
+          "when": "true"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Developer Tools",
+      "properties": {
+        "fixture-developer-tools.showDetails": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show file sizes in the tree."
+        }
+      }
+    }
+  }
+}

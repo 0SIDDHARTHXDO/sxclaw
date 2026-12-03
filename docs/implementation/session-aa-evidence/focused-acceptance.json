@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-06T00:49:51.857Z",
+  "source": "Final AA focused run (output shown in focused-e2e.log and archived extension-runtime-perf.json)",
+  "electronTests": "8/8 passed in focused suite",
+  "extensionPerf": {
+    "installVsixMs": 554,
+    "treeActivationMs": 178,
+    "bulkOutputMs": 670,
+    "outputChars": 101976,
+    "webviewStartupMs": 394,
+    "metricsWithHosts": 8,
+    "metricsAfterStop": 6,
+    "workingSetBaselineKb": 668980,
+    "workingSetWithHostsKb": 1075060,
+    "workingSetAfterStopKb": 864132,
+    "interpretation": "Two real utility processes appeared with hosts and disappeared after Stop. RSS is not treated as leak evidence; ownership analysis is the assertion."
+  },
+  "accessibility": "5/5 focused accessibility journeys passed: palette Escape/focus, computed contrast, 125/150/200% scaling, forced colors, semantic roles/names.",
+  "aiSourceIntegrity": "4/4 focused AI journeys passed: inline red/green reject/accept, multi-file decision persistence, no-provider honest refusal, P0 no editor hijack."
+}

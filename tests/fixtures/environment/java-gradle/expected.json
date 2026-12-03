@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "jdk",
+      "runtimeConstraint": ">=21",
+      "constraintSource": "build.gradle:1",
+      "pkgManager": "gradle (wrapper)",
+      "depsState": null
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot balances · Warehouse Audit</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 65rem; padding: clamp(1rem, 5vw, 4rem); }
+  h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 3rem); letter-spacing: -.04em; }
+  #totals { margin: .5rem 0 2rem; }
+  input { display: block; font: inherit; padding: .45rem .7rem; width: min(24rem, 90%); margin: .3rem 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .55rem .25rem; text-align: right; border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, Canvas); }
+  th:first-child, td:first-child { text-align: left; }
+  thead { position: sticky; top: 0; background: Canvas; }
+</style>
+<main>
+  <h1>Depot balances</h1>
+  <p id="totals" role="status">Loading inventory…</p>
+  <label for="filter">Find a depot</label><input id="filter" type="search" placeholder="Depot-001" disabled>
+  <table aria-label="Inventory by depot"><thead><tr><th>Depot</th><th>Products</th><th>Units on hand</th></tr></thead><tbody></tbody></table>
+  <p id="empty" hidden>No matching depots.</p>
+</main>
+<script type="module" src="./dashboard.mjs"></script>
+</html>

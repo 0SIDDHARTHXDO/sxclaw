@@ -1,0 +1,23 @@
+[
+  {
+    "status": 200,
+    "type": "text/html; charset=UTF-8",
+    "resource": "/"
+  },
+  {
+    "status": 200,
+    "type": "text/html; charset=UTF-8",
+    "resource": "/auth/callback"
+  },
+  {
+    "status": 200,
+    "type": "text/html; charset=UTF-8",
+    "resource": "/auth/reset"
+  },
+  {
+    "signupDisabled": false,
+    "google": true,
+    "email": true,
+    "resource": "Auth provider settings"
+  }
+]

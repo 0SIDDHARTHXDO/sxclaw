@@ -1,0 +1,99 @@
+{
+  "policy": "Session O baseline. Screenshots are captured at a fixed viewport, reduced motion, zoom 1 and an isolated profile. Compare checksums only within the same host/DPI/font environment; regenerate with an explained reason, never to hide a regression.",
+  "host": {
+    "platform": "win32",
+    "dpr": 1
+  },
+  "captured": [
+    {
+      "file": "01-smart-entry-1600.png",
+      "view": "Smart IDE Entry",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 120589,
+      "sha256": "3b5c525a06ccb1f34a3d7b1ba7b4ae7b91e32c70f4e55d65d870847672f56bb5"
+    },
+    {
+      "file": "02-node-dark-1600.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 75490,
+      "sha256": "d332f08fbdbbfd857ac993e26e0fcefdbbe59da3adda7b5e4b1e454601674ac4"
+    },
+    {
+      "file": "03-node-dark-1366.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1350,
+      "height": 729,
+      "bytes": 72688,
+      "sha256": "7b6a76c663787611b8bfabfe3658b6f47aca9d77fb4638320b78a7e3aa2656db"
+    },
+    {
+      "file": "04-node-dark-1920.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1904,
+      "height": 1041,
+      "bytes": 77631,
+      "sha256": "c8e68f2f3a7d09aef9043fedefec91be9fa86a661d1338f3095a0afb24d47ac9"
+    },
+    {
+      "file": "05-task-execution-1600.png",
+      "view": "Task execution",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 98974,
+      "sha256": "ad8d2580cf904678a9e29f3c7b5c6cf961e79185d0bad3304194c93f2a0a49fe"
+    },
+    {
+      "file": "06-readiness-node-1600.png",
+      "view": "Language readiness",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 113923,
+      "sha256": "8751c0a57cc488d32e9839e63df1bf8819c50cd382cb3509cbb5316e74465128"
+    },
+    {
+      "file": "07-ai-chat-activity-1600.png",
+      "view": "AI Chat activity",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 153312,
+      "sha256": "d0808b7d16bfb0b95989ce841ed6136b4637511276fe53fd823a7e582cd24fa9"
+    },
+    {
+      "file": "08-debugger-stopped-1600.png",
+      "view": "Debugger stopped",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 148051,
+      "sha256": "d8c569c444dc3fac708d37e36b0ccdd305eb6e7f0575e8238dd470e903b9b884"
+    },
+    {
+      "file": "09-node-light-1600.png",
+      "view": "Node IDE",
+      "theme": "light",
+      "width": 1584,
+      "height": 861,
+      "bytes": 133113,
+      "sha256": "352ec78f904ac0c89b1bc26a48d513eb52e431bf3e24ca6e01fec40cae5fb4c3"
+    },
+    {
+      "file": "10-multilanguage-readiness-1600.png",
+      "view": "Multi-language readiness",
+      "theme": "light",
+      "width": 1584,
+      "height": 861,
+      "bytes": 145734,
+      "sha256": "73fffd06e6eebd9b79e0798605245247ae0486c2c778fc710e70ec5659729c47"
+    }
+  ]
+}

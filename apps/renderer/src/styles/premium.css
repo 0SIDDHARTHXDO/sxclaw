@@ -1,0 +1,155 @@
+/* SXCLAW premium visual pass — restrained aperture depth, not decorative noise.
+   The product signature is obsidian + electric volt + iris + signal, with amber reserved
+   for attention. This layer adds atmosphere and tactile feedback while preserving the
+   PRD's fixed shell geometry and reduced-motion contract. */
+
+.ap-shell { isolation: isolate; background: var(--surface-base); }
+
+.ap-shell-stage { background: var(--surface-stage); }
+
+.ap-shell-stage::before { content: none; }
+
+.ap-shell-chrome,
+.ap-shell-spine { position: relative; background: var(--surface-chrome); }
+.ap-shell-chrome::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--workspace-tint) 28%, transparent), transparent);
+  opacity: .8;
+}
+.ap-shell-spine::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--workspace-tint) 20%, transparent), transparent);
+}
+
+.ap-chrome-search {
+  box-shadow: var(--shadow-e1), inset 0 0 0 1px color-mix(in srgb, var(--workspace-tint) 4%, transparent);
+  transition: border-color var(--motion-fast, 140ms) var(--ease-out, ease),
+    box-shadow var(--motion-fast, 140ms) var(--ease-out, ease),
+    transform var(--motion-fast, 140ms) var(--ease-out, ease);
+}
+.ap-chrome-search:hover,
+.ap-chrome-search:focus-visible {
+  border-color: color-mix(in srgb, var(--workspace-tint) 42%, var(--line-strong));
+  box-shadow: var(--shadow-e1), 0 0 0 3px color-mix(in srgb, var(--workspace-tint) 8%, transparent);
+  transform: translate(-50%, -50%) translateY(-1px);
+}
+
+.ap-rail-item,
+.ap-rail-task,
+.ap-spine-seg,
+.ap-chrome-ws,
+.ap-chrome-agent {
+  transition: background var(--motion-fast, 140ms) var(--ease-out, ease),
+    color var(--motion-fast, 140ms) var(--ease-out, ease),
+    transform var(--motion-fast, 140ms) var(--ease-out, ease),
+    box-shadow var(--motion-fast, 140ms) var(--ease-out, ease);
+}
+.ap-rail-item:hover,
+.ap-rail-task:hover,
+.ap-spine-seg:hover,
+.ap-chrome-ws:hover,
+.ap-chrome-agent:hover { transform: translateX(1px); }
+.ap-rail-item.is-active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-tint) 18%, transparent),
+    inset 2px 0 0 var(--workspace-tint);
+}
+.ap-spine-seg:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-tint) 13%, transparent); }
+
+@keyframes ap-premium-ambient {
+  from { transform: translate3d(-1%, -1%, 0) scale(1); opacity: .72; }
+  to { transform: translate3d(1%, 1%, 0) scale(1.035); opacity: 1; }
+}
+
+/* The production shell inherits OBSIDIAN CHARCOAL tokens in both themes.
+   This layer owns surface treatment, never a second scoped palette. */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--bg-canvas);
+}
+.app-shell::before { content: none; }
+.app-shell > .icon-rail,
+.app-shell > .computers-sidebar,
+.app-shell > .chat-pane,
+.app-shell > .code-root,
+.app-shell > .right-panel,
+.app-shell > .status-strip { position: relative; z-index: 1; }
+.icon-rail { background: var(--bg-canvas); border-right-color: var(--border); }
+.brand-mark {
+  color: var(--agent);
+  background: var(--bg-raised);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-e1);
+}
+.rail-button:hover, .avatar-button:hover { transform: translateY(-1px); color: var(--text); background: var(--surface-hover); }
+.rail-button[data-active="true"] {
+  color: var(--primary);
+  background: var(--surface-selected);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.computers-sidebar { background: var(--bg-panel); border-right-color: var(--border); }
+.new-chat-button { background: var(--action-primary-bg); color: var(--text-on-primary); box-shadow: var(--shadow-e1); }
+.new-chat-button:hover { background: var(--action-primary-bg-hover); transform: translateY(-1px); }
+.command-entry { background: var(--surface-input); border-color: var(--border); box-shadow: var(--shadow-e1); }
+.command-entry:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.computer-card, .local-first-note { background: var(--surface-card); border-color: var(--border); }
+.chat-pane { background: var(--bg-stage); }
+.chat-header { background: var(--bg-panel); border-bottom-color: var(--border); backdrop-filter: none; }
+.hero-orb { background: var(--bg-raised); border-color: var(--border); box-shadow: var(--shadow-e1); }
+.hero-orb span { border-color: var(--border-strong); }
+.starter-grid button { background: var(--surface-card); border-color: var(--border); box-shadow: var(--shadow-e1); }
+.starter-grid button:hover { background: var(--surface-hover); border-color: var(--border-strong); box-shadow: var(--shadow-e2); }
+.composer { background: var(--surface-input); border-color: var(--border); box-shadow: var(--shadow-e2); }
+.composer:focus-within { border-color: var(--primary); box-shadow: var(--shadow-e2), 0 0 0 3px var(--focus-ring); }
+.send-button { background: var(--action-primary-bg); color: var(--text-on-primary); box-shadow: none; }
+.send-button:hover:not(:disabled) { background: var(--action-primary-bg-hover); }
+.send-button.stop, .send-button.stop:hover { background: var(--danger); color: var(--text-on-danger); }
+.right-panel { background: var(--bg-panel); border-left-color: var(--border); box-shadow: var(--shadow-e2); }
+.status-strip { background: var(--bg-canvas); border-top-color: var(--border); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-orb { animation: sxclaw-orb-breathe 4.8s ease-in-out infinite; }
+  .starter-grid button { animation: sxclaw-rise 420ms var(--ease-out, ease) both; }
+  .starter-grid button:nth-child(2) { animation-delay: 45ms; }
+  .starter-grid button:nth-child(3) { animation-delay: 90ms; }
+  .starter-grid button:nth-child(4) { animation-delay: 135ms; }
+  .computer-card:hover, .task-card:hover, .local-first-note:hover { transform: translateY(-1px); }
+}
+
+@keyframes sxclaw-orb-breathe {
+  0%, 100% { box-shadow: 0 0 34px -14px var(--agent), inset 0 1px 0 rgba(255,255,255,.08); }
+  50% { box-shadow: 0 0 46px -10px var(--agent), 0 0 24px -18px var(--user), inset 0 1px 0 rgba(255,255,255,.12); }
+}
+@keyframes sxclaw-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sxclaw-workspace-breathe {
+  from { opacity: .72; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.025); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before { animation: none; opacity: .72; }
+  .hero-orb, .starter-grid button { animation: none; }
+  .ap-shell-stage::before { animation: none; opacity: .72; }
+  .ap-chrome-search,
+  .ap-rail-item,
+  .ap-rail-task,
+  .ap-spine-seg,
+  .ap-chrome-ws,
+  .ap-chrome-agent { transition-duration: 0ms; }
+}

@@ -1,0 +1,12 @@
+.pending-dependencies { display: grid; gap: 14px; }
+.pending-dependencies header, .pending-dependency-heading, .pending-dependency-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pending-dependencies h3, .pending-dependencies p { margin: 0; }
+.pending-dependencies p { line-height: 1.55; color: var(--text-secondary); }
+.pending-dependencies ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.pending-dependencies li { display: grid; gap: 9px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--panel) 96%, #798ba5), var(--panel)); }
+.pending-dependencies small { display: block; color: var(--text-secondary); overflow-wrap: anywhere; }
+.pending-dependency-heading span { border-radius: 999px; padding: 3px 9px; font-size: 11px; border: 1px solid var(--border); }
+.pending-dependency-actions { justify-content: flex-start; flex-wrap: wrap; }
+.pending-dependencies button { display: inline-flex; align-items: center; gap: 7px; }
+.pending-dependencies button:focus-visible, .pending-dependencies summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pending-dependencies button:disabled { opacity: .55; }

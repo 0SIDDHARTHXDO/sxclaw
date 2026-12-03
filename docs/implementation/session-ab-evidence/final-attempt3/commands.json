@@ -1,0 +1,171 @@
+[
+  {
+    "name": "freeze",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\freeze.log",
+    "startedAt": "2026-11-06T13:42:14.665Z",
+    "finishedAt": "2026-11-06T13:42:15.050Z",
+    "durationMs": 384.028,
+    "exit": 0
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "typecheck"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\typecheck.log",
+    "startedAt": "2026-11-06T13:42:15.050Z",
+    "finishedAt": "2026-11-06T13:42:37.843Z",
+    "durationMs": 22793.0611,
+    "exit": 0
+  },
+  {
+    "name": "unit",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "test"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\unit.log",
+    "startedAt": "2026-11-06T13:42:37.844Z",
+    "finishedAt": "2026-11-06T13:45:30.671Z",
+    "durationMs": 172826.7939,
+    "exit": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\build.log",
+    "startedAt": "2026-11-06T13:45:30.672Z",
+    "finishedAt": "2026-11-06T13:46:47.544Z",
+    "durationMs": 76871.5717,
+    "exit": 0
+  },
+  {
+    "name": "redaction",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "redaction-gate"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\redaction.log",
+    "startedAt": "2026-11-06T13:46:47.544Z",
+    "finishedAt": "2026-11-06T13:46:48.167Z",
+    "durationMs": 622.9673000000184,
+    "exit": 0
+  },
+  {
+    "name": "electron",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\electron.log",
+    "startedAt": "2026-11-06T13:46:48.167Z",
+    "finishedAt": "2026-11-06T14:09:44.550Z",
+    "durationMs": 1376382.5803,
+    "exit": 0
+  },
+  {
+    "name": "visual",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "visual:compare"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\visual.log",
+    "startedAt": "2026-11-06T14:09:44.550Z",
+    "finishedAt": "2026-11-06T14:09:48.516Z",
+    "durationMs": 3965.6625999999233,
+    "exit": 0
+  },
+  {
+    "name": "calibration",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "calibration"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\calibration.log",
+    "startedAt": "2026-11-06T14:09:48.516Z",
+    "finishedAt": "2026-11-06T14:09:48.885Z",
+    "durationMs": 369.09009999991395,
+    "exit": 0
+  },
+  {
+    "name": "prd",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "prd:coverage"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\prd.log",
+    "startedAt": "2026-11-06T14:09:48.886Z",
+    "finishedAt": "2026-11-06T14:09:49.133Z",
+    "durationMs": 246.98200000007637,
+    "exit": 0
+  },
+  {
+    "name": "packaged",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/playwright/cli.js",
+      "test",
+      "--config",
+      "playwright.packaged.config.ts"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\packaged.log",
+    "startedAt": "2026-11-06T14:09:49.133Z",
+    "finishedAt": "2026-11-06T14:31:35.485Z",
+    "durationMs": 1306350.8453,
+    "exit": 0
+  },
+  {
+    "name": "artifact-manifest",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-artifact-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\artifact-manifest.json",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\artifact-manifest.log",
+    "startedAt": "2026-11-06T14:31:35.485Z",
+    "finishedAt": "2026-11-06T14:31:38.416Z",
+    "durationMs": 2930.1776000000536,
+    "exit": 0
+  },
+  {
+    "name": "verify-freeze",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-source-manifest.mjs",
+      "--verify",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\verify-freeze.log",
+    "startedAt": "2026-11-06T14:31:38.444Z",
+    "finishedAt": "2026-11-06T14:31:38.840Z",
+    "durationMs": 396.5209999997169,
+    "exit": 0
+  }
+]

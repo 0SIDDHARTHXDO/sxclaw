@@ -1,0 +1,10 @@
+[
+    {
+        "Path":  "release/session-ah-rc1/win-unpacked/SXCLAW.exe",
+        "Status":  "NotSigned"
+    },
+    {
+        "Path":  "release/session-ah-rc1/win-unpacked/resources/task-job.exe",
+        "Status":  "NotSigned"
+    }
+]

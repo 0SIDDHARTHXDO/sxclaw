@@ -1,0 +1,6 @@
+{
+  "command": "electron-builder --config electron-builder.rc.yml --win --x64 --publish never",
+  "exit": 0,
+  "source": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348",
+  "endedUtc": "2026-11-30T11:14:25.9106926Z"
+}

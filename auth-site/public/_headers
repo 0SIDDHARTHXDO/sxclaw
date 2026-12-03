@@ -1,0 +1,17 @@
+# Security headers for Netlify / Cloudflare Pages (both read this file).
+# __SUPABASE_ORIGIN__ is replaced by auth-site/build.mjs with the project URL.
+#
+# connect-src also allows the app's loopback receiver (127.0.0.1 / localhost on
+# any port): that is how /auth/callback hands the one-time code to the running
+# desktop app when the browser will not open the axiom:// link.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src __SUPABASE_ORIGIN__ http://127.0.0.1:* http://localhost:*; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+
+/auth/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

@@ -1,0 +1,234 @@
+SX
+SXCLAW
+Skip to content
+sxclaw-x-project-OEYXEU
+Idle
+Trusted for writes
+SX
+sxclaw-x-project-OEYXEU
+C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-project-OEYXEU
+ANDROID
+kotlin
+3 projects
+Project setup
+Custom
+Project
+Run current file
+Open folder
+1
+ANDROID
+TOOLCHAIN
+JDK
+17.0.21.0.2
+Android SDK
+android-35
+Gradle
+—
+Kotlin
+—
+ADB
+1.0.41
+SDK root
+C:\Users\SIDHU\AppData\Local\Android\Sdk
+Build-Tools
+none
+System images
+android-35/google_apis/x86_64
+AVDs
+SXCLAW_Pixel
+Android SDK: no build-tools installed (for example build-tools;34.0.0).
+Gradle: project-specific distribution verification is required. A wrapper or PATH command does not prove readiness; no Gradle command is run during status discovery.
+Install build-tools and platform
+Plans the official build-tools;34.0.0 and platforms;android-35 packages through the reviewed licence flow — one click, no manual sdkmanager steps.
+
+Virtual device prerequisites found: the emulator, a system image and an AVD are present. Nothing is booted automatically.
+
+Device rows come from real AVD registrations. “Running” requires a live owned emulator process and an ADB serial whose sys.boot_completed is 1; nothing is claimed before that.
+
+ANDROID PROJECTS
+Project
+SessionXAndroid (.)
+
+No Gradle wrapper: builds and variant tasks stay disabled until you add one with Android Studio or "gradle wrapper".
+
+Static project metadata · Gradle has not been evaluated for discovery.
+
+Gradle configuration
+settings.gradle.kts, build.gradle.kts, gradle/wrapper/gradle-wrapper.properties
+
+Passive Android metadata only. Custom plugins, included builds and dynamic settings are not evaluated; this is not Gradle sync.
+
+Module
+:lib · library — com.sessionx.lib
+Module
+:lib · library
+Namespace
+com.sessionx.lib
+SDK min / target / compile
+24 / ? / 35
+Android Gradle Plugin
+8.7.3
+Source sets
+main (main)
+
+Variants: static targets only; not an evaluated flavor matrix · Candidates: debug, release
+
+Static Gradle declarations only; dependencies, classpaths, manifests and variant graphs have not been evaluated.
+
+Source sets are existing conventional folders; no source content, Gradle script, dependency or classpath was evaluated.
+
+Launch metadata is declared main-manifest information only; overlays, aliases and applicationId suffixes require artifact/model verification.
+
+Build variant
+release
+
+E-ANDROID-JDK: A canonical installed JDK with release metadata, native java and javac is required via JAVA_HOME. No PATH Java is executed. E-ANDROID-COMPATIBILITY-UNRESOLVED: AGP 8.7 requires Gradle 8.9 or later and JDK 17 minimum. The selected Gradle/JVM combination is not covered by this matrix. E-ANDROID-BUILD-TOOLS: Build Tools 34.0.0 are missing or incomplete; platform-tools alone cannot build. E-ANDROID-GRADLE-DISTRIBUTION: No verified exact local Gradle distribution exists. A cache/version directory or .zip.ok marker is not a runnable installation. Retain the original checksum-matching ZIP beside GRADLE_HOME or in wrapper/dists; separate provisioning authorization is required.
+
+Gradle / AGP / JDK
+8.9 / 8.7.3 / ?
+Distribution
+missing
+E-ANDROID-JDK: A canonical installed JDK with release metadata, native java and javac is required via JAVA_HOME. No PATH Java is executed.
+E-ANDROID-COMPATIBILITY-UNRESOLVED: AGP 8.7 requires Gradle 8.9 or later and JDK 17 minimum. The selected Gradle/JVM combination is not covered by this matrix.
+E-ANDROID-BUILD-TOOLS: Build Tools 34.0.0 are missing or incomplete; platform-tools alone cannot build.
+E-ANDROID-GRADLE-DISTRIBUTION: No verified exact local Gradle distribution exists. A cache/version directory or .zip.ok marker is not a runnable installation. Retain the original checksum-matching ZIP beside GRADLE_HOME or in wrapper/dists; separate provisioning authorization is required.
+
+Passive static planning only; no Gradle/JDK execution, dependency resolution, installation or license acceptance.
+
+Offline flags prevent Gradle-managed downloads, not arbitrary network I/O in trusted build scripts. Local dependency completeness is only known after an explicitly requested build.
+
+:lib:assembleRelease
+Build variant
+Rebuild
+Clean
+Test (local JVM)
+Sync dependencies and build…
+Test (instrumented)
+View live output → Tasks
+
+Local JVM tests do not deploy an app. Instrumented tests are blocked until a validated device-test workflow is available.
+
+Runs the project wrapper in this trusted workspace. Output and diagnostics below are the real tool output.
+
+HOST & VIRTUALIZATION
+Hypervisor
+aehd · verified
+RAM
+23.4 GiB (15.0 available)
+Free disk
+102.4 GiB
+GPU
+Intel(R) HD Graphics 630
+
+No hypervisor was detected; emulator -accel-check reports a usable accelerator.
+
+AVD home
+C:\Users\SIDHU\.android\avd
+AVD data
+3710.3 MB · 102.4 GiB free
+Tools
+avdmanager: present · emulator: present · ADB: present · Flutter: missing
+Hypervisor: No hypervisor was detected; emulator -accel-check reports a usable accelerator. Install/enable Windows Hypervisor Platform (WHPX) or AEHD, and enable VT-x/AMD-V in firmware.
+
+avdmanager list avd failed (1): ERROR: JAVA_HOME is set to an invalid directory: C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-project-OEYXEU\absent-jdk Please set the JAVA_HOME variable in your environment to match the location of your Java installation.
+
+avdmanager list device failed (1). ERROR: JAVA_HOME is set to an invalid directory: C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-project-OEYXEU\absent-jdk Please set the JAVA_HOME variable in your environment to match the location of your Java installation.
+
+Acceleration is only "verified" when the official emulator answers -accel-check as usable. RAM and disk checks are this host's real values; no device exists until an AVD is created and its emulator is running.
+
+VIRTUAL DEVICES (AVD)
+Google Pixel test phone
+
+One-click setup for your test phone: downloads the missing official packages (command-line tools, platform-tools, emulator and a Google system image) through the reviewed licence flow, then the Pixel preset below creates and boots it as the run target for Android and Flutter projects.
+
+Pixel test phone ready — apply the preset
+system-images;android-35;google_apis;x86_64
+SXCLAW_Pixel
+stopped
+android-35 · google_apis/x86_64 · pixel_6 · 3710.3 MB
+Start
+Delete AVD
+Create a Pixel-style AVD
+AVD name
+System image
+system-images;android-35;google_apis;x86_64 · Android SDK licence
+Hardware profile
+Select a real avdmanager profile
+I reviewed the name, image, hardware profile, installed size and licence, and I approve creating this AVD.
+Create AVD
+
+Creation runs avdmanager with the reviewed ids. The official emulator and a system image must already be installed; SXCLAW never downloads them or accepts licences for you.
+
+avdmanager reported no device profiles, so no AVD can be created.
+
+DEVICES
+List devices
+Physical devices are supported first-class; no emulator is required.
+
+No devices were listed. Connect a device with USB debugging on, or start an emulator yourself.
+
+Select an online device.
+
+SDK PACKAGES
+
+Listing uses the official sdkmanager. SXCLAW never downloads a package, accepts a licence, or installs anything without your explicit approval.
+
+Load SDK packages
+FLUTTER
+
+Flutter run/hot reload and the official Dart debug adapter are implemented, but they have NOT been verified on a real Flutter toolchain and emulator in this build. Nothing here is claimed as working until that acceptance passes.
+
+Check Flutter
+MainActivity.kt
+Helper.java
+strings.xml
+config.json
+AndroidManifest.xml
+build.gradle.kts
+LocalTest.java
+DeviceTest.kt
+Library.kt
+sxclaw-x-project-OEYXEU
+lib
+src
+main
+kotlin
+Library.kt
+75 B
+·
+3 lines
+·
+kotlin
+·
+1ce6b16d
+Save
+1
+2
+3
+package com.sessionx.lib
+class Library { val identity = "LIBRARY_X_ONLY" }
+Terminal
+Problems
+Tasks
+Tests
+Build
+Output
+PowerShell 7
+
+No terminals
+
+A real shell with full keyboard support. Commands run on this machine with your permissions.
+
+New terminal
+Spaces: 2
+kotlin
+Ln 1, Col 1
+Changed on disk
+×11
+app/src/main/res
+Local
+Online
+Code
+EN
+Dark
+Downloads

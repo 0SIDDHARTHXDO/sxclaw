@@ -1,0 +1,18 @@
+{
+  "fixture": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-git-panel-cr7Udd",
+  "commit": "b89197b5d5293467566b268f0e2127fbacb3c8e5",
+  "accounts": 0,
+  "controls": [
+    "Initialize repository",
+    "Open main.py",
+    "Type and save the file in Monaco",
+    "Diff",
+    "Edit file",
+    "Stage",
+    "Commit author name and email",
+    "Commit message",
+    "Commit",
+    "GitHub account state"
+  ],
+  "scope": "Current Source Control React panel and comparison component, real Monaco, production Git service, publisher-signed Chrome/Node/Git, test workspace shell and browser-to-service bridge"
+}

@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-06T00:52:30Z",
+  "subject": "estimateIpcPayloadBytes admission backstop overhead (Session AA new code path)",
+  "method": "npx tsx micro-benchmark; 20-call warmup; 500 iterations small payload, 20 iterations large payload; performance.now()",
+  "results": {
+    "typicalSmallRequestAvgUs": 6.7,
+    "realistic4_8MB_AIContextPayloadAvgUs": 39.4,
+    "realisticPayloadEstimatedBytes": 4801776
+  },
+  "interpretation": "The Session AA IPC admission estimator adds single-digit microseconds per typical request and ~40 microseconds for a realistic multi-hundred-KB AI context payload, before zod schema parsing. No measurable performance regression is introduced by the global admission backstop. This measurement is archived for reproducibility; it is not a substitute for the full Electron suite."
+}

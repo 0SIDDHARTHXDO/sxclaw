@@ -1,0 +1,41 @@
+[
+  {
+    "name": "freeze",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\source.json"
+    ],
+    "startedAt": "2026-11-07T16:53:04.164Z",
+    "finishedAt": "2026-11-07T16:53:04.524Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\unit.json"
+    ],
+    "startedAt": "2026-11-07T16:53:04.526Z",
+    "finishedAt": "2026-11-07T16:55:53.948Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "build",
+    "args": [
+      "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-07T16:55:53.949Z",
+    "finishedAt": "2026-11-07T16:55:57.490Z",
+    "exit": 1,
+    "signal": null,
+    "error": null
+  }
+]

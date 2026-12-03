@@ -1,0 +1,18 @@
+{
+  "measuredAt": "2026-10-29T13:56:31.891Z",
+  "method": "CDP Profiler (100 us sampling) over page.reload() of the production build; positions mapped through the emitted source map",
+  "caveat": "A reload runs with warm HTTP/V8 caches, so absolute milliseconds are lower than a cold launch; the per-module SHARE is the finding.",
+  "entryChunk": "index-CS5_VXAI.js",
+  "profiledTotalMs": 1741,
+  "entryChunkSelfMs": 57,
+  "sources": {
+    "../../../node_modules/zod/v4/core/util.js": 19.1,
+    "../../../node_modules/zod/v4/core/core.js": 14.7,
+    "../../../node_modules/zod/v4/core/schemas.js": 8.4,
+    "../../../node_modules/react-dom/cjs/react-dom-client.production.js": 4.6,
+    "../../../node_modules/zod/v4/classic/schemas.js": 4.3,
+    "index-CS5_VXAI.js (unmapped)": 4.1,
+    "../../../node_modules/zod/v4/core/checks.js": 2.1,
+    "../../../node_modules/zod/v4/core/memoizer.js": 0.2
+  }
+}

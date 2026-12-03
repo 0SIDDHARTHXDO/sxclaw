@@ -1,0 +1,567 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.rc81.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/.local/rc81-test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "real-extensions.spec.ts",
+          "chat-history-layout.spec.ts",
+          "motion-preference.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "adaptive-ide.spec.ts",
+          "agent-response.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": ".local/rc81-tests.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "adaptive-ide.spec.ts",
+      "file": "adaptive-ide.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Smart Entry maps a Flutter goal to the real Flutter template and writes a genuine scaffold",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11777,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:32:06.664Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-69a6c231af22741e8c8f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "Work with AI leaves the IDE for the real Agent workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5409,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:32:18.465Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-0490af7386d2adfc58e2",
+          "file": "adaptive-ide.spec.ts",
+          "line": 53,
+          "column": 1
+        },
+        {
+          "title": "workspace tools keep Android out of Node and allow customizing relevant tools",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10796,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:32:23.889Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-adfd0eee3582251dca82",
+          "file": "adaptive-ide.spec.ts",
+          "line": 70,
+          "column": 1
+        },
+        {
+          "title": "named layouts change real panels and persist across a reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12848,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:32:34.700Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-bb14f67bae7de582450f",
+          "file": "adaptive-ide.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "desktop layout puts project tools on the right, resizes correctly and restores after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23841,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:32:47.563Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-044e9d00ac4b6c650343",
+          "file": "adaptive-ide.spec.ts",
+          "line": 140,
+          "column": 1
+        },
+        {
+          "title": "project library pins, safe switching and continue-recent work through the real app",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20250,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:33:11.416Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aefc35e37e4f7fb9a722-2c5acd45fff2561daa2c",
+          "file": "adaptive-ide.spec.ts",
+          "line": 176,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-runtime.spec.ts",
+      "file": "extension-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 37905,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:33:31.727Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "01-workspace-fs-tree.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\01-workspace-fs-tree-png-d2965f9262bc8bf1316354dc06f2f63c4d7b9224.png"
+                    },
+                    {
+                      "name": "00-packaged-commonjs-modules.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\00-packaged-commonjs-modules-png-f8aae9af6107571c0e0d77b277b37ed976d19724.png"
+                    },
+                    {
+                      "name": "02-output-channel.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\02-output-channel-png-334a6859c10eb2eee9e87df900b742c38a8fad48.png"
+                    },
+                    {
+                      "name": "03-quickpick-input-box.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\03-quickpick-input-box-png-557c07de053647cf67a18b6f1113f41f51f01a93.png"
+                    },
+                    {
+                      "name": "03b-input-validation.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\attachments\\03b-input-validation-png-cc794ddecb4cd9b57ba45a19ff24e0636c941c8e.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-837a974cffe672ea9779",
+          "file": "extension-runtime.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15067,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:34:09.648Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "04-interactive-webview.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-a-contri-c1da1-es-messages-and-is-isolated\\attachments\\04-interactive-webview-png-572bfb7603c8d95397f7d39ba9aee633bfdfc0a6.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-6a013549973520de9801",
+          "file": "extension-runtime.spec.ts",
+          "line": 345,
+          "column": 1
+        },
+        {
+          "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 66073,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:34:24.726Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "05-second-window-output.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\05-second-window-output-png-e6fd8ec66d729d4fe4ee600a173c3ede8e841100.png"
+                    },
+                    {
+                      "name": "06-host-failure-isolation.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\06-host-failure-isolation-png-24788462dfc316345920d6c8a046547bc4e9fddc.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-22af615319063706c2f8",
+          "file": "extension-runtime.spec.ts",
+          "line": 418,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-ui.spec.ts",
+      "file": "extension-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a VSIX contributes a real activity-bar view, tree, commands, configuration and keybinding",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 40783,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:35:30.841Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1f9c3b2c09516cfd204f-4f9b3863f739160cc520",
+          "file": "extension-ui.spec.ts",
+          "line": 33,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real-extensions.spec.ts",
+      "file": "real-extensions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "six published extensions install, show logos, apply themes and insert snippets; unsupported runtimes stay explicit",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 37929,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts:39:26",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts",
+                      "column": 26,
+                      "line": 39
+                    },
+                    "snippet": "  37 |         await expect(page.locator('.code-ext-error')).toContainText('requires a full VS Code extension host',{timeout:30000})\n  38 |         await expect(card).toHaveCount(0)\n> 39 |         report.push({id:entry.id,version:entry.version,result:'unsupported runtime; not installed'})\n     |                          ^\n  40 |         continue\n  41 |       }\n  42 |       await expect(card).toBeVisible({timeout:30000})"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts",
+                        "column": 26,
+                        "line": 39
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\nExpected: visible\nTimeout: 30000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-ext-card[data-extension-id=\"dracula-theme.theme-dracula\"]')\u001b[22m\n\n\n  37 |         await expect(page.locator('.code-ext-error')).toContainText('requires a full VS Code extension host',{timeout:30000})\n  38 |         await expect(card).toHaveCount(0)\n> 39 |         report.push({id:entry.id,version:entry.version,result:'unsupported runtime; not installed'})\n     |                          ^\n  40 |         continue\n  41 |       }\n  42 |       await expect(card).toBeVisible({timeout:30000})\n    at D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts:39:26"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T19:36:11.662Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "qualification",
+                      "contentType": "application/json",
+                      "body": "W10="
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\real-extensions-six-publis-f160c-rted-runtimes-stay-explicit\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\.local\\rc81-test-results\\real-extensions-six-publis-f160c-rted-runtimes-stay-explicit\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts",
+                    "column": 26,
+                    "line": 39
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "7a7b1b4cb987610f1ac5-2fbf1354c11be9118017",
+          "file": "real-extensions.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T19:32:04.729Z",
+    "duration": 284934.15900000004,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

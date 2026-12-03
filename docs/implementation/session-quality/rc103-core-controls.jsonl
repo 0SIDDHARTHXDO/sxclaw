@@ -1,0 +1,33 @@
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Code","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Languages","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Language project tools","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Restore explicitly; may contact configured NuGet sources","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Explorer","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Build and run project","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Run and Debug","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":".NET","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Debug project","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Step over","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Disconnect","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Retry setup","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Code","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Run and Debug","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Native","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"CMake project","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Executable","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Debug project","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Step over","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Locals","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Disconnect","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Continue offline","family":"shell"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Continue offline","family":"shell"}

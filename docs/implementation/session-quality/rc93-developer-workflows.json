@@ -1,0 +1,839 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc93-developer-workflows-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc93-developer-workflows.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "editor-workflows.spec.ts",
+      "file": "editor-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "auto-save afterDelay saves the edited file across tab and split focus changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24347,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T19:58:56.567Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-4fde6a8f8493a48c18a8",
+          "file": "editor-workflows.spec.ts",
+          "line": 8,
+          "column": 3
+        },
+        {
+          "title": "auto-save onFocusChange saves the edited file across tab and split focus changes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27641,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T19:59:21.062Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-98cd93d7c08b2df25919",
+          "file": "editor-workflows.spec.ts",
+          "line": 8,
+          "column": 3
+        },
+        {
+          "title": "Run current file uses the focused split and saves its actual buffer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 28085,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T19:59:48.720Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-a06f30a12c4d4f560703",
+          "file": "editor-workflows.spec.ts",
+          "line": 58,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "motion-preference.spec.ts",
+      "file": "motion-preference.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 54101,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:00:16.861Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-motion",
+                      "contentType": "application/json",
+                      "body": "ewogICJiZWZvcmUiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogNjY2LjkzMjAwMDAwMjYxOCwKICAgICAgInRhcmdldCI6ICJicmFuZC1tYXJrIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtYmFja2dyb3VuZC1kcmlmdCIsCiAgICAgICJ0aW1lIjogNDE2Ljg0MzAwMDAwMTU5MjE1LAogICAgICAidGFyZ2V0IjogImFjdGl2aXR5LWF0bW9zcGhlcmUtYWNjZW50IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtY2hhdC1zdHJlYW0iLAogICAgICAidGltZSI6IDQxNi44NDMwMDAwMDE1OTIxNSwKICAgICAgInRhcmdldCI6ICJtZXNzYWdlLXJvdyBzcGluZS1yb3ciCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJydW5uaW5nLWFyYy1zcGluIiwKICAgICAgInRpbWUiOiA0MTYuODQzMDAwMDAxNTkyMTUsCiAgICAgICJ0YXJnZXQiOiAiW29iamVjdCBTVkdBbmltYXRlZFN0cmluZ10iCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJidWJibGUtY2FyZXQtYmxpbmsiLAogICAgICAidGltZSI6IDE2Ni43MjgwMDAwMDYzMTYyOCwKICAgICAgInRhcmdldCI6ICJidWJibGUtY2FyZXQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJzdGF0ZS1icmVhdGhlIiwKICAgICAgInRpbWUiOiA5NjYuOTEyMDAwMDA2MDMzNiwKICAgICAgInRhcmdldCI6ICJzdGF0dXMtaXRlbSBzdGF0dXMtbG9jYWwiCiAgICB9CiAgXSwKICAiYWZ0ZXIiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogODAwLjA2ODAwMDAwMjYxOCwKICAgICAgInRhcmdldCI6ICJicmFuZC1tYXJrIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtYmFja2dyb3VuZC1kcmlmdCIsCiAgICAgICJ0aW1lIjogNTQ5Ljk3OTAwMDAwMTU5MjEsCiAgICAgICJ0YXJnZXQiOiAiYWN0aXZpdHktYXRtb3NwaGVyZS1hY2NlbnQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJtcy1jaGF0LXN0cmVhbSIsCiAgICAgICJ0aW1lIjogNTQ5Ljk3OTAwMDAwMTU5MjEsCiAgICAgICJ0YXJnZXQiOiAibWVzc2FnZS1yb3cgc3BpbmUtcm93IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAicnVubmluZy1hcmMtc3BpbiIsCiAgICAgICJ0aW1lIjogNTQ5Ljk3OTAwMDAwMTU5MjEsCiAgICAgICJ0YXJnZXQiOiAiW29iamVjdCBTVkdBbmltYXRlZFN0cmluZ10iCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJidWJibGUtY2FyZXQtYmxpbmsiLAogICAgICAidGltZSI6IDI5OS44NjQwMDAwMDYzMTYyLAogICAgICAidGFyZ2V0IjogImJ1YmJsZS1jYXJldCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInN0YXRlLWJyZWF0aGUiLAogICAgICAidGltZSI6IDExMDAuMDQ4MDAwMDA2MDMzNiwKICAgICAgInRhcmdldCI6ICJzdGF0dXMtaXRlbSBzdGF0dXMtbG9jYWwiCiAgICB9CiAgXQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d7fc41159e154938658a-f23695c42a43aa6ae7e9",
+          "file": "motion-preference.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "new-project.spec.ts",
+      "file": "new-project.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create python opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 47431,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:01:11.018Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-9542d318800820518de9",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create cpp-cmake opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 50083,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:01:58.471Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-63b7c95328b457d84c1b",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create csharp-framework opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 47241,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:02:48.566Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-7b2052c0b0a8d917a109",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create android-kotlin opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 44356,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:03:35.828Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-6de3f6cdc355653978ca",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create flutter-app opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24924,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:04:20.210Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-90ec4a94641e2ea334d3",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "New Project scaffold writes the static site, opens src/main.js, and refuses to clobber",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 25759,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:04:45.149Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-39a2b04296ace03e2702",
+          "file": "new-project.spec.ts",
+          "line": 84,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "obsidian-theme.spec.ts",
+      "file": "obsidian-theme.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Cursor-neutral IDE colours reach the real shell, dialogs, portals and editor in both themes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21025,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:05:11.011Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "092cb3c6db4cac42a3e8-6dd470f3ea583173cca2",
+          "file": "obsidian-theme.spec.ts",
+          "line": 41,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "preview.spec.ts",
+      "file": "preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Preview renders a real Vite build instead of its root TypeScript source page",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21532,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:05:32.080Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-10f99b2bede9c16903aa",
+          "file": "preview.spec.ts",
+          "line": 19,
+          "column": 1
+        },
+        {
+          "title": "Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21577,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:05:53.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-54589d8768e39b1f6af4",
+          "file": "preview.spec.ts",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "New Project static site previews immediately, and a workspace switch stops it",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 53670,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:06:15.219Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc93-developer-workflows-results\\preview-New-Project-static-05a0d-a-workspace-switch-stops-it\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc93-developer-workflows-results\\preview-New-Project-static-05a0d-a-workspace-switch-stops-it\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-0e41081cc9894ba12c06",
+          "file": "preview.spec.ts",
+          "line": 147,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real-extensions.spec.ts",
+      "file": "real-extensions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 399459,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ready\"\u001b[39m\nReceived: \u001b[31m\"failed\"\u001b[39m\n\nCall Log:\n- Timeout 240000ms exceeded while waiting on the predicate",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ready\"\u001b[39m\nReceived: \u001b[31m\"failed\"\u001b[39m\n\nCall Log:\n- Timeout 240000ms exceeded while waiting on the predicate\n    at enterApp (D:\\NEWAP\\tests\\e2e\\harness.ts:143:7)\n    at D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts:27:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 7,
+                      "line": 143
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:143\n\n  141 |       console.log('Bundled setup retry', initial.errorCode, initial.error?.raw ?? initial.error?.message)\n  142 |       await page.getByRole('button',{name:'Retry setup', exact:true}).click()\n> 143 |       await expect.poll(async () => (await latestSetup())?.state, {timeout:240_000}).toBe('ready')\n      |       ^\n  144 |     }\n  145 |     const dismissed = await page.evaluate(async () => {\n  146 |       const jobs = await window.desktopApi.env.installJobs()"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 7,
+                        "line": 143
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ready\"\u001b[39m\nReceived: \u001b[31m\"failed\"\u001b[39m\n\nCall Log:\n- Timeout 240000ms exceeded while waiting on the predicate\n\n   at harness.ts:143\n\n  141 |       console.log('Bundled setup retry', initial.errorCode, initial.error?.raw ?? initial.error?.message)\n  142 |       await page.getByRole('button',{name:'Retry setup', exact:true}).click()\n> 143 |       await expect.poll(async () => (await latestSetup())?.state, {timeout:240_000}).toBe('ready')\n      |       ^\n  144 |     }\n  145 |     const dismissed = await page.evaluate(async () => {\n  146 |       const jobs = await window.desktopApi.env.installJobs()\n    at enterApp (D:\\NEWAP\\tests\\e2e\\harness.ts:143:7)\n    at D:\\NEWAP\\tests\\e2e\\real-extensions.spec.ts:27:5"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:09:24.019Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "qualification",
+                      "contentType": "application/json",
+                      "body": "W10="
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc93-developer-workflows-results\\real-extensions-six-publis-fd7c8--install-in-the-same-window\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc93-developer-workflows-results\\real-extensions-six-publis-fd7c8--install-in-the-same-window\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 7,
+                    "line": 143
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "7a7b1b4cb987610f1ac5-e465bb3300254976716a",
+          "file": "real-extensions.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "typing-benchmark.spec.ts",
+      "file": "typing-benchmark.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "single-file Monaco input appears promptly",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 180031,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:16:13.869Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc93-developer-workflows-results\\typing-benchmark-single-file-Monaco-input-appears-promptly\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "254a031996a3e5023d1d-59fc6bb2ad0c1a91333f",
+          "file": "typing-benchmark.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-28T19:58:52.493Z",
+    "duration": 1246239.945,
+    "expected": 13,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

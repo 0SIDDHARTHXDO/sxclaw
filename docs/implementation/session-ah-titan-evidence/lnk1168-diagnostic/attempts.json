@@ -1,0 +1,86 @@
+[
+  {
+    "attempt": 1,
+    "configure": "passed",
+    "build": "passed",
+    "buildSeconds": 1.9,
+    "retry": "not-run",
+    "lockWindows": [
+      {
+        "at": 1794067824034,
+        "procs": [
+          {
+            "ProcessId": 15188,
+            "Name": "cl.exe"
+          }
+        ]
+      },
+      {
+        "at": 1794067824892,
+        "procs": [
+          {
+            "ProcessId": 15188,
+            "Name": "cl.exe"
+          }
+        ]
+      }
+    ],
+    "failure": null
+  },
+  {
+    "attempt": 2,
+    "configure": "passed",
+    "build": "passed",
+    "buildSeconds": 1.9,
+    "retry": "not-run",
+    "lockWindows": [
+      {
+        "at": 1794067833185,
+        "procs": [
+          {
+            "ProcessId": 15040,
+            "Name": "cl.exe"
+          }
+        ]
+      },
+      {
+        "at": 1794067833941,
+        "procs": [
+          {
+            "ProcessId": 15040,
+            "Name": "cl.exe"
+          }
+        ]
+      }
+    ],
+    "failure": null
+  },
+  {
+    "attempt": 3,
+    "configure": "passed",
+    "build": "passed",
+    "buildSeconds": 1.9,
+    "retry": "not-run",
+    "lockWindows": [
+      {
+        "at": 1794067843213,
+        "procs": [
+          {
+            "ProcessId": 14036,
+            "Name": "cl.exe"
+          }
+        ]
+      },
+      {
+        "at": 1794067843991,
+        "procs": [
+          {
+            "ProcessId": 14036,
+            "Name": "cl.exe"
+          }
+        ]
+      }
+    ],
+    "failure": null
+  }
+]

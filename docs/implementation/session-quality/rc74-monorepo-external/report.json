@@ -1,0 +1,210 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc74-monorepo-a2870ddae71140a4bd03d9a2406bc21d/results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc74-monorepo-a2870ddae71140a4bd03d9a2406bc21d\\report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "monorepo-qualification.spec.ts",
+      "file": "monorepo-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real app monorepo opens in the IDE and completes its full workspace typecheck",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 202971,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T16:39:02.714Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "workspace-state",
+                      "contentType": "application/json",
+                      "body": "ewogICJ3b3Jrc3BhY2UiOiAiRDpcXE5FV0FQIiwKICAiZGlhbG9ncyI6IFsKICAgIHsKICAgICAgImNsYXNzTmFtZSI6ICJ0cnVzdGZsb3ctZGlhbG9nIiwKICAgICAgInRleHQiOiAiVHJ1c3QgdGhpcyBmb2xkZXI/RDpcXE5FV0FQU1hDTEFXIG9wZW5lZCB0aGlzIGZvbGRlciBpbiBSRUFELU9OTFkgbW9kZS4gVHJ1c3RpbmcgaXQgbGV0cyBidWlsZHMsIHRlcm1pbmFscywgZmlsZSB3cml0ZXMgYW5kIHRoZSBBSSBhZ2VudCBydW4gcmVhbCBjb21tYW5kcyBoZXJlIOKAlCB0aGUgcG93ZXJzIGEgd29ya3NwYWNlIG5lZWRzIHRvIGJ1aWxkIGFuZCBydW4geW91ciBwcm9qZWN0LlRydXN0IHBlcm1pdHMgcHJvamVjdCBhY3Rpb25zOyBpdCBkb2VzIG5vdCBhcHByb3ZlIGluc3RhbGxpbmcgdG9vbHMgb3IgYWNjZXB0aW5nIGxpY2VuY2VzLktlZXAgcmVhZC1vbmx5VHJ1c3QgZm9sZGVyIiwKICAgICAgInZpc2libGUiOiB0cnVlCiAgICB9CiAgXSwKICAidHJ1c3QiOiB7CiAgICAib2siOiB0cnVlLAogICAgImRhdGEiOiB7CiAgICAgICJ0cnVzdCI6ICJ1bnRydXN0ZWQiLAogICAgICAid29ya3NwYWNlQXZhaWxhYmxlIjogdHJ1ZQogICAgfQogIH0sCiAgInJlY2VpcHRzIjogW10KfQ=="
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc74-monorepo-a2870ddae71140a4bd03d9a2406bc21d\\results\\monorepo-qualification-rea-9fd9a-ts-full-workspace-typecheck\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "868b3686e8c7cdb15787-278dd1d5ded05ae4c7f7",
+          "file": "monorepo-qualification.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 1 test:\u001b[39m\ntests\\e2e\\monorepo-qualification.spec.ts:5:1 › real app monorepo opens in the IDE and completes its full workspace typecheck",
+      "stack": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 1 test:\u001b[39m\ntests\\e2e\\monorepo-qualification.spec.ts:5:1 › real app monorepo opens in the IDE and completes its full workspace typecheck"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-27T16:39:00.602Z",
+    "duration": 268915.426,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

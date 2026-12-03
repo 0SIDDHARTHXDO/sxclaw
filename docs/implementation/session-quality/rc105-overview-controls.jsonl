@@ -1,0 +1,134 @@
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue offline","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Code","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Keep read-only","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Reject all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Accept all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Continue offline","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Continue","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Code","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Keep read-only","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Fix code","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Run with AI","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Accept hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Next change","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Reject hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Next change","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Accept hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Apply decisions","family":"general"}
+{"journey":"each project family opens its sidebar tools and bottom panels","label":"Continue offline","family":"shell"}
+{"journey":"each project family opens its sidebar tools and bottom panels","label":"Retry setup","family":"shell"}
+{"journey":"long conversation history scrolls without covering the composer or footer","label":"Continue offline","family":"shell"}
+{"journey":"long conversation history scrolls without covering the composer or footer","label":"Continue","family":"shell"}
+{"journey":"long conversation history scrolls without covering the composer or footer","label":"Continue offline","family":"shell"}
+{"journey":"long conversation history scrolls without covering the composer or footer","label":"Add a provider in Settings and choose a default model to start chatting.","family":"shell"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Continue offline","family":"shell"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Continue","family":"shell"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Code","family":"shell"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Keep read-only","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Designer","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"index.htmlindex.html","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"main#app","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Insert","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Undo designer change","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"h1#title","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Apply text","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"button#go","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Go","family":"shell"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Undo designer change","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Redo designer change","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Source","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Split","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Design","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Viewport: Mobile","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Zoom in","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Save","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"Close designer document","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"index.htmlindex.html","family":"general"}
+{"journey":"HTML designer: real tree, visual selection, text/style edits, undo/redo and source save","label":"h1#title","family":"general"}
+{"journey":"two windows design independent documents on their own preview servers","label":"Continue offline","family":"shell"}
+{"journey":"two windows design independent documents on their own preview servers","label":"Continue","family":"shell"}
+{"journey":"two windows design independent documents on their own preview servers","label":"Code","family":"shell"}
+{"journey":"two windows design independent documents on their own preview servers","label":"Keep read-only","family":"general"}
+{"journey":"two windows design independent documents on their own preview servers","label":"Designer","family":"general"}
+{"journey":"two windows design independent documents on their own preview servers","label":"index.htmlindex.html","family":"general"}
+{"journey":"native window close Save All persists dirty designer source","label":"Continue offline","family":"shell"}
+{"journey":"native window close Save All persists dirty designer source","label":"Continue","family":"shell"}
+{"journey":"native window close Save All persists dirty designer source","label":"Code","family":"shell"}
+{"journey":"native window close Save All persists dirty designer source","label":"Keep read-only","family":"general"}
+{"journey":"native window close Save All persists dirty designer source","label":"Designer","family":"general"}
+{"journey":"native window close Save All persists dirty designer source","label":"index.htmlindex.html","family":"general"}
+{"journey":"native window close Save All persists dirty designer source","label":"h1#title","family":"general"}
+{"journey":"native window close Save All persists dirty designer source","label":"Apply text","family":"general"}
+{"journey":"auto-save afterDelay saves the edited file across tab and split focus changes","label":"Continue offline","family":"shell"}
+{"journey":"auto-save afterDelay saves the edited file across tab and split focus changes","label":"Continue","family":"shell"}
+{"journey":"auto-save afterDelay saves the edited file across tab and split focus changes","label":"Code","family":"shell"}
+{"journey":"auto-save afterDelay saves the edited file across tab and split focus changes","label":"Keep read-only","family":"general"}
+{"journey":"auto-save afterDelay saves the edited file across tab and split focus changes","label":"Split right","family":"general"}
+{"journey":"auto-save onFocusChange saves the edited file across tab and split focus changes","label":"Continue offline","family":"shell"}
+{"journey":"auto-save onFocusChange saves the edited file across tab and split focus changes","label":"Continue","family":"shell"}
+{"journey":"auto-save onFocusChange saves the edited file across tab and split focus changes","label":"Code","family":"shell"}
+{"journey":"auto-save onFocusChange saves the edited file across tab and split focus changes","label":"Keep read-only","family":"general"}
+{"journey":"auto-save onFocusChange saves the edited file across tab and split focus changes","label":"Split right","family":"general"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Continue offline","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Continue","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Code","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Keep read-only","family":"desktop"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Toggle theme","family":"desktop"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Split right","family":"desktop"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Continue offline","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Continue","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Code","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Close","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Extensions","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Install from VSIX…","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Install from VSIX…","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Python","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"c:\\Python315\\python.exe","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Code Runner","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"analysis.py","family":"general"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Continue offline","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Continue","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Continue offline","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Follow system","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Full motion","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Continue offline","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Full motion","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Reduced motion","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Reduced motion","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Full motion","family":"shell"}
+{"journey":"saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them","label":"Stop","family":"shell"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Continue offline","family":"shell"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Continue","family":"shell"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Code","family":"shell"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Keep read-only","family":"general"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Serves this folder over loopback and opens it in a preview window.","family":"general"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Menu","family":"shell"}
+{"journey":"Preview serves the static site, runs its CSS/JS, and cannot leave the folder","label":"Close preview","family":"general"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Continue offline","family":"shell"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Continue","family":"shell"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Code","family":"shell"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Keep read-only","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Click to trust this workspace and allow approved model writes and execution.","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Projects & solutions","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/main/kotlin/MainActivity.kt","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/main/java/Helper.java","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/main/res/values/strings.xml","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/main/assets/config.json","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/main/AndroidManifest.xml","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/build.gradle.kts","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/test/java/LocalTest.java","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"app/src/androidTest/kotlin/DeviceTest.kt","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"lib/src/main/kotlin/Library.kt","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Select module in Android tools","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"debug","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"release","family":"mobile"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Continue offline","family":"shell"}
+{"journey":"X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection","label":"Close","family":"mobile"}

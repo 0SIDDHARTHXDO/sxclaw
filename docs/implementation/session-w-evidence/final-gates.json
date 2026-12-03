@@ -1,0 +1,119 @@
+{
+  "session": "W",
+  "date": "2026-11-05",
+  "status": "partially-complete-independently-feasible-runtime-blocked",
+  "finalSourceChangedAfterRun": false,
+  "applicationSourceFrozen": true,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "typecheck": { "exitCode": 0 },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 449,
+    "filesSkipped": 4,
+    "filesTotal": 453,
+    "testsPassed": 5610,
+    "testsSkipped": 6,
+    "testsTotal": 5616,
+    "durationSeconds": 177.89,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ],
+    "newSessionWTests": {
+      "dotnet-sdk.test.ts": 12,
+      "dotnet-project.test.ts": 4
+    }
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2715384,
+    "preloadBytes": 591005,
+    "rendererEntryBytes": 2354906,
+    "codeWorkspaceBytes": 1482894,
+    "monacoBytes": 7666972,
+    "warnings": ["Existing dynamic/static import overlap", "Dependency pure-annotation placement", "Large renderer chunks"]
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 166,
+    "failed": 0,
+    "skipped": 8,
+    "total": 174,
+    "reportedDuration": "22.0m",
+    "cleanCompleteRun": true,
+    "retries": 0,
+    "newSessionWJourneys": [
+      "runtime-only .NET state with global.json request and disabled Build/Restore",
+      "Solution Explorer package/framework/test-project metadata",
+      "SDK/global.json refusal before any build task",
+      "two windows with independent global.json requests"
+    ],
+    "skippedMilestones": [
+      "Real .NET SDK build/run/test",
+      "Real NetCoreDbg launch/breakpoint/stack/locals/step",
+      "Real C# Roslyn/OmniSharp semantic features",
+      "Real Android build/device",
+      "Real virtual Android device",
+      "Real Flutter run/debug on emulator"
+    ]
+  },
+  "dotnet": {
+    "launcherRuntime": "9.0.7 x64",
+    "sdkVersions": [],
+    "sdkInstallations": [],
+    "runtimeOnly": true,
+    "globalJsonResolution": "workspace-confined; version/rollForward/prerelease supported subset",
+    "sdkUnitTests": 12,
+    "projectMetadataUnitTests": 4,
+    "e2eTests": 2,
+    "e2eStatus": "passed",
+    "realBuild": false,
+    "realRun": false,
+    "realTest": false,
+    "realManagedDebug": false,
+    "implicitRestore": false,
+    "explicitRestoreOnly": true,
+    "evaluatedMsBuildGraph": false
+  },
+  "managedDebugger": {
+    "netcoredbg": "absent",
+    "vsdbg": "absent",
+    "runtimeAcceptance": false,
+    "candidate": "NetCoreDbg 3.2.0-1092 win64 zip 3524161 bytes"
+  },
+  "csharpLanguageServer": { "status": "absent", "semanticAcceptance": false },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.004866,
+    "approvedBaselineChanged": false,
+    "baselineApprovalAdded": false,
+    "report": "docs/visual-baseline/session-q/diff/report.json"
+  },
+  "redaction": { "exitCode": 0, "files": 108, "bytes": 36164390, "canariesPassed": 4, "credentialMatches": 0 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60, "gatesEarned": false },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "isFeatureAcceptance": false },
+  "repository": {
+    "gitHead": "unborn master",
+    "trackedFiles": 0,
+    "stagedFiles": 0,
+    "commitsCreated": 0,
+    "topLevelUntrackedEntries": 41,
+    "gitDirBytesApprox": 12884901888,
+    "garbageTempObjects": 179,
+    "garbageBytesApprox": 11842381005,
+    "dbMigrationHead": 35,
+    "installs": 0,
+    "downloads": 0,
+    "licensesAccepted": 0,
+    "pathChanges": 0,
+    "virtualizationChanges": 0
+  }
+}

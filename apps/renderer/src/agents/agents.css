@@ -1,0 +1,409 @@
+/* Agents screen (PRD §11.7) — dark-only Aperture surface. Imported by AgentsScreen.tsx (never by
+   main.tsx). Every colour/space/line/text value is a token; no literals for theming. Covers the
+   screen shell, the profile list + 52 px rows, the seven-section editor, the capability tree, and
+   the Test panel (docked 360 px column at ≥1440, tabbed below). Defines its own .ap-spin so it does
+   not depend on models.css load order. */
+
+/* ---- Screen shell ---------------------------------------------------------------------------- */
+.ap-agents {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface-stage);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.ap-agents-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line-subtle);
+  flex: 0 0 auto;
+}
+.ap-agents-title { margin: 0; color: var(--text-primary); }
+
+.ap-agents-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Profile list: a fixed left column that scrolls independently of the editor. */
+.ap-agents-list {
+  flex: 0 0 320px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  gap: var(--space-1);
+  border-right: 1px solid var(--line-subtle);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.ap-agents-empty { margin: var(--space-3) var(--space-2) 0; }
+
+/* ---- Profile row (52 px, two lines) ---------------------------------------------------------- */
+.ap-agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  outline: none;
+  transition: background 120ms ease;
+}
+.ap-agent-row:hover { background: var(--surface-hover); }
+.ap-agent-row:focus-visible { box-shadow: var(--focus-ring); }
+.ap-agent-row.is-selected { background: var(--surface-selected); }
+
+.ap-agent-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--volt-500) 22%, transparent);
+  color: var(--volt-200);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ap-agent-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ap-agent-row-line1 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ap-agent-name { color: var(--text-primary); white-space: nowrap; }
+.ap-agent-tag {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ap-agent-desc {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ap-agent-row-line2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ap-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.ap-agent-chip.is-unavailable {
+  background: color-mix(in srgb, var(--amber-400) 18%, transparent);
+  color: var(--amber-300);
+}
+.ap-agent-caps { display: inline-flex; align-items: center; gap: 3px; margin-left: var(--space-1); }
+.ap-agent-cap-glyph { display: inline-flex; color: var(--text-tertiary); }
+.ap-agent-tints { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.ap-agent-tint-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) 60%, transparent);
+}
+/* ---- Capability tree ------------------------------------------------------------------------- */
+.ap-cap-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-m);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+.ap-cap-node { display: flex; flex-direction: column; }
+.ap-cap-node + .ap-cap-node { border-top: 1px solid var(--line-subtle); }
+.ap-cap-class {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  min-height: 34px;
+}
+.ap-cap-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease, color 120ms ease;
+}
+.ap-cap-expand:hover { background: var(--surface-hover); color: var(--text-secondary); }
+.ap-cap-expand:focus-visible { box-shadow: var(--focus-ring); }
+.ap-cap-expand.is-open { transform: rotate(90deg); color: var(--text-secondary); }
+.ap-cap-class-glyph { display: inline-flex; color: var(--text-secondary); }
+.ap-cap-class-label { color: var(--text-primary); flex: 1 1 auto; min-width: 0; }
+.ap-cap-class-count { color: var(--text-tertiary); flex: 0 0 auto; }
+.ap-cap-skills {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--space-2) + 20px + var(--space-2));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  background: var(--surface-stage);
+  border-top: 1px solid var(--line-subtle);
+}
+.ap-cap-skill { display: flex; align-items: center; min-height: 26px; }
+
+/* ---- Editor pane ----------------------------------------------------------------------------- */
+.ap-agents-editor-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+}
+.ap-agent-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ap-agent-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-subtle);
+  flex: 0 0 auto;
+}
+.ap-agent-editor-id { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ap-agent-editor-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--volt-500) 22%, transparent);
+  color: var(--volt-200);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ap-agent-editor-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ap-agent-editor-name {
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-agent-editor-sub { color: var(--text-tertiary); white-space: nowrap; }
+.ap-agent-editor-actions { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+
+.ap-agent-save {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  transition: color 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+.ap-agent-save.is-pending { color: var(--text-tertiary); background: var(--surface-input); }
+.ap-agent-save.is-saved {
+  color: var(--state-ok, var(--volt-200));
+  background: color-mix(in srgb, var(--volt-500) 16%, transparent);
+}
+.ap-agent-save.is-idle { opacity: 0; }
+
+.ap-agent-readonly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--amber-400) 40%, var(--line-subtle));
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--amber-400) 12%, transparent);
+  color: var(--amber-300);
+}
+.ap-agent-readonly .t-body-s { color: var(--text-secondary); }
+
+.ap-agent-editor-body { display: flex; flex: 1 1 auto; min-height: 0; }
+.ap-agent-editor-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--space-4);
+}
+/* Docked Test panel: a fixed 360 px column beside the scrolling form at ≥1440 (PRD §11.7). */
+.ap-agent-editor-test {
+  flex: 0 0 360px;
+  width: 360px;
+  min-width: 0;
+  border-left: 1px solid var(--line-subtle);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface-raised);
+}
+
+/* Stacked (<1440): head + read-only note, then an Edit/Test tab pair that fills the rest. */
+.ap-agent-editor.is-stacked { min-height: 0; }
+.ap-agent-editor.is-stacked > .ap-tabs,
+.ap-agent-editor.is-stacked > [class*='tabs'] { flex: 1 1 auto; min-height: 0; }
+
+/* ---- Form + sections ------------------------------------------------------------------------- */
+.ap-agent-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 720px;
+}
+.ap-agent-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.ap-agent-section-title {
+  margin: 0;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line-subtle);
+}
+.ap-agent-section-body { display: flex; flex-direction: column; gap: var(--space-3); }
+.ap-agent-section-hint { margin: 0; color: var(--text-tertiary); }
+
+.ap-agent-identity { display: flex; gap: var(--space-3); align-items: flex-start; }
+.ap-agent-f-name { flex: 1 1 auto; min-width: 0; }
+.ap-agent-f-mark { flex: 0 0 96px; width: 96px; }
+.ap-agent-token-count { margin: 0; color: var(--text-tertiary); }
+.ap-agent-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.ap-agent-model-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.ap-agent-model-warn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--amber-300);
+}
+.ap-agent-spend {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.ap-agent-spend > :first-child { flex: 0 0 200px; }
+
+@media (max-width: 640px) {
+  .ap-agent-grid-2 { grid-template-columns: 1fr; }
+  .ap-agent-identity { flex-direction: column; }
+  .ap-agent-f-mark { width: 100%; flex: 1 1 auto; }
+}
+/* ---- Test panel ------------------------------------------------------------------------------ */
+.ap-agent-test {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.ap-agent-test-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ap-agent-test-title { margin: 0; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+.ap-agent-test-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--volt-500) 16%, transparent);
+  color: var(--volt-200);
+}
+.ap-agent-test-hint { margin: 0; color: var(--text-tertiary); }
+.ap-agent-test-composer { display: flex; flex-direction: column; gap: var(--space-2); }
+.ap-agent-test-actions { display: flex; justify-content: flex-end; }
+
+.ap-agent-test-track {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-m);
+  background: var(--surface-stage);
+}
+.ap-agent-test-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1);
+  color: var(--text-tertiary);
+  transition: color 160ms ease;
+}
+.ap-agent-test-step-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; }
+.ap-agent-test-step-label { min-width: 0; }
+.ap-agent-test-step.is-running { color: var(--text-primary); }
+.ap-agent-test-step.is-running .ap-agent-test-step-icon { color: var(--volt-200); }
+.ap-agent-test-step.is-done { color: var(--text-secondary); }
+.ap-agent-test-step.is-done .ap-agent-test-step-icon { color: var(--state-ok, var(--volt-200)); }
+
+.ap-agent-test-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--volt-500) 30%, var(--line-subtle));
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--volt-500) 12%, transparent);
+  color: var(--text-secondary);
+}
+.ap-agent-test-result-ok { color: var(--state-ok, var(--volt-200)); flex: 0 0 auto; }
+
+/* ---- Local spinner (agents.css owns this so it never depends on models.css load order) ------- */
+.ap-spin { animation: ap-spin 900ms linear infinite; transform-origin: center; }
+@keyframes ap-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-spin { animation-duration: 0ms; }
+  .ap-agent-row { transition: none; }
+  .ap-cap-expand { transition: none; }
+}

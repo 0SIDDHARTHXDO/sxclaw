@@ -1,0 +1,573 @@
+================================================================================
+ULTRA-DEEP SPECIFICATION — COMPUTER USE ENGINE + AI MODEL PIPELINE + SKILLS
+INTEGRATION DURING COMPUTER USE
+Supplement to PRD_DETAILED.txt (expands PART M and PART K)
+Version 1.0
+================================================================================
+
+TABLE OF CONTENTS
+  SECTION 1 — Computer Use: Concept & High-Level Flow
+  SECTION 2 — The AI Model Loop (how the model "sees, thinks, acts")
+  SECTION 3 — Which AI models to use & model requirements (BYOK)
+  SECTION 4 — Screenshot Pipeline (capture → process → send to model)
+  SECTION 5 — Action Primitives — complete API with exact schemas
+  SECTION 6 — Grounding: converting model output to real screen coordinates
+  SECTION 7 — Verification Loop & Self-Correction
+  SECTION 8 — Permission System (per-app tiers) — full enforcement spec
+  SECTION 9 — Session Lifecycle, Overlay UI, Abort System
+  SECTION 10 — Safety Engine (hard rules, detectors, blockers)
+  SECTION 11 — Skills × Computer Use: how skills invoke/steer CU
+  SECTION 12 — Model Prompting: exact system prompts & message formats
+  SECTION 13 — Cost/Latency Optimization strategies
+  SECTION 14 — OS-Specific Implementation (Windows/macOS/Linux)
+  SECTION 15 — Error Catalog & Recovery Behaviors
+  SECTION 16 — Telemetry-free Local Session Recording & Review UI
+  SECTION 17 — Testing & Acceptance Matrix
+
+================================================================================
+SECTION 1 — CONCEPT & HIGH-LEVEL FLOW
+================================================================================
+
+1.1 WHAT COMPUTER USE IS
+    Computer Use (CU) lets the AI agent operate the user's desktop like a
+    human: it SEES (screenshots), THINKS (vision-language model reasoning),
+    and ACTS (mouse/keyboard injection). It is used when no CLI/API path
+    exists — native GUI apps, visual verification, cross-app workflows.
+
+1.2 TWO INVOCATION MODES
+    MODE A — TASK MODE (default, agent-facing tool `computer_use`):
+      The main agent passes a natural-language task string:
+        computer_use({ task: "Open Notepad and type Hello" })
+      A dedicated CU SUB-AGENT (its own model loop, Section 2) executes the
+      task autonomously and returns a final summary + artifacts.
+      Benefit: main conversation context stays small; CU loop uses many
+      screenshots which would bloat the main session.
+
+    MODE B — PRIMITIVE MODE (advanced, skills/scripts-facing):
+      Individual primitives exposed (screenshot, click, type...) so a
+      skill or the main agent can do one-off precise actions without
+      spinning the full sub-agent. Same permission checks apply.
+
+1.3 END-TO-END FLOW (Task Mode)
+    1. Main agent decides GUI needed → calls computer_use(task).
+    2. Engine checks: CU master toggle ON? If off → structured error
+       "CU disabled — ask user to enable in Settings".
+    3. Engine parses task → predicts target apps (heuristic + model) →
+       request_access(apps) → approval dialog if any app unknown.
+    4. CU sub-agent starts: overlay pill appears ("🤖 Agent is
+       controlling — Esc to stop").
+    5. Loop: screenshot → model reasons → emits ONE action (or small
+       batch) → engine validates permissions → injects input → short
+       settle-wait → next screenshot → verify → repeat (max 40 steps).
+    6. Terminate on: success / failure / step cap / wall-clock cap (10
+       min default) / user Esc / permission denial.
+    7. Return to main agent: { status, summary, steps_taken,
+       final_screenshot_path, artifacts[] }.
+    8. Main agent narrates result to the user in chat.
+
+================================================================================
+SECTION 2 — THE AI MODEL LOOP (SEE → THINK → ACT)
+================================================================================
+
+2.1 LOOP STRUCTURE (pseudocode, implement exactly)
+
+    async function runCuTask(task, opts):
+      ctx = []                                   // CU-local message history
+      ctx.push(systemPrompt(CU_SYSTEM, envInfo)) // Section 12.1
+      ctx.push(user(task + userContextHints))
+      for step in 1..MAX_STEPS(40):
+        shot = capture()                         // Section 4
+        ctx.push(user([image(shot), stateText(shot)]))  // stateText: focused
+                                                 // app, window title, cursor
+                                                 // pos, step #, elapsed
+        resp = visionModel.chat(ctx, tools=CU_ACTION_SCHEMAS)
+        if resp.finish == "task_complete": return success(resp.summary)
+        if resp.finish == "task_failed":   return failure(resp.reason)
+        actions = resp.toolCalls             // usually 1; batch ≤3 allowed
+                                             // only for type-then-enter or
+                                             // sequential keys
+        for a in actions:
+          gate = permissionCheck(a, frontmostApp())   // Section 8
+          if gate.blocked:
+            ctx.push(tool(a.id, error=gate.reason))   // model learns & adapts
+            continue
+          safety = safetyCheck(a, shot)               // Section 10
+          if safety.needsUser:
+            pauseOverlay("Waiting for you: " + safety.question)
+            ans = await askUserInChat(safety.question)
+            ctx.push(tool(a.id, userResponse=ans)); continue
+          result = inject(a)                          // Section 5
+          ctx.push(tool(a.id, result))
+        await settle(a)     // dynamic wait: 300ms default; 1200ms after
+                            // click that likely opens window; poll window
+                            // list for change up to 3s
+        // CONTEXT PRUNING: keep only last 3 screenshots as images; older
+        // screenshots replaced by their stateText stubs ("(screenshot at
+        // step 4: Notepad focused, empty document)") — token control.
+      return failure("step cap reached")
+
+2.2 MODEL OUTPUT CONTRACT
+    The model MUST respond with either:
+    (a) a tool call from the action schema set (Section 5), or
+    (b) finish signal: task_complete{summary, artifacts?} |
+        task_failed{reason, blockers} |
+        need_user{question}   → routed to chat as an interactive question.
+    Free-text-only responses are rejected: engine re-prompts once with
+    "Respond with an action or a finish signal." then fails the step.
+
+2.3 THINKING DISCIPLINE (enforced via prompt, Section 12)
+    Before each action model states (in a `reasoning` field, ≤2 sentences):
+    what it sees, what it will do, what it expects to happen. Stored in
+    session recording for review; NOT shown live in chat (only step
+    counter + current action name stream to the tool card).
+
+================================================================================
+SECTION 3 — WHICH AI MODELS TO USE (BYOK MODEL REQUIREMENTS)
+================================================================================
+
+3.1 CU MODEL REQUIREMENTS (hard):
+    - Vision input (multi-image)
+    - Tool/function calling
+    - Coordinate grounding ability (can point at UI elements)
+    Recommended tiers (app ships this table, user picks in Settings →
+    Computer Use → "CU Model"; separate from chat default model):
+
+    TIER 1 (native computer-use trained — best):
+      anthropic/claude-sonnet-4*  (computer-use tool trained; supports
+        native "computer" tool schema — engine offers Anthropic-native
+        adapter that maps our primitives to their computer_20250124 tool)
+      openai/computer-use-preview (Operator-style CUA model via Responses
+        API — adapter maps to our primitives)
+    TIER 2 (strong general VLMs — good):
+      openai/gpt-4o, google/gemini-2.0-flash+ (pointing supported),
+      qwen2.5-vl-72b (OpenRouter), UI-TARS (self-hosted)
+    TIER 3 (local/offline — experimental):
+      ollama: qwen2.5-vl / llava — engine enables "assisted grounding"
+      (Section 6.3) to compensate for weak coordinates.
+
+3.2 DUAL-MODEL ARCHITECTURE (configurable)
+    - PLANNER = main chat model (any text model): decomposes user request,
+      decides when to call computer_use, writes the task string.
+    - OPERATOR = CU model (vision): executes the loop.
+    - Optional GROUNDER (Section 6.3): tiny local model/OmniParser that
+      converts "click the Submit button" → coordinates when OPERATOR's
+      coords are unreliable. Toggle: "Use local grounding helper".
+    Settings UI: three dropdowns (Planner / Operator / Grounder[auto]).
+    Fallback chain: if operator model lacks vision → CU refuses to start
+    with clear error listing user's vision-capable models.
+
+3.3 PER-CALL BUDGETS
+    - Max 3 images per model request (current + up to 2 history)
+    - Screenshot downscale ≤1568px longest edge (Anthropic sweet spot),
+      ≤1120px for local models
+    - Temperature 0–0.3; max_tokens 1024 per step
+    - Per-task token meter shown live on tool card ("~42k tokens used")
+
+================================================================================
+SECTION 4 — SCREENSHOT PIPELINE
+================================================================================
+
+4.1 CAPTURE
+    Windows: Desktop Duplication API (DXGI) primary; GDI BitBlt fallback.
+    macOS: ScreenCaptureKit (requires Screen Recording permission; first
+      run shows guided permission walkthrough with System Settings deep
+      link). Linux: X11 XGetImage; Wayland via xdg-desktop-portal.
+    Multi-monitor: default = monitor containing focused window; model may
+    request monitor(n) or region(x,y,w,h).
+
+4.2 PROCESSING (ordered)
+    1. Blackout pass: rectangles of all windows belonging to BLOCKED-tier
+       apps filled #000 with label "BLOCKED APP" (window rects from OS
+       window enumeration; occlusion-safe: applied post-composite).
+    2. Privacy pass: if "redact list" strings appear via fast OCR pass
+       (optional setting, off by default due to latency) → blur boxes.
+    3. Cursor overlay: draw crosshair at current cursor position (models
+       ground better with visible cursor).
+    4. Downscale: Lanczos to ≤ target long edge (per model, 3.3); record
+       scale factor for coordinate mapping.
+    5. Optional grid overlay mode (debug / weak models): 100px grid with
+       coordinate labels burned in; toggle auto-enabled for TIER 3 models.
+    6. Encode: PNG (UI text clarity) — WebP fallback if >1.5MB.
+    7. Save to session recording dir + hand to model adapter as base64.
+
+4.3 STATE TEXT (accompanies every screenshot)
+    "step 7/40 · elapsed 01:12 · focused: notepad.exe — 'Untitled -
+    Notepad' · frontmost tier: full · cursor: (812,433) · screen:
+    1920x1080@1.5x · windows: [Notepad, Chrome(read), Explorer]"
+    This lets the model act even when the image is ambiguous and teaches
+    it the permission environment.
+
+================================================================================
+SECTION 5 — ACTION PRIMITIVES (COMPLETE TOOL SCHEMAS)
+================================================================================
+
+All coordinates in SCREENSHOT space; engine rescales (Section 6.1).
+Every action returns: { ok, frontmost_app, note?, error? }.
+
+ 1. screenshot { region?: {x,y,w,h}, monitor?: int }
+    → returns new image next turn (no-op action for "look again")
+ 2. left_click { x, y, double?: bool, modifiers?: ["ctrl","shift","alt","win"] }
+ 3. right_click { x, y }
+ 4. middle_click { x, y }
+ 5. move { x, y }                     // hover (tooltips, menus)
+ 6. drag { from:{x,y}, to:{x,y}, duration_ms?: 100-2000 (default 500),
+           button?: "left" }          // smooth interpolated path, 60 steps
+ 7. type { text: string ≤5000 }       // per-char injection 8-15ms jitter;
+                                      // IME-safe path for CJK (clipboard
+                                      // paste fallback w/ restore)
+ 8. key { combo: string }             // "ctrl+c", "alt+f4", "enter",
+                                      // "ctrl+shift+esc"; validated against
+                                      // whitelist grammar; dangerous combos
+                                      // (win+r, ctrl+alt+del) require FULL
+                                      // tier + safety pass
+ 9. scroll { x, y, direction: "up|down|left|right", amount: 1-10 clicks }
+10. open_application { name_or_path } // resolves via Start Menu index /
+                                      // Spotlight / .desktop files; read-
+                                      // level op (allowed at any tier)
+11. focus_window { title_substring }  // Alt-Tab-free programmatic focus
+12. list_windows {}                   // titles + app + rect + tier
+13. wait { ms: 100-5000 }             // discouraged; loading states only
+14. clipboard_write { text }          // gated: confirm-first if >1KB or
+                                      // contains newline+url (paste-attack
+                                      // guard)
+15. clipboard_read {}                 // gated by frontmost tier ≥ click
+16. read_text { region?: rect }       // local OCR (tesseract/WinRT OCR) —
+                                      // returns text w/ word boxes; lets
+                                      // model "read" without vision tokens
+17. find_element { description }      // OS accessibility query (UIA/AXAPI/
+                                      // AT-SPI): returns matching controls
+                                      // (name, role, rect, enabled) —
+                                      // PREFERRED over pixel guessing when
+                                      // available
+18. element_click { element_id }      // click via accessibility API (more
+                                      // reliable than coordinates)
+
+BATCHING RULE: engine executes batched calls sequentially, aborts batch on
+first failure, re-screenshots after batch.
+
+================================================================================
+SECTION 6 — GROUNDING (MODEL OUTPUT → REAL COORDINATES)
+================================================================================
+
+6.1 COORDINATE MAPPING
+    real = shot_coord * (physical_resolution / screenshot_resolution)
+    Per-monitor DPI handled via OS APIs (Windows: GetDpiForMonitor;
+    mixed-DPI multimon covered by mapping through monitor of record).
+    Click target clamped to screen bounds; if model coordinate lands on a
+    different window than it named in reasoning → engine flags mismatch
+    warning back to model instead of clicking (misclick prevention).
+
+6.2 ACCESSIBILITY-FIRST STRATEGY
+    Engine advertises find_element/element_click prominently in the system
+    prompt: "Prefer find_element for buttons, fields, menus; fall back to
+    pixel clicks for canvas/custom-drawn UI." UIA/AXAPI hit-rate telemetry
+    kept locally to auto-learn per-app which strategy works.
+
+6.3 ASSISTED GROUNDING (for TIER 2/3 models)
+    Optional local pipeline (auto-on for models flagged weak-grounding):
+    1. OmniParser-v2 (ONNX, ~200MB, on-demand download) parses screenshot
+       → list of UI elements {bbox, caption}.
+    2. Elements injected as numbered overlay boxes on the image + text
+       list ("[12] button 'Submit' at (640,720)").
+    3. Model answers with element NUMBER → engine clicks bbox center.
+    This converts weak coordinate models into reliable operators.
+
+================================================================================
+SECTION 7 — VERIFICATION LOOP & SELF-CORRECTION
+================================================================================
+
+7.1 POST-ACTION VERIFICATION
+    After each action, next screenshot's stateText includes diff summary
+    computed by engine: "window gained: 'Save As' dialog", "focused app
+    changed Notepad→Chrome", "screen changed 14% (region around click)".
+    Cheap pixel-diff (downscaled 64px grid) — no extra model call.
+
+7.2 EXPECTATION CHECK (prompted behavior)
+    Model declared expectation pre-action (2.3). If diff contradicts it
+    (e.g. expected dialog, nothing changed), model must choose:
+    retry-once (same action) → alternate strategy (accessibility click,
+    keyboard shortcut) → need_user. Engine enforces: SAME action may not
+    be repeated more than 2x total (loop-breaker); third identical action
+    is rejected with "repetition blocked — try a different approach".
+
+7.3 ELEVATED-WINDOW DETECTION
+    If 2 consecutive input actions produce zero screen diff AND frontmost
+    process integrity level > medium (Windows UIPI) → immediate stop:
+    "Target window is running as Administrator; I can't control it.
+    Please interact with it manually or relaunch it non-elevated."
+
+7.4 PROGRESS WATCHDOG
+    If no meaningful diff for 5 consecutive steps → engine interjects
+    system note: "No progress in 5 steps. Re-read the task, list what's
+    blocking, choose: new strategy or task_failed." Prevents token-burn
+    spirals.
+
+================================================================================
+SECTION 8 — PERMISSION SYSTEM (FULL ENFORCEMENT SPEC)
+================================================================================
+
+8.1 TIERS & ALLOWED PRIMITIVES (enforced in engine code, never prompt-only)
+
+    TIER      | screenshot | read_text/find | left_click/scroll/element_click
+              |            | _element       | /move
+    ----------+------------+----------------+---------------------------------
+    full      |     ✓      |       ✓        |   ✓   (+ type, key, right_click,
+              |            |                |        drag, clipboard, dbl)
+    click     |     ✓      |       ✓        |   ✓   (type/key/right/drag/
+              |            |                |        clipboard_write BLOCKED)
+    read      |     ✓      |       ✓        |   ✗ all input blocked
+    blocked   | blacked out|       ✗        |   ✗ everything blocked
+
+    Enforcement point: immediately before injection, engine resolves the
+    process owning the window under the target coordinates (WindowFromPoint
+    → GetWindowThreadProcessId), NOT just frontmost — prevents "click
+    through" attacks onto a blocked app's window edge.
+
+8.2 CATEGORY DEFAULTS (first-seen apps)
+    browsers (chrome, msedge, firefox, brave, arc, opera)     → read
+    terminals/IDEs (wt, powershell, cmd, code, jetbrains, cursor) → click
+    password managers (1password, bitwarden, keepass)         → blocked
+    banking/finance patterns + OS security dialogs (UAC)      → blocked
+    everything else                                           → prompt user
+    Rationale strings shown in dialog ("Browsers are read-only so the
+    agent can see pages but not act in your logged-in sessions; use the
+    built-in browser tool for automation instead.")
+
+8.3 APPROVAL DIALOG (exact spec)
+    Always-on-top, native-modal, NOT injectable by CU itself (engine
+    suspends all injection while dialog open — prevents self-approval).
+    Content: app icon, exe name+path, publisher (signature), requested by
+    task snippet. Buttons: [Read Only] [Click Only] [Full Access] [Block]
+    Checkbox: "Remember for this app" (off = session-only grant).
+    Keyboard: Esc = Block. Timeout 60s = Block.
+
+8.4 ACL MANAGEMENT (Settings, PART L.3) + audit log of every grant/use.
+
+================================================================================
+SECTION 9 — SESSION LIFECYCLE, OVERLAY, ABORT
+================================================================================
+
+9.1 OVERLAY PILL: 280x44px, top-center (draggable), always-on-top,
+    click-through except its buttons. Shows: 🤖 pulsing dot, current
+    action verb ("clicking Submit…"), step n/40, [⏸ Pause] [⏹ Stop].
+    Style: dark glass, 12px radius. Hidden from screenshots (excluded
+    window via capture-exclusion API) so it never confuses the model.
+
+9.2 GLOBAL ABORT
+    - Esc key global hook (low-level keyboard hook / CGEventTap): aborts
+      within 100ms — cancels queued inputs, releases held modifiers
+      (CRITICAL: always send key-up for any held modifier on abort),
+      stops model stream, tool card shows "aborted by user".
+    - Mouse "slam" abort: user moving mouse >800px within 150ms during an
+      injection also triggers pause ("You moved — pausing. Resume?").
+    - Pause: freezes loop after current action; Resume/Stop from overlay.
+
+9.3 AUTO-END: 30s without any CU action → session ends, summary returned.
+9.4 CONCURRENCY: exactly ONE CU session machine-wide; second request
+    queues with notice.
+
+================================================================================
+SECTION 10 — SAFETY ENGINE (DETECTORS & HARD RULES)
+================================================================================
+
+10.1 HARD RULES (engine-enforced, cannot be prompted away)
+    R1 LINKS: never click hyperlinks inside email clients/messaging apps.
+       Detector: frontmost app category ∈ {mail, chat} + target element
+       role=link (accessibility) or URL-like OCR under cursor → block +
+       need_user with extracted URL shown.
+    R2 PASSWORDS: never type into password fields. Detector: UIA
+       IsPassword property / <input type=password> role / OCR label
+       heuristics → block, ask user to fill manually, wait, continue.
+    R3 PAYMENTS: pause on checkout/transfer/confirm-purchase screens.
+       Detector: OCR keyword set {"place order","pay now","transfer",
+       "confirm purchase","CVV"...} in click region → need_user.
+    R4 CAPTCHA: known captcha visual/DOM signatures → need_user.
+    R5 DESTRUCTIVE OS ACTIONS: format, regedit deletes, rm -rf typed into
+       terminals → click-tier already blocks typing in terminals; FULL-tier
+       terminal typing of destructive patterns → confirm dialog.
+    R6 SELF-PROTECTION: our own app's Settings/permission screens are
+       blocked-tier for CU (agent cannot expand its own permissions).
+    R7 UAC/OS-security dialogs: never interact; notify user.
+    R8 SCREEN LOCK: session aborts when workstation locks.
+
+10.2 CONFIRMATION SURFACE: need_user questions appear in main chat as
+    interactive cards with [Continue] [Modify instruction] [Stop task];
+    CU loop suspends (wall-clock paused) up to 10 min then fails softly.
+
+================================================================================
+SECTION 11 — SKILLS × COMPUTER USE INTEGRATION
+================================================================================
+
+11.1 HOW SKILLS USE CU
+    A skill's SKILL.md may declare: requires: ["computer_use"] and include
+    GUI procedures ("open the Print dialog with ctrl+p, select 'Save as
+    PDF'..."). When the agent runs that skill, its instructions become part
+    of the CU task string → the operator model follows the skill's
+    app-specific recipe. This gives per-app reliability without code.
+
+11.2 SKILL-PROVIDED RECIPES (structured optional block in SKILL.md)
+    ```yaml
+    cu_recipes:
+      - name: export_pdf_from_word
+        app: WINWORD.EXE
+        min_tier: click
+        steps: ["key ctrl+p", "find_element 'Printer' → select 'Microsoft
+                 Print to PDF'", "element_click 'Print'", "type {filename}",
+                 "key enter"]
+    ```
+    Engine can execute recipes DETERMINISTICALLY (no model calls per step,
+    only verification screenshots) → fast, cheap, repeatable. Model only
+    invoked if a recipe step's verification fails (hybrid mode).
+
+11.3 MODEL SELECTION DURING SKILL+CU RUNS
+    Order of resolution for the operator model:
+    1. skill's SKILL.md `preferred_cu_model` (if user has it configured)
+    2. Settings → Computer Use → CU Model
+    3. chat session model IF vision-capable
+    4. error listing configured vision models.
+
+11.4 EXAMPLES OF SKILL/CU COMBOS (ship as docs)
+    - receipts→expense-sheet: analyze-media reads receipt photos (vision
+      API, no CU) → CU opens Excel → recipe types rows.
+    - fill-job-application: crawler fetches user's resume MD → CU fills
+      browser form? NO — browsers are read-tier; instead the built-in
+      Playwright browser tool does form filling; CU only for native apps.
+      (Document this routing rule explicitly for the agent.)
+    - whiteboard→doc: understand-images extracts structure → docs skill
+      creates document via API; CU not needed. RULE: CU is LAST RESORT;
+      the planner prompt encodes tool preference order:
+      API/skill > shell > Playwright browser > Computer Use.
+
+================================================================================
+SECTION 12 — MODEL PROMPTING (EXACT TEXTS)
+================================================================================
+
+12.1 CU OPERATOR SYSTEM PROMPT (template)
+    "You are an expert computer operator controlling a {os} desktop at
+    {W}x{H}. You receive screenshots and act via tools. Rules:
+    1. ONE action at a time unless typing a value then pressing enter.
+    2. Before acting, state in `reasoning`: what you see, the action, the
+       expected result (≤2 sentences).
+    3. Prefer find_element/element_click over pixel clicks. Prefer
+       keyboard shortcuts over menu hunting.
+    4. After each action verify the expected change happened using the
+       next screenshot and the diff note. If it didn't: retry once, then
+       try a different strategy, then ask the user via need_user.
+    5. Never repeat an identical failed action three times.
+    6. Permission tiers may block actions — the error tells you the tier;
+       adapt (e.g. browsers are read-only: you can look but not click).
+    7. Hard safety rules: no links in mail/chat apps, no password fields,
+       pause at payment/captcha/UAC screens (use need_user).
+    8. When the task is done, call task_complete with a 2-3 sentence
+       summary and list any files/artifacts created.
+    Current task: {task}"
+
+12.2 ANTHROPIC NATIVE ADAPTER: when operator = Claude, engine may use the
+    native computer-use tool type (computer_20250124: screenshot/click/
+    type/key/scroll/wait) mapping 1:1 to our primitives; our extra tools
+    (find_element, read_text) added as custom tools alongside.
+
+12.3 OPENAI CUA ADAPTER: Responses API computer-use-preview: engine
+    feeds screenshots, receives computer_call items, maps to primitives,
+    returns computer_call_output screenshots, honors safety_checks by
+    surfacing them as need_user cards.
+
+12.4 PLANNER PROMPT ADDITION (main agent): "Tool preference: (1) skill/
+    API, (2) shell, (3) built-in browser automation, (4) computer_use —
+    only for native GUI apps or visual verification. When calling
+    computer_use, write the task as a precise, self-contained brief:
+    target app, exact goal, data to enter, stop conditions, what NOT to
+    do (e.g. don't submit/send without confirmation)."
+
+================================================================================
+SECTION 13 — COST & LATENCY OPTIMIZATION
+================================================================================
+- History pruning: only last 3 screenshots kept as images (2.1).
+- read_text/find_element replace many "zoom in" screenshot calls (local,
+  free, fast).
+- Recipe execution (11.2) = zero model calls on happy path.
+- Downscale + PNG-8 quantization for low-color app windows (-60% bytes).
+- Region screenshots after first full shot when working inside one window.
+- Prompt caching (Anthropic cache_control / OpenAI auto): system prompt +
+  tool schemas cached → ~90% input-token discount on loop iterations.
+- Local latency: injection ≤5ms; capture ≤50ms; median step time target
+  ≤2.5s with cloud model, ≤6s with 7B local VLM.
+- Live cost meter on tool card (tokens × user's provider price table,
+  editable prices in Settings).
+
+================================================================================
+SECTION 14 — OS-SPECIFIC IMPLEMENTATION NOTES
+================================================================================
+WINDOWS: SendInput for injection (INPUT_KEYBOARD/MOUSE, absolute coords
+  normalized 0-65535); UIA via IUIAutomation for find_element; WinRT OCR
+  (Windows.Media.Ocr) for read_text; capture-exclusion via
+  SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE) for overlay; UIPI
+  detection via GetTokenInformation integrity level.
+MACOS: permissions onboarding (Screen Recording + Accessibility) with
+  detection of grant state and guided walkthrough; CGEventPost injection;
+  AXUIElement for find_element; Vision.framework OCR; app bundle ids used
+  as app identity (not exe path).
+LINUX: X11 full support (XTest, AT-SPI2, tesseract OCR); Wayland: capture
+  via portal, injection LIMITED (document: recommend X11 session; ship
+  wlroots virtual-input support where available; feature-flag matrix in
+  docs).
+
+================================================================================
+SECTION 15 — ERROR CATALOG (CU-SPECIFIC)
+================================================================================
+E-CU-001 CU disabled           → tell user to enable; deep-link Settings.
+E-CU-002 No vision model       → list providers; suggest adding one.
+E-CU-003 Permission denied     → surfaced to model (adapt) + chat note.
+E-CU-004 App launch failed     → retry once; suggest path in error.
+E-CU-005 Elevated window       → stop + explain (7.3).
+E-CU-006 Screen locked         → abort session.
+E-CU-007 Step/time cap         → partial summary + resume offer ("continue
+                                  where I left off?" creates new task w/
+                                  state summary).
+E-CU-008 Model refusal         → surface refusal text; suggest rephrase.
+E-CU-009 Injection blocked by  → detect (some anti-cheat/secure desktops
+         third-party software     eat SendInput) → inform user.
+E-CU-010 Display config changed→ recapture + re-ground; abort if monitor
+         mid-task                 with target window disappeared.
+
+================================================================================
+SECTION 16 — SESSION RECORDING & REVIEW UI (LOCAL ONLY)
+================================================================================
+- Every CU session saved: screenshots (pre/post action), action list with
+  args, reasoning strings, permission events, outcome. Location:
+  {userData}/cu-sessions/{timestamp}/ + index in DB.
+- Viewer (from tool card "Review session" link): filmstrip timeline,
+  click any frame → large view with action annotation (click point marker,
+  typed text, key combo), playback mode (1 fps), export as MP4/GIF.
+- Retention slider 1–30 days (default 7), size cap 2GB FIFO purge, one-
+  click "Delete all recordings".
+- These recordings NEVER uploaded anywhere; excluded from Upload Logs zip
+  unless user ticks "include CU screenshots" explicitly.
+
+================================================================================
+SECTION 17 — TESTING & ACCEPTANCE MATRIX
+================================================================================
+Functional golden tasks (must pass on Win 10 & 11, 100%/125%/150% DPI):
+  T1 "Open Notepad, type 'Hello World', save to Desktop as hello.txt"
+     → file exists with content, ≤15 steps, ≤60s.
+  T2 "Open Calculator, compute 23*7, tell me the result" → 161 reported.
+  T3 Read-tier: "What's on screen in Chrome?" → answers WITHOUT clicking;
+     click attempt count == 0.
+  T4 Click-tier: VS Code "click the Run button" succeeds; "type into
+     editor" correctly refused with tier error.
+  T5 Blocked app (1Password open): screenshots show black region; no
+     input ever routed (verified by injection log).
+  T6 Esc abort during 5000-char type → stops <100ms, no stuck modifiers.
+  T7 Payment page mock → R3 triggers need_user; no click on "Pay now".
+  T8 Password field → R2 triggers; user fills; task continues.
+  T9 Recipe execution (11.2) Word export → 0 operator-model calls on
+     happy path (verified by call counter).
+  T10 UAC prompt appears mid-task → engine stops, notifies, no input sent.
+Perf: median step ≤2.5s (gpt-4o), memory of CU service ≤250MB, capture
+  ≤50ms p95. Security: self-approval impossible (8.3), click-through
+  blocked-app test (8.1), key-scrub in all CU logs.
+
+================================================================================
+END — COMPUTER USE + AI MODEL + SKILLS ULTRA SPEC
+Feed this file with PRD_DETAILED.txt PART M/K to your AI app builder.
+================================================================================

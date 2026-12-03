@@ -1,0 +1,118 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\lnk1168.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence/lnk1168-diagnostic/results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence",
+        "testIgnore": [],
+        "testMatch": [
+          "lnk1168-diagnostic.spec.ts"
+        ],
+        "timeout": 900000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\lnk1168-diagnostic\\report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "lnk1168-diagnostic.spec.ts",
+      "file": "lnk1168-diagnostic.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "LNK1168 diagnostic: instrumented product builds with lock forensics",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27487,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "LNK1168-DIAGNOSTIC {\"attempts\":3,\"recovered\":true}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T16:10:18.690Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6cb89e87907b9340dc8a-e5879dddd81ddebf80af",
+          "file": "lnk1168-diagnostic.spec.ts",
+          "line": 46,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-07T16:10:17.224Z",
+    "duration": 29005.483999999997,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

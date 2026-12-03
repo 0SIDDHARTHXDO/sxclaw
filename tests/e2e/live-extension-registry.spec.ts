@@ -1,0 +1,41 @@
+import { expect, test } from 'playwright/test'
+import { closeApp, enterApp, enterCode, launchApp, makeFixtureRepo, openFolder } from './harness'
+
+test('live Open VSX marketplace shows documentation and downloads a checksum-reviewed theme', async ({}, info) => {
+  test.skip(process.env.SXCLAW_LIVE_EXTENSION_REGISTRY !== '1', 'Explicit live Open VSX qualification requires SXCLAW_LIVE_EXTENSION_REGISTRY=1.')
+  test.setTimeout(240_000)
+  const workspace = await makeFixtureRepo()
+  const running = await launchApp()
+  const {page} = running
+  try {
+    await enterApp(page); await enterCode(page); await openFolder(page,workspace)
+    await page.locator('.code-activity-button[data-tool="extensions"]').click()
+    await page.getByRole('button',{name:'Extensions Marketplace',exact:true}).click()
+    const market = page.locator('.code-marketplace')
+    await market.locator('.code-market-search input').fill('dracula')
+    await market.locator('.code-market-search input').press('Enter')
+    await market.locator('.code-market-row').filter({hasText:'dracula-theme.theme-dracula'}).click({timeout:30000})
+    const detail=market.locator('.code-market-detail')
+    await expect(detail.locator('.code-market-markdown')).toContainText('Dracula',{timeout:30000})
+    await detail.getByRole('button',{name:'Review install',exact:true}).click()
+    const review=market.locator('.code-market-review')
+    await expect(review).toBeVisible({timeout:90000})
+    await expect(review).toContainText('SHA-256 provided by the registry')
+    const reviewText=await review.innerText()
+    await review.getByRole('button',{name:'Confirm install',exact:true}).click()
+    await expect(market.getByText(/Installed dracula-theme\.theme-dracula@/)).toBeVisible({timeout:40000})
+    await page.screenshot({path:info.outputPath('live-registry-install.png')})
+    const python=await page.evaluate(() => window.desktopApi.extensions.catalogDetail({namespace:'ms-python',name:'python',version:null}))
+    expect(python.ok).toBe(true)
+    if (!python.ok) throw new Error(python.error.message)
+    const trust = page.locator('.trust-bar-state')
+    if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+    const runtimeReview=await page.evaluate(version => window.desktopApi.extensions.reviewRegistryInstall({namespace:'ms-python',name:'python',version}),python.data.version)
+    if (!runtimeReview.ok) throw new Error(runtimeReview.error.message)
+    expect(runtimeReview.data.tier).toBe('runtime')
+    const installed = await page.evaluate(token => window.desktopApi.extensions.installReviewed({token}),runtimeReview.data.token)
+    expect(installed.ok && 'runtimeInstalled' in installed.data).toBe(true)
+    expect(await page.evaluate(() => window.desktopApi.extensions.tool({action:'list'}).then(rows => rows.some(row => row.id === 'ms-python.python')))).toBe(true)
+    await info.attach('live-registry',{body:JSON.stringify({reviewText,python:runtimeReview},null,2),contentType:'application/json'})
+  } finally {await closeApp(running)}
+})

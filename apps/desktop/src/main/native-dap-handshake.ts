@@ -1,0 +1,23 @@
+import type { DapClient } from '@openassist/computer-use'
+
+/** Native adapters may defer launch's response until configurationDone. */
+export async function configureNativeDap(input: {
+  readonly client: DapClient
+  readonly launch: Record<string, unknown>
+  readonly supportsConfigurationDone: boolean
+  readonly applyBreakpoints: () => Promise<void>
+  readonly assertOwned: () => void
+}): Promise<void> {
+  const launched = input.client.launch(input.launch).then(() => ({ ok: true as const }), (error: unknown) => ({ ok: false as const, error }))
+  const rejectedLaunch = launched.then(async (result) => {
+    if (!result.ok) throw result.error
+    return await new Promise<never>(() => undefined)
+  })
+  await Promise.race([input.client.waitForInitialized(20_000), rejectedLaunch])
+  input.assertOwned()
+  await input.applyBreakpoints()
+  if (input.supportsConfigurationDone) await input.client.configurationDoneOrThrow()
+  const result = await launched
+  if (!result.ok) throw result.error
+  input.assertOwned()
+}

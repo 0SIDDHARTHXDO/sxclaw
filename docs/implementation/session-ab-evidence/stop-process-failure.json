@@ -1,0 +1,2139 @@
+{
+  "cycles": 13,
+  "taskDiagnostics": {
+    "state": {
+      "ok": true,
+      "data": {
+        "tasks": [
+          {
+            "id": "npm:build",
+            "label": "npm run build",
+            "argv": [
+              "npm",
+              "run",
+              "build"
+            ],
+            "commandPreview": "npm run build",
+            "source": "package.json"
+          },
+          {
+            "id": "npm:slow",
+            "label": "npm run slow",
+            "argv": [
+              "npm",
+              "run",
+              "slow"
+            ],
+            "commandPreview": "npm run slow",
+            "source": "package.json"
+          },
+          {
+            "id": "deps:install",
+            "label": "npm install",
+            "argv": [
+              "npm",
+              "install"
+            ],
+            "commandPreview": "npm install",
+            "source": "package.json"
+          },
+          {
+            "id": "deps:install-safe",
+            "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+            "argv": [
+              "npm",
+              "install",
+              "--ignore-scripts"
+            ],
+            "commandPreview": "npm install --ignore-scripts",
+            "source": "package.json"
+          },
+          {
+            "id": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "argv": [
+              "python",
+              "-c",
+              "print(\"q100-python\")"
+            ],
+            "commandPreview": "python -c print(\"q100-python\")",
+            "source": "vscode",
+            "dependsOrder": "parallel"
+          }
+        ],
+        "runs": [
+          {
+            "id": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970231538,
+            "durationMs": null
+          },
+          {
+            "id": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970230607,
+            "durationMs": 386,
+            "reason": "exit"
+          },
+          {
+            "id": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970230438,
+            "durationMs": 40,
+            "reason": "exit"
+          },
+          {
+            "id": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970230005,
+            "durationMs": 343,
+            "reason": "stopped"
+          },
+          {
+            "id": "b524f1ab-e805-4389-b844-0db9f5440945",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970229089,
+            "durationMs": 443,
+            "reason": "exit"
+          },
+          {
+            "id": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970228906,
+            "durationMs": 41,
+            "reason": "exit"
+          },
+          {
+            "id": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970228522,
+            "durationMs": 288,
+            "reason": "stopped"
+          },
+          {
+            "id": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970227590,
+            "durationMs": 398,
+            "reason": "exit"
+          },
+          {
+            "id": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970227421,
+            "durationMs": 38,
+            "reason": "exit"
+          },
+          {
+            "id": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970227091,
+            "durationMs": 252,
+            "reason": "stopped"
+          },
+          {
+            "id": "39c91548-4840-4f60-8369-9875db9a59cc",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970226157,
+            "durationMs": 532,
+            "reason": "exit"
+          },
+          {
+            "id": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970225971,
+            "durationMs": 50,
+            "reason": "exit"
+          },
+          {
+            "id": "084181fd-3db0-434a-8c7a-38693df1bb60",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970225726,
+            "durationMs": 161,
+            "reason": "stopped"
+          },
+          {
+            "id": "80212b6e-ee7e-4703-a822-01704743b851",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970224767,
+            "durationMs": 495,
+            "reason": "exit"
+          }
+        ],
+        "diagnostics": [],
+        "notes": []
+      }
+    },
+    "events": [
+      {
+        "at": 1793970224769,
+        "event": {
+          "type": "diagnostics",
+          "runId": "80212b6e-ee7e-4703-a822-01704743b851",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970224775,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "80212b6e-ee7e-4703-a822-01704743b851",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970224767,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970225142,
+        "event": {
+          "type": "output",
+          "runId": "80212b6e-ee7e-4703-a822-01704743b851",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793970225207,
+        "event": {
+          "type": "output",
+          "runId": "80212b6e-ee7e-4703-a822-01704743b851",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793970225264,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "80212b6e-ee7e-4703-a822-01704743b851",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970224767,
+            "durationMs": 495,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970225267,
+        "event": {
+          "type": "diagnostics",
+          "runId": "80212b6e-ee7e-4703-a822-01704743b851",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970225726,
+        "event": {
+          "type": "diagnostics",
+          "runId": "084181fd-3db0-434a-8c7a-38693df1bb60",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970225730,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "084181fd-3db0-434a-8c7a-38693df1bb60",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970225726,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970225889,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "084181fd-3db0-434a-8c7a-38693df1bb60",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970225726,
+            "durationMs": 161,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793970225892,
+        "event": {
+          "type": "diagnostics",
+          "runId": "084181fd-3db0-434a-8c7a-38693df1bb60",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970225972,
+        "event": {
+          "type": "diagnostics",
+          "runId": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970225982,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970225971,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970226018,
+        "event": {
+          "type": "output",
+          "runId": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793970226023,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970225971,
+            "durationMs": 50,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970226025,
+        "event": {
+          "type": "diagnostics",
+          "runId": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970226157,
+        "event": {
+          "type": "diagnostics",
+          "runId": "39c91548-4840-4f60-8369-9875db9a59cc",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970226160,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "39c91548-4840-4f60-8369-9875db9a59cc",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970226157,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970226613,
+        "event": {
+          "type": "output",
+          "runId": "39c91548-4840-4f60-8369-9875db9a59cc",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793970226670,
+        "event": {
+          "type": "output",
+          "runId": "39c91548-4840-4f60-8369-9875db9a59cc",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793970226691,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "39c91548-4840-4f60-8369-9875db9a59cc",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970226157,
+            "durationMs": 532,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970226693,
+        "event": {
+          "type": "diagnostics",
+          "runId": "39c91548-4840-4f60-8369-9875db9a59cc",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227092,
+        "event": {
+          "type": "diagnostics",
+          "runId": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227095,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970227091,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970227345,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970227091,
+            "durationMs": 252,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793970227347,
+        "event": {
+          "type": "diagnostics",
+          "runId": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227421,
+        "event": {
+          "type": "diagnostics",
+          "runId": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227425,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970227421,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970227455,
+        "event": {
+          "type": "output",
+          "runId": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793970227460,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970227421,
+            "durationMs": 38,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970227461,
+        "event": {
+          "type": "diagnostics",
+          "runId": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227590,
+        "event": {
+          "type": "diagnostics",
+          "runId": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970227593,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970227590,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970227907,
+        "event": {
+          "type": "output",
+          "runId": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793970227965,
+        "event": {
+          "type": "output",
+          "runId": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793970227990,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970227590,
+            "durationMs": 398,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970227992,
+        "event": {
+          "type": "diagnostics",
+          "runId": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970228523,
+        "event": {
+          "type": "diagnostics",
+          "runId": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970228526,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970228522,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970228812,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970228522,
+            "durationMs": 288,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793970228815,
+        "event": {
+          "type": "diagnostics",
+          "runId": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970228907,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970228913,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970228906,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970228944,
+        "event": {
+          "type": "output",
+          "runId": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793970228948,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970228906,
+            "durationMs": 41,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970228952,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970229090,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b524f1ab-e805-4389-b844-0db9f5440945",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970229093,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b524f1ab-e805-4389-b844-0db9f5440945",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970229089,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970229454,
+        "event": {
+          "type": "output",
+          "runId": "b524f1ab-e805-4389-b844-0db9f5440945",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793970229513,
+        "event": {
+          "type": "output",
+          "runId": "b524f1ab-e805-4389-b844-0db9f5440945",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793970229534,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b524f1ab-e805-4389-b844-0db9f5440945",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970229089,
+            "durationMs": 443,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970229535,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b524f1ab-e805-4389-b844-0db9f5440945",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230005,
+        "event": {
+          "type": "diagnostics",
+          "runId": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230009,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970230005,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970230338,
+        "event": {
+          "type": "output",
+          "runId": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 slow\n> node slow.js\n\n"
+        }
+      },
+      {
+        "at": 1793970230351,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793970230005,
+            "durationMs": 343,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793970230352,
+        "event": {
+          "type": "diagnostics",
+          "runId": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230439,
+        "event": {
+          "type": "diagnostics",
+          "runId": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230443,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970230438,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970230474,
+        "event": {
+          "type": "output",
+          "runId": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793970230479,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970230438,
+            "durationMs": 40,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970230482,
+        "event": {
+          "type": "diagnostics",
+          "runId": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230607,
+        "event": {
+          "type": "diagnostics",
+          "runId": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970230610,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970230607,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970230914,
+        "event": {
+          "type": "output",
+          "runId": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793970230974,
+        "event": {
+          "type": "output",
+          "runId": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793970230995,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793970230607,
+            "durationMs": 386,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793970230996,
+        "event": {
+          "type": "diagnostics",
+          "runId": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970231538,
+        "event": {
+          "type": "diagnostics",
+          "runId": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793970231541,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793970231538,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793970231862,
+        "event": {
+          "type": "output",
+          "runId": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 slow\n> node slow.js\n\n"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+        "task": "npm:slow",
+        "state": "running"
+      },
+      {
+        "id": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "b524f1ab-e805-4389-b844-0db9f5440945",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "39c91548-4840-4f60-8369-9875db9a59cc",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "084181fd-3db0-434a-8c7a-38693df1bb60",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "80212b6e-ee7e-4703-a822-01704743b851",
+        "task": "npm:build",
+        "state": "passed"
+      }
+    ]
+  },
+  "ipcCalls": [
+    {
+      "kind": "process",
+      "at": 1793970224145,
+      "file": "git",
+      "args": [
+        "git",
+        "rev-parse",
+        "--is-inside-work-tree"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 3012,
+      "spawnedAt": 1793970224147,
+      "exit": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224196
+      },
+      "close": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224196
+      }
+    },
+    {
+      "kind": "process",
+      "at": 1793970224182,
+      "file": "git",
+      "args": [
+        "git",
+        "rev-parse",
+        "--is-inside-work-tree"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 12716,
+      "spawnedAt": 1793970224183,
+      "exit": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224239
+      },
+      "close": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224239
+      }
+    },
+    {
+      "kind": "process",
+      "at": 1793970224192,
+      "file": "git",
+      "args": [
+        "git",
+        "rev-parse",
+        "--is-inside-work-tree"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 12320,
+      "spawnedAt": 1793970224194,
+      "exit": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224243
+      },
+      "close": {
+        "code": 128,
+        "signal": null,
+        "at": 1793970224243
+      }
+    },
+    {
+      "channel": "code-tasks:detect",
+      "at": 1793970224627,
+      "result": {
+        "ok": true,
+        "data": {
+          "tasks": [
+            {
+              "id": "npm:build",
+              "label": "npm run build",
+              "argv": [
+                "npm",
+                "run",
+                "build"
+              ],
+              "commandPreview": "npm run build",
+              "source": "package.json"
+            },
+            {
+              "id": "npm:slow",
+              "label": "npm run slow",
+              "argv": [
+                "npm",
+                "run",
+                "slow"
+              ],
+              "commandPreview": "npm run slow",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install",
+              "label": "npm install",
+              "argv": [
+                "npm",
+                "install"
+              ],
+              "commandPreview": "npm install",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install-safe",
+              "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+              "argv": [
+                "npm",
+                "install",
+                "--ignore-scripts"
+              ],
+              "commandPreview": "npm install --ignore-scripts",
+              "source": "package.json"
+            },
+            {
+              "id": "vscode:Python-check",
+              "label": "[tasks.json] Python check",
+              "argv": [
+                "python",
+                "-c",
+                "print(\"q100-python\")"
+              ],
+              "commandPreview": "python -c print(\"q100-python\")",
+              "source": "vscode",
+              "dependsOrder": "parallel"
+            }
+          ],
+          "runs": [],
+          "diagnostics": [],
+          "notes": []
+        }
+      },
+      "ended": 1793970224643
+    },
+    {
+      "channel": "code-tasks:detect",
+      "at": 1793970224629,
+      "result": {
+        "ok": true,
+        "data": {
+          "tasks": [
+            {
+              "id": "npm:build",
+              "label": "npm run build",
+              "argv": [
+                "npm",
+                "run",
+                "build"
+              ],
+              "commandPreview": "npm run build",
+              "source": "package.json"
+            },
+            {
+              "id": "npm:slow",
+              "label": "npm run slow",
+              "argv": [
+                "npm",
+                "run",
+                "slow"
+              ],
+              "commandPreview": "npm run slow",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install",
+              "label": "npm install",
+              "argv": [
+                "npm",
+                "install"
+              ],
+              "commandPreview": "npm install",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install-safe",
+              "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+              "argv": [
+                "npm",
+                "install",
+                "--ignore-scripts"
+              ],
+              "commandPreview": "npm install --ignore-scripts",
+              "source": "package.json"
+            },
+            {
+              "id": "vscode:Python-check",
+              "label": "[tasks.json] Python check",
+              "argv": [
+                "python",
+                "-c",
+                "print(\"q100-python\")"
+              ],
+              "commandPreview": "python -c print(\"q100-python\")",
+              "source": "vscode",
+              "dependsOrder": "parallel"
+            }
+          ],
+          "runs": [],
+          "diagnostics": [],
+          "notes": []
+        }
+      },
+      "ended": 1793970224649
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970224745,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "80212b6e-ee7e-4703-a822-01704743b851",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970224767,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970224774
+    },
+    {
+      "kind": "process",
+      "at": 1793970224768,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 4804,
+      "spawnedAt": 1793970224774,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970225262
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970225262
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970225708,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "084181fd-3db0-434a-8c7a-38693df1bb60",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970225726,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970225729
+    },
+    {
+      "kind": "process",
+      "at": 1793970225726,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "slow"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 12868,
+      "spawnedAt": 1793970225729,
+      "exit": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970225885
+      },
+      "close": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970225885
+      }
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793970225789,
+      "input": {
+        "runId": "084181fd-3db0-434a-8c7a-38693df1bb60"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793970225792
+    },
+    {
+      "kind": "process",
+      "at": 1793970225790,
+      "file": "C:\\Windows\\System32\\taskkill.exe",
+      "args": [
+        "C:\\Windows\\System32\\taskkill.exe",
+        "/pid",
+        "12868",
+        "/T",
+        "/F"
+      ],
+      "pid": 9480,
+      "spawnedAt": 1793970225792,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970225887
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970225887
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970225956,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "e97f6b73-09ab-4b0d-831a-6e2515f89a5e",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970225971,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970225981
+    },
+    {
+      "kind": "process",
+      "at": 1793970225978,
+      "file": "python",
+      "args": [
+        "python",
+        "-c",
+        "print(\"q100-python\")"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 5260,
+      "spawnedAt": 1793970225981,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226021
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226021
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970226140,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "39c91548-4840-4f60-8369-9875db9a59cc",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970226157,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970226160
+    },
+    {
+      "kind": "process",
+      "at": 1793970226157,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 1252,
+      "spawnedAt": 1793970226160,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226689
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226689
+      }
+    },
+    {
+      "kind": "process",
+      "at": 1793970226585,
+      "file": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "args": [
+        "C:\\Program Files\\dotnet\\dotnet.exe",
+        "--list-sdks"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-e2e-4pv9ns",
+      "pid": 10648,
+      "spawnedAt": 1793970226586,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226604
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970226604
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970227073,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "34be20d7-5372-425a-93f0-60a81b24a3ce",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970227091,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970227094
+    },
+    {
+      "kind": "process",
+      "at": 1793970227092,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "slow"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 7008,
+      "spawnedAt": 1793970227094,
+      "exit": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970227341
+      },
+      "close": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970227341
+      }
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793970227257,
+      "input": {
+        "runId": "34be20d7-5372-425a-93f0-60a81b24a3ce"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793970227258
+    },
+    {
+      "kind": "process",
+      "at": 1793970227257,
+      "file": "C:\\Windows\\System32\\taskkill.exe",
+      "args": [
+        "C:\\Windows\\System32\\taskkill.exe",
+        "/pid",
+        "7008",
+        "/T",
+        "/F"
+      ],
+      "pid": 13092,
+      "spawnedAt": 1793970227258,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227343
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227343
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970227405,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "0e890e95-edb8-460b-9c9c-14da1ef93c38",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970227421,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970227424
+    },
+    {
+      "kind": "process",
+      "at": 1793970227421,
+      "file": "python",
+      "args": [
+        "python",
+        "-c",
+        "print(\"q100-python\")"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 13028,
+      "spawnedAt": 1793970227424,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227459
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227459
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970227573,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "8d3c2036-04c2-461e-b49a-71af4914ff79",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970227590,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970227592
+    },
+    {
+      "kind": "process",
+      "at": 1793970227590,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 11152,
+      "spawnedAt": 1793970227592,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227988
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970227988
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970228505,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "cc5a562d-06e7-4030-8c99-b2a42244397d",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970228522,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970228525
+    },
+    {
+      "kind": "process",
+      "at": 1793970228522,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "slow"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 10352,
+      "spawnedAt": 1793970228525,
+      "exit": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970228808
+      },
+      "close": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970228808
+      }
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793970228722,
+      "input": {
+        "runId": "cc5a562d-06e7-4030-8c99-b2a42244397d"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793970228724
+    },
+    {
+      "kind": "process",
+      "at": 1793970228723,
+      "file": "C:\\Windows\\System32\\taskkill.exe",
+      "args": [
+        "C:\\Windows\\System32\\taskkill.exe",
+        "/pid",
+        "10352",
+        "/T",
+        "/F"
+      ],
+      "pid": 3364,
+      "spawnedAt": 1793970228724,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970228810
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970228810
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970228890,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "b79c255d-7dbc-4524-8635-c6e10e318dd7",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970228906,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970228912
+    },
+    {
+      "kind": "process",
+      "at": 1793970228907,
+      "file": "python",
+      "args": [
+        "python",
+        "-c",
+        "print(\"q100-python\")"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 8404,
+      "spawnedAt": 1793970228912,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970228947
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970228947
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970229073,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "b524f1ab-e805-4389-b844-0db9f5440945",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970229089,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970229092
+    },
+    {
+      "kind": "process",
+      "at": 1793970229089,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 9276,
+      "spawnedAt": 1793970229092,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970229532
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970229532
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970229989,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "616c6491-89b5-4382-9ca7-cd220b5cc282",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970230005,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970230008
+    },
+    {
+      "kind": "process",
+      "at": 1793970230005,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "slow"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 11708,
+      "spawnedAt": 1793970230008,
+      "exit": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970230345
+      },
+      "close": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970230345
+      }
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793970230255,
+      "input": {
+        "runId": "616c6491-89b5-4382-9ca7-cd220b5cc282"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793970230257
+    },
+    {
+      "kind": "process",
+      "at": 1793970230256,
+      "file": "C:\\Windows\\System32\\taskkill.exe",
+      "args": [
+        "C:\\Windows\\System32\\taskkill.exe",
+        "/pid",
+        "11708",
+        "/T",
+        "/F"
+      ],
+      "pid": 10896,
+      "spawnedAt": 1793970230257,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230348
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230348
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970230422,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "6b680d56-d016-46aa-9fc2-8c930eae8194",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970230438,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970230442
+    },
+    {
+      "kind": "process",
+      "at": 1793970230439,
+      "file": "python",
+      "args": [
+        "python",
+        "-c",
+        "print(\"q100-python\")"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 9472,
+      "spawnedAt": 1793970230442,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230478
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230478
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970230590,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "59ee7366-0a95-45e5-a65d-ce2dd0b5e4fd",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970230607,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970230609
+    },
+    {
+      "kind": "process",
+      "at": 1793970230607,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 11016,
+      "spawnedAt": 1793970230609,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230993
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970230993
+      }
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793970231522,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "2938365a-85b5-4866-abdf-a6c0bfbc4495",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793970231538,
+          "durationMs": null
+        }
+      },
+      "ended": 1793970231541
+    },
+    {
+      "kind": "process",
+      "at": 1793970231538,
+      "file": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "C:\\Windows\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "npm",
+        "run",
+        "slow"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-q100-a-lvX09G",
+      "pid": 5500,
+      "spawnedAt": 1793970231541,
+      "exit": {
+        "code": 1,
+        "signal": null,
+        "at": 1793970231890
+      }
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793970231806,
+      "input": {
+        "runId": "2938365a-85b5-4866-abdf-a6c0bfbc4495"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793970231808
+    },
+    {
+      "kind": "process",
+      "at": 1793970231806,
+      "file": "C:\\Windows\\System32\\taskkill.exe",
+      "args": [
+        "C:\\Windows\\System32\\taskkill.exe",
+        "/pid",
+        "5500",
+        "/T",
+        "/F"
+      ],
+      "pid": 13248,
+      "spawnedAt": 1793970231808,
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970231894
+      },
+      "close": {
+        "code": 0,
+        "signal": null,
+        "at": 1793970231894
+      }
+    }
+  ]
+}

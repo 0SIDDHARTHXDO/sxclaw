@@ -1,0 +1,48 @@
+[
+  {
+    "label": "production-build",
+    "command": [
+      "D:\\NEWAP\\.local\\rc116-build\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "D:\\NEWAP\\.local\\rc116-build\\tools\\node-v24.22.1-win-x64\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-12-03T13:03:23.053Z",
+    "finishedAt": "2026-12-03T13:05:27.575Z",
+    "durationMs": 124514.88709999999,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc116-build\\production-build-2026-12-03T13-03-23-054Z.log"
+  },
+  {
+    "label": "prepare-electron-runtime",
+    "command": [
+      "D:\\NEWAP\\.local\\rc116-build\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "scripts/prepare-electron-package-runtime.mjs"
+    ],
+    "startedAt": "2026-12-03T13:05:27.595Z",
+    "finishedAt": "2026-12-03T13:05:37.103Z",
+    "durationMs": 9507.857099999994,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc116-build\\prepare-electron-runtime-2026-12-03T13-05-27-595Z.log"
+  },
+  {
+    "label": "package-win",
+    "command": [
+      "D:\\NEWAP\\.local\\rc116-build\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "node_modules/electron-builder/cli.js",
+      "--config",
+      "electron-builder.rc.yml",
+      "-c.directories.output=D:\\NEWAP\\.local\\rc116-build\\release\\rc116-workspace",
+      "-c.extraMetadata.version=0.1.0-rc.manual.116",
+      "--win",
+      "--x64",
+      "--publish",
+      "never"
+    ],
+    "startedAt": "2026-12-03T13:05:37.140Z",
+    "finishedAt": "2026-12-03T13:09:13.515Z",
+    "durationMs": 216372.3488,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc116-build\\package-win.log"
+  }
+]

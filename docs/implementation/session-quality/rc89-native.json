@@ -1,0 +1,247 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc89-native-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc89-native.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "professional-projects.spec.ts",
+      "file": "professional-projects.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 46009,
+                  "error": {
+                    "message": "Error: Timeout 10000ms exceeded while waiting on the predicate",
+                    "stack": "Error: Timeout 10000ms exceeded while waiting on the predicate\n    at run (D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts:43:7)\n    at D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts:46:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts",
+                      "column": 7,
+                      "line": 43
+                    },
+                    "snippet": "  41 |       await project.getByRole('button', { name: action, exact: true }).click()\n  42 |       const row = page.locator('.code-task-run-row').filter({ hasText: label }).first()\n> 43 |       await expect.poll(async () => oldIds.includes(await row.getAttribute('data-run-id'))).toBe(false)\n     |       ^\n  44 |       await expect(row).toHaveAttribute('data-state', state, { timeout: 60000 })\n  45 |     }\n  46 |     await run('Configure', 'Configure SNative')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts",
+                        "column": 7,
+                        "line": 43
+                      },
+                      "message": "Error: Timeout 10000ms exceeded while waiting on the predicate\n\n  41 |       await project.getByRole('button', { name: action, exact: true }).click()\n  42 |       const row = page.locator('.code-task-run-row').filter({ hasText: label }).first()\n> 43 |       await expect.poll(async () => oldIds.includes(await row.getAttribute('data-run-id'))).toBe(false)\n     |       ^\n  44 |       await expect(row).toHaveAttribute('data-state', state, { timeout: 60000 })\n  45 |     }\n  46 |     await run('Configure', 'Configure SNative')\n    at run (D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts:43:7)\n    at D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts:46:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T18:42:53.885Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc89-native-results\\professional-projects-S-CM-54124-e-and-configuration-restart\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc89-native-results\\professional-projects-S-CM-54124-e-and-configuration-restart\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\professional-projects.spec.ts",
+                    "column": 7,
+                    "line": 43
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-048615eae8fdef8a83b7",
+          "file": "professional-projects.spec.ts",
+          "line": 10,
+          "column": 1
+        },
+        {
+          "title": "S-PROJ: solution hierarchy opens real C# source without passive build or restore",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 35009,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T18:43:42.239Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-193e2d4200b98df301cf",
+          "file": "professional-projects.spec.ts",
+          "line": 93,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-28T18:42:51.311Z",
+    "duration": 86024.16,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

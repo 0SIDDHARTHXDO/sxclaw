@@ -1,0 +1,14 @@
+{
+  "view": "Marketplace installed state",
+  "theme": "dark",
+  "fixture": "loopback-registry-tools",
+  "expected": [
+    "installed package",
+    "verified install action"
+  ],
+  "file": "14-marketplace-installed.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 146359,
+  "sha256": "8d0900d5a8c6c39e4439f53508e34c9299ba1ee58e9d455394d600f035377f7a"
+}

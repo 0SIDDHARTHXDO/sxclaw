@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "types": ["node", "electron-vite/node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "electron.vite.config.ts",
+    "apps/desktop/src/**/*.ts",
+    "packages/computer-use/src/**/*.ts",
+    "packages/environment/src/**/*.ts",
+    "packages/shared-contracts/src/**/*.ts",
+    "vitest.config.ts"
+  ]
+}

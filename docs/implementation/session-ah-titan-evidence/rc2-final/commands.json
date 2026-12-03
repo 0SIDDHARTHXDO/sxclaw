@@ -1,0 +1,41 @@
+[
+  {
+    "name": "unit",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc2-final\\unit.json"
+    ],
+    "startedAt": "2026-11-07T14:36:30.041Z",
+    "finishedAt": "2026-11-07T14:39:14.096Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "redaction",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/redaction-gate.mjs"
+    ],
+    "startedAt": "2026-11-07T14:39:14.098Z",
+    "finishedAt": "2026-11-07T14:39:14.822Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "source",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json",
+      "--output=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc2-final\\source-results"
+    ],
+    "startedAt": "2026-11-07T14:39:14.822Z",
+    "finishedAt": "2026-11-07T15:02:00.547Z",
+    "exit": 1,
+    "error": null
+  }
+]

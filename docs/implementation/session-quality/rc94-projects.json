@@ -1,0 +1,916 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc94-projects-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc94-projects.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "device-preview.spec.ts",
+      "file": "device-preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Android device preview captures, refreshes, pauses, rotates and clears on stop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Requires an explicit disposable Android/Flutter workspace and existing test AVD.",
+                  "location": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                    "line": 11,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 4,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:06:41.941Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Requires an explicit disposable Android/Flutter workspace and existing test AVD.",
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                        "line": 11,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "16c660157e9decbaa45f-1b7ea43748a3cb86cf9c",
+          "file": "device-preview.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "dotnet-debug.spec.ts",
+      "file": "dotnet-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 374475,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:06:42.365Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\dotnet-debug-real-NET-debu-5082e-top-variables-continue-stop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "99c9590f819bd6803c26-0e964ad9acaf3e43ce98",
+          "file": "dotnet-debug.spec.ts",
+          "line": 130,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "full-extension-workbench.spec.ts",
+      "file": "full-extension-workbench.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "SXCLAW runs a 300-module Python project and selects an interpreter in the original window",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 188305,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "[ \u001b[32m' Extension tools'\u001b[39m ]\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:15:21.137Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\full-extension-workbench-S-40fa5-eter-in-the-original-window\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "94108cda487ed2e504ee-aaac24a2ad61c57dfedb",
+          "file": "full-extension-workbench.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "new-project.spec.ts",
+      "file": "new-project.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create python opens its starting file and relevant workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 53674,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:19:21.825Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-python--227d0-file-and-relevant-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-python--227d0-file-and-relevant-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-9542d318800820518de9",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create cpp-cmake opens its starting file and relevant workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 53359,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:20:38.517Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-cpp-cma-0dee2-file-and-relevant-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-cpp-cma-0dee2-file-and-relevant-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-63b7c95328b457d84c1b",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create csharp-framework opens its starting file and relevant workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 56189,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 113
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 113
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:113\n\n  111 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  112 |       child.once('exit', onExit)\n> 113 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  114 |     })\n  115 |     void app.close().catch(() => undefined)\n  116 |     await exited\n    at Timeout._onTimeout (D:\\NEWAP\\tests\\e2e\\harness.ts:113:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:21:45.341Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-csharp--a9a1b-file-and-relevant-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\new-project-create-csharp--a9a1b-file-and-relevant-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 113
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-7b2052c0b0a8d917a109",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create android-kotlin opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33782,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:22:48.754Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-6de3f6cdc355653978ca",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create flutter-app opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 35540,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:23:22.593Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-90ec4a94641e2ea334d3",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "title": "preview.spec.ts",
+      "file": "preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Preview renders a real Vite build instead of its root TypeScript source page",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 166325,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:23:58.211Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-10f99b2bede9c16903aa",
+          "file": "preview.spec.ts",
+          "line": 19,
+          "column": 1
+        },
+        {
+          "title": "Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 37788,
+                  "error": {
+                    "message": "Error: page.evaluate: Target page, context or browser has been closed",
+                    "stack": "Error: page.evaluate: Target page, context or browser has been closed\n    at latestSetup (D:\\NEWAP\\tests\\e2e\\harness.ts:134:36)\n    at Object.expect.poll.timeout (D:\\NEWAP\\tests\\e2e\\harness.ts:138:42)",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 36,
+                      "line": 134
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:134\n\n  132 |     // A real package hydrates its bundled runtime on first run. Complete that\n  133 |     // same user-facing step instead of clicking through or hiding the modal.\n> 134 |     const latestSetup = () => page.evaluate(async () => {\n      |                                    ^\n  135 |       const jobs = await window.desktopApi.env.installJobs()\n  136 |       return jobs.ok ? jobs.data.filter(job => job.trigger === 'setup').sort((a,b) => b.startedAt - a.startedAt)[0] : undefined\n  137 |     })"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 36,
+                        "line": 134
+                      },
+                      "message": "Error: page.evaluate: Target page, context or browser has been closed\n\n   at harness.ts:134\n\n  132 |     // A real package hydrates its bundled runtime on first run. Complete that\n  133 |     // same user-facing step instead of clicking through or hiding the modal.\n> 134 |     const latestSetup = () => page.evaluate(async () => {\n      |                                    ^\n  135 |       const jobs = await window.desktopApi.env.installJobs()\n  136 |       return jobs.ok ? jobs.data.filter(job => job.trigger === 'setup').sort((a,b) => b.startedAt - a.startedAt)[0] : undefined\n  137 |     })\n    at latestSetup (D:\\NEWAP\\tests\\e2e\\harness.ts:134:36)\n    at Object.expect.poll.timeout (D:\\NEWAP\\tests\\e2e\\harness.ts:138:42)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:26:44.565Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-projects-results\\preview-Preview-serves-the-d7831-and-cannot-leave-the-folder\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 36,
+                    "line": 134
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-54589d8768e39b1f6af4",
+          "file": "preview.spec.ts",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "New Project static site previews immediately, and a workspace switch stops it",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 0,
+                  "error": {
+                    "message": "Error: worker process exited unexpectedly (code=1073807364, signal=null)"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: worker process exited unexpectedly (code=1073807364, signal=null)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:27:24.096Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "f7191c1356a09079afd8-0e41081cc9894ba12c06",
+          "file": "preview.spec.ts",
+          "line": 147,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "professional-projects.spec.ts",
+      "file": "professional-projects.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "failed",
+                  "duration": 0,
+                  "error": {
+                    "message": "Error: worker process exited unexpectedly (code=3221226091, signal=null)"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: worker process exited unexpectedly (code=3221226091, signal=null)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:27:24.375Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-048615eae8fdef8a83b7",
+          "file": "professional-projects.spec.ts",
+          "line": 10,
+          "column": 1
+        },
+        {
+          "title": "S-PROJ: solution hierarchy opens real C# source without passive build or restore",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:27:24.375Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "9c3c8e5255f58f6f956e-193e2d4200b98df301cf",
+          "file": "professional-projects.spec.ts",
+          "line": 93,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "run-file.spec.ts",
+      "file": "run-file.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "runs a 128-class Java ledger from the editor",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": -1,
+                  "parallelIndex": -1,
+                  "status": "failed",
+                  "duration": 0,
+                  "error": {
+                    "message": "Error: worker process exited unexpectedly (code=3221226091, signal=null)"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: worker process exited unexpectedly (code=3221226091, signal=null)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T20:27:24.376Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b6552a56a292213fc3ab-c6613e2d3b763cc9acf2",
+          "file": "run-file.spec.ts",
+          "line": 121,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-28T20:06:38.725Z",
+    "duration": 1245661.786,
+    "expected": 3,
+    "skipped": 2,
+    "unexpected": 9,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "session": "X",
+  "date": "2026-11-05",
+  "status": "complete-independent-scope-runtime-milestones-blocked",
+  "finalSourceChangedAfterRun": false,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line,json && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "rawLogs": {
+    "chain": "final-chain.log",
+    "typecheck": "final-typecheck.log",
+    "unit": "final-unit.log",
+    "build": "final-build.log",
+    "electron": "final-electron.log",
+    "electronJson": "final-electron.json",
+    "visual": "final-visual.log",
+    "redaction": "final-redaction.log",
+    "calibration": "final-calibration.log",
+    "prd": "final-prd.log"
+  },
+  "typecheck": {
+    "exitCode": 0,
+    "log": "final-typecheck.log"
+  },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 455,
+    "filesSkipped": 4,
+    "filesTotal": 459,
+    "testsPassed": 5790,
+    "testsSkipped": 6,
+    "testsTotal": 5796,
+    "durationSeconds": 358.85,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2838431,
+    "preloadBytes": 594772,
+    "rendererEntryBytes": 2358122,
+    "codeWorkspaceBytes": 1514024,
+    "monacoBytes": 7666972,
+    "warnings": []
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 169,
+    "failed": 0,
+    "skipped": 8,
+    "total": 177,
+    "flaky": 0,
+    "retries": 0,
+    "durationSeconds": 1642.3,
+    "sessionXJourneys": [
+      {
+        "title": "X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection",
+        "status": "passed"
+      },
+      {
+        "title": "X-SAFE: trusted Android status never runs poisoned workspace version probes or Gradle bootstrap",
+        "status": "passed"
+      },
+      {
+        "title": "X-WIN: closing Android A preserves the real running Node debugger and AI/file state in B",
+        "status": "passed"
+      }
+    ],
+    "skippedTests": [
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 179,
+        "title": "Android real acceptance: build, install, launch and logcat on a real device",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. A wrapper and a connected device are also required; SXCLAW does not download them."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 222,
+        "title": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. SXCLAW does not download SDK packages, images, emulators or accept licences."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 284,
+        "title": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set; no flutter on PATH. Flutter hot reload has NOT been verified."
+        ]
+      },
+      {
+        "file": "e2e/diagnostics-ownership.spec.ts",
+        "line": 30,
+        "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+        "reasons": [
+          "ESLint fixture missing (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run: npm install eslint@9 --no-save there"
+        ]
+      },
+      {
+        "file": "e2e/dotnet-debug.spec.ts",
+        "line": 123,
+        "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no .NET SDK (dotnet --list-sdks is empty); netcoredbg is not on PATH"
+        ]
+      },
+      {
+        "file": "e2e/flutter-debug.spec.ts",
+        "line": 98,
+        "title": "Flutter REAL debug acceptance on the managed emulator",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; no flutter on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. This journey is NOT replaced by the scripted protocol harness."
+        ]
+      },
+      {
+        "file": "e2e/lint.spec.ts",
+        "line": 22,
+        "title": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+        "reasons": [
+          "ESLint fixture not provisioned (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run npm install eslint@9 there"
+        ]
+      },
+      {
+        "file": "e2e/native-debug.spec.ts",
+        "line": 112,
+        "title": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no C/C++ compiler on PATH; cmake is not on PATH; no lldb-dap and no GDB 14+"
+        ]
+      }
+    ],
+    "failures": []
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.00421,
+    "approvedBaselineChanged": false,
+    "report": "final-visual-report.json"
+  },
+  "redaction": {
+    "exitCode": 0,
+    "files": 108,
+    "bytes": 36329214,
+    "canariesPassed": 4,
+    "credentialMatches": 0
+  },
+  "calibration": {
+    "exitCode": 0,
+    "verdict": "INSUFFICIENT-EVIDENCE",
+    "cases": 19,
+    "requiredCases": 60,
+    "gatesEarned": false
+  },
+  "prdStructure": {
+    "exitCode": 0,
+    "groups": 115,
+    "backlogAreas": 30,
+    "isFeatureAcceptance": false
+  },
+  "source": {
+    "hashReceipt": "final-source-hashes.json",
+    "filesHashed": 1466,
+    "capturedBeforeGateAt": "2026-11-05T14:34:22.805Z",
+    "unchangedDuringGate": true
+  },
+  "priorFinalAttempts": {
+    "attempt1": {
+      "outcome": "167 passed / 2 failed / 8 skipped",
+      "failures": [
+        "compiled-refusal.spec.ts: stricter parser correctly rejected a fixture without a module build file",
+        "performance-instrumented.spec.ts: transient Explorer row remount sampled by one DOM read"
+      ],
+      "rawEvidenceRetained": false,
+      "failureRecord": "final-attempt1-failure-record.md"
+    },
+    "attempt2": {
+      "outcome": "167 passed / 2 failed / 8 skipped",
+      "durationSeconds": 1317.2,
+      "failures": [
+        "Runs checkpoint: external conflict preserves bytes, fresh selected review restores exactly",
+        "100 real mixed cycles keep processes and tasks bounded"
+      ],
+      "rawLog": "final-electron-attempt2.log",
+      "rawJson": "final-electron-attempt2.json",
+      "targetedRepeat": "focused-lifecycle-repeat3.log: 6/6 passed (checkpoint and 100-cycle soak, three repeats each)"
+    },
+    "attempt3": {
+      "outcome": "169 passed / 0 failed / 8 skipped",
+      "durationSeconds": 1768.99,
+      "visual": "Failed only: view 23 auxiliary capture used a remembered 1216x661 window instead of 1424x773.",
+      "rawLog": "final-electron-attempt3.log",
+      "rawJson": "final-electron-attempt3.json",
+      "rawVisualLog": "final-visual-attempt3.log",
+      "repairEvidence": "focused-visual23-recapture.log and visual:compare 23/23 after deterministic bounds fix"
+    }
+  },
+  "androidRuntime": {
+    "status": "blocked",
+    "genuineGradleBuild": false,
+    "genuineJvmTest": false,
+    "genuineApk": false,
+    "genuineDeviceInstallLaunch": false,
+    "genuineEmulatorBoot": false,
+    "androidSourceDebugger": false,
+    "reason": "No JDK/Android SDK/platform-tools/ADB/verified Gradle distribution/emulator system image/AVD is installed or verified on this host."
+  },
+  "m10VavdM5FlutterM12Complete": false,
+  "repository": {
+    "gitMaintenance": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false,
+    "installed": false,
+    "licensesAccepted": false,
+    "signedPublishedDeployed": false,
+    "gitState": {
+      "head": "unborn-master",
+      "headVerifyExit": 128,
+      "refs": 0,
+      "trackedFiles": 0,
+      "stagedFiles": 0,
+      "indexBytes": 32,
+      "indexLockPresent": false,
+      "auditedAt": "2026-11-05T15:20:04.377Z",
+      "method": "GIT_OPTIONAL_LOCKS=0 with gc.auto=0 and maintenance.auto=false"
+    }
+  },
+  "performance": {
+    "report": "final-performance.json",
+    "coldOpenMs": {
+      "count": 8,
+      "median": 20.6,
+      "p95": 159.4,
+      "max": 159.4,
+      "min": 12.2
+    },
+    "warmSwitchMs": {
+      "count": 10,
+      "median": 7.1,
+      "p95": 8,
+      "max": 8,
+      "min": 6.7
+    },
+    "perKeyTypingMs": {
+      "count": 8,
+      "median": 8.8,
+      "p95": 16.5,
+      "max": 16.5,
+      "min": 5.9
+    },
+    "openTabs": 30,
+    "soak": {
+      "report": "final-soak-100.json",
+      "cycles": 100,
+      "processes": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "rssBytes": [
+        159760384,
+        169127936,
+        180314112,
+        184320000,
+        190119936
+      ],
+      "runningTasks": 0,
+      "liveDebugSessions": 0
+    }
+  }
+}

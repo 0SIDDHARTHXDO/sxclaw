@@ -1,0 +1,15 @@
+.agent-rail .history-section { flex: 1; overflow: hidden; }
+.history-viewport { overflow-y: auto; min-height: 0; flex: 1; height: 100%; max-height: 100%; }
+.history-window { position: relative; list-style: none; margin: 0; padding: 0; }
+.history-window-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; min-height: 36px; box-sizing: border-box; }
+.history-window-row > .agent-rail-item { min-width: 0; flex: 1; align-self: stretch; width: auto; }
+.history-row-actions { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--radius-s); color: var(--text-secondary); background: transparent; cursor: pointer; }
+.history-row-actions:hover { background: var(--surface-hover); color: var(--text-primary); }
+.history-row-actions:focus-visible, .history-window-row button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: -2px; }
+.history-row-actions:disabled { opacity: .5; cursor: default; }
+.history-local-notice { flex: none; }
+.history-delete-name { overflow-wrap: anywhere; }
+.archived-dialog .history-viewport { height: min(48vh, 420px); flex: auto; }
+.archived-dialog .history-window-row { min-height: 44px; }
+.archived-dialog .history-window-row > .archived-row { flex: 1; min-width: 0; margin: 0; }
+.archived-dialog .archived-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

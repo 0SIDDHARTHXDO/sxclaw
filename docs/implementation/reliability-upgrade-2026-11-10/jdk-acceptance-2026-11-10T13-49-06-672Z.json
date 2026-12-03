@@ -1,0 +1,876 @@
+{
+  "test": "project-setup-acceptance.real.test.ts",
+  "optIn": "SXCLAW_REAL_JDK21_ACCEPTANCE=1",
+  "startedAt": "2026-11-10T13:49:06.672Z",
+  "verdict": "PASS",
+  "readiness": "verified during approved scope; empty after owner invalidation",
+  "node": {
+    "executable": "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+    "version": "v24.22.1"
+  },
+  "platform": "win32-x64",
+  "scope": "Explicit user-authorized acceptance fixture; not production UI consent or a system install.",
+  "requests": [
+    {
+      "phase": "approved-pipeline",
+      "method": "HEAD",
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+      "at": "2026-11-10T13:49:06.830Z",
+      "status": 302,
+      "statusText": "Found",
+      "contentLength": "0",
+      "redirect": "https://release-assets.githubusercontent.com/github-production-release-asset/602574963/8e98a81b-83ec-4c41-baca-e244f7d5985b"
+    },
+    {
+      "phase": "approved-pipeline",
+      "method": "HEAD",
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/602574963/8e98a81b-83ec-4c41-baca-e244f7d5985b",
+      "at": "2026-11-10T13:49:08.082Z",
+      "status": 200,
+      "statusText": "OK",
+      "contentLength": "205421281"
+    },
+    {
+      "phase": "approved-pipeline",
+      "method": "GET",
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/602574963/8e98a81b-83ec-4c41-baca-e244f7d5985b",
+      "at": "2026-11-10T13:49:08.134Z",
+      "status": 200,
+      "statusText": "OK",
+      "contentLength": "205421281"
+    }
+  ],
+  "probes": [
+    {
+      "phase": "approved-pipeline",
+      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64.stage-9c6cb270-c212-48db-a392-2d1c5bc661de\\jdk-21.0.13+9\\bin\\java.exe",
+      "args": [
+        "-version"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\temp\\sxclaw-portable-MkAw3X\\scratch",
+      "timeoutMs": 20000,
+      "stdout": "",
+      "stderr": "openjdk version \"21.0.13\" 2026-10-20 LTS\r\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)\r\n",
+      "exitCode": 0
+    },
+    {
+      "phase": "approved-pipeline",
+      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64.stage-9c6cb270-c212-48db-a392-2d1c5bc661de\\jdk-21.0.13+9\\bin\\javac.exe",
+      "args": [
+        "-version"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\temp\\sxclaw-portable-MkAw3X\\scratch",
+      "timeoutMs": 20000,
+      "stdout": "javac 21.0.13\r\n",
+      "stderr": "",
+      "exitCode": 0
+    },
+    {
+      "phase": "snapshot-probe",
+      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin\\java.exe",
+      "args": [
+        "-version"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\snapshot-scratch",
+      "timeoutMs": 20000,
+      "stdout": "",
+      "stderr": "openjdk version \"21.0.13\" 2026-10-20 LTS\r\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\r\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)\r\n",
+      "exitCode": 0
+    },
+    {
+      "phase": "snapshot-probe",
+      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin\\javac.exe",
+      "args": [
+        "-version"
+      ],
+      "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\snapshot-scratch",
+      "timeoutMs": 20000,
+      "stdout": "javac 21.0.13\r\n",
+      "stderr": "",
+      "exitCode": 0
+    }
+  ],
+  "transitions": [
+    {
+      "state": "downloading",
+      "bytes": 0,
+      "at": "2026-11-10T13:49:06.830Z"
+    },
+    {
+      "state": "verifying",
+      "bytes": 205421281,
+      "at": "2026-11-10T13:50:02.084Z"
+    },
+    {
+      "state": "extracting",
+      "bytes": 205421281,
+      "at": "2026-11-10T13:50:03.728Z"
+    },
+    {
+      "state": "probing",
+      "bytes": 205421281,
+      "at": "2026-11-10T13:50:10.605Z"
+    },
+    {
+      "state": "ready",
+      "bytes": 205421281,
+      "at": "2026-11-10T13:50:11.591Z"
+    }
+  ],
+  "checks": {
+    "planningNoSideEffects": "pass",
+    "declineNoSideEffects": "pass",
+    "exactFixtureApproval": "pass",
+    "publisherArchiveIntegrity": "pass",
+    "stagedNativeJavaAndJavac": "pass",
+    "snapshotNativeVersion": "pass",
+    "readyRereviewNoDownload": "pass",
+    "ownerInvalidation": "pass",
+    "noBundledJdk": "pass"
+  },
+  "retryCount": 0,
+  "checksumProvenance": "Bundled vetted publisher pin; checksumSource is retained as provenance, not fetched to redefine trust.",
+  "instrumentation": "Call-through observers only: real fetch, ProvisioningService and native spawnTool results are not substituted.",
+  "manifest": {
+    "id": "temurin-21-win-x64",
+    "tool": "jdk",
+    "label": "Eclipse Temurin JDK 21",
+    "version": "21.0.13",
+    "platform": "win32-x64",
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+    "sha256": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+    "checksumSource": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip.sha256.txt",
+    "sizeBytes": 205421281,
+    "maxBytes": 1073741824,
+    "trustedHosts": [
+      "github.com",
+      "release-assets.githubusercontent.com"
+    ],
+    "licenses": [
+      {
+        "id": "openjdk-gpl2-classpath",
+        "label": "GPLv2 with Classpath Exception",
+        "url": "https://openjdk.org/legal/gplv2+ce.html",
+        "requiresAcceptance": false
+      }
+    ]
+  },
+  "bundledManifest": {
+    "path": "D:\\NEWAP\\build\\bundled\\bundled-runtimes.json",
+    "sha256": "71d5e14f4edce29441f38f43d1ceb7b30ce8fb07be2144584c4b15e0e29f6f45",
+    "bytes": 488,
+    "tools": [
+      "node"
+    ],
+    "uploaded": false
+  },
+  "sourceFiles": [
+    {
+      "path": "apps/desktop/src/main/project-setup-manifest.ts",
+      "sha256": "7a2efd69b4d31004fdb49c960279ee9da4f30557112baa53ad846729d39c3545",
+      "bytes": 7294
+    },
+    {
+      "path": "apps/desktop/src/main/project-setup-service.ts",
+      "sha256": "f17275a1025315c392ec1c924fcff06e549a58c538068bf637b4c7feb7a330e7",
+      "bytes": 24946
+    },
+    {
+      "path": "apps/desktop/src/main/provisioning-service.ts",
+      "sha256": "c7129c73cdb1815ffafb37ea9450c6d6cc44b4b318a07dcea8810c5c0bb21115",
+      "bytes": 53603
+    },
+    {
+      "path": "apps/desktop/src/main/android-process.ts",
+      "sha256": "2f528defbfc0673b12d099582ed688b79a2111e1f8060a340783e004cdef5f50",
+      "bytes": 9582
+    },
+    {
+      "path": "packages/environment/src/artifact-download.ts",
+      "sha256": "1dc0a5993f411f5d696294724b5c56c97afac46999a6117879f76173c1c7210f",
+      "bytes": 10136
+    },
+    {
+      "path": "packages/environment/src/artifact-extract-zip.ts",
+      "sha256": "9ec5964b558c2cde610169164aa265a10fe3487cf1ba03d940016c94412dc33c",
+      "bytes": 9370
+    }
+  ],
+  "ownedTempDirectory": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK",
+  "fixtureScope": {
+    "workspacePath": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\workspace",
+    "ownerId": "jdk-fixture-owner",
+    "userId": "jdk-fixture-user",
+    "trusted": true
+  },
+  "baseline": [
+    {
+      "path": "temp",
+      "kind": "directory"
+    },
+    {
+      "path": "workspace",
+      "kind": "directory"
+    },
+    {
+      "path": "workspace\\AndroidManifest.xml",
+      "kind": "file",
+      "sha256": "210b3d14a51acf745944ae4b1ca0ff21ba2ecd3fa86740aaab4af09f7758ce42",
+      "bytes": 45
+    }
+  ],
+  "firstPlan": {
+    "id": "73e3a82b-4401-4b1e-8b78-62ad85a2504b",
+    "workspacePath": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace",
+    "createdAt": 1794318546800,
+    "expiresAt": 1794319446800,
+    "state": "review",
+    "entries": [
+      {
+        "id": "temurin-21-win-x64",
+        "tool": "jdk",
+        "language": "java",
+        "label": "Eclipse Temurin JDK 21",
+        "version": "21.0.13",
+        "action": "download",
+        "source": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+        "checksum": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+        "sizeBytes": 205421281,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64",
+        "licenses": [
+          {
+            "id": "openjdk-gpl2-classpath",
+            "label": "GPLv2 with Classpath Exception",
+            "url": "https://openjdk.org/legal/gplv2+ce.html",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "gradle-8.9",
+        "tool": "gradle",
+        "language": null,
+        "label": "Gradle 8.9",
+        "version": "8.9",
+        "action": "download",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": null,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\gradle-8.9",
+        "licenses": [
+          {
+            "id": "gradle-apache2",
+            "label": "Apache License 2.0",
+            "url": "https://github.com/gradle/gradle/blob/v8.9.0/LICENSE",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-cmdline-15859902-win",
+        "tool": "android-cmdline",
+        "language": null,
+        "label": "Android SDK command-line tools",
+        "version": "15859902",
+        "action": "download",
+        "source": "https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip",
+        "checksum": "90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a",
+        "sizeBytes": 155655386,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\android-cmdline-15859902-win",
+        "licenses": [
+          {
+            "id": "android-sdk-terms",
+            "label": "Android SDK License Agreement",
+            "url": "https://developer.android.com/studio/terms",
+            "requiresAcceptance": true
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-wrapper-properties",
+        "tool": "gradle-wrapper",
+        "language": null,
+        "label": "Repair pinned Gradle wrapper properties",
+        "version": "8.9",
+        "action": "repair",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip.sha256",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": 0,
+        "destination": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace\\gradle\\wrapper\\gradle-wrapper.properties",
+        "licenses": [],
+        "dependencies": [
+          "gradle-8.9"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": "Writes only reviewed Gradle 8.9 URL/checksum properties; preserves other files. Does not run project code or generate a wrapper JAR. This IDE uses the verified distribution directly."
+      }
+    ],
+    "approvedEntryIds": [],
+    "notes": [
+      "No automatic downloads, package-manager installation, global PATH changes or project code execution. Only checked entries are approved.",
+      "Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.",
+      "Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.",
+      "Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation."
+    ]
+  },
+  "declinedPlan": {
+    "id": "73e3a82b-4401-4b1e-8b78-62ad85a2504b",
+    "workspacePath": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace",
+    "createdAt": 1794318546800,
+    "expiresAt": 1794319446800,
+    "state": "denied",
+    "entries": [
+      {
+        "id": "temurin-21-win-x64",
+        "tool": "jdk",
+        "language": "java",
+        "label": "Eclipse Temurin JDK 21",
+        "version": "21.0.13",
+        "action": "download",
+        "source": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+        "checksum": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+        "sizeBytes": 205421281,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64",
+        "licenses": [
+          {
+            "id": "openjdk-gpl2-classpath",
+            "label": "GPLv2 with Classpath Exception",
+            "url": "https://openjdk.org/legal/gplv2+ce.html",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "gradle-8.9",
+        "tool": "gradle",
+        "language": null,
+        "label": "Gradle 8.9",
+        "version": "8.9",
+        "action": "download",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": null,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\gradle-8.9",
+        "licenses": [
+          {
+            "id": "gradle-apache2",
+            "label": "Apache License 2.0",
+            "url": "https://github.com/gradle/gradle/blob/v8.9.0/LICENSE",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-cmdline-15859902-win",
+        "tool": "android-cmdline",
+        "language": null,
+        "label": "Android SDK command-line tools",
+        "version": "15859902",
+        "action": "download",
+        "source": "https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip",
+        "checksum": "90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a",
+        "sizeBytes": 155655386,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\android-cmdline-15859902-win",
+        "licenses": [
+          {
+            "id": "android-sdk-terms",
+            "label": "Android SDK License Agreement",
+            "url": "https://developer.android.com/studio/terms",
+            "requiresAcceptance": true
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-wrapper-properties",
+        "tool": "gradle-wrapper",
+        "language": null,
+        "label": "Repair pinned Gradle wrapper properties",
+        "version": "8.9",
+        "action": "repair",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip.sha256",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": 0,
+        "destination": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace\\gradle\\wrapper\\gradle-wrapper.properties",
+        "licenses": [],
+        "dependencies": [
+          "gradle-8.9"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": "Writes only reviewed Gradle 8.9 URL/checksum properties; preserves other files. Does not run project code or generate a wrapper JAR. This IDE uses the verified distribution directly."
+      }
+    ],
+    "approvedEntryIds": [],
+    "notes": [
+      "No automatic downloads, package-manager installation, global PATH changes or project code execution. Only checked entries are approved.",
+      "Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.",
+      "Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.",
+      "Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation."
+    ]
+  },
+  "noSideEffectCounts": {
+    "afterPlanningAndDecline": {
+      "installCalls": 0,
+      "requests": 0,
+      "probes": 0
+    },
+    "storeExists": false,
+    "treeUnchangedExceptExplicitSqliteDecision": true
+  },
+  "approvedReview": {
+    "id": "d201d6a4-be1e-4881-ba7d-ef41956db2b0",
+    "workspacePath": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace",
+    "createdAt": 1794318546818,
+    "expiresAt": 1794319446818,
+    "state": "review",
+    "entries": [
+      {
+        "id": "temurin-21-win-x64",
+        "tool": "jdk",
+        "language": "java",
+        "label": "Eclipse Temurin JDK 21",
+        "version": "21.0.13",
+        "action": "download",
+        "source": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+        "checksum": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+        "sizeBytes": 205421281,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64",
+        "licenses": [
+          {
+            "id": "openjdk-gpl2-classpath",
+            "label": "GPLv2 with Classpath Exception",
+            "url": "https://openjdk.org/legal/gplv2+ce.html",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "gradle-8.9",
+        "tool": "gradle",
+        "language": null,
+        "label": "Gradle 8.9",
+        "version": "8.9",
+        "action": "download",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": null,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\gradle-8.9",
+        "licenses": [
+          {
+            "id": "gradle-apache2",
+            "label": "Apache License 2.0",
+            "url": "https://github.com/gradle/gradle/blob/v8.9.0/LICENSE",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-cmdline-15859902-win",
+        "tool": "android-cmdline",
+        "language": null,
+        "label": "Android SDK command-line tools",
+        "version": "15859902",
+        "action": "download",
+        "source": "https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip",
+        "checksum": "90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a",
+        "sizeBytes": 155655386,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\android-cmdline-15859902-win",
+        "licenses": [
+          {
+            "id": "android-sdk-terms",
+            "label": "Android SDK License Agreement",
+            "url": "https://developer.android.com/studio/terms",
+            "requiresAcceptance": true
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-wrapper-properties",
+        "tool": "gradle-wrapper",
+        "language": null,
+        "label": "Repair pinned Gradle wrapper properties",
+        "version": "8.9",
+        "action": "repair",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip.sha256",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": 0,
+        "destination": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace\\gradle\\wrapper\\gradle-wrapper.properties",
+        "licenses": [],
+        "dependencies": [
+          "gradle-8.9"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": "Writes only reviewed Gradle 8.9 URL/checksum properties; preserves other files. Does not run project code or generate a wrapper JAR. This IDE uses the verified distribution directly."
+      }
+    ],
+    "approvedEntryIds": [],
+    "notes": [
+      "No automatic downloads, package-manager installation, global PATH changes or project code execution. Only checked entries are approved.",
+      "Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.",
+      "Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.",
+      "Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation."
+    ]
+  },
+  "decisions": [
+    {
+      "id": "02a3195b-f6dd-44a0-a69e-bf8a7b24ed3c",
+      "runId": null,
+      "category": "runtime.install",
+      "target": "{\"fixture\":true,\"workspace\":\"c:\\\\users\\\\sidhu\\\\appdata\\\\local\\\\temp\\\\sxclaw-jdk21-mldxrk\\\\workspace\",\"ownerId\":\"jdk-fixture-owner\",\"userId\":\"jdk-fixture-user\",\"planId\":\"73e3a82b-4401-4b1e-8b78-62ad85a2504b\",\"entryIds\":[\"temurin-21-win-x64\"],\"licenseIds\":[]}",
+      "tier": "medium",
+      "ruleId": "project-setup:real-jdk21-fixture",
+      "outcome": "denied",
+      "decidedBy": "user",
+      "grantScope": null,
+      "expiresAt": null,
+      "decidedAt": 1794318546806
+    },
+    {
+      "id": "d0ac87a8-b605-43f1-8e7c-981e9c3febb6",
+      "runId": null,
+      "category": "runtime.install",
+      "target": "{\"fixture\":true,\"workspace\":\"c:\\\\users\\\\sidhu\\\\appdata\\\\local\\\\temp\\\\sxclaw-jdk21-mldxrk\\\\workspace\",\"ownerId\":\"jdk-fixture-owner\",\"userId\":\"jdk-fixture-user\",\"planId\":\"d201d6a4-be1e-4881-ba7d-ef41956db2b0\",\"entryIds\":[\"temurin-21-win-x64\"],\"licenseIds\":[]}",
+      "tier": "medium",
+      "ruleId": "project-setup:real-jdk21-fixture",
+      "outcome": "confirmed",
+      "decidedBy": "user",
+      "grantScope": null,
+      "expiresAt": null,
+      "decidedAt": 1794318546820
+    }
+  ],
+  "completedPlan": {
+    "id": "d201d6a4-be1e-4881-ba7d-ef41956db2b0",
+    "workspacePath": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace",
+    "createdAt": 1794318546818,
+    "expiresAt": 1794319446818,
+    "state": "completed",
+    "entries": [
+      {
+        "id": "temurin-21-win-x64",
+        "tool": "jdk",
+        "language": "java",
+        "label": "Eclipse Temurin JDK 21",
+        "version": "21.0.13",
+        "action": "download",
+        "source": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+        "checksum": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+        "sizeBytes": 205421281,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64",
+        "licenses": [
+          {
+            "id": "openjdk-gpl2-classpath",
+            "label": "GPLv2 with Classpath Exception",
+            "url": "https://openjdk.org/legal/gplv2+ce.html",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [],
+        "state": "ready",
+        "bytes": 205421281,
+        "message": null
+      },
+      {
+        "id": "gradle-8.9",
+        "tool": "gradle",
+        "language": null,
+        "label": "Gradle 8.9",
+        "version": "8.9",
+        "action": "download",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": null,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\gradle-8.9",
+        "licenses": [
+          {
+            "id": "gradle-apache2",
+            "label": "Apache License 2.0",
+            "url": "https://github.com/gradle/gradle/blob/v8.9.0/LICENSE",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-cmdline-15859902-win",
+        "tool": "android-cmdline",
+        "language": null,
+        "label": "Android SDK command-line tools",
+        "version": "15859902",
+        "action": "download",
+        "source": "https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip",
+        "checksum": "90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a",
+        "sizeBytes": 155655386,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\android-cmdline-15859902-win",
+        "licenses": [
+          {
+            "id": "android-sdk-terms",
+            "label": "Android SDK License Agreement",
+            "url": "https://developer.android.com/studio/terms",
+            "requiresAcceptance": true
+          }
+        ],
+        "dependencies": [
+          "temurin-21-win-x64"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-wrapper-properties",
+        "tool": "gradle-wrapper",
+        "language": null,
+        "label": "Repair pinned Gradle wrapper properties",
+        "version": "8.9",
+        "action": "repair",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip.sha256",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": 0,
+        "destination": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace\\gradle\\wrapper\\gradle-wrapper.properties",
+        "licenses": [],
+        "dependencies": [
+          "gradle-8.9"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": "Writes only reviewed Gradle 8.9 URL/checksum properties; preserves other files. Does not run project code or generate a wrapper JAR. This IDE uses the verified distribution directly."
+      }
+    ],
+    "approvedEntryIds": [
+      "temurin-21-win-x64"
+    ],
+    "notes": [
+      "No automatic downloads, package-manager installation, global PATH changes or project code execution. Only checked entries are approved.",
+      "Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.",
+      "Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.",
+      "Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation."
+    ]
+  },
+  "installation": {
+    "tool": "jdk",
+    "home": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9",
+    "executable": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin\\java.exe",
+    "version": "21.0.13",
+    "archive": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip"
+  },
+  "artifact": {
+    "path": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
+    "sha256": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+    "bytes": 205421281,
+    "expectedSha256": "a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+    "expectedBytes": 205421281
+  },
+  "environmentSnapshot": {
+    "JAVA_HOME": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9",
+    "PATH": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin"
+  },
+  "releaseMetadata": "IMPLEMENTOR=\"Eclipse Adoptium\"\r\nIMPLEMENTOR_VERSION=\"Temurin-21.0.13+9\"\r\nJAVA_RUNTIME_VERSION=\"21.0.13+9-LTS\"\r\nJAVA_VERSION=\"21.0.13\"\r\nJAVA_VERSION_DATE=\"2026-10-20\"\r\nLIBC=\"default\"\r\nMODULES=\"java.base java.compiler java.datatransfer java.xml java.prefs java.desktop java.instrument java.logging java.management java.security.sasl java.naming java.rmi java.management.rmi java.net.http java.scripting java.security.jgss java.transaction.xa java.sql java.sql.rowset java.xml.crypto java.se java.smartcardio jdk.accessibility jdk.internal.jvmstat jdk.attach jdk.charsets jdk.internal.opt jdk.zipfs jdk.compiler jdk.crypto.ec jdk.crypto.cryptoki jdk.crypto.mscapi jdk.dynalink jdk.internal.ed jdk.editpad jdk.hotspot.agent jdk.httpserver jdk.incubator.vector jdk.internal.le jdk.internal.vm.ci jdk.internal.vm.compiler jdk.internal.vm.compiler.management jdk.jartool jdk.javadoc jdk.jcmd jdk.management jdk.management.agent jdk.jconsole jdk.jdeps jdk.jdwp.agent jdk.jdi jdk.jfr jdk.jlink jdk.jpackage jdk.jshell jdk.jsobject jdk.jstatd jdk.localedata jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.random jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.unsupported.desktop jdk.xml.dom\"\r\nOS_ARCH=\"x86_64\"\r\nOS_NAME=\"Windows\"\r\nSOURCE=\".:git:2ab10ca20c19\"\r\nBUILD_SOURCE=\"git:1cf43d7a3e77886bfea7d550a902e151a87d724d\"\nBUILD_SOURCE_REPO=\"https://github.com/adoptium/temurin-build.git\"\nSOURCE_REPO=\"https://github.com/adoptium/jdk21u.git\"\nFULL_VERSION=\"21.0.13+9-LTS\"\nSEMANTIC_VERSION=\"21.0.13+9\"\nBUILD_INFO=\"OS: Windows Server 2022 Version: 10.0\"\nJVM_VARIANT=\"Hotspot\"\nJVM_VERSION=\"21.0.13+9-LTS\"\nIMAGE_TYPE=\"JDK\"\n",
+  "toolchains": [
+    {
+      "id": "project-jdk",
+      "tool": "jdk",
+      "version": "21.0.13",
+      "source": "store",
+      "path": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin\\java.exe",
+      "arch": null,
+      "fingerprint": null,
+      "health": "healthy",
+      "lastProbeId": "project-setup-approved-probe",
+      "installedByJobId": null,
+      "note": "Approved and probed for this workspace/window/user only."
+    }
+  ],
+  "rereview": {
+    "id": "370e32e8-bfd7-432c-aa8a-c8ced12824c4",
+    "workspacePath": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace",
+    "createdAt": 1794318613866,
+    "expiresAt": 1794319513866,
+    "state": "review",
+    "entries": [
+      {
+        "id": "existing-java",
+        "tool": "jdk",
+        "language": "java",
+        "label": "Java (OpenJDK)",
+        "version": "21.0.13",
+        "action": "probe",
+        "source": null,
+        "checksum": null,
+        "sizeBytes": 0,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\temurin-21-win-x64\\jdk-21.0.13+9\\bin\\java.exe",
+        "licenses": [],
+        "dependencies": [],
+        "state": "ready",
+        "bytes": 0,
+        "message": "Already approved and probed in this workspace/window/user session; no reinstall or repeated probe is needed."
+      },
+      {
+        "id": "gradle-8.9",
+        "tool": "gradle",
+        "language": null,
+        "label": "Gradle 8.9",
+        "version": "8.9",
+        "action": "download",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": null,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\gradle-8.9",
+        "licenses": [
+          {
+            "id": "gradle-apache2",
+            "label": "Apache License 2.0",
+            "url": "https://github.com/gradle/gradle/blob/v8.9.0/LICENSE",
+            "requiresAcceptance": false
+          }
+        ],
+        "dependencies": [
+          "existing-java"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-cmdline-15859902-win",
+        "tool": "android-cmdline",
+        "language": null,
+        "label": "Android SDK command-line tools",
+        "version": "15859902",
+        "action": "download",
+        "source": "https://dl.google.com/android/repository/commandlinetools-win-15859902_latest.zip",
+        "checksum": "90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a",
+        "sizeBytes": 155655386,
+        "destination": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK\\store\\projects\\70073f8614a68aed9263680d1c83abf79477f06bb8f9f6272569faaea9c55023\\tools\\android-cmdline-15859902-win",
+        "licenses": [
+          {
+            "id": "android-sdk-terms",
+            "label": "Android SDK License Agreement",
+            "url": "https://developer.android.com/studio/terms",
+            "requiresAcceptance": true
+          }
+        ],
+        "dependencies": [
+          "existing-java"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": null
+      },
+      {
+        "id": "android-wrapper-properties",
+        "tool": "gradle-wrapper",
+        "language": null,
+        "label": "Repair pinned Gradle wrapper properties",
+        "version": "8.9",
+        "action": "repair",
+        "source": "https://downloads.gradle.org/distributions/gradle-8.9-bin.zip.sha256",
+        "checksum": "d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab",
+        "sizeBytes": 0,
+        "destination": "c:\\users\\sidhu\\appdata\\local\\temp\\sxclaw-jdk21-mldxrk\\workspace\\gradle\\wrapper\\gradle-wrapper.properties",
+        "licenses": [],
+        "dependencies": [
+          "gradle-8.9"
+        ],
+        "state": "planned",
+        "bytes": 0,
+        "message": "Writes only reviewed Gradle 8.9 URL/checksum properties; preserves other files. Does not run project code or generate a wrapper JAR. This IDE uses the verified distribution directly."
+      }
+    ],
+    "approvedEntryIds": [],
+    "notes": [
+      "No automatic downloads, package-manager installation, global PATH changes or project code execution. Only checked entries are approved.",
+      "Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.",
+      "Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.",
+      "Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation."
+    ]
+  },
+  "rereviewCounts": {
+    "before": {
+      "installs": 1,
+      "requests": 3,
+      "probes": 4
+    },
+    "after": {
+      "installs": 1,
+      "requests": 3,
+      "probes": 4
+    }
+  },
+  "invalidatedEnvironmentSnapshot": {},
+  "installCalls": 1,
+  "downloadBytesObserved": 205421281,
+  "finalEnvironmentSnapshot": {},
+  "databaseHealth": {
+    "healthy": true,
+    "quickCheck": "ok",
+    "migrationVersion": 36,
+    "fts5Available": true
+  },
+  "fixtureEnvironmentRows": {
+    "jobs": 0,
+    "toolchains": 0
+  },
+  "workerEnvironmentRestored": true,
+  "finishedAt": "2026-11-10T13:50:14.253Z",
+  "durationMs": 67581,
+  "cleanup": {
+    "state": "removed",
+    "ownedTempDirectory": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-jdk21-mLDxRK"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@openassist/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@openassist/database": "*",
+    "@openassist/shared-contracts": "*",
+    "cron-parser": "^5.10.0",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.9.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "dataset": 18000,
+  "note": "deterministic scale fixture, not live inventory",
+  "firstPaintMs": 499,
+  "initialDomRows": 13,
+  "searchMs": 206,
+  "searchRows": 1,
+  "loadMoreMs": 153,
+  "domAfterMore": 13,
+  "scrollMs": 423,
+  "metrics": {
+    "rss": 164917248,
+    "processes": 5
+  },
+  "result": "pass"
+}

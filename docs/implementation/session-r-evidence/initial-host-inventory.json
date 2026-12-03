@@ -1,0 +1,230 @@
+{
+  "capturedAt": "2026-11-04T08:32:43.712Z",
+  "policy": "Read-only inventory. No installations, license acceptance, PATH mutation or elevation.",
+  "host": {
+    "platform": "win32",
+    "release": "10.0.19045",
+    "arch": "x64",
+    "cpus": [
+      "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz",
+      "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz",
+      "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz",
+      "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz"
+    ],
+    "ramBytes": 25158995968,
+    "freeRamBytes": 13023985664,
+    "workspaceFreeBytes": 47950581760
+  },
+  "configuredRoots": [
+    {
+      "name": "JAVA_HOME",
+      "value": null
+    },
+    {
+      "name": "ANDROID_HOME",
+      "value": null
+    },
+    {
+      "name": "ANDROID_SDK_ROOT",
+      "value": null
+    },
+    {
+      "name": "FLUTTER_ROOT",
+      "value": null
+    }
+  ],
+  "windowsFacts": {
+    "exitCode": 0,
+    "stdout": "{\r\n    \"HypervisorPresent\":  true,\r\n    \"Cpu\":  [\r\n                {\r\n                    \"Name\":  \"Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz\",\r\n                    \"Architecture\":  9,\r\n                    \"VirtualizationFirmwareEnabled\":  false,\r\n                    \"SecondLevelAddressTranslationExtensions\":  false,\r\n                    \"VMMonitorModeExtensions\":  false\r\n                }\r\n            ],\r\n    \"Disks\":  [\r\n                  {\r\n                      \"DeviceID\":  \"C:\",\r\n                      \"Size\":  255388270592,\r\n                      \"FreeSpace\":  47957118976\r\n                  },\r\n                  {\r\n                      \"DeviceID\":  \"D:\",\r\n                      \"Size\":  1000186310656,\r\n                      \"FreeSpace\":  628854657024\r\n                  }\r\n              ],\r\n    \"WHP\":  [\r\n                {\r\n                    \"Name\":  \"HypervisorPlatform\",\r\n                    \"InstallState\":  2\r\n                }\r\n            ]\r\n}"
+  },
+  "tools": [
+    {
+      "tool": "dotnet",
+      "paths": [
+        "C:\\Program Files\\dotnet\\dotnet.exe"
+      ],
+      "state": "found-not-yet-validated",
+      "versionProbe": {
+        "exitCode": 2147516561,
+        "stdout": "",
+        "stderr": "The command could not be loaded, possibly because:\r\n  * You intended to execute a .NET application:\r\n      The application '--version' does not exist.\r\n  * You intended to execute a .NET SDK command:\r\n      No .NET SDKs were found.\r\n\r\nDownload a .NET SDK:\r\nhttps://aka.ms/dotnet/download\r\n\r\nLearn about SDK resolution:\r\nhttps://aka.ms/dotnet/sdk-not-found",
+        "code": null
+      }
+    },
+    {
+      "tool": "MSBuild",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "cl",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "gcc",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "g++",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "clang",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "clang++",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "cmake",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "ninja",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "lldb-dap",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "gdb",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "java",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "javac",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "sdkmanager",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "avdmanager",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "adb",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "emulator",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "flutter",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "dart",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "netcoredbg",
+      "paths": [],
+      "state": "not-on-PATH"
+    },
+    {
+      "tool": "python",
+      "paths": [
+        "C:\\Users\\SIDHU\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "C:\\Users\\SIDHU\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+      ],
+      "state": "found-not-yet-validated",
+      "versionProbe": {
+        "exitCode": 0,
+        "stdout": "Python 3.12.10"
+      }
+    },
+    {
+      "tool": "node",
+      "paths": [
+        "C:\\Program Files\\nodejs\\node.exe"
+      ],
+      "state": "found-not-yet-validated",
+      "versionProbe": {
+        "exitCode": 0,
+        "stdout": "v24.20.0"
+      }
+    }
+  ],
+  "visualStudio": {
+    "exitCode": 0,
+    "stdout": "[\r\n  {\r\n    \"instanceId\": \"66f5306c\",\r\n    \"installDate\": \"2026-09-06T11:32:50Z\",\r\n    \"installationName\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n    \"installationPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\",\r\n    \"installationVersion\": \"17.14.37614.0\",\r\n    \"productId\": \"Microsoft.VisualStudio.Product.BuildTools\",\r\n    \"productPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\Common7\\\\Tools\\\\LaunchDevCmd.bat\",\r\n    \"state\": 4294967295,\r\n    \"isComplete\": true,\r\n    \"isLaunchable\": true,\r\n    \"isPrerelease\": false,\r\n    \"isRebootRequired\": false,\r\n    \"displayName\": \"Visual Studio Build Tools 2022\",\r\n    \"description\": \"The Visual Studio Build Tools allows you to build native and managed MSBuild-based applications without requiring the Visual Studio IDE. There are options to install the Visual C++ compilers and libraries, MFC, ATL, and C++/CLI support.\",\r\n    \"channelId\": \"VisualStudio.17.Release\",\r\n    \"channelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"enginePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\resources\\\\app\\\\ServiceHub\\\\Services\\\\Microsoft.VisualStudio.Setup.Service\",\r\n    \"installChannelUri\": \"https://aka.ms/vs/17/release/525978853_-560036173/channel\",\r\n    \"installedChannelId\": \"VisualStudio.17.Release\",\r\n    \"installedChannelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"releaseNotes\": \"https://docs.microsoft.com/en-us/visualstudio/releases/2022/release-notes-v17.14#17.14.39\",\r\n    \"resolvedInstallationPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\",\r\n    \"thirdPartyNotices\": \"https://go.microsoft.com/fwlink/?LinkId=661288\",\r\n    \"updateDate\": \"2026-09-06T11:32:50.2608605Z\",\r\n    \"catalog\": {\r\n      \"buildBranch\": \"d17.14\",\r\n      \"buildVersion\": \"17.14.37614.0\",\r\n      \"id\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n      \"localBuild\": \"build-lab\",\r\n      \"manifestName\": \"VisualStudio\",\r\n      \"manifestType\": \"installer\",\r\n      \"productDisplayVersion\": \"17.14.39 (August 2026)\",\r\n      \"productLine\": \"Dev17\",\r\n      \"productLineVersion\": \"2022\",\r\n      \"productMilestone\": \"RTW\",\r\n      \"productMilestoneIsPreRelease\": \"False\",\r\n      \"productName\": \"Visual Studio\",\r\n      \"productPatchVersion\": \"39\",\r\n      \"productPreReleaseMilestoneSuffix\": \"1.0\",\r\n      \"productReleaseNameSuffix\": \"(August 2026)\",\r\n      \"productSemanticVersion\": \"17.14.39+37614.0.-august.2026-\",\r\n      \"requiredEngineVersion\": \"3.14.2094.42856\"\r\n    },\r\n    \"properties\": {\r\n      \"campaignId\": \"winget\",\r\n      \"channelManifestId\": \"VisualStudio.17.Release/17.14.39+37614.0.-august.2026-\",\r\n      \"includeRecommended\": \"0\",\r\n      \"nickname\": \"\",\r\n      \"setupEngineFilePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\setup.exe\"\r\n    }\r\n  },\r\n  {\r\n    \"instanceId\": \"e3e72d62\",\r\n    \"installDate\": \"2026-09-06T11:36:15Z\",\r\n    \"installationName\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n    \"installationPath\": \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\",\r\n    \"installationVersion\": \"17.14.37614.0\",\r\n    \"productId\": \"Microsoft.VisualStudio.Product.Community\",\r\n    \"productPath\": \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\\\\Common7\\\\IDE\\\\devenv.exe\",\r\n    \"state\": 4294967295,\r\n    \"isComplete\": true,\r\n    \"isLaunchable\": true,\r\n    \"isPrerelease\": false,\r\n    \"isRebootRequired\": false,\r\n    \"displayName\": \"Visual Studio Community 2022\",\r\n    \"description\": \"Powerful IDE, free for students, open-source contributors, and individuals\",\r\n    \"channelId\": \"VisualStudio.17.Release\",\r\n    \"channelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"enginePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\resources\\\\app\\\\ServiceHub\\\\Services\\\\Microsoft.VisualStudio.Setup.Service\",\r\n    \"installChannelUri\": \"https://aka.ms/vs/17/release/525978853_-560036173/channel\",\r\n    \"installedChannelId\": \"VisualStudio.17.Release\",\r\n    \"installedChannelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"releaseNotes\": \"https://docs.microsoft.com/en-us/visualstudio/releases/2022/release-notes-v17.14#17.14.39\",\r\n    \"resolvedInstallationPath\": \"C:\\\\Program Files\\\\Microsoft Visual Studio\\\\2022\\\\Community\",\r\n    \"thirdPartyNotices\": \"https://go.microsoft.com/fwlink/?LinkId=661288\",\r\n    \"updateDate\": \"2026-09-06T11:36:15.0423601Z\",\r\n    \"catalog\": {\r\n      \"buildBranch\": \"d17.14\",\r\n      \"buildVersion\": \"17.14.37614.0\",\r\n      \"id\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n      \"localBuild\": \"build-lab\",\r\n      \"manifestName\": \"VisualStudio\",\r\n      \"manifestType\": \"installer\",\r\n      \"productDisplayVersion\": \"17.14.39 (August 2026)\",\r\n      \"productLine\": \"Dev17\",\r\n      \"productLineVersion\": \"2022\",\r\n      \"productMilestone\": \"RTW\",\r\n      \"productMilestoneIsPreRelease\": \"False\",\r\n      \"productName\": \"Visual Studio\",\r\n      \"productPatchVersion\": \"39\",\r\n      \"productPreReleaseMilestoneSuffix\": \"1.0\",\r\n      \"productReleaseNameSuffix\": \"(August 2026)\",\r\n      \"productSemanticVersion\": \"17.14.39+37614.0.-august.2026-\",\r\n      \"requiredEngineVersion\": \"3.14.2094.42856\"\r\n    },\r\n    \"properties\": {\r\n      \"campaignId\": \"winget\",\r\n      \"channelManifestId\": \"VisualStudio.17.Release/17.14.39+37614.0.-august.2026-\",\r\n      \"includeRecommended\": \"1\",\r\n      \"nickname\": \"2\",\r\n      \"setupEngineFilePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\setup.exe\"\r\n    }\r\n  }\r\n]"
+  },
+  "visualStudioCpp": {
+    "exitCode": 0,
+    "stdout": "[\r\n  {\r\n    \"instanceId\": \"66f5306c\",\r\n    \"installDate\": \"2026-09-06T11:32:50Z\",\r\n    \"installationName\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n    \"installationPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\",\r\n    \"installationVersion\": \"17.14.37614.0\",\r\n    \"productId\": \"Microsoft.VisualStudio.Product.BuildTools\",\r\n    \"productPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\Common7\\\\Tools\\\\LaunchDevCmd.bat\",\r\n    \"state\": 4294967295,\r\n    \"isComplete\": true,\r\n    \"isLaunchable\": true,\r\n    \"isPrerelease\": false,\r\n    \"isRebootRequired\": false,\r\n    \"displayName\": \"Visual Studio Build Tools 2022\",\r\n    \"description\": \"The Visual Studio Build Tools allows you to build native and managed MSBuild-based applications without requiring the Visual Studio IDE. There are options to install the Visual C++ compilers and libraries, MFC, ATL, and C++/CLI support.\",\r\n    \"channelId\": \"VisualStudio.17.Release\",\r\n    \"channelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"enginePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\resources\\\\app\\\\ServiceHub\\\\Services\\\\Microsoft.VisualStudio.Setup.Service\",\r\n    \"installChannelUri\": \"https://aka.ms/vs/17/release/525978853_-560036173/channel\",\r\n    \"installedChannelId\": \"VisualStudio.17.Release\",\r\n    \"installedChannelUri\": \"https://aka.ms/vs/17/release/channel\",\r\n    \"releaseNotes\": \"https://docs.microsoft.com/en-us/visualstudio/releases/2022/release-notes-v17.14#17.14.39\",\r\n    \"resolvedInstallationPath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\",\r\n    \"thirdPartyNotices\": \"https://go.microsoft.com/fwlink/?LinkId=661288\",\r\n    \"updateDate\": \"2026-09-06T11:32:50.2608605Z\",\r\n    \"catalog\": {\r\n      \"buildBranch\": \"d17.14\",\r\n      \"buildVersion\": \"17.14.37614.0\",\r\n      \"id\": \"VisualStudio/17.14.39+37614.0.-august.2026-\",\r\n      \"localBuild\": \"build-lab\",\r\n      \"manifestName\": \"VisualStudio\",\r\n      \"manifestType\": \"installer\",\r\n      \"productDisplayVersion\": \"17.14.39 (August 2026)\",\r\n      \"productLine\": \"Dev17\",\r\n      \"productLineVersion\": \"2022\",\r\n      \"productMilestone\": \"RTW\",\r\n      \"productMilestoneIsPreRelease\": \"False\",\r\n      \"productName\": \"Visual Studio\",\r\n      \"productPatchVersion\": \"39\",\r\n      \"productPreReleaseMilestoneSuffix\": \"1.0\",\r\n      \"productReleaseNameSuffix\": \"(August 2026)\",\r\n      \"productSemanticVersion\": \"17.14.39+37614.0.-august.2026-\",\r\n      \"requiredEngineVersion\": \"3.14.2094.42856\"\r\n    },\r\n    \"properties\": {\r\n      \"campaignId\": \"winget\",\r\n      \"channelManifestId\": \"VisualStudio.17.Release/17.14.39+37614.0.-august.2026-\",\r\n      \"includeRecommended\": \"0\",\r\n      \"nickname\": \"\",\r\n      \"setupEngineFilePath\": \"C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\Installer\\\\setup.exe\"\r\n    }\r\n  }\r\n]"
+  },
+  "dotnet": [
+    {
+      "args": [
+        "--info"
+      ],
+      "exitCode": 0,
+      "stdout": "Host:\r\n  Version:      9.0.7\r\n  Architecture: x64\r\n  Commit:       3c298d9f00\r\n  RID:          win-x64\r\n\r\n.NET SDKs installed:\r\n  No SDKs were found.\r\n\r\n.NET runtimes installed:\r\n  Microsoft.NETCore.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App]\r\n  Microsoft.WindowsDesktop.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App]\r\n\r\nOther architectures found:\r\n  None\r\n\r\nEnvironment variables:\r\n  Not set\r\n\r\nglobal.json file:\r\n  Not found\r\n\r\nLearn more:\r\n  https://aka.ms/dotnet/info\r\n\r\nDownload .NET:\r\n  https://aka.ms/dotnet/download"
+    },
+    {
+      "args": [
+        "--list-sdks"
+      ],
+      "exitCode": 0,
+      "stdout": ""
+    },
+    {
+      "args": [
+        "--list-runtimes"
+      ],
+      "exitCode": 0,
+      "stdout": "Microsoft.NETCore.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App]\r\nMicrosoft.WindowsDesktop.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App]"
+    }
+  ],
+  "standardRoots": [
+    {
+      "path": "C:\\Program Files\\dotnet\\sdk",
+      "exists": false
+    },
+    {
+      "path": "C:\\Program Files (x86)\\Windows Kits\\10",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\SIDHU\\AppData\\Local\\Android\\Sdk",
+      "exists": false
+    },
+    {
+      "path": "C:\\Program Files\\Android\\Android Studio",
+      "exists": false
+    },
+    {
+      "path": "C:\\src\\flutter",
+      "exists": false
+    },
+    {
+      "path": "C:\\Users\\SIDHU\\development\\flutter",
+      "exists": false
+    }
+  ]
+}

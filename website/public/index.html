@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101012" />
+    <meta
+      name="description"
+      content="SXCLAW is a free AI coding workspace for Windows. Connect your own model, review edits inline and build web, desktop and Android projects."
+    />
+    <meta property="og:title" content="SXCLAW — Your desktop AI workspace" />
+    <meta
+      property="og:description"
+      content="Write code, work with your own models and review every change in one Windows workspace."
+    />
+    <meta property="og:image" content="https://sxclawai.com/assets/hero.webp" />
+    <title>SXCLAW — Your desktop AI workspace</title>
+    <link rel="icon" href="/assets/mark.svg" />
+    <link
+      rel="preload"
+      as="font"
+      href="/assets/inter.woff2"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/site.css" />
+    <script type="module" src="/site.js"></script>
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap head-inner">
+        <a class="brand" href="#top" aria-label="SXCLAW home"
+          ><img src="/assets/mark.svg" width="33" height="33" alt="" /><b
+            >SXCLAW</b
+          ></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="#workspace">Workspace</a><a href="#models">Models</a
+          ><a href="#questions">FAQ</a>
+        </nav>
+        <a class="header-download" href="#download"
+          >Get SXCLAW <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-inner">
+          <div class="sculpture" aria-hidden="true">
+            <img src="/assets/hero.webp" alt="" fetchpriority="high" />
+          </div>
+          <div class="hero-copy">
+            <div class="eyebrow"><i></i>AI DEVELOPMENT ENVIRONMENT</div>
+            <h1>Build with AI.<br /><em>On your terms.</em></h1>
+            <p>
+              A free desktop workspace for your code, your tools and your choice
+              of AI model. From the first prompt to the final build.
+            </p>
+            <div class="hero-actions">
+              <a class="primary" href="/download/windows" data-download
+                ><span class="win" aria-hidden="true"></span>Download for
+                Windows</a
+              ><a class="quiet" href="#workspace"
+                >Explore workspace <span aria-hidden="true">↓</span></a
+              >
+            </div>
+            <small class="release-line" data-release
+              >Windows x64 · Desktop installer</small
+            >
+          </div>
+        </div>
+      </section>
+      <div class="facts">
+        <dl class="wrap">
+          <div>
+            <dt>PLATFORM</dt>
+            <dd>Windows <span>x64</span></dd>
+          </div>
+          <div>
+            <dt>PRICING</dt>
+            <dd>Free desktop app</dd>
+          </div>
+          <div>
+            <dt>MODEL ACCESS</dt>
+            <dd>Bring your own key</dd>
+          </div>
+        </dl>
+      </div>
+      <section class="wrap workspace section" id="workspace">
+        <div class="section-heading">
+          <div>
+            <p class="label">THE WORKSPACE</p>
+            <h2>Inside SXCLAW<span>.</span></h2>
+          </div>
+          <p>
+            Keep your project, editor and AI conversation in view as you work.
+          </p>
+        </div>
+        <div class="showcase">
+          <div
+            class="switcher"
+            role="group"
+            aria-label="Choose a workspace preview"
+          >
+            <button type="button" data-mode="review" aria-pressed="true">
+              Inline AI edits</button
+            ><button type="button" data-mode="desktop" aria-pressed="false">
+              Desktop IDE</button
+            ><button type="button" data-mode="mobile" aria-pressed="false">
+              Android IDE
+            </button>
+          </div>
+          <figure>
+            <a
+              id="preview-link"
+              href="/assets/review.png"
+              aria-label="Open full-size workspace screenshot"
+              ><img
+                id="preview"
+                src="/assets/review.png"
+                alt="SXCLAW editor showing an AI-proposed code change with added and removed lines"
+                loading="lazy"
+                width="1600"
+                height="860"
+            /></a>
+            <figcaption>
+              <span id="preview-caption" aria-live="polite"
+                >Review additions and removals in the file you are editing.
+                Accept the change or keep your original code.</span
+              ><a
+                id="enlarge"
+                href="/assets/review.png"
+                aria-label="Open full-size screenshot"
+                >↗</a
+              >
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="models" id="models">
+        <div class="wrap model-grid">
+          <div>
+            <p class="label">MODEL ACCESS</p>
+            <h2>Your workspace.<br /><em>Your model.</em></h2>
+            <p class="intro">
+              Bring your own key (BYOK) to connect an AI provider, or point
+              SXCLAW at a supported local endpoint.
+            </p>
+          </div>
+          <div class="feature-list">
+            <article>
+              <span class="glyph" aria-hidden="true">⌁</span>
+              <div>
+                <h3>Choose your provider</h3>
+                <p>
+                  Set your endpoint and model in the app. Switch models as the
+                  work changes.
+                </p>
+              </div>
+            </article>
+            <article>
+              <span class="glyph" aria-hidden="true">{ }</span>
+              <div>
+                <h3>Give the AI context</h3>
+                <p>
+                  Include a file, selection or diagnostics with your prompt so
+                  the model can work on the relevant code.
+                </p>
+              </div>
+            </article>
+            <article>
+              <span class="glyph" aria-hidden="true">±</span>
+              <div>
+                <h3>Stay in the review loop</h3>
+                <p>
+                  Inspect proposed changes inline before applying them to the
+                  files on your machine.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section class="wrap faq section" id="questions">
+        <div>
+          <p class="label">SUPPORT</p>
+          <h2>Questions<span>.</span></h2>
+        </div>
+        <div>
+          <details open>
+            <summary>Is SXCLAW free?</summary>
+            <p>
+              Yes. The desktop app is free to download and use. When you connect
+              a hosted model, that provider’s pricing and usage limits apply to
+              your account.
+            </p>
+          </details>
+          <details>
+            <summary>Can I code without an AI key?</summary>
+            <p>
+              Yes. Open a folder and use the editor, terminal and project tools.
+              Connect an AI model when you want chat or assisted edits.
+            </p>
+          </details>
+          <details>
+            <summary>What can I build?</summary>
+            <p>
+              Work on web and scripting projects, C++ and C# desktop projects,
+              or Android and Flutter apps. Compilers, SDKs and device tools
+              depend on the project you open.
+            </p>
+          </details>
+          <details>
+            <summary>Where does my code go when I use AI?</summary>
+            <p>
+              Project files live on your PC. When you use a hosted model, the
+              prompt and the project context included in that request go to the
+              provider you configured.
+            </p>
+          </details>
+          <details>
+            <summary>How do Windows updates work?</summary>
+            <p>
+              Update-enabled builds check for new releases when the workspace
+              opens and periodically while it runs. A green Update button
+              appears when a newer installer is available. You choose when to
+              download and install it.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="download" id="download">
+        <div class="wrap download-inner">
+          <div>
+            <p class="label">WINDOWS DOWNLOAD</p>
+            <h2>Get SXCLAW<span>.</span></h2>
+            <p id="release-status" role="status">
+              Windows x64 desktop installer
+            </p>
+          </div>
+          <a class="primary" href="/download/windows" data-download
+            ><span class="win" aria-hidden="true"></span>Download for Windows</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#top"
+        ><img src="/assets/mark.svg" width="24" height="24" alt="" /><b
+          >SXCLAW</b
+        ></a
+      ><span>Desktop AI workspace</span><a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

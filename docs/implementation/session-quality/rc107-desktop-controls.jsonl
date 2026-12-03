@@ -1,0 +1,123 @@
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue offline","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Code","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Keep read-only","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Reject all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Accept all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Code","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Languages","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Language project tools","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Restore explicitly; may contact configured NuGet sources","family":"desktop"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Continue offline","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Continue","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Code","family":"shell"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Keep read-only","family":"desktop"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Toggle theme","family":"desktop"}
+{"journey":"syntax colours, typed waves, split focus, and a reserved-character filename survive both themes","label":"Split right","family":"desktop"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Continue offline","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Continue","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Code","family":"shell"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Close","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Extensions","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Install from VSIX…","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Install from VSIX…","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Python","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"c:\\Python315\\python.exe","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"Code Runner","family":"general"}
+{"journey":"SXCLAW runs a 300-module Python project and selects an interpreter in the original window","label":"analysis.py","family":"general"}
+{"journey":"configured Numes DeepSeek repairs a real project through reviewed patch and task execution","label":"Continue offline","family":"shell"}
+{"journey":"configured Numes DeepSeek repairs a real project through reviewed patch and task execution","label":"Continue","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Code","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Run and Debug","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Native","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"CMake project","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Executable","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Debug project","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Step over","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Locals","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Disconnect","family":"desktop"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Continue offline","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Continue","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Code","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"New project…","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"C++ & .NET","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Create project","family":"shell"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Keep read-only","family":"desktop"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Build output","family":"desktop"}
+{"journey":"create cpp-cmake opens its starting file and relevant workspace","label":"Toggle theme","family":"desktop"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Continue offline","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Continue","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Code","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"New project…","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"C++ & .NET","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Create project","family":"shell"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Keep read-only","family":"desktop"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Build output","family":"desktop"}
+{"journey":"create csharp-framework opens its starting file and relevant workspace","label":"Toggle theme","family":"desktop"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Continue offline","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Continue","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Code","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"New project…","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Android & Flutter","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Create project","family":"shell"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Keep read-only","family":"mobile"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Devices and preview","family":"mobile"}
+{"journey":"create android-kotlin opens its starting file and relevant workspace","label":"Toggle theme","family":"mobile"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Continue offline","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Continue","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Code","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"New project…","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Android & Flutter","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Create project","family":"shell"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Keep read-only","family":"mobile"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Devices and preview","family":"mobile"}
+{"journey":"create flutter-app opens its starting file and relevant workspace","label":"Toggle theme","family":"mobile"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Continue offline","family":"shell"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Continue","family":"shell"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Code","family":"shell"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Keep read-only","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Click to trust this workspace and allow approved model writes and execution.","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Extensions","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Use themeDracula Theme","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"In use — click to resetDracula Theme","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Use themeGitHub Light Default","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"In use — click to resetGitHub Light Default","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Use themeAtom One Dark","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"In use — click to resetAtom One Dark","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Use themeNight Owl","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"In use — click to resetNight Owl","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Install from VSIX…","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Explorer","family":"general"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Keep read-only","family":"mobile"}
+{"journey":"six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window","label":"Customize IDE tools","family":"mobile"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Continue offline","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Continue","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Code","family":"shell"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Keep read-only","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Click to trust this workspace and allow approved model writes and execution.","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Tasks","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Run: npm run build","family":"general"}
+{"journey":"warehouse project builds and reconciles inventory, previews it and saves an editor change","label":"Close","family":"general"}

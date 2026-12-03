@@ -1,0 +1,29 @@
+[
+  {
+    "language": "C#",
+    "exit": 0,
+    "output": "5050",
+    "expected": "5050",
+    "hashBefore": "0A1B7CA731245DE1F267A9C3C4D1EF8705E0821923FCDD6E0D61C31132F51240",
+    "hashAfter": "0A1B7CA731245DE1F267A9C3C4D1EF8705E0821923FCDD6E0D61C31132F51240",
+    "matchAfter": true
+  },
+  {
+    "language": "C++",
+    "exit": 0,
+    "output": "5050",
+    "expected": "5050",
+    "hashBefore": "9C2577EACB115C305D7A1A0B10AA0B16D0B7B697824E151D190C62B21DD2EB8C",
+    "hashAfter": "9C2577EACB115C305D7A1A0B10AA0B16D0B7B697824E151D190C62B21DD2EB8C",
+    "matchAfter": true
+  },
+  {
+    "language": "Dart",
+    "exit": 0,
+    "output": "5050",
+    "expected": "5050",
+    "hashBefore": "DBC2DA722F24A786DAA23C053EF61F04E52D6675C43F572BF36F4289971E6D46",
+    "hashAfter": "DBC2DA722F24A786DAA23C053EF61F04E52D6675C43F572BF36F4289971E6D46",
+    "matchAfter": true
+  }
+]

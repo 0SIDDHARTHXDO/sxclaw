@@ -1,0 +1,47 @@
+[
+  {
+    "name": "typecheck",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--noEmit",
+      "-p",
+      "tsconfig.node.json"
+    ],
+    "startedAt": "2026-11-07T11:49:45.702Z",
+    "endedAt": "2026-11-07T11:49:50.033Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "renderer-typecheck",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/typescript/bin/tsc",
+      "--noEmit",
+      "-p",
+      "apps/renderer/tsconfig.json"
+    ],
+    "startedAt": "2026-11-07T11:49:50.034Z",
+    "endedAt": "2026-11-07T11:49:53.884Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\baseline-gates\\unit.json"
+    ],
+    "startedAt": "2026-11-07T11:49:53.884Z",
+    "endedAt": "2026-11-07T11:52:59.692Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  }
+]

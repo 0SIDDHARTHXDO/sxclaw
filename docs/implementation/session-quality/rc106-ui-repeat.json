@@ -1,0 +1,226 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc106-ui-repeat-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "warehouse-project.spec.ts",
+          "provider-editor-acceptance.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc106-ui-repeat.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "provider-editor-acceptance.spec.ts",
+      "file": "provider-editor-acceptance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "account forms, provider setup and an editable JSON lightbulb in the packaged workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 30175,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeInViewport\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.provider-connection').getByRole('button', { name: 'Save securely' })\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeInViewport\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.provider-connection').getByRole('button', { name: 'Save securely' })\u001b[22m\n\u001b[2m    13 × locator resolved to <button type=\"submit\" class=\"primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"viewport ratio 0\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeInViewport\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.provider-connection').getByRole('button', { name: 'Save securely' })\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeInViewport\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.provider-connection').getByRole('button', { name: 'Save securely' })\u001b[22m\n\u001b[2m    13 × locator resolved to <button type=\"submit\" class=\"primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"viewport ratio 0\"\u001b[22m\n\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts:32:71",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                      "column": 71,
+                      "line": 32
+                    },
+                    "snippet": "  30 |     await form.getByText('Advanced reasoning compatibility', { exact: true }).click()\n  31 |     await expect(form.getByLabel('Base URL', { exact: true })).toBeVisible()\n> 32 |     await expect(form.getByRole('button', { name: 'Save securely' })).toBeInViewport()\n     |                                                                       ^\n  33 |     await form.screenshot({ path: info.outputPath('provider-connection.png') })\n  34 |     await page.keyboard.press('Escape')\n  35 |     await expect(form).toHaveCount(0)"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                        "column": 71,
+                        "line": 32
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeInViewport\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.provider-connection').getByRole('button', { name: 'Save securely' })\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeInViewport\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.provider-connection').getByRole('button', { name: 'Save securely' })\u001b[22m\n\u001b[2m    13 × locator resolved to <button type=\"submit\" class=\"primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"viewport ratio 0\"\u001b[22m\n\n\n  30 |     await form.getByText('Advanced reasoning compatibility', { exact: true }).click()\n  31 |     await expect(form.getByLabel('Base URL', { exact: true })).toBeVisible()\n> 32 |     await expect(form.getByRole('button', { name: 'Save securely' })).toBeInViewport()\n     |                                                                       ^\n  33 |     await form.screenshot({ path: info.outputPath('provider-connection.png') })\n  34 |     await page.keyboard.press('Escape')\n  35 |     await expect(form).toHaveCount(0)\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts:32:71"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:40:57.443Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc106-ui-repeat-results\\provider-editor-acceptance-543fe-b-in-the-packaged-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc106-ui-repeat-results\\provider-editor-acceptance-543fe-b-in-the-packaged-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                    "column": 71,
+                    "line": 32
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "26faecd0643808c9b68e-9a011f23b4d354aeb371",
+          "file": "provider-editor-acceptance.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-01T10:40:55.007Z",
+    "duration": 32696.731000000003,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

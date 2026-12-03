@@ -1,0 +1,122 @@
+[
+  {
+    "name": "SESSION_AH_TITAN_FINAL_REPORT.md",
+    "exists": true,
+    "bytes": 8238
+  },
+  {
+    "name": "SESSION_AH_TITAN_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 3436
+  },
+  {
+    "name": "SESSION_AH_FULL_FEATURE_INVENTORY.md",
+    "exists": true,
+    "bytes": 7942
+  },
+  {
+    "name": "SESSION_AH_MASTER_CAPABILITY_MATRIX.json",
+    "exists": true,
+    "bytes": 121711
+  },
+  {
+    "name": "SESSION_AH_ARCHITECTURE_AUDIT.md",
+    "exists": true,
+    "bytes": 4743
+  },
+  {
+    "name": "SESSION_AH_MISSING_FEATURE_IMPLEMENTATION.md",
+    "exists": true,
+    "bytes": 4501
+  },
+  {
+    "name": "SESSION_AH_CHANGED_FILES.md",
+    "exists": true,
+    "bytes": 2074
+  },
+  {
+    "name": "SESSION_AH_AUTOMATION_AUDIT.md",
+    "exists": true,
+    "bytes": 3560
+  },
+  {
+    "name": "SESSION_AH_AUTOMATION_RUNTIME_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 2321
+  },
+  {
+    "name": "SESSION_AH_AUTOMATION_SECURITY.md",
+    "exists": true,
+    "bytes": 1660
+  },
+  {
+    "name": "SESSION_AH_VOICE_ARCHITECTURE.md",
+    "exists": true,
+    "bytes": 3306
+  },
+  {
+    "name": "SESSION_AH_REALTIME_VOICE_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 2435
+  },
+  {
+    "name": "SESSION_AH_VOICE_PRIVACY.md",
+    "exists": true,
+    "bytes": 1505
+  },
+  {
+    "name": "SESSION_AH_IDE_CAPABILITY_AUDIT.md",
+    "exists": true,
+    "bytes": 1719
+  },
+  {
+    "name": "SESSION_AH_AI_CODING_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 1258
+  },
+  {
+    "name": "SESSION_AH_EXTENSION_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 1499
+  },
+  {
+    "name": "SESSION_AH_LANGUAGE_TOOLCHAIN_MATRIX.md",
+    "exists": true,
+    "bytes": 1804
+  },
+  {
+    "name": "SESSION_AH_AUTHENTICATION_AND_DATA.md",
+    "exists": true,
+    "bytes": 1977
+  },
+  {
+    "name": "SESSION_AH_SECURITY_REPORT.md",
+    "exists": true,
+    "bytes": 3055
+  },
+  {
+    "name": "SESSION_AH_PERFORMANCE_REPORT.md",
+    "exists": true,
+    "bytes": 2316
+  },
+  {
+    "name": "SESSION_AH_ACCESSIBILITY_REPORT.md",
+    "exists": true,
+    "bytes": 1694
+  },
+  {
+    "name": "SESSION_AH_PACKAGED_APP_ACCEPTANCE.md",
+    "exists": true,
+    "bytes": 2270
+  },
+  {
+    "name": "SESSION_AH_RELEASE_READINESS.md",
+    "exists": true,
+    "bytes": 2444
+  },
+  {
+    "name": "SESSION_AH_ASTRA_CRITICAL_FINDINGS.md",
+    "exists": true,
+    "bytes": 2827
+  }
+]

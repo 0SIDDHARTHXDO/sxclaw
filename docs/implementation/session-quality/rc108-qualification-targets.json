@@ -1,0 +1,12 @@
+{
+  "virtualBoxInventory": "read",
+  "registeredVMs": 1,
+  "model": "deepseek/deepseek-v4.1-flash:free",
+  "guests": [
+    {
+      "ostype": "Debian (64-bit)",
+      "VMState": "poweroff"
+    }
+  ],
+  "windowsMediaCandidates": 0
+}

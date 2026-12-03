@@ -1,0 +1,348 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
+import { defaultComputerUseSettings } from '@openassist/shared-contracts'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { ApprovalGateway } from './approval-gateway'
+import { appendLedgerEvent, ledgerWorkspaceId } from './run-ledger'
+import type { ScreenFrame } from '@openassist/computer-use'
+
+// No default service test may start the PowerShell host, even during cleanup.
+vi.mock('@openassist/computer-use', async importOriginal => {
+  const actual = await importOriginal<typeof import('@openassist/computer-use')>()
+  return { ...actual, createDesktopHost: () => ({ host: { releaseHeld: async () => {}, emergencyStop: async () => {}, dispose: async () => {} }, supported: true }) }
+})
+
+vi.mock('electron', () => {
+  class MockBrowserWindow {
+    readonly webContents = { executeJavaScript: async () => undefined }
+    isDestroyed(): boolean { return false }
+    setAlwaysOnTop(): void {}
+    setIgnoreMouseEvents(): void {}
+    setContentProtection(): void {}
+    destroy(): void {}
+    async loadURL(): Promise<void> {}
+  }
+  return {
+    BrowserWindow: MockBrowserWindow,
+    globalShortcut: {
+      register: () => true,
+      unregister: () => true
+    },
+    screen: {
+      getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1280, height: 720 } })
+    }
+  }
+})
+
+interface Deferred<T> {
+  readonly promise: Promise<T>
+  resolve: (value: T) => void
+}
+
+const deferred = <T>(): Deferred<T> => {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((settle) => { resolve = settle })
+  return { promise, resolve }
+}
+
+const waitFor = async <T>(read: () => T | undefined, timeoutMs = 5_000): Promise<T> => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const value = read()
+    if (value !== undefined) return value
+    if (Date.now() > deadline) throw new Error('Timed out waiting for Computer Use ledger state.')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+}
+
+const forceWindows = (): void => {
+  Object.defineProperty(process, 'platform', { configurable: true, value: 'win32' })
+}
+
+const createDatabase = (): { database: OpenAssistDatabase; directory: string } => {
+  const directory = mkdtempSync(join(tmpdir(), 'computer-use-ledger-'))
+  const database = openDatabase(join(directory, 'data.sqlite'))
+  // operatorModel is set: without it start() now refuses BEFORE createAdapter (the
+  // reported 'model can't see the screen' fix), so tests that exercise the adapter
+  // path pick a dedicated operator model explicitly.
+  database.settings.set('computer-use.settings', { ...defaultComputerUseSettings, enabled: true, operatorModel: 'fixture-provider/fixture-model' })
+  return { database, directory }
+}
+
+let originalPlatform: NodeJS.Platform
+let ComputerUseService: typeof import('./computer-use-service').ComputerUseService
+const databases: OpenAssistDatabase[] = []
+const directories: string[] = []
+
+beforeAll(async () => {
+  originalPlatform = process.platform
+  forceWindows()
+  ;({ ComputerUseService } = await import('./computer-use-service'))
+})
+
+afterEach(() => {
+  while (databases.length > 0) databases.pop()?.close()
+  while (directories.length > 0) {
+    const directory = directories.pop()
+    if (directory !== undefined) rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+afterAll(() => {
+  Object.defineProperty(process, 'platform', { configurable: true, value: originalPlatform })
+})
+
+describe('Computer Use durable Run Ledger producer', () => {
+  it('keeps the selected operator through toggles and service restart', async () => {
+    const { database, directory } = createDatabase()
+    databases.push(database); directories.push(directory)
+    const options = { database, approvals: new ApprovalGateway({ send: () => false }), sessionsRoot: join(directory, 'sessions'), createAdapter: vi.fn(async () => null), onEvent: () => {} }
+    const service = new ComputerUseService(options)
+    expect(service.updateSettings({ operatorModel: 'provider/vendor/vision-model', standingNote: 'Keep my instructions', autonomyLevel: 2 }).ok).toBe(true)
+    service.updateSettings({ enabled: false })
+    service.updateSettings({ enabled: true })
+    service.updateSettings({ maxSteps: 25 })
+    expect(service.snapshot()).toMatchObject({ operatorModel: 'provider/vendor/vision-model', autonomyLevel: 2 })
+    await service.shutdown()
+    const reopened = new ComputerUseService(options)
+    expect(reopened.snapshot()).toMatchObject({ operatorModel: 'provider/vendor/vision-model', autonomyLevel: 2 })
+    await reopened.runToolTask('Check operator identity', new AbortController().signal)
+    expect(options.createAdapter).toHaveBeenCalledWith('provider/vendor/vision-model')
+    await reopened.shutdown()
+  })
+  it('rejects invalid long-task budgets before acquiring resources and preserves the actual async completion result', async () => {
+    const { database, directory } = createDatabase()
+    databases.push(database); directories.push(directory)
+    const createAdapter = vi.fn(async () => null)
+    const service = new ComputerUseService({ database, approvals: new ApprovalGateway({ send: () => false }), sessionsRoot: join(directory, 'sessions'), createAdapter, onEvent: () => {} })
+    expect((await service.start({ task: 'fixture' }, { maxDurationMs: 31 * 60_000 })).ok).toBe(false)
+    expect((await service.start({ task: 'fixture' }, { maxSteps: 201 })).ok).toBe(false)
+    expect(createAdapter).not.toHaveBeenCalled()
+    const aborted = new AbortController(); aborted.abort()
+    await expect(service.runToolTask('fixture', aborted.signal)).resolves.toContain('cancelled before starting')
+    expect(createAdapter).not.toHaveBeenCalled()
+    await expect(service.runToolTask('fixture', new AbortController().signal)).resolves.toContain('No vision-capable model')
+    await service.shutdown()
+  })
+
+  it('cancels pending consent without starting capture or retaining the machine lock', async () => {
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    const requests: string[] = []
+    const approvals = new ApprovalGateway({ send: request => { requests.push(request.id); return true } })
+    const createAdapter = vi.fn(async () => null)
+    const service = new ComputerUseService({ database, approvals, sessionsRoot: join(directory, 'sessions'), createAdapter, onEvent: () => {} })
+    const first = service.start({ task: 'Wait for explicit authorization' })
+    expect(service.snapshot().state).toBe('consent')
+    expect(service.control({ action: 'stop' }).ok).toBe(true)
+    await expect(first).resolves.toMatchObject({ ok: false, error: { code: 'E-CU-CANCELLED' } })
+    expect(approvals.pendingCount).toBe(0)
+    expect(createAdapter).not.toHaveBeenCalled()
+    expect(service.snapshot().state).toBe('idle')
+    const second = service.start({ task: 'A new consent request' })
+    expect(requests).toHaveLength(2)
+    service.updateSettings({ enabled: false })
+    await expect(second).resolves.toMatchObject({ ok: false })
+    expect(approvals.pendingCount).toBe(0)
+    expect(createAdapter).not.toHaveBeenCalled()
+    await service.shutdown()
+  })
+
+  it('persists a safe started-to-failed record when no model is available', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    const secretTask = 'Transfer password hunter@example.test with screenshot output and raw args.'
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => null,
+      onEvent: () => {},
+      getWorkspaceRoot: () => join(directory, 'workspace')
+    })
+
+    const started = await service.start({ task: secretTask }, { alreadyApproved: true })
+    expect(started.ok).toBe(true)
+    const run = await waitFor(() => database.runs.listRuns()[0]?.endedAt === null ? undefined : database.runs.listRuns()[0])
+    if (run === undefined) throw new Error('Run was not persisted.')
+    const detail = database.runs.getRun(run.id)
+    if (detail === undefined) throw new Error('Run detail was not persisted.')
+
+    expect(run.origin).toBe('computer-use')
+    expect(run.status).toBe('failed')
+    expect(detail.events.map((event) => event.type)).toEqual(['run.started', 'run.failed'])
+    expect(detail.events.at(-1)?.payload).toEqual({ reason: 'model_unavailable' })
+    expect(database.runs.listTasks()[0]?.title).toBe('Computer Use task')
+    const serialized = JSON.stringify(detail)
+    expect(serialized).not.toContain(secretTask)
+    expect(serialized).not.toContain('hunter@example.test')
+
+    await service.shutdown()
+  })
+
+  it('records a thrown model setup as one failed terminal event without storing the error', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    const secretError = 'provider output included password=super-secret and raw screenshot bytes'
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => { throw new Error(secretError) },
+      onEvent: () => {},
+      getWorkspaceRoot: () => null
+    })
+
+    await service.start({ task: 'A private question with output' }, { alreadyApproved: true })
+    const run = await waitFor(() => database.runs.listRuns()[0]?.endedAt === null ? undefined : database.runs.listRuns()[0])
+    if (run === undefined) throw new Error('Run was not persisted.')
+    const detail = database.runs.getRun(run.id)
+    if (detail === undefined) throw new Error('Run detail was not persisted.')
+
+    expect(detail.events.map((event) => event.type)).toEqual(['run.started', 'run.failed'])
+    expect(detail.events.at(-1)?.payload).toEqual({ reason: 'runtime_error' })
+    expect(JSON.stringify(detail)).not.toContain(secretError)
+    await service.shutdown()
+  })
+
+  it('does not mark pause before the loop reaches a step boundary and stale cleanup cannot touch a newer run', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    const firstAdapter = deferred<null>()
+    let calls = 0
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => {
+        calls += 1
+        if (calls === 1) return await firstAdapter.promise
+        return null
+      },
+      onEvent: () => {},
+      getWorkspaceRoot: () => join(directory, 'workspace')
+    })
+
+    await service.start({ task: 'first task' }, { alreadyApproved: true })
+    const firstRun = await waitFor(() => database.runs.listRuns().find((run) => run.status === 'starting'))
+    const paused = service.control({ action: 'pause' })
+    expect(paused.ok).toBe(true)
+    expect(paused.ok && paused.data.state).toBe('running')
+
+    await waitFor(() => calls === 1 ? true : undefined)
+    await service.stop('Stopped by you.')
+    await service.start({ task: 'second task' }, { alreadyApproved: true })
+    const secondRun = await waitFor(() => database.runs.listRuns().find((run) => run.id !== firstRun.id && run.status === 'failed'))
+    firstAdapter.resolve(null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    const firstDetail = database.runs.getRun(firstRun.id)
+    const secondDetail = database.runs.getRun(secondRun.id)
+    if (firstDetail === undefined || secondDetail === undefined) throw new Error('Run details were not persisted.')
+    expect(firstDetail.events.map((event) => event.type)).toEqual(['run.started', 'run.stopped'])
+    expect(secondDetail.events.map((event) => event.type)).toEqual(['run.started', 'run.failed'])
+    expect(secondDetail.run.status).toBe('failed')
+    expect(secondDetail.events.filter((event) => ['run.completed', 'run.failed', 'run.stopped'].includes(event.type))).toHaveLength(1)
+
+    await service.shutdown()
+  })
+
+  it('uses a stable non-secret workspace identity and tolerates missing ledger rows', () => {
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    expect(ledgerWorkspaceId('/private/workspace/a')).toBe(ledgerWorkspaceId('/private/workspace/a'))
+    expect(ledgerWorkspaceId('/private/workspace/a')).not.toContain('/private/workspace/a')
+    expect(appendLedgerEvent(database, 'missing-run', 'run.failed', { output: 'never persisted' })).toBe(false)
+  })
+})
+
+describe('Computer Use — explicit screen preview and live guidance (AH)', () => {
+  const frame = (): ScreenFrame => ({ png: Buffer.from([1, 2, 3, 4]), width: 4, height: 3, scaleFactor: 1, frameId: 'preview-f', capturedAt: 1, monitorIndex: 0 })
+
+  it('refuses a preview while Computer Use is disabled', async () => {
+    forceWindows()
+    const directory = mkdtempSync(join(tmpdir(), 'computer-use-preview-'))
+    directories.push(directory)
+    const database = openDatabase(join(directory, 'data.sqlite'))
+    databases.push(database)
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => null,
+      onEvent: () => {},
+      captureFrame: async () => frame()
+    })
+    await expect(service.previewScreen()).resolves.toMatchObject({ ok: false, error: { code: 'E-CU-001' } })
+    await service.shutdown()
+  })
+
+  it('captures once through the injected seam, shows it via view, and passes no blocked rects', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    const captured: unknown[] = []
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => null,
+      onEvent: () => {},
+      captureFrame: async blocked => {
+        captured.push(blocked)
+        return frame()
+      }
+    })
+    const view = await service.previewScreen()
+    expect(view).toMatchObject({ ok: true, data: { width: 4, height: 3, capturedAt: 1 } })
+    expect(captured).toEqual([[]])
+    expect(service.view()).toMatchObject({ ok: true, data: { width: 4 } })
+    await service.shutdown()
+  })
+
+  it('queues bounded live guidance for the running session and resets per session', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    const gates: Array<() => void> = []
+    let calls = 0
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => {
+        calls += 1
+        await new Promise<void>(resolve => { gates.push(resolve) })
+        return null
+      },
+      onEvent: () => {}
+    })
+
+    await service.start({ task: 'First long task' }, { alreadyApproved: true })
+    expect(service.guide({ text: 'Use the Export menu' })).toMatchObject({ ok: true, data: { accepted: 1 } })
+    for (let index = 2; index <= 6; index += 1) {
+      expect(service.guide({ text: `note ${index}` })).toMatchObject({ ok: true, data: { accepted: Math.min(index, 5) } })
+    }
+    expect(service.guide({ text: '' })).toMatchObject({ ok: false, error: { code: 'E-CU-INVALID' } })
+    await waitFor(() => calls === 1 ? true : undefined)
+    await service.stop('Stopped by you.')
+    expect(service.guide({ text: 'late' })).toMatchObject({ ok: false, error: { code: 'E-CU-INVALID' } })
+
+    await service.start({ task: 'Second long task' }, { alreadyApproved: true })
+    expect(service.guide({ text: 'fresh session' })).toMatchObject({ ok: true, data: { accepted: 1 } })
+
+    await waitFor(() => calls === 2 ? true : undefined)
+    for (const release of gates) release()
+    await waitFor(() => database.runs.listRuns().some(run => run.status === 'failed') ? true : undefined)
+    await service.shutdown()
+    expect(calls).toBe(2)
+  })
+})

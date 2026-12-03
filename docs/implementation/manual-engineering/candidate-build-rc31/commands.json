@@ -1,0 +1,34 @@
+[
+  {
+    "label": "production-build",
+    "command": [
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-11T23:37:44.666Z",
+    "finishedAt": "2026-11-11T23:39:02.005Z",
+    "durationMs": 77341.5169,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\candidate-build-rc31\\production-build.log"
+  },
+  {
+    "label": "package-win",
+    "command": [
+      "C:\\Users\\SIDHU\\.sxclaw-build-node\\node.exe",
+      "node_modules/electron-builder/cli.js",
+      "--config",
+      "electron-builder.rc.yml",
+      "--win",
+      "--x64",
+      "--publish",
+      "never"
+    ],
+    "startedAt": "2026-11-11T23:39:02.013Z",
+    "finishedAt": "2026-11-11T23:40:50.379Z",
+    "durationMs": 108363.64899999999,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\candidate-build-rc31\\package-win.log"
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "product": "openassist-desktop",
+  "version": "0.1.0-rc.ab.3",
+  "archiveSha256": "10b2277bc0bab4117eaf98ac1a459f9b6346a096e7d902947fa1998d93f218ba",
+  "recordedAt": "2026-11-06T10:39:57.759Z",
+  "scannedFiles": 6080,
+  "scannedBytes": 169790975,
+  "canaries": 5,
+  "matches": [
+    {
+      "file": "node_modules/@openassist/computer-use/src/egress.test.ts",
+      "detector": 0,
+      "sha256": "4230bcb1523eaa87b5ec4f14edfec4db11d4e79faa036d6345137a829c727243"
+    },
+    {
+      "file": "node_modules/@openassist/computer-use/src/egress.test.ts",
+      "detector": 1,
+      "sha256": "4230bcb1523eaa87b5ec4f14edfec4db11d4e79faa036d6345137a829c727243"
+    },
+    {
+      "file": "node_modules/@openassist/computer-use/src/section47-guards.test.ts",
+      "detector": 0,
+      "sha256": "1c07d01dd78c6bb3866b65b23bd6aadb14040ca253aa7bd931847856bb76be1f"
+    },
+    {
+      "file": "node_modules/@openassist/computer-use/src/section47-guards.test.ts",
+      "detector": 1,
+      "sha256": "1c07d01dd78c6bb3866b65b23bd6aadb14040ca253aa7bd931847856bb76be1f"
+    },
+    {
+      "file": "node_modules/@openassist/memory/src/memory.test.ts",
+      "detector": 0,
+      "sha256": "12e5240bd71365a05138e7f0703bb6b60f83ac2007a437ce0533adb735ec2e2e"
+    },
+    {
+      "file": "node_modules/@openassist/providers/src/openai-compatible.test.ts",
+      "detector": 0,
+      "sha256": "78cf35a3dbe7deaef3a268ec7c9f1d3f2d2a725a34e15f81b3a84a1353e35c0b"
+    },
+    {
+      "file": "node_modules/@openassist/sentinel/src/secret-redactor.test.ts",
+      "detector": 0,
+      "sha256": "4ecd95d65d917c0748c8df8239a6848ab9bb4b265277f6c0beaae5c3e4ebbc0b"
+    },
+    {
+      "file": "node_modules/@openassist/sentinel/src/secret-redactor.test.ts",
+      "detector": 1,
+      "sha256": "4ecd95d65d917c0748c8df8239a6848ab9bb4b265277f6c0beaae5c3e4ebbc0b"
+    }
+  ],
+  "absolutePaths": [],
+  "readErrors": [],
+  "unwanted": [],
+  "status": "REVIEW_REQUIRED",
+  "limitations": "Value-shaped static scan; no claim of exhaustive secret detection or security certification. Matches contain only paths and detector IDs, never values."
+}

@@ -1,0 +1,139 @@
+{
+  "recordedAt": "2026-11-07T20:28:51.286Z",
+  "status": "PARTIALLY COMPLETE",
+  "releaseVerdict": "NO-GO for public release; controlled engineering testing only",
+  "candidate": "0.1.0-rc.ah.4",
+  "candidatePath": "release/session-ah-rc4/win-unpacked",
+  "signing": "NotSigned",
+  "chain": {
+    "stages": [
+      "freeze:0",
+      "unit:0",
+      "build:0",
+      "package-rc4:1",
+      "redaction:0",
+      "candidate-reuse-verify:0",
+      "source:0",
+      "source-visual:0",
+      "package:0",
+      "package-visual:0",
+      "calibration:0",
+      "prd:0",
+      "artifact:0",
+      "freeze-verify:0"
+    ],
+    "note": "freeze/unit/build from attempt5; remaining stages from resume2; freeze-verify confirms the source identity was unchanged through every later stage",
+    "attemptsRetained": [
+      "ah-final-attempt1",
+      "ah-final-attempt2",
+      "ah-final-attempt3",
+      "ah-final-attempt4",
+      "ah-final-resume"
+    ]
+  },
+  "source": {
+    "count": 1558,
+    "identity": "b6f4c3bf1ea064977633ae94b85745bc2ed6d5afc7f875f0919d465e8ed0dd61"
+  },
+  "unit": {
+    "passed": 5897,
+    "failed": 0,
+    "skipped": 6
+  },
+  "sourceElectron": {
+    "startTime": "2026-11-07T19:35:36.929Z",
+    "duration": 1317354.9340000001,
+    "expected": 187,
+    "skipped": 9,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "packaged": {
+    "startTime": "2026-11-07T19:57:39.821Z",
+    "duration": 1400531.991,
+    "expected": 106,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "visual": {
+    "source": {
+      "total": 23,
+      "failed": 0,
+      "approved": false
+    },
+    "package": {
+      "total": 23,
+      "failed": 0,
+      "approved": false
+    }
+  },
+  "artifact": {
+    "files": 324,
+    "bundleMatches": 114,
+    "mismatches": [],
+    "sourceIdentityRecorded": "b6f4c3bf1ea064977633ae94b85745bc2ed6d5afc7f875f0919d465e8ed0dd61",
+    "exeSha256": "2906bfd1bd78e5076865c3638b58c7f32b499180f701394249214bd0abf218d3",
+    "asarSha256": "b34a0fc24b0c1d502e5629e7bfe31d3bbc9456a097dfa08aad6107d6486affae",
+    "candidateReuseVerified": true
+  },
+  "calibration": "PASS — existing 62 synthetic oracle cases, thresholds untouched",
+  "prd": "Structure only (115 groups / 30 areas)",
+  "performance": {
+    "coldOpenMedianMs": 11.5,
+    "warmSwitchMedianMs": 6.1,
+    "perKeyTypingMedianMs": 8.6
+  },
+  "soak100": {
+    "cycles": 100,
+    "liveDebugSessions": 0,
+    "runningTasks": 0
+  },
+  "newCapabilities": {
+    "linkerLockRetry": "development build/rebuild tasks retry ONCE with a logged notice on transient LNK1168 output lock; Run tasks never retry (4 unit tests)",
+    "liveGuidance": "computerUseGuide IPC + OperatorLoop takeGuidance delivers typed user guidance at the next step boundary (real-loop delivery tests)",
+    "screenPreview": "computerUsePreview: one explicit user-initiated capture shown locally only; refusal paths tested; UI button + guidance composer (en/hi)"
+  },
+  "limitations": [
+    "Physical microphone/speech, Hindi/Hinglish duplex voice and spoken cross-pillar tasks remain unaccepted (real audio needs explicit user authorization).",
+    "Full model-driven multi-step desktop tasks (including real video-editing applications) require those applications and are not claimed.",
+    "Account-data partition, browser pre-request network policy and Windows host scope review remain open engineering items.",
+    "Installer execution, signing and publication remain unauthorized and were not performed."
+  ],
+  "userDeliverable": {
+    "recordedAt": "2026-11-07T23:35:28.108Z",
+    "installer": {
+      "name": "SXCLAW-0.1.0-rc.ah.6-x64-unsigned.exe",
+      "bytes": 210333339,
+      "sha256": "e03d28d426976d23ab97a40647d54a0d7fcbd6e104ef8a8429cf07a0bab3ff46",
+      "architecture": "x64",
+      "kind": "NSIS per-user assisted installer; never executed in AH"
+    },
+    "unpackedApp": {
+      "path": "release/session-ah-rc6/win-unpacked/SXCLAW.exe",
+      "sha256": "775f0e414c41ef466f6fe326fc69abf64f52aef6ec3e19b903037867a46b91d2",
+      "bytes": 245385728
+    },
+    "offlineGuarantee": "app.asar contains no hosted Supabase endpoint; local-first offline entry guaranteed",
+    "bundledWithInstaller": [
+      "SXCLAW app + renderer",
+      "Node runtime 24.22.1 (hydrates to user profile on first run)",
+      "task-job.exe (Windows Job Object task owner)",
+      "ripgrep",
+      "node-pty + ConPTY",
+      "ONNX Runtime DLLs",
+      "third-party license texts (ONNX v1.29.0 MIT)"
+    ],
+    "icon": "User SX monogram (build/icon.ico 7 sizes 16–256) embedded in exe, installer and desktop shortcut; extracted 32 px exe icon visually confirmed",
+    "verificationOnThisExactBuild": {
+      "packagedSuite": "106 passed / 0 failed / 0 skipped / 0 flaky — includes the normal-startup offline-entry regression test",
+      "offlineGuaranteeCheck": "app.asar contains no hosted Supabase endpoint; local-first offline entry guaranteed",
+      "artifactManifest": "release/session-ah-rc6 hashes recorded (installer + win-unpacked + blockmap)"
+    },
+    "notYetDone": [
+      "Installer was NEVER EXECUTED — install/uninstall/upgrade acceptance stays a separately authorized step (AH policy: primary machine is not the test bed).",
+      "No signing — Windows SmartScreen will warn; users choose Run anyway or the portable win-unpacked tree. A checksum is identity, not publisher authentication.",
+      "Physical voice, model-driven desktop/video tasks, account-data partition, browser request policy and Windows host scope review remain open engineering."
+    ]
+  }
+}

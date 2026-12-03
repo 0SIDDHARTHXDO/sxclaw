@@ -1,0 +1,213 @@
+/**
+ * Virtual Android Phone contracts (VAVD-001..012).
+ *
+ * Strict schemas for real host diagnostics, AVD registrations, managed emulator
+ * state, screenshots and the Flutter run session. Approval/confirmation are
+ * literals at the IPC boundary, so an unapproved create or unconfirmed delete
+ * cannot be expressed. Nothing here represents a device that does not exist.
+ */
+
+import { z } from 'zod'
+
+const text = (max: number): z.ZodString => z.string().min(1).max(max)
+const pathOrNull = z.string().max(1_000).nullable()
+
+export const androidHostReportSchema = z.object({
+  platform: z.enum(['win32', 'darwin', 'linux', 'other']),
+  arch: text(20),
+  cpuModel: z.string().max(300).nullable(),
+  cpuCount: z.number().int().min(1).max(1_024),
+  memory: z.object({
+    totalBytes: z.number().int().nonnegative(),
+    availableBytes: z.number().int().nonnegative(),
+    minimumBytes: z.number().int().positive(),
+    sufficient: z.boolean()
+  }).strict(),
+  disk: z.object({
+    path: pathOrNull,
+    freeBytes: z.number().int().nonnegative().nullable(),
+    recommendedBytes: z.number().int().positive(),
+    sufficient: z.boolean().nullable()
+  }).strict(),
+  hypervisor: z.object({
+    present: z.boolean().nullable(),
+    firmwareVirtualization: z.boolean().nullable(),
+    slat: z.boolean().nullable(),
+    backend: z.enum(['whpx', 'hyperv', 'aehd', 'haxm', 'kvm', 'hvf', 'unknown', 'none']),
+    verified: z.boolean(),
+    detail: text(2_000)
+  }).strict(),
+  graphics: z.object({
+    adapters: z.array(text(300)).max(20),
+    accelCheck: z.string().max(2_000).nullable(),
+    accelOk: z.boolean().nullable()
+  }).strict(),
+  issues: z.array(text(1_000)).max(30),
+  checkedAt: z.number().int().nonnegative()
+}).strict()
+
+export const androidAvdSchema = z.object({
+  name: text(64),
+  path: pathOrNull,
+  target: z.string().max(200).nullable(),
+  basedOn: z.string().max(300).nullable(),
+  tag: z.string().max(100).nullable(),
+  abi: z.string().max(100).nullable(),
+  device: z.string().max(100).nullable(),
+  registered: z.boolean(),
+  broken: z.boolean(),
+  sizeBytes: z.number().int().nonnegative().nullable()
+}).strict()
+
+export const androidDeviceProfileSchema = z.object({
+  id: text(100),
+  name: text(200),
+  oem: z.string().max(100).nullable(),
+  tag: z.string().max(100).nullable(),
+  pixel: z.boolean()
+}).strict()
+
+export const androidVirtualSystemImageSchema = z.object({
+  id: text(200),
+  api: text(40),
+  tag: text(60),
+  abi: text(40),
+  kind: z.enum(['google_apis', 'google_apis_playstore', 'default', 'other']),
+  installed: z.boolean(),
+  compatible: z.boolean(),
+  bytes: z.number().int().nonnegative().nullable(),
+  license: z.enum(['play', 'sdk', 'unknown'])
+}).strict()
+
+export const managedEmulatorSchema = z.object({
+  avd: text(64),
+  serial: text(40),
+  port: z.number().int().min(5_554).max(5_682),
+  phase: z.enum(['starting', 'booting', 'running', 'stopping', 'stopped', 'crashed', 'failed']),
+  pid: z.number().int().positive().nullable().optional(),
+  startedAt: z.number().int().nonnegative(),
+  bootedAt: z.number().int().nonnegative().nullable(),
+  stoppedAt: z.number().int().nonnegative().nullable(),
+  exitCode: z.number().int().nullable(),
+  error: z.string().max(4_000).nullable(),
+  outputTail: z.string().max(8_000)
+}).strict()
+
+export const androidVirtualStatusDataSchema = z.object({
+  host: androidHostReportSchema,
+  avds: z.array(androidAvdSchema).max(100),
+  profiles: z.array(androidDeviceProfileSchema).max(200),
+  images: z.array(androidVirtualSystemImageSchema).max(200),
+  emulators: z.array(managedEmulatorSchema).max(32),
+  disk: z.object({
+    totalBytes: z.number().int().nonnegative(),
+    freeBytes: z.number().int().nonnegative().nullable(),
+    avdRoot: text(1_000)
+  }).strict(),
+  tools: z.object({
+    avdmanager: z.boolean(),
+    emulator: z.boolean(),
+    adb: z.boolean(),
+    flutter: z.boolean()
+  }).strict(),
+  warnings: z.array(text(2_000)).max(20),
+  checkedAt: z.number().int().nonnegative()
+}).strict()
+
+export const androidAvdCreateInputSchema = z.object({
+  name: text(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u),
+  imageId: text(200),
+  deviceId: text(100),
+  approved: z.literal(true)
+}).strict()
+
+export const androidAvdDeleteInputSchema = z.object({
+  name: text(64),
+  confirmed: z.literal(true)
+}).strict()
+
+export const androidAvdDeleteDataSchema = z.object({
+  name: text(64),
+  removed: z.boolean()
+}).strict()
+
+export const androidEmulatorInputSchema = z.object({
+  avd: text(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u)
+}).strict()
+
+export const androidEmulatorStopDataSchema = z.object({
+  stopped: z.boolean()
+}).strict()
+
+export const androidScreenshotInputSchema = z.object({
+  serial: text(64)
+}).strict()
+
+export const androidScreenshotDataSchema = z.object({
+  mime: z.literal('image/png'),
+  base64: z.string().max(17_000_000),
+  bytes: z.number().int().positive().max(12 * 1024 * 1024),
+  capturedAt: z.number().int().nonnegative()
+}).strict()
+
+export const flutterDeviceSchema = z.object({
+  id: text(120),
+  name: text(200),
+  targetPlatform: z.string().max(100).nullable(),
+  emulator: z.boolean(),
+  sdk: z.string().max(200).nullable(),
+  supported: z.boolean(),
+  hotReload: z.boolean(),
+  hotRestart: z.boolean()
+}).strict()
+
+export const flutterStatusDataSchema = z.object({
+  available: z.boolean(),
+  version: z.string().max(120).nullable(),
+  devices: z.array(flutterDeviceSchema).max(50),
+  message: z.string().max(2_000).nullable()
+}).strict()
+
+export const flutterRunInputSchema = z.object({
+  project: z.string().max(500).refine((value) => !value.startsWith('/') && !value.replaceAll('\\', '/').split('/').includes('..'), 'project must be workspace-relative'),
+  target: text(500).refine((value) => !value.startsWith('/') && !value.replaceAll('\\', '/').split('/').includes('..'), 'target must be project-relative'),
+  deviceId: text(120)
+}).strict()
+
+export const flutterRunEventSchema = z.object({
+  at: z.number().int().nonnegative(),
+  kind: text(80),
+  message: z.string().max(1_000)
+}).strict()
+
+export const flutterRunStateSchema = z.object({
+  phase: z.enum(['idle', 'starting', 'started', 'stopping', 'stopped', 'failed']),
+  project: z.string().max(500),
+  target: text(500),
+  deviceId: text(120),
+  appId: z.string().max(120).nullable(),
+  pid: z.number().int().positive().nullable().optional(),
+  debugPort: z.number().int().min(1).max(65_535).nullable(),
+  wsUri: z.string().max(2_000).nullable(),
+  events: z.array(flutterRunEventSchema).max(120),
+  error: z.string().max(4_000).nullable()
+}).strict()
+
+export const flutterCommandInputSchema = z.object({
+  command: z.enum(['hot-reload', 'hot-restart', 'stop'])
+}).strict()
+
+export const flutterCommandDataSchema = z.object({
+  code: z.number().int(),
+  message: z.string().max(2_000)
+}).strict()
+
+export type AndroidVirtualStatusData = z.infer<typeof androidVirtualStatusDataSchema>
+export type AndroidAvdCreateInput = z.infer<typeof androidAvdCreateInputSchema>
+export type AndroidAvdDeleteInput = z.infer<typeof androidAvdDeleteInputSchema>
+export type AndroidEmulatorInput = z.infer<typeof androidEmulatorInputSchema>
+export type AndroidScreenshotInput = z.infer<typeof androidScreenshotInputSchema>
+export type FlutterRunInput = z.infer<typeof flutterRunInputSchema>
+export type FlutterCommandInput = z.infer<typeof flutterCommandInputSchema>
+export type FlutterRunState = z.infer<typeof flutterRunStateSchema>
+export type FlutterStatusData = z.infer<typeof flutterStatusDataSchema>

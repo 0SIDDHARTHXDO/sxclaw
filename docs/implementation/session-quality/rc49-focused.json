@@ -1,0 +1,741 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc49-focused-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc49-focused.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-build-integration.spec.ts",
+      "file": "ai-build-integration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 80847,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "AD-AI-10 setup+provider+workspace: 10854ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 baseline real build/run 42: 11592ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 AI proposal approved on disk: 4206ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 rebuilt+ran 43: 3233ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 ctest through product service: 617ms\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:04:26.856Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ai-build-integration",
+                      "contentType": "application/json",
+                      "body": "ewogICJzdGFnZXMiOiBbCiAgICAiYmFzZWxpbmUgYnVpbGQvcnVuIDQyIiwKICAgICJBSSBpbmxpbmUgcHJvcG9zYWwgYXBwcm92ZWQgb24gZGlzayIsCiAgICAicmVidWlsZCArIHJ1biA0MyIsCiAgICAiQ1Rlc3QgdmlhIHByb2R1Y3Qgc2VydmljZSIKICBdLAogICJ0b29sY2hhaW4iOiAiTVNWQyAxNC40NC4zNTIwNyAoY29tcGlsZXIgdmVyc2lvbiAxOS40NCkgdmlhIHVzZXItc2VsZWN0ZWQgQnVpbGRUb29scyIsCiAgInByb3ZpZGVyIjogImxvb3BiYWNrIE9wZW5BSS1jb21wYXRpYmxlIGZpeHR1cmUgKG5vIGxpdmUga2V5KSIsCiAgIm5vdGUiOiAiRXZlcnkgc3RhZ2UgdXNlZCB0aGUgcHJvZHVjdGlvbiBzZXJ2aWNlczogaW5saW5lIHByZXZpZXcsIHBhdGNoIGVuZ2luZSwgbWFuYWdlZCB0YXNrIHJ1bm5lciwgQ01ha2UvQ1Rlc3Qgc2VydmljZXMuIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "249c4abc41de3716517d-40d80072b9d08ed6a490",
+          "file": "ai-build-integration.spec.ts",
+          "line": 73,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "crash-recovery.spec.ts",
+      "file": "crash-recovery.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a real renderer crash triggers the product auto-reload (product-log evidence)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14447,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:05:47.747Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "renderer-crash-recovery",
+                      "contentType": "application/json",
+                      "body": "ewogICJzY2VuYXJpbyI6ICJmb3JjZWZ1bGx5Q3Jhc2hSZW5kZXJlciBvbiB0aGUgbWFpbiB3aW5kb3c7IHByb2Nlc3MgdGVybWluYXRlZCBhZnRlciB0aGUgaGFuZGxlciByYW4iLAogICJwcm9kdWN0RXZpZGVuY2UiOiAic3RhcnR1cC5qc29ubCByZWNvcmRzIHJlbmRlcmVyX2F1dG9fcmVsb2FkIGFuZCBubyByZW5kZXJlcl9jcmFzaF9sb29wOyBzYXZlZCBieXRlcyBpbnRhY3Qgb24gZGlzayIsCiAgImhhcm5lc3NOb3RlIjogIlBsYXl3cmlnaHQgY2Fubm90IGludGVyYWN0IHdpdGggYSBjcmFzaGVkIEVsZWN0cm9uIHJlbmRlcmVyIChyZXRhaW5lZCBhdHRlbXB0cyAxLTcpOyB0aGUgcHJvZHVjdCBsb2cgaXMgdGhlIGF1dGhvcml0YXRpdmUgYXV0by1yZWxvYWQgZXZpZGVuY2UuIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "820dd5e31064a66abb56-35d04f74378d173d45c9",
+          "file": "crash-recovery.spec.ts",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "hard termination and relaunch restore the workspace, tabs and saved source",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19200,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:06:02.206Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "abnormal-termination-recovery",
+                      "contentType": "application/json",
+                      "body": "ewogICJzY2VuYXJpbyI6ICJTSUdLSUxMIG9mIHRoZSBtYWluIHByb2Nlc3MsIHNpbmdsZXRvbi1sb2NrIGNsZWFudXAsIHJlbGF1bmNoIHdpdGggdGhlIHNhbWUgcHJvZmlsZSIsCiAgImFzc2VydGlvbnMiOiBbCiAgICAicmVsYXVuY2ggc3VjY2VlZHMiLAogICAgIndvcmtzcGFjZSB0cmVlIHJlc3RvcmVkIiwKICAgICJzYXZlZCBzb3VyY2UgYnl0ZXMgaW50YWN0IGFuZCByZW9wZW5lZCIsCiAgICAibm8gc291cmNlIGNvcnJ1cHRpb24iCiAgXQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "820dd5e31064a66abb56-7250a6798ed5f943b6a6",
+          "file": "crash-recovery.spec.ts",
+          "line": 108,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-presets.spec.ts",
+      "file": "session-u-presets.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-PRESET: real configured presets build, run, test and persist across reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21330,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:06:21.450Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-62a2e4f8512c872c2441",
+          "file": "session-u-presets.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: a preset pinned to another compiler is refused without starting a task",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10673,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:06:42.805Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-4b2aff2dc20bf0bda2be",
+          "file": "session-u-presets.spec.ts",
+          "line": 89,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: untrusted preset files are never evaluated by CMake",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8145,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:06:53.489Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-d7141bb8dd036058f510",
+          "file": "session-u-presets.spec.ts",
+          "line": 121,
+          "column": 1
+        },
+        {
+          "title": "U-WIN: two windows retain independent configure-preset selections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:07:01.645Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-21a347412e7f75ffc2d3",
+          "file": "session-u-presets.spec.ts",
+          "line": 140,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-v-ctest.spec.ts",
+      "file": "session-v-ctest.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15820,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:07:15.346Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-83637ec6fe9bc9522b22",
+          "file": "session-v-ctest.spec.ts",
+          "line": 117,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: an untrusted CMake workspace never evaluates its CTest definitions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8837,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:07:31.177Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-90c17520b1427163cd87",
+          "file": "session-v-ctest.spec.ts",
+          "line": 179,
+          "column": 1
+        },
+        {
+          "title": "V-TEST: CTest cancellation is managed and two windows keep independent CTest state",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14138,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:07:40.024Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "042a102a72f717a9080c-7c0fb5902bff77231146",
+          "file": "session-v-ctest.spec.ts",
+          "line": 195,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-w-dotnet.spec.ts",
+      "file": "session-w-dotnet.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "W-SDK/PROJ: runtime-only readiness, global.json, Solution Explorer metadata and refused build",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10535,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:07:54.200Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3f92a5e4dffa2bc75374-0d45efd4036a7e9fc685",
+          "file": "session-w-dotnet.spec.ts",
+          "line": 62,
+          "column": 1
+        },
+        {
+          "title": "W-WIN: two windows resolve independent global.json SDK requests",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11634,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:08:04.746Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3f92a5e4dffa2bc75374-5b0b4ff27e98d870f8cb",
+          "file": "session-w-dotnet.spec.ts",
+          "line": 159,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-x-android.spec.ts",
+      "file": "session-x-android.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 31878,
+                  "error": {
+                    "message": "Error: EBUSY: resource busy or locked, rmdir 'C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-e2e-Ks3Sas'",
+                    "stack": "Error: EBUSY: resource busy or locked, rmdir 'C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-e2e-Ks3Sas'"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: EBUSY: resource busy or locked, rmdir 'C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-e2e-Ks3Sas'"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:08:16.411Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc49-focused-results\\session-x-android-X-PROJEC-ab75d-tions-and-restart-selection\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc49-focused-results\\session-x-android-X-PROJEC-ab75d-tions-and-restart-selection\\test-failed-2.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc49-focused-results\\session-x-android-X-PROJEC-ab75d-tions-and-restart-selection\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-3b32618095bd78143822",
+          "file": "session-x-android.spec.ts",
+          "line": 106,
+          "column": 1
+        },
+        {
+          "title": "X-SAFE: trusted Android status never runs poisoned workspace version probes or Gradle bootstrap",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10324,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:09:49.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-e9e22549f4936532869d",
+          "file": "session-x-android.spec.ts",
+          "line": 171,
+          "column": 1
+        },
+        {
+          "title": "X-WIN: closing Android A preserves the real running Node debugger and AI/file state in B",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17559,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-15T07:09:59.975Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "21841b7d1a6ca127c963-8f0e5677accd6be57b24",
+          "file": "session-x-android.spec.ts",
+          "line": 218,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 13 tests, last 10 tests were:\u001b[39m\ntests\\e2e\\session-u-presets.spec.ts:28:1 › U-PRESET: real configured presets build, run, test and persist across reload\ntests\\e2e\\session-u-presets.spec.ts:89:1 › U-PRESET: a preset pinned to another compiler is refused without starting a task\ntests\\e2e\\session-u-presets.spec.ts:121:1 › U-PRESET: untrusted preset files are never evaluated by CMake\ntests\\e2e\\session-u-presets.spec.ts:140:1 › U-WIN: two windows retain independent configure-preset selections\ntests\\e2e\\session-v-ctest.spec.ts:117:1 › V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection\ntests\\e2e\\session-v-ctest.spec.ts:179:1 › V-TEST: an untrusted CMake workspace never evaluates its CTest definitions\ntests\\e2e\\session-v-ctest.spec.ts:195:1 › V-TEST: CTest cancellation is managed and two windows keep independent CTest state\ntests\\e2e\\session-w-dotnet.spec.ts:62:1 › W-SDK/PROJ: runtime-only readiness, global.json, Solution Explorer metadata and refused build\ntests\\e2e\\session-w-dotnet.spec.ts:159:1 › W-WIN: two windows resolve independent global.json SDK requests\ntests\\e2e\\session-x-android.spec.ts:106:1 › X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection",
+      "stack": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 13 tests, last 10 tests were:\u001b[39m\ntests\\e2e\\session-u-presets.spec.ts:28:1 › U-PRESET: real configured presets build, run, test and persist across reload\ntests\\e2e\\session-u-presets.spec.ts:89:1 › U-PRESET: a preset pinned to another compiler is refused without starting a task\ntests\\e2e\\session-u-presets.spec.ts:121:1 › U-PRESET: untrusted preset files are never evaluated by CMake\ntests\\e2e\\session-u-presets.spec.ts:140:1 › U-WIN: two windows retain independent configure-preset selections\ntests\\e2e\\session-v-ctest.spec.ts:117:1 › V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection\ntests\\e2e\\session-v-ctest.spec.ts:179:1 › V-TEST: an untrusted CMake workspace never evaluates its CTest definitions\ntests\\e2e\\session-v-ctest.spec.ts:195:1 › V-TEST: CTest cancellation is managed and two windows keep independent CTest state\ntests\\e2e\\session-w-dotnet.spec.ts:62:1 › W-SDK/PROJ: runtime-only readiness, global.json, Solution Explorer metadata and refused build\ntests\\e2e\\session-w-dotnet.spec.ts:159:1 › W-WIN: two windows resolve independent global.json SDK requests\ntests\\e2e\\session-x-android.spec.ts:106:1 › X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-15T07:04:24.895Z",
+    "duration": 352678.345,
+    "expected": 14,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

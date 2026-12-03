@@ -1,0 +1,9 @@
+{
+  "gradleExit": 0,
+  "project": "RC108 New Project wizard / Android Kotlin",
+  "entry": ":app:assembleDebug",
+  "scope": "Gradle CLI on the project produced by the installed-format build",
+  "apkBytes": 2052546,
+  "sha256": "118e5f717cc905a29692cbb79092e566f1d546efd5bb7f5c1a37627f09d431d2",
+  "includesManifestAndDex": true
+}

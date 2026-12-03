@@ -1,0 +1,33 @@
+.sx-editor-current {
+  position:absolute;
+  inset:auto 0 0;
+  height:7px;
+  z-index:2;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:0;
+  contain:strict;
+  color:var(--sx-current-color,#6bbfae);
+}
+.code-ide[data-family="desktop"] { --sx-current-color:#8ca9e2; }
+.code-ide[data-family="mobile"] { --sx-current-color:#72c4b2; }
+html[data-theme="light"] .code-ide { --sx-current-color:#287967; }
+html[data-theme="light"] .code-ide[data-family="desktop"] { --sx-current-color:#526db0; }
+.sx-editor-current svg { position:absolute; inset:0 auto 0 0; width:200%; height:100%; fill:none; stroke:currentColor; }
+.sx-editor-current path { vector-effect:non-scaling-stroke; stroke-width:1.2; }
+.sx-current-reflection { opacity:.46; }
+html[data-motion="full"] .sx-editor-current { transition:opacity 350ms ease-out; }
+html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current { opacity:.76; }
+html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current .sx-current-wave { animation:sx-wave-travel 3.4s linear infinite; }
+html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current .sx-current-reflection { animation:sx-wave-travel 5.2s ease-in-out infinite reverse; }
+@keyframes sx-wave-travel { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+
+/* File identity stays consistent between the project tree and both tab strips. */
+.code-ide [data-syntax]:is([data-syntax="javascript"],[data-syntax="python"],[data-syntax="json"]) { color:light-dark(#805918,#dcb777); }
+.code-ide [data-syntax]:is([data-syntax="typescript"],[data-syntax="cpp"],[data-syntax="c"],[data-syntax="dart"],[data-syntax="xml"]) { color:light-dark(#215f89,#84bddf); }
+.code-ide [data-syntax]:is([data-syntax="kotlin"],[data-syntax="csharp"],[data-syntax="css"]) { color:light-dark(#74478f,#c5a5da); }
+.code-ide [data-syntax]:is([data-syntax="html"],[data-syntax="java"],[data-syntax="cmake"],[data-syntax="makefile"]) { color:light-dark(#93502e,#dca28a); }
+html[data-theme="dark"] .code-ide { color-scheme:dark; }
+html[data-theme="light"] .code-ide { color-scheme:light; }
+html[data-motion="full"] .code-tab-dirty { animation:sx-edit-mark 380ms ease-out both; }
+@keyframes sx-edit-mark { from { transform:scale(.55); opacity:.45; } to { transform:scale(1); opacity:1; } }

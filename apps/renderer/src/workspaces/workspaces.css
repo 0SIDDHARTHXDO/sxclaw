@@ -1,0 +1,232 @@
+/* Workspaces styles (PRD §11.4: Switcher, /workspaces overview, New workspace modal, T20). Aperture
+   tokens only (tokens.css §5.13). Dark-only. Presentational: geometry, colour, hover/selection and
+   focus state for the switcher panel + rows, the overview grid + rows, the inspector, and the New
+   workspace modal. The volt running count and amber waiting count share .ap-ws-count. */
+
+/* ---- Shared count badges (running = volt, waiting/need-you = amber) ---- */
+.ap-ws-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: var(--radius-full); font-family: var(--font-mono); font-size: 11px; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--ink-75); font-weight: 600;
+}
+.ap-ws-count.is-running { background: var(--volt-400); }
+.ap-ws-count.is-waiting { background: var(--amber-400); }
+
+/* ---- Workspace Switcher panel (§11.4): 560 px, surface.elevated, radius.l, shadow.e3, ≤480 px ---- */
+.ap-ws-switcher {
+  display: flex; flex-direction: column; max-height: 480px;
+  background: var(--surface-elevated); border-radius: var(--radius-l);
+  box-shadow: var(--shadow-e3); overflow: hidden;
+}
+.ap-ws-switcher-search {
+  display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto;
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line-default);
+}
+.ap-ws-switcher-search-icon { display: grid; place-items: center; color: var(--text-tertiary); flex: 0 0 auto; }
+.ap-ws-switcher-input {
+  flex: 1 1 auto; min-width: 0; background: transparent; border: none; outline: none;
+  font-family: var(--font-sans); font-size: 14px; color: var(--text-primary);
+}
+.ap-ws-switcher-input::placeholder { color: var(--text-tertiary); }
+.ap-ws-switcher-list { flex: 1 1 auto; overflow-y: auto; padding: var(--space-2); }
+.ap-ws-switcher-nomatch, .ap-ws-switcher-hint {
+  margin: 0; padding: var(--space-3) var(--space-3); color: var(--text-tertiary);
+  font-family: var(--font-sans); font-size: 12.5px; line-height: 18px;
+}
+.ap-ws-switcher-hint { border-top: 1px solid var(--line-default); margin-top: var(--space-2); }
+.ap-ws-switcher-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  flex: 0 0 auto; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line-default);
+}
+/* @APPEND-CSS-ROW */
+/* ---- Switcher row (§11.4): 52 px two-line option ---- */
+.ap-ws-row {
+  position: relative; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center; gap: var(--space-3); min-height: 52px;
+  padding: 0 var(--space-3); border-radius: var(--radius-m); outline: none; cursor: default;
+}
+.ap-ws-row:hover { background: var(--surface-hover); }
+.ap-ws-row.is-focused { background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ap-ws-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.ap-ws-row.is-active::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px;
+  border-radius: var(--radius-full); background: var(--volt-400);
+}
+.ap-ws-row-dot {
+  position: relative; width: 10px; height: 10px; border-radius: var(--radius-full); flex: 0 0 auto;
+}
+.ap-ws-row-offline, .ap-wso-offline {
+  position: absolute; right: -2px; bottom: -2px; width: 5px; height: 5px;
+  border-radius: var(--radius-full); background: var(--amber-400);
+  box-shadow: 0 0 0 1.5px var(--surface-elevated);
+}
+.ap-ws-row-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ap-ws-row-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ap-ws-row-name {
+  font-family: var(--font-sans); font-size: 14px; font-weight: 500; color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-ws-row-check { color: var(--volt-400); flex: 0 0 auto; }
+.ap-ws-row-sub { display: flex; align-items: center; color: var(--text-tertiary); min-width: 0; }
+.ap-ws-row-offline-text { color: var(--amber-300); white-space: nowrap; }
+.ap-ws-row-right { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.ap-ws-row-kbd { flex: 0 0 auto; }
+/* @APPEND-CSS-OVERVIEW */
+/* ---- Overview grid (§11.4 /workspaces): 52 px rows; model + computer hide under 1280 px ---- */
+.ap-wso-grid {
+  --wso-cols: minmax(0, 1fr) 96px 132px 132px 148px 72px 108px;
+  flex: 1 1 auto; overflow-y: auto; padding: 0 var(--space-4) var(--space-4);
+}
+.ap-wso-grid.is-compact { --wso-cols: minmax(0, 1fr) 96px 132px 72px 108px; }
+.ap-wso-head, .ap-wso-row {
+  display: grid; grid-template-columns: var(--wso-cols); align-items: center; gap: var(--space-3);
+}
+.ap-wso-head {
+  position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 var(--space-3);
+  background: var(--surface-stage); border-bottom: 1px solid var(--line-default);
+  color: var(--text-tertiary); font-family: var(--font-sans); font-size: 10.5px;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.ap-wso-head-r { text-align: right; }
+.ap-wso-row {
+  min-height: 52px; padding: 0 var(--space-3); border-radius: var(--radius-m);
+  outline: none; cursor: default; border-bottom: 1px solid var(--line-subtle);
+}
+.ap-wso-row:hover { background: var(--surface-hover); }
+.ap-wso-row.is-selected { background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ap-wso-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.ap-wso-name-cell { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ap-wso-dot { position: relative; width: 10px; height: 10px; border-radius: var(--radius-full); flex: 0 0 auto; }
+.ap-wso-name {
+  font-family: var(--font-sans); font-size: 13px; font-weight: 500; color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-wso-residency { display: grid; place-items: center; color: var(--text-tertiary); flex: 0 0 auto; }
+.ap-wso-cell {
+  font-family: var(--font-sans); font-size: 12.5px; color: var(--text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-wso-scope { display: flex; align-items: center; gap: var(--space-1_5); color: var(--text-secondary); }
+.ap-wso-counts { display: flex; align-items: center; gap: var(--space-1_5); }
+.ap-wso-idle { color: var(--text-tertiary); }
+.ap-wso-active { text-align: right; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+/* @APPEND-CSS-SCREEN */
+/* ---- Screen shell (§11.4 /workspaces): 56 px header, body = overview + inspector ---- */
+.ap-workspaces { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface-stage); }
+.ap-workspaces-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  height: 56px; flex: 0 0 auto; padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line-default);
+}
+.ap-workspaces-title { margin: 0; color: var(--text-primary); }
+.ap-workspaces-body { flex: 1 1 auto; display: flex; min-height: 0; }
+.ap-workspaces-empty-wrap { flex: 1 1 auto; display: grid; place-items: center; padding: var(--space-8); }
+
+/* ---- Inspector (§11.4): six-tab settings panel on the right ---- */
+.ap-ws-inspector {
+  width: 340px; flex: 0 0 auto; display: flex; flex-direction: column; min-height: 0;
+  border-left: 1px solid var(--line-default); background: var(--surface-raised);
+}
+.ap-ws-inspector-head {
+  display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto;
+  padding: var(--space-4); border-bottom: 1px solid var(--line-default);
+}
+.ap-ws-inspector-dot { width: 12px; height: 12px; border-radius: var(--radius-full); flex: 0 0 auto; }
+.ap-ws-inspector-name {
+  flex: 1 1 auto; min-width: 0; font-family: var(--font-sans); font-size: 15px; font-weight: 600;
+  color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-ws-inspector-badge {
+  flex: 0 0 auto; padding: 2px var(--space-2); border-radius: var(--radius-full);
+  background: var(--surface-selected); color: var(--volt-300);
+}
+.ap-ws-inspector-tabs { flex: 0 0 auto; padding: 0 var(--space-3); border-bottom: 1px solid var(--line-default); }
+.ap-ws-inspector-body { flex: 1 1 auto; overflow-y: auto; padding: var(--space-4); }
+/* @APPEND-CSS-INSPECTOR */
+/* ---- Inspector panes: definition list, permission preset + matrix, defaults, danger ---- */
+.ap-ws-deflist { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.ap-ws-deflist-row {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center;
+  gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line-subtle);
+}
+.ap-ws-deflist-key { color: var(--text-tertiary); }
+.ap-ws-deflist-val {
+  display: flex; align-items: center; gap: var(--space-1_5); margin: 0;
+  font-family: var(--font-sans); font-size: 13px; color: var(--text-primary);
+}
+.ap-ws-deflist-icon { display: grid; place-items: center; color: var(--text-tertiary); }
+.ap-ws-pane { display: flex; flex-direction: column; gap: var(--space-3); }
+.ap-ws-pane-lead {
+  margin: 0; display: flex; align-items: center; gap: var(--space-2);
+  font-family: var(--font-sans); font-size: 14px; color: var(--text-primary);
+}
+.ap-ws-pane-note { margin: 0; font-family: var(--font-sans); font-size: 12.5px; line-height: 18px; color: var(--text-tertiary); }
+.ap-ws-pane-warn { margin: 0; font-family: var(--font-sans); font-size: 12.5px; color: var(--amber-300); }
+.ap-ws-never { margin: 0; color: var(--text-tertiary); }
+
+/* Permission preset picker: three segmented cards */
+.ap-ws-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.ap-ws-preset {
+  display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left;
+  padding: var(--space-2) var(--space-2_5); border-radius: var(--radius-m);
+  border: 1px solid var(--line-default); background: var(--surface-raised);
+  color: var(--text-secondary); cursor: pointer; outline: none;
+}
+.ap-ws-preset:hover { background: var(--surface-hover); }
+.ap-ws-preset:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.ap-ws-preset.is-on { border-color: var(--volt-400); background: var(--surface-selected); color: var(--text-primary); }
+.ap-ws-preset-name { font-family: var(--font-sans); font-size: 13px; font-weight: 600; }
+.ap-ws-preset-desc { color: var(--text-tertiary); }
+/* @APPEND-CSS-MATRIX */
+/* Permission matrix: capability rows with tone-coloured cells */
+.ap-ws-matrix { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-ws-matrix-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--line-subtle);
+}
+.ap-ws-matrix-cap { font-family: var(--font-sans); font-size: 13px; color: var(--text-primary); }
+.ap-ws-matrix-cell {
+  justify-self: end; padding: 2px var(--space-2); border-radius: var(--radius-full);
+  font-family: var(--font-sans); font-size: 11.5px; white-space: nowrap;
+  border: 1px solid var(--line-default);
+}
+.ap-ws-matrix-cell.is-allow { color: var(--seal-400); border-color: rgba(82, 221, 171, 0.35); }
+.ap-ws-matrix-cell.is-ask { color: var(--amber-300); border-color: rgba(245, 185, 74, 0.35); }
+.ap-ws-matrix-cell.is-always-ask { color: var(--red-300); border-color: var(--red-400); }
+
+/* Defaults: labelled field stack */
+.ap-ws-defaults { gap: var(--space-3); }
+.ap-ws-field { display: flex; flex-direction: column; gap: var(--space-1_5); }
+.ap-ws-field-label { color: var(--text-tertiary); }
+
+/* Danger tab */
+.ap-ws-danger-actions { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+/* @APPEND-CSS-MODAL */
+/* ---- New workspace modal (§11.4): four stacked sections ---- */
+.ap-ws-modal-section {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4) 0; border-bottom: 1px solid var(--line-subtle);
+}
+.ap-ws-modal-section:first-child { padding-top: 0; }
+.ap-ws-modal-section:last-child { border-bottom: none; padding-bottom: 0; }
+.ap-ws-modal-section-title { margin: 0; color: var(--text-tertiary); }
+.ap-ws-modal-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ap-ws-modal-section-head .ap-ws-modal-section-title { margin: 0; }
+.ap-ws-modal-empty { margin: 0; font-family: var(--font-sans); font-size: 12.5px; color: var(--text-tertiary); }
+
+.ap-ws-folders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ap-ws-folder-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 28px; align-items: end; gap: var(--space-2); }
+.ap-ws-folder-path { min-width: 0; }
+
+/* Tint picker: eight 24 px circles, check on the chosen one */
+.ap-ws-tints { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ap-ws-tint {
+  position: relative; width: 24px; height: 24px; border-radius: var(--radius-full);
+  border: none; padding: 0; cursor: pointer; outline: none;
+  display: grid; place-items: center; color: var(--ink-0);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.ap-ws-tint:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.ap-ws-tint:focus-visible { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--focus-ring); }
+.ap-ws-tint.is-on { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--text-primary); }
+/* @APPEND-CSS-END */

@@ -1,0 +1,77 @@
+[
+  {
+    "name": "freeze",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\source.json"
+    ],
+    "startedAt": "2026-11-07T18:02:50.039Z",
+    "finishedAt": "2026-11-07T18:02:50.700Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\unit.json"
+    ],
+    "startedAt": "2026-11-07T18:02:50.702Z",
+    "finishedAt": "2026-11-07T18:06:12.128Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "build",
+    "args": [
+      "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-07T18:06:12.129Z",
+    "finishedAt": "2026-11-07T18:07:42.955Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "package-rc4",
+    "args": [
+      "docs/implementation/session-ah-titan-evidence/package-ah-04b.mjs"
+    ],
+    "startedAt": "2026-11-07T18:07:43.188Z",
+    "finishedAt": "2026-11-07T18:07:45.718Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "redaction",
+    "args": [
+      "scripts/redaction-gate.mjs"
+    ],
+    "startedAt": "2026-11-07T18:07:45.719Z",
+    "finishedAt": "2026-11-07T18:07:46.172Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "source",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json",
+      "--output=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\source-results"
+    ],
+    "startedAt": "2026-11-07T18:07:46.173Z",
+    "finishedAt": "2026-11-07T18:32:53.137Z",
+    "exit": 1,
+    "signal": null,
+    "error": null
+  }
+]

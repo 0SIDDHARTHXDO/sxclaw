@@ -1,0 +1,150 @@
+/**
+ * Formatting E2E — the honest path on a machine without Prettier installed:
+ * the action reaches the real formatter service and surfaces its install hint,
+ * never a fake success and never a silent write.
+ */
+import { expect, test } from 'playwright/test'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { closeApp, enterApp, enterCode, launchApp, openFolder } from './harness'
+
+for (const group of ['primary', 'secondary'] as const) {
+test(`a delayed formatter in the ${group} editor preserves typing and remains undoable`, async () => {
+  test.skip(process.platform !== 'win32', 'Windows npm shim fixture')
+  test.setTimeout(180_000)
+  const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-format-race-'))
+  await mkdir(join(workspace, 'node_modules/.bin'), { recursive: true })
+  await mkdir(join(workspace, 'node_modules/fixture-format'), { recursive: true })
+  await writeFile(join(workspace, 'package.json'), '{"name":"format-race","private":true}')
+  await writeFile(join(workspace, 'index.ts'), 'const x=1\n')
+  await writeFile(join(workspace, 'other.ts'), 'export const untouched = true\n')
+  // A controlled external process exercises real formatter IPC and delayed completion;
+  // it is deliberately not presented as qualification of Prettier's formatting rules.
+  await writeFile(join(workspace, 'node_modules/fixture-format/cli.cjs'), [
+    "const fs = require('node:fs'); let input = '';",
+    "process.stdin.on('data', chunk => input += chunk);",
+    "process.stdin.on('end', () => { fs.writeFileSync('format-started', 'yes');",
+    "const timer = setInterval(() => { if (!fs.existsSync('format-release')) return; clearInterval(timer); process.stdout.write(input.replace('const x=1', 'const x = 1;')); }, 30); });"
+  ].join('\n'))
+  await writeFile(join(workspace, 'node_modules/.bin/prettier.cmd'), '@echo off\r\n"node" "%dp0%\\..\\fixture-format\\cli.cjs" %*\r\n')
+  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
+  const { page } = running
+  try {
+    await enterApp(page); await enterCode(page); await openFolder(page, workspace)
+    const trust = page.locator('.trust-bar-state')
+    if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+    await expect(trust).toHaveAttribute('data-trust', 'trusted')
+    await page.locator('.code-tree').getByText('index.ts', { exact: true }).click()
+    if (group === 'secondary') {
+      await page.getByRole('button', { name: 'Split right', exact: true }).click()
+      await page.locator('.code-tree').getByText('other.ts', { exact: true }).click()
+    }
+    const pane = page.locator(group === 'secondary' ? '.code-split-pane' : '.code-editor-body[data-group="primary"]')
+    const editor = pane.locator('.monaco-editor')
+    const lines = pane.locator('.view-lines')
+    await expect(editor).toBeVisible({ timeout: 25_000 })
+    await pane.getByRole('button', { name: 'Format document', exact: true }).click()
+    await expect.poll(() => existsSync(join(workspace, 'format-started'))).toBe(true)
+    await editor.click(); await page.keyboard.press('Control+End')
+    await page.keyboard.type('// latest typing')
+    await writeFile(join(workspace, 'format-release'), 'yes')
+    await expect(page.locator('.code-run-error')).toContainText('document changed')
+    await expect(lines).toContainText('latest typing')
+    await editor.click(); await page.keyboard.press('Shift+Alt+F')
+    await expect(lines).toContainText('const x = 1;')
+    await expect(lines).toContainText('latest typing')
+    await editor.click(); await page.keyboard.press('Control+Z')
+    await expect(lines).toContainText('const x=1')
+    await page.keyboard.press('Control+S')
+    await expect.poll(() => readFile(join(workspace, 'index.ts'), 'utf8')).toContain('latest typing')
+    expect(await readFile(join(workspace, 'other.ts'), 'utf8')).toBe('export const untouched = true\n')
+    if (group === 'secondary') {
+      await expect(page.locator('.code-editor-body[data-group="primary"] .view-lines')).toContainText('untouched')
+      await page.screenshot({ path: test.info().outputPath('split-formatting.png') })
+    }
+  } finally {
+    await closeApp(running)
+    await rm(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
+  }
+})
+}
+
+test('Format Document reports a missing formatter honestly', async () => {
+  test.setTimeout(120_000)
+  const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-format-'))
+  await writeFile(join(workspace, 'package.json'), JSON.stringify({ name: 'fmt', version: '1.0.0', private: true }), 'utf8')
+  await writeFile(join(workspace, 'index.ts'), 'const   x=1\n', 'utf8')
+
+  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
+  const { page } = running
+  try {
+    await enterApp(page)
+    await page.evaluate(async () => {
+      await (window as unknown as { desktopApi: { workspace: { choose: () => Promise<unknown> } } })
+        .desktopApi.workspace.choose()
+    })
+    await enterCode(page)
+    await openFolder(page, workspace)
+    await page.locator('.code-tree').getByText('index.ts', { exact: true }).click()
+    await expect(page.locator('.code-crumb[data-file="true"]')).toHaveAttribute('title', 'index.ts', { timeout: 25_000 })
+    // Format needs the Monaco host loaded (the action sends the live model).
+    await expect(page.locator('.code-monaco-host .monaco-editor')).toBeVisible({ timeout: 25_000 })
+    await page.getByRole('button', { name: 'Format document', exact: true }).click()
+    // Either a real formatter formats it (a machine with Prettier) or the honest
+    // missing-tool hint appears. Both are correct; a silent no-op is not.
+    await expect(
+      page.locator('.code-run-error').filter({ hasText: /Prettier was not found/ })
+    ).toBeVisible({ timeout: 20_000 })
+  } finally {
+    await closeApp(running)
+    await rm(workspace, { recursive: true, force: true })
+  }
+})
+
+
+test('formatter preserves split UTF-8 characters and rejects oversized output without replacing the buffer', async () => {
+  test.skip(process.platform !== 'win32', 'uses a Windows project-local formatter fixture')
+  test.setTimeout(180_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-format-integrity-'))
+  const scripts = join(root, 'node_modules', 'fixture-format')
+  await mkdir(scripts, { recursive: true })
+  await mkdir(join(root, 'node_modules', '.bin'), { recursive: true })
+  await writeFile(join(root, 'node_modules/.bin/prettier.cmd'), '@echo off\r\n"node" "%dp0%\\..\\fixture-format\\cli.cjs" %*\r\n')
+  await writeFile(join(scripts, 'cli.cjs'), [
+    "const fs = require('node:fs'); process.stdin.resume();",
+    "process.stdin.on('end', () => {",
+    "  if (fs.existsSync('large-output')) { process.stdout.write('x'.repeat(2000001)); return }",
+    "  const text = Buffer.from('// 🌊 नमस्ते');",
+    "  process.stdout.write(text.subarray(0, 5));",
+    "  setTimeout(() => process.stdout.write(text.subarray(5)), 100);",
+    "});"
+  ].join('\n'))
+  const file = join(root, 'index.ts')
+  await writeFile(file, '// original')
+  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: root } })
+  try {
+    const { page } = running
+    await enterApp(page); await enterCode(page); await openFolder(page, root)
+    const trust = page.locator('.trust-bar-state')
+    if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+    await expect(trust).toHaveAttribute('data-trust', 'trusted')
+    await page.locator('.code-tree').getByText('index.ts', { exact: true }).click()
+    const pane = page.locator('.code-editor-body[data-group="primary"]')
+    const format = pane.getByRole('button', { name: 'Format document', exact: true })
+    await format.click()
+    await expect(pane.locator('.view-lines')).toContainText('🌊 नमस्ते', {timeout: 35_000})
+    await pane.locator('.monaco-editor').click()
+    await page.keyboard.press('Control+s')
+    await expect.poll(() => readFile(file, 'utf8')).toBe('// 🌊 नमस्ते')
+    await writeFile(join(root, 'large-output'), 'yes')
+    await format.click()
+    await expect(page.locator('.code-run-error')).toContainText('original text was preserved', {timeout: 35_000})
+    await expect(pane.locator('.view-lines')).toContainText('🌊 नमस्ते')
+    expect(await readFile(file, 'utf8')).toBe('// 🌊 नमस्ते')
+  } finally {
+    await closeApp(running)
+    await rm(root, {recursive: true, force: true, maxRetries: 8})
+  }
+})

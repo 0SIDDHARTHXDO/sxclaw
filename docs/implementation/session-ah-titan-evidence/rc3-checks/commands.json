@@ -1,0 +1,77 @@
+[
+  {
+    "name": "build",
+    "args": [
+      "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-07T15:09:41.014Z",
+    "finishedAt": "2026-11-07T15:11:27.678Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "package",
+    "args": [
+      "docs/implementation/session-ah-titan-evidence/package-ah-03.mjs"
+    ],
+    "startedAt": "2026-11-07T15:11:27.680Z",
+    "finishedAt": "2026-11-07T15:11:59.081Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "focused",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "--config=docs/implementation/session-ah-titan-evidence/playwright.ah-packaged.config.ts",
+      "schedule-ui.spec.ts",
+      "schedule-runtime.spec.ts",
+      "renderer-security.spec.ts",
+      "voice-lifecycle.spec.ts",
+      "approval-ownership.spec.ts",
+      "packaged-startup.spec.ts"
+    ],
+    "startedAt": "2026-11-07T15:11:59.082Z",
+    "finishedAt": "2026-11-07T15:13:47.232Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "artifact",
+    "args": [
+      "scripts/release-artifact-manifest.mjs",
+      "release/session-ah-rc3/win-unpacked",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc3-checks\\artifacts.json",
+      "docs/implementation/session-ah-titan-evidence/rc2-source.json"
+    ],
+    "startedAt": "2026-11-07T15:13:47.233Z",
+    "finishedAt": "2026-11-07T15:13:49.550Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "redaction",
+    "args": [
+      "scripts/redaction-gate.mjs"
+    ],
+    "startedAt": "2026-11-07T15:13:49.551Z",
+    "finishedAt": "2026-11-07T15:13:50.259Z",
+    "exit": 0,
+    "error": null
+  },
+  {
+    "name": "freeze",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "--verify",
+      "docs/implementation/session-ah-titan-evidence/rc2-source.json"
+    ],
+    "startedAt": "2026-11-07T15:13:50.260Z",
+    "finishedAt": "2026-11-07T15:13:50.653Z",
+    "exit": 0,
+    "error": null
+  }
+]

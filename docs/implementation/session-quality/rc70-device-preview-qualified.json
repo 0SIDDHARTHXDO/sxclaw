@@ -1,0 +1,202 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc70-device-preview-qualified-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc70-device-preview-qualified.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "device-preview.spec.ts",
+      "file": "device-preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Android device preview captures, refreshes, pauses, rotates and clears on stop",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 288034,
+                  "error": {
+                    "message": "Error: failed — flutter run exited (exit 1) before the session stopped.\nmmutable workspace 'D:\\NEWAP\\.local\\qualification-tools\\gradle-user-home\\caches\\9.3.1\\transforms\\228d02adb7fc343fee3ad122503b6a91\\workspace' have been modified. These workspace directories are not supposed to be modified once they are created. The modification might have been caused by an external process, or could be the result of disk corruption.\n           outputDirectory:\n            - transformed (Directory, 230e1e58f66fa333a0080a188c819f6e)\n              - aapt2-9.1.0-14792394-windows (Directory, eb86821d2b89012b88b0d7badce225a7)\n                - aapt2.exe (RegularFile, 2c5938521fe4ff105a48a20e92b1b0e3)\n                - META-INF (Directory, 62201c3d4318cd9722213462a9beb0c3)\n                  - MANIFEST.MF (RegularFile, a49aab3a41159b47bbddf92fa9f43c18)\n                - NOTICE (RegularFile, dc70350c50154f4ae7faff9a3d72e4ba)\n\n           resultsFile:\n            - results.bin (RegularFile, 18b972a5ff47999fa9efb0ebd3a037c3)\n\n\n* Try:\n> Run the 'artifactTransforms' report task to view details about registered transforms.\n> Review the documentation on Artifact Transforms at https://docs.gradle.org/9.3.1/userguide/artifact_transforms.html.\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights from a Build Scan (powered by Develocity).\n> Get more help at https://help.gradle.org.\n\nBUILD FAILED in 1m 35s\nError: Gradle task assembleDebug failed with exit code 1\nApp failed to start",
+                    "stack": "Error: failed — flutter run exited (exit 1) before the session stopped.\nmmutable workspace 'D:\\NEWAP\\.local\\qualification-tools\\gradle-user-home\\caches\\9.3.1\\transforms\\228d02adb7fc343fee3ad122503b6a91\\workspace' have been modified. These workspace directories are not supposed to be modified once they are created. The modification might have been caused by an external process, or could be the result of disk corruption.\n           outputDirectory:\n            - transformed (Directory, 230e1e58f66fa333a0080a188c819f6e)\n              - aapt2-9.1.0-14792394-windows (Directory, eb86821d2b89012b88b0d7badce225a7)\n                - aapt2.exe (RegularFile, 2c5938521fe4ff105a48a20e92b1b0e3)\n                - META-INF (Directory, 62201c3d4318cd9722213462a9beb0c3)\n                  - MANIFEST.MF (RegularFile, a49aab3a41159b47bbddf92fa9f43c18)\n                - NOTICE (RegularFile, dc70350c50154f4ae7faff9a3d72e4ba)\n\n           resultsFile:\n            - results.bin (RegularFile, 18b972a5ff47999fa9efb0ebd3a037c3)\n\n\n* Try:\n> Run the 'artifactTransforms' report task to view details about registered transforms.\n> Review the documentation on Artifact Transforms at https://docs.gradle.org/9.3.1/userguide/artifact_transforms.html.\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights from a Build Scan (powered by Develocity).\n> Get more help at https://help.gradle.org.\n\nBUILD FAILED in 1m 35s\nError: Gradle task assembleDebug failed with exit code 1\nApp failed to start\n    at D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts:55:26",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                      "column": 26,
+                      "line": 55
+                    },
+                    "snippet": "  53 |       const notes = await flutter.locator('.code-android-note').allTextContents()\n  54 |       const failure = notes.find(value => value.startsWith('failed'))\n> 55 |       if (failure) throw new Error(failure)\n     |                          ^\n  56 |       if (notes.includes('started')) break\n  57 |       if (Date.now() >= runDeadline) throw new Error(`Flutter did not start: ${notes.join('\\n')}`)\n  58 |       await page.waitForTimeout(500)"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                        "column": 26,
+                        "line": 55
+                      },
+                      "message": "Error: failed — flutter run exited (exit 1) before the session stopped.\nmmutable workspace 'D:\\NEWAP\\.local\\qualification-tools\\gradle-user-home\\caches\\9.3.1\\transforms\\228d02adb7fc343fee3ad122503b6a91\\workspace' have been modified. These workspace directories are not supposed to be modified once they are created. The modification might have been caused by an external process, or could be the result of disk corruption.\n           outputDirectory:\n            - transformed (Directory, 230e1e58f66fa333a0080a188c819f6e)\n              - aapt2-9.1.0-14792394-windows (Directory, eb86821d2b89012b88b0d7badce225a7)\n                - aapt2.exe (RegularFile, 2c5938521fe4ff105a48a20e92b1b0e3)\n                - META-INF (Directory, 62201c3d4318cd9722213462a9beb0c3)\n                  - MANIFEST.MF (RegularFile, a49aab3a41159b47bbddf92fa9f43c18)\n                - NOTICE (RegularFile, dc70350c50154f4ae7faff9a3d72e4ba)\n\n           resultsFile:\n            - results.bin (RegularFile, 18b972a5ff47999fa9efb0ebd3a037c3)\n\n\n* Try:\n> Run the 'artifactTransforms' report task to view details about registered transforms.\n> Review the documentation on Artifact Transforms at https://docs.gradle.org/9.3.1/userguide/artifact_transforms.html.\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights from a Build Scan (powered by Develocity).\n> Get more help at https://help.gradle.org.\n\nBUILD FAILED in 1m 35s\nError: Gradle task assembleDebug failed with exit code 1\nApp failed to start\n\n  53 |       const notes = await flutter.locator('.code-android-note').allTextContents()\n  54 |       const failure = notes.find(value => value.startsWith('failed'))\n> 55 |       if (failure) throw new Error(failure)\n     |                          ^\n  56 |       if (notes.includes('started')) break\n  57 |       if (Date.now() >= runDeadline) throw new Error(`Flutter did not start: ${notes.join('\\n')}`)\n  58 |       await page.waitForTimeout(500)\n    at D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts:55:26"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T10:05:29.336Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-device-preview-qualified-results\\device-preview-real-Androi-22212--rotates-and-clears-on-stop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-device-preview-qualified-results\\device-preview-real-Androi-22212--rotates-and-clears-on-stop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                    "column": 26,
+                    "line": 55
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "16c660157e9decbaa45f-1b7ea43748a3cb86cf9c",
+          "file": "device-preview.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-25T10:05:27.947Z",
+    "duration": 289555.349,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

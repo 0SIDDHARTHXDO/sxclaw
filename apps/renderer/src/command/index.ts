@@ -1,0 +1,35 @@
+// Command Center barrel (PRD §9, §13.5-13.10). Pure models for M5 Increment A; component
+// exports (Composer, ScopeMeter, ModeSwitch, ModelSelector, WorkspaceSelector, AgentStatus)
+// are appended by later increments as they land.
+export * from './estimateModel'
+export * from './modeModel'
+export * from './composerModel'
+export { ScopeMeter, type ScopeMeterProps } from './ScopeMeter'
+export { ModeSwitch, type ModeSwitchProps } from './ModeSwitch'
+export * from './modelSelectorModel'
+export * from './agentStatusModel'
+export * from './workspaceSelectorModel'
+export { ModelSelector, type ModelSelectorProps } from './ModelSelector'
+export { WorkspaceSelector, type WorkspaceSelectorProps } from './WorkspaceSelector'
+export { AgentStatus, type AgentStatusProps } from './AgentStatus'
+export { Composer, type ComposerProps, type ComposerLaunch } from './Composer'
+export { IntentField, type IntentFieldProps } from './IntentField'
+export { ContextRow, type ContextRowProps, type ContextWorkspace } from './ContextRow'
+export { HowRow, type HowRowProps } from './HowRow'
+export { LaunchButton, type LaunchButtonProps } from './LaunchButton'
+export { EstimatePreview, type EstimatePreviewProps } from './EstimatePreview'
+export { type CommandComposerHandle } from './Composer'
+export { MentionPicker, type MentionPickerProps } from './MentionPicker'
+export * from './sectionsModel'
+// recentRowLimit lives in both composerModel and sectionsModel (identical); name the winner
+// explicitly so the two `export *` above don't leave it ambiguous (TS2308).
+export { recentRowLimit } from './sectionsModel'
+export { CommandSection, type CommandSectionProps, type SectionAction } from './CommandSection'
+export { SystemReadout, type SystemReadoutProps } from './SystemReadout'
+export { NeedsYouRow, type NeedsYouRowProps } from './NeedsYouRow'
+export { RunningRow, type RunningRowProps } from './RunningRow'
+export { RecentRow, type RecentRowProps } from './RecentRow'
+export { QuickStartRow, type QuickStartRowProps } from './QuickStartRow'
+export { ReadinessRow, type ReadinessRowProps } from './ReadinessRow'
+export { CommandCenter, type CommandCenterProps } from './CommandCenter'
+/* @APPEND-CMD-INDEX-1 */

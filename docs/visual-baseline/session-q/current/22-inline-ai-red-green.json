@@ -1,0 +1,16 @@
+{
+  "view": "Inline AI red/green preview",
+  "theme": "dark",
+  "fixture": "ai-inline-replace",
+  "expected": [
+    "central Monaco",
+    "removed line",
+    "inserted view zone",
+    "no overlay"
+  ],
+  "file": "22-inline-ai-red-green.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 100906,
+  "sha256": "ec336a7ada33243bff9d1107ac96ada5d857a7376a974aff8d671cd802ba11bd"
+}

@@ -1,0 +1,137 @@
+[
+  {
+    "file": "e2e/android.spec.ts",
+    "title": "Android real acceptance: build, install, launch and logcat on a real device",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. A wrapper and a connected device are also required; SXCLAW does not download them.",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+          "line": 181,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/android.spec.ts",
+    "title": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. SXCLAW does not download SDK packages, images, emulators or accept licences.",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+          "line": 224,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/android.spec.ts",
+    "title": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set; no flutter on PATH. Flutter hot reload has NOT been verified.",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+          "line": 287,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/diagnostics-ownership.spec.ts",
+    "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "ESLint fixture missing (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run: npm install eslint@9 --no-save there",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\diagnostics-ownership.spec.ts",
+          "line": 31,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/dotnet-debug.spec.ts",
+    "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "no .NET SDK (dotnet --list-sdks is empty); netcoredbg is not on PATH",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\dotnet-debug.spec.ts",
+          "line": 124,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/flutter-debug.spec.ts",
+    "title": "Flutter REAL debug acceptance on the managed emulator",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "Blocked on this machine: no java on PATH; no adb on PATH; no flutter on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. This journey is NOT replaced by the scripted protocol harness.",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\flutter-debug.spec.ts",
+          "line": 100,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/lint.spec.ts",
+    "title": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "ESLint fixture not provisioned (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run npm install eslint@9 there",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\lint.spec.ts",
+          "line": 23,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/native-debug.spec.ts",
+    "title": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "no C/C++ compiler on PATH; cmake is not on PATH; no lldb-dap and no GDB 14+",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\native-debug.spec.ts",
+          "line": 113,
+          "column": 8
+        }
+      }
+    ]
+  },
+  {
+    "file": "e2e/packaged-startup.spec.ts",
+    "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+    "annotations": [
+      {
+        "type": "skip",
+        "description": "Requires a separately built Windows executable; source Electron is not package acceptance.",
+        "location": {
+          "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\packaged-startup.spec.ts",
+          "line": 19,
+          "column": 8
+        }
+      }
+    ]
+  }
+]

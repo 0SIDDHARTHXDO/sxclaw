@@ -1,0 +1,23 @@
+{
+  "host": "win32",
+  "openTabs": 30,
+  "perKeyMs": [
+    19.6,
+    17.4,
+    7.1,
+    10.1,
+    13.3
+  ],
+  "medianMs": 13.3,
+  "p95Ms": 19.6,
+  "streamingActiveDuringTyping": true,
+  "streamCompleted": true,
+  "verificationRequests": 1,
+  "chatRequests": 1,
+  "selectedModels": [
+    "stream-fixture"
+  ],
+  "paths": [
+    "/v1/chat/completions"
+  ]
+}

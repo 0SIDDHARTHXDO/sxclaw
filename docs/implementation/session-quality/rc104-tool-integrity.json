@@ -1,0 +1,38 @@
+[
+  {
+    "file": ".local/qualification-tools/dotnet-10.0.404/dotnet.exe",
+    "archiveEntry": "dotnet.exe",
+    "archiveHash": "0A1B7CA731245DE1F267A9C3C4D1EF8705E0821923FCDD6E0D61C31132F51240",
+    "diskHash": "18BE66955DDB9E0B8E5D7E24B4733DFBA9BFFFF44F623E7C8C03F036C17B061B",
+    "matches": false,
+    "diskSize": 830464,
+    "archiveSize": 167208
+  },
+  {
+    "file": "C:\\Users\\SIDHU\\AppData\\Local/Android/Sdk/emulator/emulator.exe",
+    "archiveEntry": "emulator/emulator.exe",
+    "archiveHash": "7476C5D7CF249182B7310D45E5304778BD5A337E8D6D11890EDB27954B0F9717",
+    "diskHash": "7476C5D7CF249182B7310D45E5304778BD5A337E8D6D11890EDB27954B0F9717",
+    "matches": true,
+    "diskSize": 23463064,
+    "archiveSize": 23463064
+  },
+  {
+    "file": "docs/implementation/manual-engineering/official-artifacts/extracted/cpp/mingw64/bin/g++.exe",
+    "archiveEntry": "mingw64/bin/g++.exe",
+    "archiveHash": "9C2577EACB115C305D7A1A0B10AA0B16D0B7B697824E151D190C62B21DD2EB8C",
+    "diskHash": "179E201118C81FBD8BD518E704795B72D388D6BBC5376DCF51BBCCB6464990A7",
+    "matches": false,
+    "diskSize": 3144704,
+    "archiveSize": 2411534
+  },
+  {
+    "file": "docs/implementation/manual-engineering/official-artifacts/extracted/flutter/flutter/bin/cache/dart-sdk/bin/dart.exe",
+    "archiveEntry": "flutter/bin/cache/dart-sdk/bin/dart.exe",
+    "archiveHash": "DBC2DA722F24A786DAA23C053EF61F04E52D6675C43F572BF36F4289971E6D46",
+    "diskHash": "59499B2925271A2BF57812D0DC6969A3372C4C49CA1695FE8434DF94ADAA6887",
+    "matches": false,
+    "diskSize": 5563392,
+    "archiveSize": 5391360
+  }
+]

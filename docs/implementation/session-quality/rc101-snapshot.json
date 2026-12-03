@@ -1,0 +1,8 @@
+{
+  "avd": "SXCLAW_AOSP_RC85",
+  "snapshot": "default_boot",
+  "homeChecks": 4,
+  "description": "API 35 launcher in foreground for four checks before snapshot",
+  "saved": "OK",
+  "focus": "  mCurrentFocus=Window{19447c3 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}"
+}

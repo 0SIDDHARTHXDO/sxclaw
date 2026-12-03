@@ -1,0 +1,513 @@
+{
+  "session": "AB",
+  "recordedAt": "2026-11-06T14:32:29.100Z",
+  "version": "0.1.0-rc.ab.5",
+  "environment": {
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.19045",
+    "node": "v24.20.0",
+    "versions": {
+      "electron": "44.1.1",
+      "electron-builder": "26.15.3",
+      "electron-vite": "5.0.0",
+      "playwright": "1.58.0",
+      "vitest": "5.0.0",
+      "typescript": "7.0.2",
+      "vite": "7.3.6"
+    }
+  },
+  "source": {
+    "count": 1542,
+    "identity": "394c5111e6ab2e2afbe1ab2a7eaa29c886ca8740a24a501e1d5ea5d03030171e",
+    "scope": "All regular source/test/script files under apps/packages/services/tests/scripts, root build/package/test configuration, icons and bundled runtime inputs; excludes node_modules/generated outputs/symlinks.",
+    "freezeVerified": true
+  },
+  "commands": [
+    {
+      "name": "freeze",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/release-source-manifest.mjs",
+        "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\freeze.log",
+      "startedAt": "2026-11-06T13:42:14.665Z",
+      "finishedAt": "2026-11-06T13:42:15.050Z",
+      "durationMs": 384.028,
+      "exit": 0
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\typecheck.log",
+      "startedAt": "2026-11-06T13:42:15.050Z",
+      "finishedAt": "2026-11-06T13:42:37.843Z",
+      "durationMs": 22793.0611,
+      "exit": 0
+    },
+    {
+      "name": "unit",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "test"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\unit.log",
+      "startedAt": "2026-11-06T13:42:37.844Z",
+      "finishedAt": "2026-11-06T13:45:30.671Z",
+      "durationMs": 172826.7939,
+      "exit": 0
+    },
+    {
+      "name": "build",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "build"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\build.log",
+      "startedAt": "2026-11-06T13:45:30.672Z",
+      "finishedAt": "2026-11-06T13:46:47.544Z",
+      "durationMs": 76871.5717,
+      "exit": 0
+    },
+    {
+      "name": "redaction",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "redaction-gate"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\redaction.log",
+      "startedAt": "2026-11-06T13:46:47.544Z",
+      "finishedAt": "2026-11-06T13:46:48.167Z",
+      "durationMs": 622.9673000000184,
+      "exit": 0
+    },
+    {
+      "name": "electron",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/playwright/cli.js",
+        "test",
+        "--reporter=line,json"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\electron.log",
+      "startedAt": "2026-11-06T13:46:48.167Z",
+      "finishedAt": "2026-11-06T14:09:44.550Z",
+      "durationMs": 1376382.5803,
+      "exit": 0
+    },
+    {
+      "name": "visual",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "visual:compare"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\visual.log",
+      "startedAt": "2026-11-06T14:09:44.550Z",
+      "finishedAt": "2026-11-06T14:09:48.516Z",
+      "durationMs": 3965.6625999999233,
+      "exit": 0
+    },
+    {
+      "name": "calibration",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "calibration"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\calibration.log",
+      "startedAt": "2026-11-06T14:09:48.516Z",
+      "finishedAt": "2026-11-06T14:09:48.885Z",
+      "durationMs": 369.09009999991395,
+      "exit": 0
+    },
+    {
+      "name": "prd",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "prd:coverage"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\prd.log",
+      "startedAt": "2026-11-06T14:09:48.886Z",
+      "finishedAt": "2026-11-06T14:09:49.133Z",
+      "durationMs": 246.98200000007637,
+      "exit": 0
+    },
+    {
+      "name": "packaged",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "node_modules/playwright/cli.js",
+        "test",
+        "--config",
+        "playwright.packaged.config.ts"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\packaged.log",
+      "startedAt": "2026-11-06T14:09:49.133Z",
+      "finishedAt": "2026-11-06T14:31:35.485Z",
+      "durationMs": 1306350.8453,
+      "exit": 0
+    },
+    {
+      "name": "artifact-manifest",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/release-artifact-manifest.mjs",
+        "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked",
+        "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\artifact-manifest.json",
+        "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\artifact-manifest.log",
+      "startedAt": "2026-11-06T14:31:35.485Z",
+      "finishedAt": "2026-11-06T14:31:38.416Z",
+      "durationMs": 2930.1776000000536,
+      "exit": 0
+    },
+    {
+      "name": "verify-freeze",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "scripts/release-source-manifest.mjs",
+        "--verify",
+        "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\source-hashes.json"
+      ],
+      "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ab-evidence\\final-attempt3\\verify-freeze.log",
+      "startedAt": "2026-11-06T14:31:38.444Z",
+      "finishedAt": "2026-11-06T14:31:38.840Z",
+      "durationMs": 396.5209999997169,
+      "exit": 0
+    }
+  ],
+  "unit": {
+    "passed": 5812,
+    "skipped": 6,
+    "total": 5818,
+    "filesPassed": 460,
+    "filesSkipped": 4,
+    "filesTotal": 464,
+    "durationSeconds": 172.1,
+    "skippedFileLines": [
+      " ↓ apps/desktop/src/main/android-emulator.real.test.ts (1 test | 1 skipped)",
+      " ↓ apps/desktop/src/main/flutter.real.test.ts (1 test | 1 skipped)",
+      " ↓ apps/desktop/src/main/ide-service.real-dotnet.test.ts (2 tests | 2 skipped)",
+      " ↓ apps/desktop/src/main/ide-service.real-native.test.ts (2 tests | 2 skipped)"
+    ]
+  },
+  "electron": {
+    "startTime": "2026-11-06T13:46:49.548Z",
+    "duration": 1374966.238,
+    "expected": 173,
+    "skipped": 9,
+    "unexpected": 0,
+    "flaky": 0,
+    "skippedDetails": [
+      {
+        "file": "e2e/android.spec.ts",
+        "title": "Android real acceptance: build, install, launch and logcat on a real device",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. A wrapper and a connected device are also required; SXCLAW does not download them.",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+              "line": 181,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "title": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. SXCLAW does not download SDK packages, images, emulators or accept licences.",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+              "line": 224,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "title": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set; no flutter on PATH. Flutter hot reload has NOT been verified.",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\android.spec.ts",
+              "line": 287,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/diagnostics-ownership.spec.ts",
+        "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "ESLint fixture missing (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run: npm install eslint@9 --no-save there",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\diagnostics-ownership.spec.ts",
+              "line": 31,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/dotnet-debug.spec.ts",
+        "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "no .NET SDK (dotnet --list-sdks is empty); netcoredbg is not on PATH",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\dotnet-debug.spec.ts",
+              "line": 124,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/flutter-debug.spec.ts",
+        "title": "Flutter REAL debug acceptance on the managed emulator",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "Blocked on this machine: no java on PATH; no adb on PATH; no flutter on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. This journey is NOT replaced by the scripted protocol harness.",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\flutter-debug.spec.ts",
+              "line": 100,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/lint.spec.ts",
+        "title": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "ESLint fixture not provisioned (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run npm install eslint@9 there",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\lint.spec.ts",
+              "line": 23,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/native-debug.spec.ts",
+        "title": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "no C/C++ compiler on PATH; cmake is not on PATH; no lldb-dap and no GDB 14+",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\native-debug.spec.ts",
+              "line": 113,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "file": "e2e/packaged-startup.spec.ts",
+        "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+        "annotations": [
+          {
+            "type": "skip",
+            "description": "Requires a separately built Windows executable; source Electron is not package acceptance.",
+            "location": {
+              "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\packaged-startup.spec.ts",
+              "line": 19,
+              "column": 8
+            }
+          }
+        ]
+      }
+    ],
+    "failedDetails": [],
+    "runtimeEvidence": []
+  },
+  "packaged": {
+    "startTime": "2026-11-06T14:09:50.367Z",
+    "duration": 1305085.602,
+    "expected": 81,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0,
+    "skippedDetails": [],
+    "failedDetails": [],
+    "runtimeEvidence": [
+      {
+        "identity": {
+          "packaged": true,
+          "appPath": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked\\resources\\app.asar",
+          "executable": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked\\SXCLAW.exe",
+          "cwd": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-packaged-normal-leayrb",
+          "userData": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-packaged-normal-leayrb",
+          "version": "0.1.0-rc.ab.5",
+          "e2e": null,
+          "rendererOverride": null,
+          "databaseRow": {
+            "value": 42
+          },
+          "onnxLoaded": true,
+          "ptyLoaded": true,
+          "safeStorageAvailable": true
+        },
+        "firstWindowMs": 827.6382000000449,
+        "usableEditorMs": 12559.21120000002,
+        "nativeWorkers": [
+          {
+            "label": "editorWorkerService",
+            "initialized": true
+          },
+          {
+            "label": "json",
+            "initialized": true
+          },
+          {
+            "label": "css",
+            "initialized": true
+          },
+          {
+            "label": "html",
+            "initialized": true
+          },
+          {
+            "label": "typescript",
+            "initialized": true
+          }
+        ],
+        "metrics": [
+          {
+            "type": "Browser",
+            "workingSetSize": 247408
+          },
+          {
+            "type": "GPU",
+            "workingSetSize": 166792
+          },
+          {
+            "type": "Utility",
+            "name": "Network Service",
+            "workingSetSize": 50632
+          },
+          {
+            "type": "Utility",
+            "name": "SXCLAW Gateway",
+            "workingSetSize": 112632
+          },
+          {
+            "type": "Tab",
+            "workingSetSize": 268952
+          }
+        ],
+        "renderer": "file:///C:/Users/SIDHU/Documents/NEWAP/release/session-ab-rc5/win-unpacked/resources/app.asar/out/renderer/index.html",
+        "note": "First profile, not OS-cache-cold; includes real bundled-runtime setup and UI navigation. No dev server, source app argument or E2E variables."
+      }
+    ]
+  },
+  "visual": {
+    "output": "> openassist-desktop@0.1.0 visual:compare\n> node scripts/visual-compare.mjs\n\nvisual-compare: 23/23 passed (tolerance 0.01)",
+    "baselineApprovals": 0
+  },
+  "redaction": {
+    "files": 108,
+    "bytes": 36393778,
+    "output": "> openassist-desktop@0.1.0 redaction-gate\n> node scripts/redaction-gate.mjs\n\nRedaction gate: OK — scanned 108 shipped file(s) (36393778 bytes), no credential-shaped values found. Detector self-test passed (4 canaries)."
+  },
+  "calibration": {
+    "verdict": "INSUFFICIENT-EVIDENCE",
+    "scoredCases": 19,
+    "corpusTarget": 60,
+    "gatesEarned": false,
+    "output": "> openassist-desktop@0.1.0 calibration\n> node scripts/run-calibration.mjs\n\nVerifier calibration — 19 oracle-labelled cases\n\n  ok   true_pass     verifier=pass oracle=pass tier=A  file-exists-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  file-exists-false\n  ok   true_pass     verifier=pass oracle=pass tier=A  file-contains-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  file-contains-false\n  ok   true_pass     verifier=pass oracle=pass tier=A  process-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  process-false\n  ok   true_pass     verifier=pass oracle=pass tier=B  window-title-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  window-title-false\n  ok   true_pass     verifier=pass oracle=pass tier=B  window-exists-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  window-exists-false\n  ok   true_pass     verifier=pass oracle=pass tier=B  element-exists-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  element-exists-false\n  ok   true_pass     verifier=pass oracle=pass tier=B  element-enabled-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  element-enabled-false\n  ok   true_pass     verifier=pass oracle=pass tier=B  focus-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  focus-false\n  ok   true_pass     verifier=pass oracle=pass tier=A  clipboard-true\n  ok   true_fail     verifier=fail oracle=fail tier=-  clipboard-false\n  ok   true_fail     verifier=fail oracle=fail tier=-  screen-changed-false\n\nConfusion matrix:\n  true_pass  9\n  false_pass 0   <-- false completions\n  true_fail  10\n  false_fail 0\n\nPer-tier accuracy (claims vs oracle):\n  Tier A: 4/4 correct\n  Tier B: 5/5 correct\n\nverifier calibration [insufficient-evidence] · precision 1.000 (LB 0.701) · recall 1.000 · false-completion 0.00% · false-passes 0 · tier-error 0.032\nGates: precision>=0.98 not met · false-completion<1% not met · corpus sufficient no\nVerdict: INSUFFICIENT-EVIDENCE — corpus 19/60 scored cases — gates not earned. precision 1.000 · recall 1.000 · false-completion 0.00%"
+  },
+  "prd": {
+    "output": "> openassist-desktop@0.1.0 prd:coverage\n> node scripts/check-prd-coverage.mjs\n\nPRD coverage structure: OK — 115 section groups, 30 backlog areas.\n{\"working\":0,\"partial\":96,\"missing\":6,\"unverified\":12,\"external-blocked\":1}\nThis validates traceability structure only, NOT implemented features or acceptance evidence.",
+    "meaning": "Structure only, not feature acceptance."
+  },
+  "packageScan": {
+    "product": "openassist-desktop",
+    "version": "0.1.0-rc.ab.5",
+    "archiveSha256": "a00614bc83a8b1ceb887fae08ed2d673078dfaa237adf6709ad72c1bce1bf6c1",
+    "recordedAt": "2026-11-06T13:40:43.283Z",
+    "scannedFiles": 5906,
+    "scannedBytes": 168558268,
+    "canaries": 5,
+    "matches": [],
+    "absolutePaths": [],
+    "readErrors": [],
+    "unwanted": [],
+    "status": "PASS",
+    "limitations": "Value-shaped static scan; no claim of exhaustive secret detection or security certification. Matches contain only paths and detector IDs, never values."
+  },
+  "executable": {
+    "Path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked\\SXCLAW.exe",
+    "Version": "0.1.0.0",
+    "Product": "SXCLAW",
+    "SignatureStatus": "NotSigned",
+    "SignerSubject": null,
+    "Size": 245289984,
+    "SHA256": "449EAC96930F2D6C3E131D762CEF74B4EF3446A643AD0B45FA7B954C52AE4706",
+    "InstallerExecuted": false
+  },
+  "installer": {
+    "Path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\SXCLAW-0.1.0-rc.ab.5-x64-unsigned.exe",
+    "Version": "0.1.0-rc.ab.5",
+    "Product": "SXCLAW",
+    "SignatureStatus": "NotSigned",
+    "SignerSubject": null,
+    "Size": 209881763,
+    "SHA256": "10A767DDA55A957723D16AE10F77D1DB1347D14C9B1FA30D0D02E78938C124F5",
+    "InstallerExecuted": false
+  },
+  "artifactManifest": {
+    "path": "docs\\implementation\\session-ab-evidence\\final-attempt3\\artifact-manifest.json",
+    "sha256": "bb622465f36257813a9005bb1a1c4bcff790d1e436b549a07a92e3ebc269ac9d",
+    "files": 326,
+    "allComparedBundlesIdentical": true,
+    "mismatchFiles": []
+  },
+  "acceptanceMatrix": "docs/implementation/session-ab-evidence/acceptance-matrix.json",
+  "attempts": "docs/implementation/session-ab-evidence/attempt-history.md",
+  "limitations": [
+    "Installer not executed; clean-machine/install/upgrade/uninstall blocked.",
+    "Unsigned, no publication or update-feed acceptance.",
+    "No live hosted-provider acceptance; controlled local fixtures only.",
+    "ONNX notice texts and full binary/transitive license/advisory review incomplete.",
+    "Source skips are real environment/package-only skips, not passes.",
+    "Fresh-profile startup is not cold OS startup; bounded soak is not multi-hour certification.",
+    "See 100-ID matrix for NOT TESTED/BLOCKED requirements."
+  ],
+  "repositorySafety": "No Git cleanup, staging, commit, push, backup replacement, SDK installation, global PATH/virtualization change, signing or publication performed. Pre-existing Git temp objects and release files retained."
+}

@@ -1,0 +1,101 @@
+[
+  {
+    "name": "freeze",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc6-verify\\source.json"
+    ],
+    "startedAt": "2026-11-07T22:54:45.946Z",
+    "finishedAt": "2026-11-07T22:54:46.389Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc6-verify\\unit.json"
+    ],
+    "startedAt": "2026-11-07T22:54:46.406Z",
+    "finishedAt": "2026-11-07T22:57:54.133Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "redaction",
+    "args": [
+      "scripts/redaction-gate.mjs"
+    ],
+    "startedAt": "2026-11-07T22:57:54.134Z",
+    "finishedAt": "2026-11-07T22:57:54.555Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "offline-build",
+    "args": [
+      "docs/implementation/session-ah-titan-evidence/package-ah-06.mjs"
+    ],
+    "startedAt": "2026-11-07T22:57:54.556Z",
+    "finishedAt": "2026-11-07T23:00:55.374Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "packaged",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "--config=docs/implementation/session-ah-titan-evidence/playwright.ah-packaged.config.ts"
+    ],
+    "startedAt": "2026-11-07T23:00:55.375Z",
+    "finishedAt": "2026-11-07T23:25:46.054Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "deliverables",
+    "args": [
+      "docs/implementation/session-ah-titan-evidence/rc6-deliverables.mjs"
+    ],
+    "startedAt": "2026-11-07T23:25:46.054Z",
+    "finishedAt": "2026-11-07T23:25:48.293Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "artifact",
+    "args": [
+      "scripts/release-artifact-manifest.mjs",
+      "release/session-ah-rc6/win-unpacked",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc6-verify\\artifacts.json",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc6-verify\\source.json"
+    ],
+    "startedAt": "2026-11-07T23:25:48.293Z",
+    "finishedAt": "2026-11-07T23:25:51.081Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "freeze-verify",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "--verify",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\rc6-verify\\source.json"
+    ],
+    "startedAt": "2026-11-07T23:25:51.083Z",
+    "finishedAt": "2026-11-07T23:25:51.564Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  }
+]

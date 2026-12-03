@@ -1,0 +1,214 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc92-numes-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc92-numes.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "live-ai-qualification.spec.ts",
+      "file": "live-ai-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "configured Numes DeepSeek repairs a real project through reviewed patch and task execution",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 76124,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T19:32:07.651Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "provider-verification",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAibW9kZWxJZCI6ICJkZWVwc2Vlay9kZWVwc2Vlay12NC4xLWZsYXNoOmZyZWUiLAogICAgInZlcmlmaWVkQXQiOiAxNzk1ODk0MzczNzU4LAogICAgImxhdGVuY3lNcyI6IDc0NjkuMTcwMjAwMDAwMDAwNSwKICAgICJjYXBhYmlsaXRpZXMiOiBbCiAgICAgICJnZW5lcmF0aW9uIiwKICAgICAgInN0cmVhbWluZyIsCiAgICAgICJ0b29scyIKICAgIF0KICB9Cn0="
+                    },
+                    {
+                      "name": "reasoning-configuration",
+                      "contentType": "application/json",
+                      "body": "eyJyZWFzb25pbmciOnsibW9kZSI6ImRpc2FibGVkIn0sInNvdXJjZSI6InJjODQtbnVtZXMtY2FwYWJpbGl0aWVzLmpzb24ifQ=="
+                    },
+                    {
+                      "name": "reviewed-context",
+                      "contentType": "application/json",
+                      "body": "ewogICJpdGVtcyI6IFsKICAgIHsKICAgICAgImtpbmQiOiAiZmlsZSIsCiAgICAgICJsYWJlbCI6ICJmaWxlIGFsbG9jYXRlLmNqcyIsCiAgICAgICJwYXRoIjogImFsbG9jYXRlLmNqcyIsCiAgICAgICJzdGFydExpbmUiOiBudWxsLAogICAgICAiZW5kTGluZSI6IG51bGwsCiAgICAgICJjb250ZW50IjogImV4cG9ydHMuYWxsb2NhdGUgPSAodG90YWwsIHdlaWdodHMpID0+IHdlaWdodHMubWFwKCgpID0+IDApO1xuIiwKICAgICAgImNoYXJzIjogNjEsCiAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAxNiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfSwKICAgIHsKICAgICAgImtpbmQiOiAibWVudGlvbiIsCiAgICAgICJsYWJlbCI6ICJtZW50aW9uIGFsbG9jYXRpb24udGVzdC5janMiLAogICAgICAicGF0aCI6ICJhbGxvY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgInN0YXJ0TGluZSI6IG51bGwsCiAgICAgICJlbmRMaW5lIjogbnVsbCwKICAgICAgImNvbnRlbnQiOiAiY29uc3Qge3Rlc3R9PXJlcXVpcmUoJ25vZGU6dGVzdCcpOyBjb25zdCBhc3NlcnQ9cmVxdWlyZSgnbm9kZTphc3NlcnQvc3RyaWN0Jyk7IGNvbnN0IHthbGxvY2F0ZX09cmVxdWlyZSgnLi9hbGxvY2F0ZS5janMnKTtcbnRlc3QoJ3Byb3BvcnRpb25hbCBzaGFyZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwMCxbMSwyLDFdKSxbMjUsNTAsMjVdKSk7XG50ZXN0KCdsYXJnZXN0IHJlbWFpbmRlciwgc3RhYmxlIGluZGV4IHRpZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwLFsxLDEsMV0pLFs0LDMsM10pKTtcbnRlc3QoJ3plcm8gd2VpZ2h0cyBleGNsdWRlZCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNyxbMCwzLDAsNF0pLFswLDMsMCw0XSkpO1xudGVzdCgnemVybyB0b3RhbCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMCxbMSwyXSksWzAsMF0pKTtcbnRlc3QoJ2RvZXMgbm90IG11dGF0ZSBpbnB1dCcsKCk9Pntjb25zdCB3PU9iamVjdC5mcmVlemUoWzIsMV0pO2Fzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNSx3KSxbMywyXSl9KTtcbnRlc3QoJ3JlamVjdCBpbnZhbGlkIHRvdGFscycsKCk9Pntmb3IoY29uc3QgdCBvZiBbLTEsMS41LE5hTixJbmZpbml0eSxOdW1iZXIuTUFYX1NBRkVfSU5URUdFUisxXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSh0LFsxXSkpfSk7XG50ZXN0KCdyZWplY3QgaW52YWxpZCB3ZWlnaHRzJywoKT0+e2Zvcihjb25zdCB3IG9mIFtbXSxbMCwwXSxbLTEsMl0sW05hTl0sW0luZmluaXR5XSxbJzEnXSxudWxsXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSgxLHcpKX0pO1xudGVzdCgnY29uc2VydmF0aW9uIGFjcm9zcyBnZW5lcmF0ZWQgY2FzZXMnLCgpPT57Zm9yKGxldCB0b3RhbD0wO3RvdGFsPDEwMTt0b3RhbCsrKWZvcihjb25zdCB3IG9mIFtbMSwyLDNdLFs5LDFdLFswLDcsMywyXV0pe2NvbnN0IHJlc3VsdD1hbGxvY2F0ZSh0b3RhbCx3KTthc3NlcnQuZXF1YWwocmVzdWx0Lmxlbmd0aCx3Lmxlbmd0aCk7YXNzZXJ0LmVxdWFsKHJlc3VsdC5yZWR1Y2UoKGEsYik9PmErYiwwKSx0b3RhbCk7YXNzZXJ0Lm9rKHJlc3VsdC5ldmVyeSh4PT5OdW1iZXIuaXNTYWZlSW50ZWdlcih4KSYmeD49MCkpfX0pO1xuIiwKICAgICAgImNoYXJzIjogMTEyOCwKICAgICAgImVzdGltYXRlZFRva2VucyI6IDI4MiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfQogIF0sCiAgImRyb3BwZWQiOiBbXSwKICAidG90YWxDaGFycyI6IDExODksCiAgImVzdGltYXRlZFRva2VucyI6IDI5OCwKICAiYnVkZ2V0VG9rZW5zIjogODE5MiwKICAiY29uc2VydmF0aXZlIjogdHJ1ZSwKICAiZmluZ2VycHJpbnQiOiAiMzUwZDhmMzMzZjc0NDRmYjU4YTFlYWFlZTIxOTEzYzY5ODk2OGZkOThiOGRhYTI2ZmFhYWMyZTYxNGEzOGNiMyIKfQ=="
+                    },
+                    {
+                      "name": "live-transport-timing",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJzdGFydGVkQXQiOiAxNzk1ODk0Mzc4ODQ5LAogICAgImJ5dGVzIjogMCwKICAgICJjaHVua3MiOiAwLAogICAgIm1heFRva2VucyI6IDgxOTIsCiAgICAicHJvbXB0Q2hhcnMiOiAyOTc2LAogICAgImhlYWRlcnNNcyI6IDI2MTQsCiAgICAic3RhdHVzIjogNDI5LAogICAgImNvbnRlbnRUeXBlIjogImFwcGxpY2F0aW9uL2pzb24iLAogICAgImNvbXBsZXRlZE1zIjogMjYxNSwKICAgICJyZWFkRmFpbGVkTXMiOiAyNjE1CiAgfSwKICB7CiAgICAic3RhcnRlZEF0IjogMTc5NTg5NDM4MTcyNSwKICAgICJieXRlcyI6IDIyODI5LAogICAgImNodW5rcyI6IDg5LAogICAgIm1heFRva2VucyI6IDgxOTIsCiAgICAicHJvbXB0Q2hhcnMiOiAyOTc2LAogICAgImhlYWRlcnNNcyI6IDMzMzksCiAgICAic3RhdHVzIjogMjAwLAogICAgImNvbnRlbnRUeXBlIjogInRleHQvZXZlbnQtc3RyZWFtIiwKICAgICJmaXJzdENodW5rTXMiOiAzMzQwLAogICAgImxhc3RDaHVua01zIjogMTc1MDksCiAgICAiYW5zd2VyQ2hhcnMiOiAxNTQ3LAogICAgImZpbmlzaFJlYXNvbiI6ICJzdG9wIiwKICAgICJjb21wbGV0aW9uVG9rZW5zIjogNDc3LAogICAgInJlYXNvbmluZ1Rva2VucyI6IDAsCiAgICAiY29tcGxldGVkTXMiOiAxNzUxMCwKICAgICJyZWFkRmFpbGVkTXMiOiAxNzUxMAogIH0KXQ=="
+                    },
+                    {
+                      "name": "live-result",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAia2luZCI6ICJwcm9wb3NhbCIsCiAgICAicGF0Y2hJZCI6ICJjZTAxMDIxMC1lZDE3LTQxNDQtOGQyZi01ZTNmZjVmNjhjMjkiLAogICAgInN1bW1hcnkiOiAiSW1wbGVtZW50IHByb3BvcnRpb25hbCBsYXJnZXN0LXJlbWFpbmRlciBhbGxvY2F0aW9uIHdpdGggdmFsaWRhdGlvbiwgc3RhYmxlIGluZGV4IHRpZS1icmVha2luZywgYW5kIG5vIGlucHV0IG11dGF0aW9uIGluIGFsbG9jYXRlLmNqcy4iLAogICAgImZpbGVzIjogWwogICAgICB7CiAgICAgICAgInBhdGgiOiAiYWxsb2NhdGUuY2pzIiwKICAgICAgICAiY2hhbmdlIjogIm1vZGlmeSIsCiAgICAgICAgImFkZGVkTGluZXMiOiA0MywKICAgICAgICAicmVtb3ZlZExpbmVzIjogMQogICAgICB9CiAgICBdLAogICAgImlzc3VlcyI6IFtdLAogICAgImNvbnRleHQiOiB7CiAgICAgICJpdGVtcyI6IFsKICAgICAgICB7CiAgICAgICAgICAia2luZCI6ICJmaWxlIiwKICAgICAgICAgICJsYWJlbCI6ICJmaWxlIGFsbG9jYXRlLmNqcyIsCiAgICAgICAgICAicGF0aCI6ICJhbGxvY2F0ZS5janMiLAogICAgICAgICAgInN0YXJ0TGluZSI6IG51bGwsCiAgICAgICAgICAiZW5kTGluZSI6IG51bGwsCiAgICAgICAgICAiY29udGVudCI6ICJleHBvcnRzLmFsbG9jYXRlID0gKHRvdGFsLCB3ZWlnaHRzKSA9PiB3ZWlnaHRzLm1hcCgoKSA9PiAwKTtcbiIsCiAgICAgICAgICAiY2hhcnMiOiA2MSwKICAgICAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAxNiwKICAgICAgICAgICJleHBsaWNpdCI6IHRydWUsCiAgICAgICAgICAicmVkYWN0ZWQiOiBmYWxzZSwKICAgICAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImtpbmQiOiAibWVudGlvbiIsCiAgICAgICAgICAibGFiZWwiOiAibWVudGlvbiBhbGxvY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgICAgICJwYXRoIjogImFsbG9jYXRpb24udGVzdC5janMiLAogICAgICAgICAgInN0YXJ0TGluZSI6IG51bGwsCiAgICAgICAgICAiZW5kTGluZSI6IG51bGwsCiAgICAgICAgICAiY29udGVudCI6ICJjb25zdCB7dGVzdH09cmVxdWlyZSgnbm9kZTp0ZXN0Jyk7IGNvbnN0IGFzc2VydD1yZXF1aXJlKCdub2RlOmFzc2VydC9zdHJpY3QnKTsgY29uc3Qge2FsbG9jYXRlfT1yZXF1aXJlKCcuL2FsbG9jYXRlLmNqcycpO1xudGVzdCgncHJvcG9ydGlvbmFsIHNoYXJlcycsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMTAwLFsxLDIsMV0pLFsyNSw1MCwyNV0pKTtcbnRlc3QoJ2xhcmdlc3QgcmVtYWluZGVyLCBzdGFibGUgaW5kZXggdGllcycsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMTAsWzEsMSwxXSksWzQsMywzXSkpO1xudGVzdCgnemVybyB3ZWlnaHRzIGV4Y2x1ZGVkJywoKT0+YXNzZXJ0LmRlZXBFcXVhbChhbGxvY2F0ZSg3LFswLDMsMCw0XSksWzAsMywwLDRdKSk7XG50ZXN0KCd6ZXJvIHRvdGFsJywoKT0+YXNzZXJ0LmRlZXBFcXVhbChhbGxvY2F0ZSgwLFsxLDJdKSxbMCwwXSkpO1xudGVzdCgnZG9lcyBub3QgbXV0YXRlIGlucHV0JywoKT0+e2NvbnN0IHc9T2JqZWN0LmZyZWV6ZShbMiwxXSk7YXNzZXJ0LmRlZXBFcXVhbChhbGxvY2F0ZSg1LHcpLFszLDJdKX0pO1xudGVzdCgncmVqZWN0IGludmFsaWQgdG90YWxzJywoKT0+e2Zvcihjb25zdCB0IG9mIFstMSwxLjUsTmFOLEluZmluaXR5LE51bWJlci5NQVhfU0FGRV9JTlRFR0VSKzFdKWFzc2VydC50aHJvd3MoKCk9PmFsbG9jYXRlKHQsWzFdKSl9KTtcbnRlc3QoJ3JlamVjdCBpbnZhbGlkIHdlaWdodHMnLCgpPT57Zm9yKGNvbnN0IHcgb2YgW1tdLFswLDBdLFstMSwyXSxbTmFOXSxbSW5maW5pdHldLFsnMSddLG51bGxdKWFzc2VydC50aHJvd3MoKCk9PmFsbG9jYXRlKDEsdykpfSk7XG50ZXN0KCdjb25zZXJ2YXRpb24gYWNyb3NzIGdlbmVyYXRlZCBjYXNlcycsKCk9Pntmb3IobGV0IHRvdGFsPTA7dG90YWw8MTAxO3RvdGFsKyspZm9yKGNvbnN0IHcgb2YgW1sxLDIsM10sWzksMV0sWzAsNywzLDJdXSl7Y29uc3QgcmVzdWx0PWFsbG9jYXRlKHRvdGFsLHcpO2Fzc2VydC5lcXVhbChyZXN1bHQubGVuZ3RoLHcubGVuZ3RoKTthc3NlcnQuZXF1YWwocmVzdWx0LnJlZHVjZSgoYSxiKT0+YStiLDApLHRvdGFsKTthc3NlcnQub2socmVzdWx0LmV2ZXJ5KHg9Pk51bWJlci5pc1NhZmVJbnRlZ2VyKHgpJiZ4Pj0wKSl9fSk7XG4iLAogICAgICAgICAgImNoYXJzIjogMTEyOCwKICAgICAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAyODIsCiAgICAgICAgICAiZXhwbGljaXQiOiB0cnVlLAogICAgICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICAgICAidHJ1bmNhdGVkIjogZmFsc2UKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJkcm9wcGVkIjogW10sCiAgICAgICJ0b3RhbENoYXJzIjogMTE4OSwKICAgICAgImVzdGltYXRlZFRva2VucyI6IDI5OCwKICAgICAgImJ1ZGdldFRva2VucyI6IDgxOTIsCiAgICAgICJjb25zZXJ2YXRpdmUiOiB0cnVlLAogICAgICAiZmluZ2VycHJpbnQiOiAiMzUwZDhmMzMzZjc0NDRmYjU4YTFlYWFlZTIxOTEzYzY5ODk2OGZkOThiOGRhYTI2ZmFhYWMyZTYxNGEzOGNiMyIKICAgIH0KICB9Cn0="
+                    },
+                    {
+                      "name": "proposal-review",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAicGF0Y2hJZCI6ICJjZTAxMDIxMC1lZDE3LTQxNDQtOGQyZi01ZTNmZjVmNjhjMjkiLAogICAgImZpbGVzIjogWwogICAgICB7CiAgICAgICAgInBhdGgiOiAiYWxsb2NhdGUuY2pzIiwKICAgICAgICAidG9QYXRoIjogbnVsbCwKICAgICAgICAiY2hhbmdlIjogIm1vZGlmeSIsCiAgICAgICAgImJlZm9yZSI6ICJleHBvcnRzLmFsbG9jYXRlID0gKHRvdGFsLCB3ZWlnaHRzKSA9PiB3ZWlnaHRzLm1hcCgoKSA9PiAwKTtcbiIsCiAgICAgICAgImFmdGVyIjogImV4cG9ydHMuYWxsb2NhdGUgPSAodG90YWwsIHdlaWdodHMpID0+IHtcbiAgaWYgKCFOdW1iZXIuaXNTYWZlSW50ZWdlcih0b3RhbCkgfHwgdG90YWwgPCAwKSB7XG4gICAgdGhyb3cgbmV3IFR5cGVFcnJvcigndG90YWwgbXVzdCBiZSBhIG5vbm5lZ2F0aXZlIHNhZmUgaW50ZWdlcicpO1xuICB9XG4gIGlmICghQXJyYXkuaXNBcnJheSh3ZWlnaHRzKSB8fCB3ZWlnaHRzLmxlbmd0aCA9PT0gMCkge1xuICAgIHRocm93IG5ldyBUeXBlRXJyb3IoJ3dlaWdodHMgbXVzdCBiZSBhIG5vbmVtcHR5IGFycmF5Jyk7XG4gIH1cbiAgbGV0IHN1bSA9IDA7XG4gIGZvciAoY29uc3QgdyBvZiB3ZWlnaHRzKSB7XG4gICAgaWYgKHR5cGVvZiB3ICE9PSAnbnVtYmVyJyB8fCAhTnVtYmVyLmlzRmluaXRlKHcpIHx8IHcgPCAwKSB7XG4gICAgICB0aHJvdyBuZXcgVHlwZUVycm9yKCd3ZWlnaHRzIG11c3QgYmUgZmluaXRlIG5vbm5lZ2F0aXZlIG51bWJlcnMnKTtcbiAgICB9XG4gICAgc3VtICs9IHc7XG4gIH1cbiAgaWYgKCEoc3VtID4gMCkgfHwgIU51bWJlci5pc0Zpbml0ZShzdW0pKSB7XG4gICAgdGhyb3cgbmV3IFJhbmdlRXJyb3IoJ3dlaWdodHMgbXVzdCBoYXZlIGEgcG9zaXRpdmUgZmluaXRlIHN1bScpO1xuICB9XG5cbiAgY29uc3QgcmVzdWx0ID0gbmV3IEFycmF5KHdlaWdodHMubGVuZ3RoKTtcbiAgY29uc3QgcmVtYWluZGVycyA9IG5ldyBBcnJheSh3ZWlnaHRzLmxlbmd0aCk7XG4gIGxldCBhc3NpZ25lZCA9IDA7XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgd2VpZ2h0cy5sZW5ndGg7IGkrKykge1xuICAgIGNvbnN0IGV4YWN0ID0gKHRvdGFsICogd2VpZ2h0c1tpXSkgLyBzdW07XG4gICAgY29uc3QgZmxvb3IgPSBNYXRoLmZsb29yKGV4YWN0KTtcbiAgICByZXN1bHRbaV0gPSBmbG9vcjtcbiAgICByZW1haW5kZXJzW2ldID0gZXhhY3QgLSBmbG9vcjtcbiAgICBhc3NpZ25lZCArPSBmbG9vcjtcbiAgfVxuXG4gIGxldCBsZWZ0b3ZlciA9IHRvdGFsIC0gYXNzaWduZWQ7XG4gIGlmIChsZWZ0b3ZlciA+IDApIHtcbiAgICBjb25zdCBvcmRlciA9IHJlbWFpbmRlcnMubWFwKChyLCBpKSA9PiBpKTtcbiAgICBvcmRlci5zb3J0KChhLCBiKSA9PiB7XG4gICAgICBpZiAocmVtYWluZGVyc1tiXSAhPT0gcmVtYWluZGVyc1thXSkgcmV0dXJuIHJlbWFpbmRlcnNbYl0gLSByZW1haW5kZXJzW2FdO1xuICAgICAgcmV0dXJuIGEgLSBiO1xuICAgIH0pO1xuICAgIGZvciAobGV0IGsgPSAwOyBrIDwgbGVmdG92ZXI7IGsrKykge1xuICAgICAgcmVzdWx0W29yZGVyW2tdXSArPSAxO1xuICAgIH1cbiAgfVxuXG4gIHJldHVybiByZXN1bHQ7XG59O1xuIiwKICAgICAgICAiYmluYXJ5IjogZmFsc2UsCiAgICAgICAgImFkZGVkTGluZXMiOiA0MywKICAgICAgICAicmVtb3ZlZExpbmVzIjogMQogICAgICB9CiAgICBdLAogICAgImlzc3VlcyI6IFtdLAogICAgImNsZWFuIjogdHJ1ZQogIH0KfQ=="
+                    },
+                    {
+                      "name": "qualification",
+                      "contentType": "application/json",
+                      "body": "eyJwcm92aWRlciI6Im51bWVzIGFpIiwibW9kZWwiOiJkZWVwc2Vlay9kZWVwc2Vlay12NC4xLWZsYXNoOmZyZWUiLCJ3b3Jrc3BhY2UiOiJDOlxcVXNlcnNcXFNJREhVXFxBcHBEYXRhXFxMb2NhbFxcVGVtcFxcc3hjbGF3LWxpdmUtYWxsb2NhdGlvbi1YYkh6UmkiLCJhc3NlcnRpb25zIjo4LCJtb2NrZWQiOmZhbHNlfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "643e03311beb14d92485-ff72dbb030f9c38db876",
+          "file": "live-ai-qualification.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-28T19:32:03.579Z",
+    "duration": 80277.40000000001,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

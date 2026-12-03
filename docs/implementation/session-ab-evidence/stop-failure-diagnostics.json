@@ -1,0 +1,1853 @@
+{
+  "cycles": 16,
+  "taskDiagnostics": {
+    "state": {
+      "ok": true,
+      "data": {
+        "tasks": [
+          {
+            "id": "npm:build",
+            "label": "npm run build",
+            "argv": [
+              "npm",
+              "run",
+              "build"
+            ],
+            "commandPreview": "npm run build",
+            "source": "package.json"
+          },
+          {
+            "id": "npm:slow",
+            "label": "npm run slow",
+            "argv": [
+              "npm",
+              "run",
+              "slow"
+            ],
+            "commandPreview": "npm run slow",
+            "source": "package.json"
+          },
+          {
+            "id": "deps:install",
+            "label": "npm install",
+            "argv": [
+              "npm",
+              "install"
+            ],
+            "commandPreview": "npm install",
+            "source": "package.json"
+          },
+          {
+            "id": "deps:install-safe",
+            "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+            "argv": [
+              "npm",
+              "install",
+              "--ignore-scripts"
+            ],
+            "commandPreview": "npm install --ignore-scripts",
+            "source": "package.json"
+          },
+          {
+            "id": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "argv": [
+              "python",
+              "-c",
+              "print(\"q100-python\")"
+            ],
+            "commandPreview": "python -c print(\"q100-python\")",
+            "source": "vscode",
+            "dependsOrder": "parallel"
+          }
+        ],
+        "runs": [
+          {
+            "id": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969651820,
+            "durationMs": null
+          },
+          {
+            "id": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969650871,
+            "durationMs": 637,
+            "reason": "exit"
+          },
+          {
+            "id": "5aae25e3-0be3-4241-9270-b20913ca9548",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969650704,
+            "durationMs": 39,
+            "reason": "exit"
+          },
+          {
+            "id": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969650487,
+            "durationMs": 144,
+            "reason": "stopped"
+          },
+          {
+            "id": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969649555,
+            "durationMs": 564,
+            "reason": "exit"
+          },
+          {
+            "id": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969649371,
+            "durationMs": 41,
+            "reason": "exit"
+          },
+          {
+            "id": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969649121,
+            "durationMs": 153,
+            "reason": "stopped"
+          },
+          {
+            "id": "cf40a22a-819b-40c9-b076-a865ea901c32",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969648189,
+            "durationMs": 408,
+            "reason": "exit"
+          },
+          {
+            "id": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969648005,
+            "durationMs": 40,
+            "reason": "exit"
+          },
+          {
+            "id": "83731151-6bac-43b3-ab77-6154f2709ed9",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969647771,
+            "durationMs": 143,
+            "reason": "stopped"
+          },
+          {
+            "id": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969646838,
+            "durationMs": 407,
+            "reason": "exit"
+          },
+          {
+            "id": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969646656,
+            "durationMs": 40,
+            "reason": "exit"
+          },
+          {
+            "id": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969646433,
+            "durationMs": 134,
+            "reason": "stopped"
+          },
+          {
+            "id": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969645472,
+            "durationMs": 415,
+            "reason": "exit"
+          },
+          {
+            "id": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969645286,
+            "durationMs": 49,
+            "reason": "exit"
+          },
+          {
+            "id": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969645055,
+            "durationMs": 149,
+            "reason": "stopped"
+          },
+          {
+            "id": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969644124,
+            "durationMs": 516,
+            "reason": "exit"
+          }
+        ],
+        "diagnostics": [],
+        "notes": []
+      }
+    },
+    "events": [
+      {
+        "at": 1793969644126,
+        "event": {
+          "type": "diagnostics",
+          "runId": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969644131,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969644124,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969644503,
+        "event": {
+          "type": "output",
+          "runId": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969644567,
+        "event": {
+          "type": "output",
+          "runId": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969644642,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969644124,
+            "durationMs": 516,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969644645,
+        "event": {
+          "type": "diagnostics",
+          "runId": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645057,
+        "event": {
+          "type": "diagnostics",
+          "runId": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645060,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969645055,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969645207,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969645055,
+            "durationMs": 149,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793969645209,
+        "event": {
+          "type": "diagnostics",
+          "runId": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645287,
+        "event": {
+          "type": "diagnostics",
+          "runId": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645296,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969645286,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969645330,
+        "event": {
+          "type": "output",
+          "runId": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793969645338,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969645286,
+            "durationMs": 49,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969645340,
+        "event": {
+          "type": "diagnostics",
+          "runId": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645473,
+        "event": {
+          "type": "diagnostics",
+          "runId": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969645476,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969645472,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969645803,
+        "event": {
+          "type": "output",
+          "runId": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969645869,
+        "event": {
+          "type": "output",
+          "runId": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969645889,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969645472,
+            "durationMs": 415,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969645892,
+        "event": {
+          "type": "diagnostics",
+          "runId": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646434,
+        "event": {
+          "type": "diagnostics",
+          "runId": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646437,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969646433,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969646570,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969646433,
+            "durationMs": 134,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793969646573,
+        "event": {
+          "type": "diagnostics",
+          "runId": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646657,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646660,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969646656,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969646693,
+        "event": {
+          "type": "output",
+          "runId": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793969646698,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969646656,
+            "durationMs": 40,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969646702,
+        "event": {
+          "type": "diagnostics",
+          "runId": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646839,
+        "event": {
+          "type": "diagnostics",
+          "runId": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969646842,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969646838,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969647162,
+        "event": {
+          "type": "output",
+          "runId": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969647226,
+        "event": {
+          "type": "output",
+          "runId": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969647248,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969646838,
+            "durationMs": 407,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969647249,
+        "event": {
+          "type": "diagnostics",
+          "runId": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969647773,
+        "event": {
+          "type": "diagnostics",
+          "runId": "83731151-6bac-43b3-ab77-6154f2709ed9",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969647775,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "83731151-6bac-43b3-ab77-6154f2709ed9",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969647771,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969647917,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "83731151-6bac-43b3-ab77-6154f2709ed9",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969647771,
+            "durationMs": 143,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793969647919,
+        "event": {
+          "type": "diagnostics",
+          "runId": "83731151-6bac-43b3-ab77-6154f2709ed9",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969648006,
+        "event": {
+          "type": "diagnostics",
+          "runId": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969648010,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969648005,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969648043,
+        "event": {
+          "type": "output",
+          "runId": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793969648048,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969648005,
+            "durationMs": 40,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969648052,
+        "event": {
+          "type": "diagnostics",
+          "runId": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969648190,
+        "event": {
+          "type": "diagnostics",
+          "runId": "cf40a22a-819b-40c9-b076-a865ea901c32",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969648193,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "cf40a22a-819b-40c9-b076-a865ea901c32",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969648189,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969648512,
+        "event": {
+          "type": "output",
+          "runId": "cf40a22a-819b-40c9-b076-a865ea901c32",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969648579,
+        "event": {
+          "type": "output",
+          "runId": "cf40a22a-819b-40c9-b076-a865ea901c32",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969648600,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "cf40a22a-819b-40c9-b076-a865ea901c32",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969648189,
+            "durationMs": 408,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969648602,
+        "event": {
+          "type": "diagnostics",
+          "runId": "cf40a22a-819b-40c9-b076-a865ea901c32",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649122,
+        "event": {
+          "type": "diagnostics",
+          "runId": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649125,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969649121,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969649276,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969649121,
+            "durationMs": 153,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793969649278,
+        "event": {
+          "type": "diagnostics",
+          "runId": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649372,
+        "event": {
+          "type": "diagnostics",
+          "runId": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649376,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969649371,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969649409,
+        "event": {
+          "type": "output",
+          "runId": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793969649414,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969649371,
+            "durationMs": 41,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969649418,
+        "event": {
+          "type": "diagnostics",
+          "runId": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649556,
+        "event": {
+          "type": "diagnostics",
+          "runId": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969649559,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969649555,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969650041,
+        "event": {
+          "type": "output",
+          "runId": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969650101,
+        "event": {
+          "type": "output",
+          "runId": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969650122,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969649555,
+            "durationMs": 564,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969650123,
+        "event": {
+          "type": "diagnostics",
+          "runId": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650488,
+        "event": {
+          "type": "diagnostics",
+          "runId": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650491,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969650487,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969650634,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "stopped",
+            "exitCode": 1,
+            "startedAt": 1793969650487,
+            "durationMs": 144,
+            "reason": "stopped"
+          }
+        }
+      },
+      {
+        "at": 1793969650635,
+        "event": {
+          "type": "diagnostics",
+          "runId": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650705,
+        "event": {
+          "type": "diagnostics",
+          "runId": "5aae25e3-0be3-4241-9270-b20913ca9548",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650709,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "5aae25e3-0be3-4241-9270-b20913ca9548",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969650704,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969650741,
+        "event": {
+          "type": "output",
+          "runId": "5aae25e3-0be3-4241-9270-b20913ca9548",
+          "stream": "stdout",
+          "chunk": "q100-python\r\n"
+        }
+      },
+      {
+        "at": 1793969650745,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "5aae25e3-0be3-4241-9270-b20913ca9548",
+            "taskId": "vscode:Python-check",
+            "label": "[tasks.json] Python check",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969650704,
+            "durationMs": 39,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969650748,
+        "event": {
+          "type": "diagnostics",
+          "runId": "5aae25e3-0be3-4241-9270-b20913ca9548",
+          "taskId": "vscode:Python-check",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650873,
+        "event": {
+          "type": "diagnostics",
+          "runId": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969650875,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969650871,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969651431,
+        "event": {
+          "type": "output",
+          "runId": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 build\n> node build.js\n\n"
+        }
+      },
+      {
+        "at": 1793969651490,
+        "event": {
+          "type": "output",
+          "runId": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+          "stream": "stdout",
+          "chunk": "q100-build\n"
+        }
+      },
+      {
+        "at": 1793969651510,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+            "taskId": "npm:build",
+            "label": "npm run build",
+            "state": "passed",
+            "exitCode": 0,
+            "startedAt": 1793969650871,
+            "durationMs": 637,
+            "reason": "exit"
+          }
+        }
+      },
+      {
+        "at": 1793969651512,
+        "event": {
+          "type": "diagnostics",
+          "runId": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+          "taskId": "npm:build",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969651821,
+        "event": {
+          "type": "diagnostics",
+          "runId": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+          "taskId": "npm:slow",
+          "diagnostics": []
+        }
+      },
+      {
+        "at": 1793969652056,
+        "event": {
+          "type": "run",
+          "run": {
+            "id": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+            "taskId": "npm:slow",
+            "label": "npm run slow",
+            "state": "running",
+            "exitCode": null,
+            "startedAt": 1793969651820,
+            "durationMs": null
+          }
+        }
+      },
+      {
+        "at": 1793969652138,
+        "event": {
+          "type": "output",
+          "runId": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+          "stream": "stdout",
+          "chunk": "\n> q100-a@1.0.0 slow\n> node slow.js\n\n"
+        }
+      }
+    ],
+    "rows": [
+      {
+        "id": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+        "task": "npm:slow",
+        "state": "running"
+      },
+      {
+        "id": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "5aae25e3-0be3-4241-9270-b20913ca9548",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "cf40a22a-819b-40c9-b076-a865ea901c32",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "83731151-6bac-43b3-ab77-6154f2709ed9",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+        "task": "npm:build",
+        "state": "passed"
+      },
+      {
+        "id": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+        "task": "vscode:Python-check",
+        "state": "passed"
+      },
+      {
+        "id": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+        "task": "npm:slow",
+        "state": "stopped"
+      },
+      {
+        "id": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+        "task": "npm:build",
+        "state": "passed"
+      }
+    ]
+  },
+  "ipcCalls": [
+    {
+      "channel": "code-tasks:detect",
+      "at": 1793969644040,
+      "result": {
+        "ok": true,
+        "data": {
+          "tasks": [
+            {
+              "id": "npm:build",
+              "label": "npm run build",
+              "argv": [
+                "npm",
+                "run",
+                "build"
+              ],
+              "commandPreview": "npm run build",
+              "source": "package.json"
+            },
+            {
+              "id": "npm:slow",
+              "label": "npm run slow",
+              "argv": [
+                "npm",
+                "run",
+                "slow"
+              ],
+              "commandPreview": "npm run slow",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install",
+              "label": "npm install",
+              "argv": [
+                "npm",
+                "install"
+              ],
+              "commandPreview": "npm install",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install-safe",
+              "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+              "argv": [
+                "npm",
+                "install",
+                "--ignore-scripts"
+              ],
+              "commandPreview": "npm install --ignore-scripts",
+              "source": "package.json"
+            },
+            {
+              "id": "vscode:Python-check",
+              "label": "[tasks.json] Python check",
+              "argv": [
+                "python",
+                "-c",
+                "print(\"q100-python\")"
+              ],
+              "commandPreview": "python -c print(\"q100-python\")",
+              "source": "vscode",
+              "dependsOrder": "parallel"
+            }
+          ],
+          "runs": [],
+          "diagnostics": [],
+          "notes": []
+        }
+      },
+      "ended": 1793969644054
+    },
+    {
+      "channel": "code-tasks:detect",
+      "at": 1793969644042,
+      "result": {
+        "ok": true,
+        "data": {
+          "tasks": [
+            {
+              "id": "npm:build",
+              "label": "npm run build",
+              "argv": [
+                "npm",
+                "run",
+                "build"
+              ],
+              "commandPreview": "npm run build",
+              "source": "package.json"
+            },
+            {
+              "id": "npm:slow",
+              "label": "npm run slow",
+              "argv": [
+                "npm",
+                "run",
+                "slow"
+              ],
+              "commandPreview": "npm run slow",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install",
+              "label": "npm install",
+              "argv": [
+                "npm",
+                "install"
+              ],
+              "commandPreview": "npm install",
+              "source": "package.json"
+            },
+            {
+              "id": "deps:install-safe",
+              "label": "npm install --ignore-scripts (skips lifecycle scripts; reduces risk, not safe)",
+              "argv": [
+                "npm",
+                "install",
+                "--ignore-scripts"
+              ],
+              "commandPreview": "npm install --ignore-scripts",
+              "source": "package.json"
+            },
+            {
+              "id": "vscode:Python-check",
+              "label": "[tasks.json] Python check",
+              "argv": [
+                "python",
+                "-c",
+                "print(\"q100-python\")"
+              ],
+              "commandPreview": "python -c print(\"q100-python\")",
+              "source": "vscode",
+              "dependsOrder": "parallel"
+            }
+          ],
+          "runs": [],
+          "diagnostics": [],
+          "notes": []
+        }
+      },
+      "ended": 1793969644059
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969644106,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "5a78fffe-32ea-4fda-b941-694e86f206d4",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969644124,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969644129
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969645038,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "edb90a55-4155-4d44-b6b5-ecbd99a439de",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969645055,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969645058
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969645106,
+      "input": {
+        "runId": "edb90a55-4155-4d44-b6b5-ecbd99a439de"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969645109
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969645271,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "db9d0740-9cd7-4e79-9926-d633cb30b66e",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969645286,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969645295
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969645456,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "ee517905-42db-49b9-b9ca-88edd9edc81b",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969645472,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969645475
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969646387,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "50aa5300-0dbc-499d-949a-cccaa7e4d42a",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969646433,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969646436
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969646472,
+      "input": {
+        "runId": "50aa5300-0dbc-499d-949a-cccaa7e4d42a"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969646474
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969646639,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "b47ebd6f-fcb8-4334-999b-c21ec1408fa0",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969646656,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969646659
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969646823,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "a56b8951-a6b2-49a8-a28e-e6893a644f4e",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969646838,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969646841
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969647755,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "83731151-6bac-43b3-ab77-6154f2709ed9",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969647771,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969647774
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969647823,
+      "input": {
+        "runId": "83731151-6bac-43b3-ab77-6154f2709ed9"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969647825
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969647989,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "473ffae6-aa9c-4bf4-bcc4-315123c0cb5d",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969648005,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969648009
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969648173,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "cf40a22a-819b-40c9-b076-a865ea901c32",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969648189,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969648192
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969649104,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "2cb57dad-2856-4c59-bc34-341b7e8bd184",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969649121,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969649124
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969649189,
+      "input": {
+        "runId": "2cb57dad-2856-4c59-bc34-341b7e8bd184"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969649191
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969649355,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "721c97ef-9bfe-4420-908a-a8ab8d6071b7",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969649371,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969649375
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969649539,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "98f81959-b655-4acb-bf2c-ad4e3c712435",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969649555,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969649558
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969650471,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "036fbc81-6ac9-4a35-99ac-3e007eb4315c",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969650487,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969650490
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969650539,
+      "input": {
+        "runId": "036fbc81-6ac9-4a35-99ac-3e007eb4315c"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969650541
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969650688,
+      "input": {
+        "taskId": "vscode:Python-check"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "5aae25e3-0be3-4241-9270-b20913ca9548",
+          "taskId": "vscode:Python-check",
+          "label": "[tasks.json] Python check",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969650704,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969650708
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969650855,
+      "input": {
+        "taskId": "npm:build"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "57867ba9-3e9b-49d4-adb7-c13311bb10f0",
+          "taskId": "npm:build",
+          "label": "npm run build",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969650871,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969650874
+    },
+    {
+      "channel": "code-tasks:run",
+      "at": 1793969651804,
+      "input": {
+        "taskId": "npm:slow"
+      },
+      "result": {
+        "ok": true,
+        "data": {
+          "id": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e",
+          "taskId": "npm:slow",
+          "label": "npm run slow",
+          "state": "running",
+          "exitCode": null,
+          "startedAt": 1793969651820,
+          "durationMs": null
+        }
+      },
+      "ended": 1793969652054
+    },
+    {
+      "channel": "code-tasks:stop",
+      "at": 1793969652105,
+      "input": {
+        "runId": "7bfe9aa9-cc77-487c-a1f8-6759bc100e2e"
+      },
+      "result": {
+        "ok": true,
+        "data": {}
+      },
+      "ended": 1793969652107
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-06T07:05:00Z",
+  "event": "TypeScript LSP test fixture restoration (environment repair, not a source change)",
+  "discovery": "Attempt 1 of the Session AA final chain ran with the %TEMP%\\sxclaw-lsp-real fixture ABSENT (wiped from Windows TEMP between the Session Z gate and Session AA by environment cleanup, not by anything executed in Session AA). Effect: 2 unit tests skipped (ide-service.real-lsp.test.ts), 3 Electron journeys skipped (lsp.spec.ts x2, lsp-features.spec.ts) and 1 Electron journey hard-failed by design (visual-baseline.spec.ts:165 asserts the fixture exists; 'nothing is downloaded by this test'). All four affected Electron journeys passed in Session Z; the math reconciles exactly: Z 173 passed + 8 skipped = AA attempt1 169 passed + 1 failed + 11 skipped of the same 181 total.",
+  "restoration": {
+    "command": "npm install --prefix C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-lsp-real typescript-language-server@5 typescript@5.9.3 --no-save",
+    "source": "The provisioning command documented in the test headers themselves (ide-service.real-lsp.test.ts and visual-baseline.spec.ts)",
+    "verification": "typescript-language-server.cmd --version -> 5.3.0; added 2 packages in 3s",
+    "classification": "Disposable npm test fixture in TEMP restoring the previously-authorized Milestone 23 / Session Z environment. Not an SDK install, not an extension/AI package install, no license acceptance, no PATH change, no virtualization change. Fully reversible by deleting the folder."
+  },
+  "disposition": "Full eight-gate chain re-run from scratch (attempt 2) on the identical frozen source tree; attempt-1 logs retained as logs/*.attempt1.log and gates-progress.attempt1.txt. Only the clean attempt-2 chain is acceptance."
+}

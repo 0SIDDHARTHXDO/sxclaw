@@ -1,0 +1,493 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc70-extensions-final-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc70-extensions-final.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "extension-marketplace.spec.ts",
+      "file": "extension-marketplace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "marketplace searches with pagination, opens real details and installs a verified package",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 28383,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:42:08.931Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-cca32693f3faf7be905f",
+          "file": "extension-marketplace.spec.ts",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "title": "extension discovery requires review; direct registry installation is refused",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19732,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:42:37.345Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-6a3871a0d01b328e91ac",
+          "file": "extension-marketplace.spec.ts",
+          "line": 261,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-runtime-perf.spec.ts",
+      "file": "extension-runtime-perf.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "extension activation, webview startup, output bounds and process cleanup are measured",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23278,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "SESSION_J_PERF {\"installVsixMs\":204,\"treeActivationMs\":1015,\"bulkOutputMs\":1000,\"outputChars\":101976,\"webviewStartupMs\":2801,\"metricsWithHosts\":8,\"metricsWithHostsDetail\":[{\"type\":\"Browser\",\"name\":null,\"serviceName\":null,\"pid\":11068,\"workingSetKb\":211924},{\"type\":\"GPU\",\"name\":null,\"serviceName\":\"GPU\",\"pid\":13284,\"workingSetKb\":265000},{\"type\":\"Utility\",\"name\":\"Network Service\",\"serviceName\":\"network.mojom.NetworkService\",\"pid\":13132,\"workingSetKb\":54756},{\"type\":\"Utility\",\"name\":\"SXCLAW Gateway\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":11100,\"workingSetKb\":112164},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":13300,\"workingSetKb\":297020},{\"type\":\"Utility\",\"name\":\"sxclaw-extension-host:sxclaw.fixture-developer-tools\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":10772,\"workingSetKb\":149808},{\"type\":\"Utility\",\"name\":\"sxclaw-extension-host:sxclaw.fixture-webview\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":12300,\"workingSetKb\":146164},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":6048,\"workingSetKb\":106852}],\"metricsAfterStop\":6,\"metricsAfterStopDetail\":[{\"type\":\"Browser\",\"name\":null,\"serviceName\":null,\"pid\":11068,\"workingSetKb\":210960},{\"type\":\"GPU\",\"name\":null,\"serviceName\":\"GPU\",\"pid\":13284,\"workingSetKb\":265116},{\"type\":\"Utility\",\"name\":\"Network Service\",\"serviceName\":\"network.mojom.NetworkService\",\"pid\":13132,\"workingSetKb\":54768},{\"type\":\"Utility\",\"name\":\"SXCLAW Gateway\",\"serviceName\":\"node.mojom.NodeService\",\"pid\":11100,\"workingSetKb\":112164},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":13300,\"workingSetKb\":297852},{\"type\":\"Tab\",\"name\":null,\"serviceName\":null,\"pid\":6048,\"workingSetKb\":106540}],\"workingSetBaselineKb\":916300,\"workingSetWithHostsKb\":1343688,\"workingSetAfterStopKb\":1047400}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:42:57.132Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "48e96cbb8f829902de62-bc1b15478b384d1f72a7",
+          "file": "extension-runtime-perf.spec.ts",
+          "line": 44,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-runtime.spec.ts",
+      "file": "extension-runtime.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 53841,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-ext-card').filter({ hasText: 'SXCLAW Developer Tools' }).first().locator('.code-ext-command[data-command=\"sxclawTools.modules\"]').getByRole('button', { name: 'Run', exact: true })\u001b[22m\n",
+                    "stack": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-ext-card').filter({ hasText: 'SXCLAW Developer Tools' }).first().locator('.code-ext-command[data-command=\"sxclawTools.modules\"]').getByRole('button', { name: 'Run', exact: true })\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\extension-runtime.spec.ts:104:71",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\extension-runtime.spec.ts",
+                      "column": 71,
+                      "line": 104
+                    },
+                    "snippet": "  102 |     const modules = card.locator('.code-ext-command[data-command=\"sxclawTools.modules\"]')\n  103 |     for (let attempt = 0; attempt < 2; attempt += 1) {\n> 104 |       await modules.getByRole('button', { name: 'Run', exact: true }).click()\n      |                                                                       ^\n  105 |       await expect(modules.locator('.code-ext-command-result')).toHaveText(\n  106 |         '{\"label\":\"packaged-modules-ok\",\"cycle\":\"b\",\"loads\":1,\"sameJson\":true,\"refused\":3,\"process\":\"undefined\",\"paths\":true}',\n  107 |         { timeout: 20_000 })"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\extension-runtime.spec.ts",
+                        "column": 71,
+                        "line": 104
+                      },
+                      "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.code-ext-card').filter({ hasText: 'SXCLAW Developer Tools' }).first().locator('.code-ext-command[data-command=\"sxclawTools.modules\"]').getByRole('button', { name: 'Run', exact: true })\u001b[22m\n\n\n  102 |     const modules = card.locator('.code-ext-command[data-command=\"sxclawTools.modules\"]')\n  103 |     for (let attempt = 0; attempt < 2; attempt += 1) {\n> 104 |       await modules.getByRole('button', { name: 'Run', exact: true }).click()\n      |                                                                       ^\n  105 |       await expect(modules.locator('.code-ext-command-result')).toHaveText(\n  106 |         '{\"label\":\"packaged-modules-ok\",\"cycle\":\"b\",\"loads\":1,\"sameJson\":true,\"refused\":3,\"process\":\"undefined\",\"paths\":true}',\n  107 |         { timeout: 20_000 })\n    at D:\\NEWAP\\tests\\e2e\\extension-runtime.spec.ts:104:71"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:43:20.461Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-extensions-final-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-extensions-final-results\\extension-runtime-real-Uri-0972a-ick-and-validated-Input-Box\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\extension-runtime.spec.ts",
+                    "column": 71,
+                    "line": 104
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-837a974cffe672ea9779",
+          "file": "extension-runtime.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16625,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:44:15.642Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "04-interactive-webview.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-extensions-final-results\\extension-runtime-a-contri-c1da1-es-messages-and-is-isolated\\attachments\\04-interactive-webview-png-61d5474b4ff49ee1ee8dc0c8cf5d1be53fd0d437.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-6a013549973520de9801",
+          "file": "extension-runtime.spec.ts",
+          "line": 345,
+          "column": 1
+        },
+        {
+          "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 36116,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:44:32.303Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "05-second-window-output.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-extensions-final-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\05-second-window-output-png-324773f4958eae15c76f28ecc6beaa9658d4cff3.png"
+                    },
+                    {
+                      "name": "06-host-failure-isolation.png",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc70-extensions-final-results\\extension-runtime-two-wind-9ed81-a-killed-host-stay-isolated\\attachments\\06-host-failure-isolation-png-b598e43a82918d82b79a3dd15e38fd33630c67aa.png"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e1e06d025233380d71b7-22af615319063706c2f8",
+          "file": "extension-runtime.spec.ts",
+          "line": 418,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-ui.spec.ts",
+      "file": "extension-ui.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a VSIX contributes a real activity-bar view, tree, commands, configuration and keybinding",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27281,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:45:08.482Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1f9c3b2c09516cfd204f-4f9b3863f739160cc520",
+          "file": "extension-ui.spec.ts",
+          "line": 33,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extensions.spec.ts",
+      "file": "extensions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "install → disable → enable → restart → uninstall a declarative extension",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 27502,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-25T09:45:35.834Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "77721f388e082dfbb74b-77f32741014a3bc9c998",
+          "file": "extensions.spec.ts",
+          "line": 98,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-25T09:42:06.851Z",
+    "duration": 236529.73500000002,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

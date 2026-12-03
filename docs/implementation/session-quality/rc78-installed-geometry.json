@@ -1,0 +1,189 @@
+{
+  "viewport": [
+    1752,
+    942,
+    0.9128709435462952
+  ],
+  "elements": [
+    {
+      "selector": "html",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1752.7122802734375,
+        "height": 942.0828247070312,
+        "top": 0,
+        "right": 1752.7122802734375,
+        "bottom": 942.0828247070312,
+        "left": 0
+      },
+      "height": "942.083px",
+      "gridRows": "none",
+      "position": "static",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "hidden",
+      "filter": "none"
+    },
+    {
+      "selector": "body",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1752.7122802734375,
+        "height": 942.0828247070312,
+        "top": 0,
+        "right": 1752.7122802734375,
+        "bottom": 942.0828247070312,
+        "left": 0
+      },
+      "height": "942.083px",
+      "gridRows": "none",
+      "position": "static",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "hidden",
+      "filter": "none"
+    },
+    {
+      "selector": "#root",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1752.7122802734375,
+        "height": 942.0828247070312,
+        "top": 0,
+        "right": 1752.7122802734375,
+        "bottom": 942.0828247070312,
+        "left": 0
+      },
+      "height": "942.083px",
+      "gridRows": "none",
+      "position": "static",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "hidden",
+      "filter": "none"
+    },
+    {
+      "selector": ".app-shell",
+      "rect": {
+        "x": 0,
+        "y": 33.99303436279297,
+        "width": 1752.7122802734375,
+        "height": 908.0726928710938,
+        "top": 33.99303436279297,
+        "right": 1752.7122802734375,
+        "bottom": 942.0657272338867,
+        "left": 0
+      },
+      "height": "908.073px",
+      "gridRows": "33.993px 850.083px 23.9971px",
+      "position": "relative",
+      "zoom": "1",
+      "transform": "matrix(1, 0, 0, 1, 0, 0)",
+      "overflow": "visible",
+      "filter": "blur(0px)"
+    },
+    {
+      "selector": ".agent-workspace",
+      "rect": {
+        "x": 63.99795913696289,
+        "y": 67.98606872558594,
+        "width": 1210.7236328125,
+        "height": 850.0825805664062,
+        "top": 67.98606872558594,
+        "right": 1274.721591949463,
+        "bottom": 918.0686492919922,
+        "left": 63.99795913696289
+      },
+      "height": "850.083px",
+      "gridRows": "937.547px",
+      "position": "relative",
+      "zoom": "1",
+      "transform": "matrix(1, 0, 0, 1, 0, 0)",
+      "overflow": "visible",
+      "filter": "none"
+    },
+    {
+      "selector": ".chat-pane",
+      "rect": {
+        "x": 315.9845886230469,
+        "y": 67.98606872558594,
+        "width": 958.7369995117188,
+        "height": 937.5469970703125,
+        "top": 67.98606872558594,
+        "right": 1274.7215881347656,
+        "bottom": 1005.5330657958984,
+        "left": 315.9845886230469
+      },
+      "height": "937.547px",
+      "gridRows": "none",
+      "position": "relative",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "visible",
+      "filter": "none"
+    },
+    {
+      "selector": ".empty-chat",
+      "rect": {
+        "x": 315.9845886230469,
+        "y": 129.98141479492188,
+        "width": 958.7369995117188,
+        "height": 875.5516357421875,
+        "top": 129.98141479492188,
+        "right": 1274.7215881347656,
+        "bottom": 1005.5330505371094,
+        "left": 315.9845886230469
+      },
+      "height": "875.552px",
+      "gridRows": "none",
+      "position": "relative",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "visible",
+      "filter": "none"
+    },
+    {
+      "selector": ".composer-wrap",
+      "rect": {
+        "x": 435.3453063964844,
+        "y": 815.353515625,
+        "width": 719.9984741210938,
+        "height": 170.1876678466797,
+        "top": 815.353515625,
+        "right": 1155.3437805175781,
+        "bottom": 985.5411834716797,
+        "left": 435.3453063964844
+      },
+      "height": "170.188px",
+      "gridRows": "none",
+      "position": "absolute",
+      "zoom": "1",
+      "transform": "matrix(1, 0, 0, 1, -359.999, 0)",
+      "overflow": "visible",
+      "filter": "none"
+    },
+    {
+      "selector": ".status-strip",
+      "rect": {
+        "x": 0,
+        "y": 918.068603515625,
+        "width": 1752.7122802734375,
+        "height": 23.997095108032227,
+        "top": 918.068603515625,
+        "right": 1752.7122802734375,
+        "bottom": 942.0656986236572,
+        "left": 0
+      },
+      "height": "23.9971px",
+      "gridRows": "none",
+      "position": "relative",
+      "zoom": "1",
+      "transform": "none",
+      "overflow": "visible",
+      "filter": "none"
+    }
+  ]
+}

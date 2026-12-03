@@ -1,0 +1,85 @@
+{
+  "unitExtension": {
+    "passed": 125,
+    "files": 18
+  },
+  "realLanguageService": {
+    "passed": 6,
+    "files": 3
+  },
+  "packaged": {
+    "rc70-extensions-final": {
+      "startTime": "2026-11-25T09:42:06.851Z",
+      "duration": 236529.73500000002,
+      "expected": 7,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "rc70-modules-acceptance": {
+      "startTime": "2026-11-25T09:46:35.835Z",
+      "duration": 34274.582,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "rc70-workspaces-qualified": {
+      "startTime": "2026-11-25T09:48:55.235Z",
+      "duration": 393371.68200000003,
+      "expected": 18,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "rc70-debuggers-final": {
+      "startTime": "2026-11-25T09:55:41.787Z",
+      "duration": 392055.935,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "rc70-device-preview-clean": {
+      "startTime": "2026-11-25T10:02:33.715Z",
+      "duration": 21059.959,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "rc70-device-preview-qualified": {
+      "startTime": "2026-11-25T10:05:27.947Z",
+      "duration": 289555.349,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "rc70-device-preview-final": {
+      "startTime": "2026-11-25T10:15:24.842Z",
+      "duration": 349070.501,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "rc70-device-preview-fresh": {
+      "startTime": "2026-11-25T10:21:32.731Z",
+      "duration": 344874.71400000004,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "rc70-device-preview-software": {
+      "startTime": "2026-11-25T10:40:18.393Z",
+      "duration": 266466.59400000004,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    }
+  },
+  "cleanAndroidPreviewQualified": false
+}

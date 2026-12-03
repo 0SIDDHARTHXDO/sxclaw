@@ -1,0 +1,6 @@
+{
+  "guest": "SXCLAW_AOSP_RC85",
+  "dialog": "mCurrentFocus=Window{6f0b00d u0 Application Not Responding: com.android.systemui}",
+  "action": "Wait selected on the Android guest dialog",
+  "time": "2026-11-29T21:36:32.3455365+05:30"
+}

@@ -1,0 +1,77 @@
+{
+  "session": "AA",
+  "recordedAt": "2026-11-06T07:25:00Z",
+  "directive": "docs/implementation/SESSION_AA_DIRECTIVE.md",
+  "tree": "Frozen: 1,474 source/test files SHA-256 identical before and after the final chain (final-source-hashes.json). Delta vs Session Z is exactly the AA work: +2 files (apps/desktop/src/main/ipc-payload.ts, ipc-payload.test.ts), 3 modified (apps/desktop/src/main/index.ts, extension-sandbox.test.ts, code-chat-service.test.ts).",
+  "attempts": {
+    "attempt1": {
+      "summary": "typecheck 0, unit 0 (5,805+8sk), build 0, Electron exit 1: 169 passed / 1 failed / 11 skipped / 21.2m / 0 flaky, visual 0, redaction 0, calibration 0, prd 0",
+      "rootCause": "The %TEMP%\\sxclaw-lsp-real TypeScript LSP test fixture was wiped from Windows TEMP between the Session Z gate and Session AA (environment cleanup, not Session AA). 2 unit skips, 3 Electron skips (lsp.spec.ts x2, lsp-features.spec.ts) and 1 Electron hard failure (visual-baseline.spec.ts:165 asserts the fixture exists by design) — the same 4 Electron journeys passed in Session Z. Z 173+8sk = AA1 169+1 failed+11sk of the same 181 total.",
+      "repair": "Fixture restored exactly per the provisioning command documented in the test headers (npm install --prefix %TEMP%\\sxclaw-lsp-real typescript-language-server@5 typescript@5.9.3 --no-save; server --version 5.3.0). Disposable npm test fixture; no SDK/extension/AI-provider install, no license acceptance, no PATH change. Receipt: lsp-fixture-restoration.json",
+      "evidence": "logs/electron.attempt1.log, logs/unit.attempt1.log, gates-progress.attempt1.txt"
+    },
+    "attempt2_final_acceptance": "Full clean re-run of all eight gates on the identical frozen tree."
+  },
+  "gates": {
+    "typecheck": { "exit": 0, "durationSec": 25 },
+    "unit": {
+      "exit": 0,
+      "testsPassed": 5807,
+      "testsSkipped": 6,
+      "testsTotal": 5813,
+      "filesPassed": 458,
+      "filesSkipped": 4,
+      "filesTotal": 462,
+      "durationSec": 188,
+      "skippedFiles": [
+        "apps/desktop/src/main/android-emulator.real.test.ts (1) — no real Android SDK/emulator",
+        "apps/desktop/src/main/flutter.real.test.ts (1) — no real Flutter SDK",
+        "apps/desktop/src/main/ide-service.real-dotnet.test.ts (2) — no real .NET SDK",
+        "apps/desktop/src/main/ide-service.real-native.test.ts (2) — no real native toolchain/debugger"
+      ],
+      "skipNote": "Skip profile identical to Session Z (6 skips, all environment-gated real-* tests). The Session AA new tests all execute: 3 ipc-payload, 1 extension reactivation, 1 AI shutdown, plus the restored 2 LSP tests."
+    },
+    "build": {
+      "exit": 0,
+      "durationSec": 79,
+      "mainBytes": 2870890,
+      "preloadBytes": 598910,
+      "rendererEntryBytes": 2362830,
+      "codeWorkspaceViewBytes": 1531560,
+      "monacoBytes": 7666970
+    },
+    "electron": {
+      "exit": 0,
+      "passed": 173,
+      "failed": 0,
+      "skipped": 8,
+      "total": 181,
+      "durationMinutes": 21.6,
+      "durationMs": 1296136,
+      "flaky": 0,
+      "skippedSpecs": [
+        "e2e/android.spec.ts :: Android real acceptance on a real device — no device",
+        "e2e/android.spec.ts :: Virtual Android Phone acceptance — no SDK/emulator",
+        "e2e/android.spec.ts :: Flutter acceptance on the managed emulator — no Flutter SDK",
+        "e2e/diagnostics-ownership.spec.ts :: ESLint + language-server coexist — missing-ESLint fixture",
+        "e2e/dotnet-debug.spec.ts :: real .NET debugging — no .NET SDK",
+        "e2e/flutter-debug.spec.ts :: Flutter REAL debug acceptance — no Flutter SDK/emulator",
+        "e2e/lint.spec.ts :: real ESLint journey — missing-ESLint fixture",
+        "e2e/native-debug.spec.ts :: real C/C++ debugging — no native toolchain"
+      ],
+      "skipClassification": "8 skips = 6 mobile/.NET/native environment blockers + 2 missing-ESLint fixtures. None is a pass. Identical skip set to Session Z."
+    },
+    "visual": { "exit": 0, "passed": 23, "total": 23, "tolerance": 0.01, "note": "23/23 with zero baseline approvals — Session AA made no renderer/UI change and no baseline was re-approved." },
+    "redaction": { "exit": 0, "files": 108, "bytes": 36392249, "canaries": 4, "matches": 0 },
+    "calibration": { "exit": 0, "verdict": "INSUFFICIENT-EVIDENCE", "scoredCases": 19, "corpusTarget": 60, "precision": 1.0, "recall": 1.0, "falseCompletion": 0.0, "tierError": 0.032, "gatesEarned": false },
+    "prdCoverage": { "exit": 0, "sectionGroups": 115, "backlogAreas": 30, "statusCounts": { "working": 0, "partial": 96, "missing": 6, "unverified": 12, "external-blocked": 1 }, "note": "Traceability structure only, not feature acceptance." }
+  },
+  "focusedEvidence": {
+    "focusedAcceptance": "focused-acceptance.json — 8/8 focused E2E, 5/5 accessibility journeys, 4/4 AI source-integrity journeys, extension runtime perf",
+    "extensionPerf": "extension-runtime-perf.json — install 554ms, tree activation 178ms, bulk output 670ms/101,976 chars, webview 394ms; processes 8 -> 6 after Stop (ownership analysis)",
+    "ipcAdmissionOverhead": "ipc-admission-overhead.json — 6.7us typical request, 39.4us realistic 4.8MB payload",
+    "lspFixtureRestoration": "lsp-fixture-restoration.json",
+    "gitSourceBaseline": "git-source-baseline.json — unborn HEAD, 0 tracked/staged, 32-byte index, no lock, all 1,472 Session Z hashes unchanged before Session AA edits, 26.45 GiB free"
+  },
+  "repositorySafety": "No Git maintenance/cleanup/staging/commit/push; no backup replacement; no SDK/extension/AI-provider package installation or license acceptance (the LSP test fixture restoration is a disposable npm test fixture documented in lsp-fixture-restoration.json); no PATH/virtualization change; no signing, release or deployment."
+}

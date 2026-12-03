@@ -1,0 +1,106 @@
+{
+  "session": "U",
+  "date": "2026-11-04",
+  "status": "complete-independent-scope-runtime-milestones-blocked",
+  "finalSourceChangedAfterRun": false,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "typecheck": { "exitCode": 0 },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 445,
+    "filesSkipped": 4,
+    "filesTotal": 449,
+    "testsPassed": 5577,
+    "testsSkipped": 6,
+    "testsTotal": 5583,
+    "durationSeconds": 180.74,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2650402,
+    "preloadBytes": 584167,
+    "rendererEntryBytes": 2343456,
+    "codeWorkspaceBytes": 1454265,
+    "monacoBytes": 7666972,
+    "warnings": ["Existing dynamic/static import overlap", "Dependency pure-annotation placement", "Large renderer chunks"]
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 163,
+    "failed": 0,
+    "skipped": 6,
+    "total": 169,
+    "reportedDuration": "20.5m",
+    "cleanCompleteRun": true,
+    "retries": 0,
+    "newSessionUJourneys": [
+      "real preset configure/build/run/CTest and reload",
+      "preset compiler conflict refusal",
+      "untrusted preset refresh refusal",
+      "two-window preset isolation",
+      "30-tab restoration, pins, cursor/selection/scroll and save",
+      "external file conflict and explicit reload",
+      "missing restored file retry across the same profile"
+    ],
+    "skippedMilestones": ["Real .NET debugger", "Real native C/C++ debugger", "Real Android build/device", "Real virtual Android device", "Real Flutter run on emulator", "Real Flutter debug on emulator"]
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.005788,
+    "approvedBaselineChanged": false,
+    "baselineHashesMatchManifest": true,
+    "report": "final-visual-report.json"
+  },
+  "redaction": { "exitCode": 0, "files": 108, "bytes": 36041034, "canariesPassed": 4, "credentialMatches": 0 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60, "gatesEarned": false },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "isFeatureAcceptance": false },
+  "cmake": {
+    "verifiedSchemaVersions": "1-6",
+    "realDebugPreset": true,
+    "realReleasePreset": true,
+    "ctestPreset": true,
+    "targetStdout": "preset-answer=42",
+    "compilerFailure": true,
+    "postConfigureCacheVerification": true,
+    "listPresetsFormat": "CMake 3.31 plain output (--format=json rejected by installed CMake)"
+  },
+  "editor": {
+    "openTabsRestored": 30,
+    "activeReadyMs": 1168,
+    "pinnedRestored": true,
+    "cursorRestored": true,
+    "selectionRestored": true,
+    "viewportAtLastLine": true,
+    "restoredFileEditedAndSaved": true,
+    "missingFileRetry": true,
+    "externalConflictReload": true,
+    "staleWorkspaceReadRejected": true
+  },
+  "measurements": {
+    "warmTabSwitch": { "samples": 10, "medianMs": 7.1, "sampleP95Ms": 7.8 },
+    "coldFileOpen": { "samples": 8, "medianMs": 21.2, "sampleP95Ms": 151.2 },
+    "perKeyTyping": { "samples": 8, "medianMs": 6.4, "sampleP95Ms": 15.6 },
+    "typingDuringAiStream": { "samples": 5, "medianMs": 14, "sampleP95Ms": 23.4, "streamCompleted": true, "chunks": 100, "providerElapsedMs": 7797 },
+    "singleFileTypingMs": 56.3,
+    "soak": { "cycles": 100, "rssStartBytes": 159105024, "rssEndBytes": 186806272, "processes": 5, "runningTasksAtEnd": 0, "liveDebugSessionsAtEnd": 0 },
+    "qualification": "Small samples and harness timing; no performance-improvement or certification claim. The AI provider runs in an isolated fixture process."
+  },
+  "retainedFailedAttempts": [
+    { "log": "first-full-failed.log", "passed": 161, "failed": 2, "skipped": 6, "reportedDuration": "22.3m", "cause": "Load-related palette Escape and checkpoint conflict alert; both passed 6/6 in isolation", "isolatedLog": "isolated-rerun.log" },
+    { "log": "focused-preset-editor.log", "cause": "Earlier focused implementation iterations before final fixes; no test was skipped to obtain green" }
+  ],
+  "repository": { "branch": "master", "unbornHead": true, "trackedFiles": 0, "databaseMigrationHead": 35, "staged": false, "committed": false, "pushed": false },
+  "unauthorizedActions": { "externalToolchainInstall": false, "licenseAcceptance": false, "globalPathChange": false, "virtualizationChange": false, "proprietaryDebuggerExtraction": false, "signReleaseDeploy": false }
+}

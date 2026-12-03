@@ -1,0 +1,182 @@
+/* Mock runtime dev panel (PRD §16.5) — dev-only chrome around Mission Control. Not a product
+   surface: it exists so the §16.5 scripted scenarios can be launched, scrubbed at 0.25×–4×,
+   stepped, reset, and interrupted with injected approvals / questions / errors without a live
+   backend. Imported only by MockRuntimePanel.tsx, which never mounts in a production build. */
+
+.ap-devpanel-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;               /* above every product layer; this is a debug overlay */
+  display: flex;
+  flex-direction: column;
+  background: var(--scrim);
+  backdrop-filter: var(--blur-s);
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+}
+
+.ap-devpanel-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-overlay);
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-e2);
+}
+
+.ap-devpanel-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  margin-right: var(--space-2);
+  color: var(--volt-300);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ap-devpanel-brand .ap-devpanel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--volt-400);
+  box-shadow: var(--glow-volt);
+}
+.ap-devpanel-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--line-default);
+}
+.ap-devpanel-group:last-of-type { border-right: 0; }
+
+.ap-devpanel-label {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-right: var(--space-1);
+}
+
+.ap-devpanel-select {
+  height: var(--control-m);
+  padding: 0 var(--space-2);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  border: 1px solid var(--line-default);
+  border-radius: var(--radius-s);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.ap-devpanel-select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.ap-devpanel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--control-m);
+  min-width: var(--control-m);
+  padding: 0 var(--space-2_5);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  border: 1px solid var(--line-default);
+  border-radius: var(--radius-s);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.ap-devpanel-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+.ap-devpanel-btn:active { background: var(--surface-pressed); }
+.ap-devpanel-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ap-devpanel-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ap-devpanel-btn[data-variant="primary"] {
+  background: var(--action-primary-bg);
+  color: var(--text-on-primary);
+  border-color: transparent;
+}
+.ap-devpanel-btn[data-variant="primary"]:hover { background: var(--action-primary-bg-pressed); }
+.ap-devpanel-btn[data-variant="danger"] { color: var(--red-300); border-color: var(--line-strong); }
+.ap-devpanel-spacer { flex: 1 1 auto; }
+
+.ap-devpanel-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.ap-devpanel-readout b { color: var(--text-primary); font-weight: 600; }
+.ap-devpanel-readout[data-state="completed"] b { color: var(--state-completed); }
+.ap-devpanel-readout[data-state="failed"] b { color: var(--state-error); }
+.ap-devpanel-readout[data-state="waiting"] b { color: var(--state-waiting); }
+
+.ap-devpanel-progress {
+  position: relative;
+  width: 120px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--ink-200);
+  overflow: hidden;
+}
+.ap-devpanel-progress > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--volt-500), var(--iris-400));
+  border-radius: inherit;
+  transition: width 120ms linear;
+}
+
+.ap-devpanel-close {
+  height: var(--control-m);
+  width: var(--control-m);
+  padding: 0;
+}
+
+.ap-devpanel-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  background: var(--surface-base);
+  box-shadow: var(--shadow-e3);
+}
+.ap-devpanel-stage > .ap-mission { height: 100%; }
+
+.ap-devpanel-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.ap-devpanel-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  padding: 2px var(--space-1_5);
+  border: 1px solid var(--line-default);
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-devpanel-progress > i,
+  .ap-devpanel-btn { transition: none; }
+}

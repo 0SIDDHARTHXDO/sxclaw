@@ -1,0 +1,171 @@
+[
+  {
+    "name": "freeze",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\freeze.log",
+    "startedAt": "2026-11-06T15:33:13.033Z",
+    "finishedAt": "2026-11-06T15:33:13.430Z",
+    "durationMs": 395.1759,
+    "exit": 0
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "typecheck"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\typecheck.log",
+    "startedAt": "2026-11-06T15:33:13.431Z",
+    "finishedAt": "2026-11-06T15:33:40.402Z",
+    "durationMs": 26970.9082,
+    "exit": 0
+  },
+  {
+    "name": "unit",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "test"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\unit.log",
+    "startedAt": "2026-11-06T15:33:40.402Z",
+    "finishedAt": "2026-11-06T15:37:01.436Z",
+    "durationMs": 201034.8316,
+    "exit": 0
+  },
+  {
+    "name": "build",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\build.log",
+    "startedAt": "2026-11-06T15:37:01.437Z",
+    "finishedAt": "2026-11-06T15:38:12.283Z",
+    "durationMs": 70845.4896,
+    "exit": 0
+  },
+  {
+    "name": "redaction",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "redaction-gate"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\redaction.log",
+    "startedAt": "2026-11-06T15:38:12.284Z",
+    "finishedAt": "2026-11-06T15:38:13.978Z",
+    "durationMs": 1694.6935999999987,
+    "exit": 0
+  },
+  {
+    "name": "electron",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/playwright/cli.js",
+      "test",
+      "--reporter=line,json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\electron.log",
+    "startedAt": "2026-11-06T15:38:13.979Z",
+    "finishedAt": "2026-11-06T15:59:38.190Z",
+    "durationMs": 1284211.8573,
+    "exit": 0
+  },
+  {
+    "name": "visual",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "visual:compare"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\visual.log",
+    "startedAt": "2026-11-06T15:59:38.190Z",
+    "finishedAt": "2026-11-06T15:59:42.075Z",
+    "durationMs": 3885.0808000001125,
+    "exit": 0
+  },
+  {
+    "name": "calibration",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "calibration"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\calibration.log",
+    "startedAt": "2026-11-06T15:59:42.076Z",
+    "finishedAt": "2026-11-06T15:59:42.352Z",
+    "durationMs": 276.18920000013895,
+    "exit": 0
+  },
+  {
+    "name": "prd",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "prd:coverage"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\prd.log",
+    "startedAt": "2026-11-06T15:59:42.352Z",
+    "finishedAt": "2026-11-06T15:59:42.667Z",
+    "durationMs": 314.14060000004247,
+    "exit": 0
+  },
+  {
+    "name": "packaged",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "node_modules/playwright/cli.js",
+      "test",
+      "--config",
+      "playwright.packaged.config.ts"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\packaged.log",
+    "startedAt": "2026-11-06T15:59:42.667Z",
+    "finishedAt": "2026-11-06T16:23:24.613Z",
+    "durationMs": 1421945.9298999999,
+    "exit": 0
+  },
+  {
+    "name": "artifact-manifest",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-artifact-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\win-unpacked",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\artifact-manifest.json",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\artifact-manifest.log",
+    "startedAt": "2026-11-06T16:23:24.614Z",
+    "finishedAt": "2026-11-06T16:23:27.666Z",
+    "durationMs": 3051.6403999999166,
+    "exit": 0
+  },
+  {
+    "name": "verify-freeze",
+    "command": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "scripts/release-source-manifest.mjs",
+      "--verify",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\source-hashes.json"
+    ],
+    "log": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ac-evidence\\final-ac\\verify-freeze.log",
+    "startedAt": "2026-11-06T16:23:27.817Z",
+    "finishedAt": "2026-11-06T16:23:28.245Z",
+    "durationMs": 427.9603999997489,
+    "exit": 0
+  }
+]

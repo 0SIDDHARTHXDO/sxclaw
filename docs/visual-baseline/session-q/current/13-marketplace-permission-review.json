@@ -1,0 +1,15 @@
+{
+  "view": "Marketplace permission review",
+  "theme": "dark",
+  "fixture": "loopback-registry-tools",
+  "expected": [
+    "8 permissions",
+    "checksum",
+    "confirm action"
+  ],
+  "file": "13-marketplace-permission-review.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 154404,
+  "sha256": "c4007b53ea73cc22a71d0f5b8d340b4e48059dea7cfa976bb649764be8de1e12"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@openassist/browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run src",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openassist/shared-contracts": "*",
+    "playwright": "1.58.0"
+  }
+}

@@ -1,0 +1,446 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc106-ui-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "warehouse-project.spec.ts",
+          "provider-editor-acceptance.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc106-ui.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-coding.spec.ts",
+      "file": "ai-coding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24210,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:31:19.812Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-301042953e54eb2d701b",
+          "file": "ai-coding.spec.ts",
+          "line": 524,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "computer-use-surface.spec.ts",
+      "file": "computer-use-surface.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AH-CU-01: preview, guidance and refusal paths through real IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 46768,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:31:44.100Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5661184b180e941bb37b-da4cb36487a7cabb8652",
+          "file": "computer-use-surface.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "editor-workflows.spec.ts",
+      "file": "editor-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "syntax colours, typed waves, split focus, and a reserved-character filename survive both themes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 148039,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:32:30.909Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-bd3602263fba05350590",
+          "file": "editor-workflows.spec.ts",
+          "line": 119,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "motion-preference.spec.ts",
+      "file": "motion-preference.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 70655,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:34:59.001Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-motion",
+                      "contentType": "application/json",
+                      "body": "ewogICJiZWZvcmUiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogMzMwMC4yNzcwMDAwMDE0MTgsCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDY1MC4zMjMwMDAwMDA5ODM0LAogICAgICAidGFyZ2V0IjogImFjdGl2aXR5LWF0bW9zcGhlcmUtYWNjZW50IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtY2hhdC1zdHJlYW0iLAogICAgICAidGltZSI6IDY1MC4zMjMwMDAwMDA5ODM0LAogICAgICAidGFyZ2V0IjogIm1lc3NhZ2Utcm93IHNwaW5lLXJvdyIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInJ1bm5pbmctYXJjLXNwaW4iLAogICAgICAidGltZSI6IDY1MC4zMjMwMDAwMDA5ODM0LAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiA0MDAuMzI4MDAwMDAwODU3MSwKICAgICAgInRhcmdldCI6ICJidWJibGUtY2FyZXQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJzdGF0ZS1icmVhdGhlIiwKICAgICAgInRpbWUiOiAzNjgzLjU0MDAwMDAwMTEzMywKICAgICAgInRhcmdldCI6ICJzdGF0dXMtaXRlbSBzdGF0dXMtbG9jYWwiCiAgICB9CiAgXSwKICAiYWZ0ZXIiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogMzU4My41OTkwMDAwMDE0MTgsCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDkzMy42NDUwMDAwMDA5ODM1LAogICAgICAidGFyZ2V0IjogImFjdGl2aXR5LWF0bW9zcGhlcmUtYWNjZW50IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtY2hhdC1zdHJlYW0iLAogICAgICAidGltZSI6IDkzMy42NDUwMDAwMDA5ODM1LAogICAgICAidGFyZ2V0IjogIm1lc3NhZ2Utcm93IHNwaW5lLXJvdyIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInJ1bm5pbmctYXJjLXNwaW4iLAogICAgICAidGltZSI6IDkzMy42NDUwMDAwMDA5ODM1LAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiA2ODMuNjUwMDAwMDAwODU3MiwKICAgICAgInRhcmdldCI6ICJidWJibGUtY2FyZXQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJzdGF0ZS1icmVhdGhlIiwKICAgICAgInRpbWUiOiAzOTY2Ljg2MjAwMDAwMTEzMzMsCiAgICAgICJ0YXJnZXQiOiAic3RhdHVzLWl0ZW0gc3RhdHVzLWxvY2FsIgogICAgfQogIF0KfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d7fc41159e154938658a-f23695c42a43aa6ae7e9",
+          "file": "motion-preference.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "provider-editor-acceptance.spec.ts",
+      "file": "provider-editor-acceptance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "account forms, provider setup and an editable JSON lightbulb in the packaged workspace",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 34577,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: 'Sign up', exact: true })\u001b[22m\n",
+                    "stack": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: 'Sign up', exact: true })\u001b[22m\n\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts:15:67",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                      "column": 67,
+                      "line": 15
+                    },
+                    "snippet": "  13 |   const { page } = running\n  14 |   try {\n> 15 |     await page.getByRole('tab', { name: 'Sign up', exact: true }).click()\n     |                                                                   ^\n  16 |     await expect(page.locator('.auth-form input[type=password]')).toHaveAttribute('autocomplete', 'new-password')\n  17 |     await page.getByRole('button', { name: 'Create account', exact: true }).click()\n  18 |     await expect(page.locator('.auth-form [role=alert]')).toBeVisible()"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                        "column": 67,
+                        "line": 15
+                      },
+                      "message": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: 'Sign up', exact: true })\u001b[22m\n\n\n  13 |   const { page } = running\n  14 |   try {\n> 15 |     await page.getByRole('tab', { name: 'Sign up', exact: true }).click()\n     |                                                                   ^\n  16 |     await expect(page.locator('.auth-form input[type=password]')).toHaveAttribute('autocomplete', 'new-password')\n  17 |     await page.getByRole('button', { name: 'Create account', exact: true }).click()\n  18 |     await expect(page.locator('.auth-form [role=alert]')).toBeVisible()\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts:15:67"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:36:09.692Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc106-ui-results\\provider-editor-acceptance-543fe-b-in-the-packaged-workspace\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc106-ui-results\\provider-editor-acceptance-543fe-b-in-the-packaged-workspace\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\provider-editor-acceptance.spec.ts",
+                    "column": 67,
+                    "line": 15
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "26faecd0643808c9b68e-9a011f23b4d354aeb371",
+          "file": "provider-editor-acceptance.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "reliability-controls.spec.ts",
+      "file": "reliability-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "custom model/profile/reasoning dropdowns select cached model and preserve it on remount without changing default",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 36143,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:36:49.904Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6f114b8e392aad4b49c7-c85940eb5025f24f0a84",
+          "file": "reliability-controls.spec.ts",
+          "line": 98,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-01T10:31:14.166Z",
+    "duration": 371991.54199999996,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

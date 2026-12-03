@@ -1,0 +1,70 @@
+/* Session J — output channels, extension prompts, capability report and isolated webviews. */
+
+.code-output { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--bg-panel); }
+.code-output-head { flex: none; display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 8px; border-bottom: 1px solid var(--border-subtle); }
+.code-output-icon { display: inline-grid; place-items: center; color: var(--agent); }
+.code-output-select { min-width: 0; }
+.code-output-select select { height: 22px; max-width: 240px; padding: 0 5px; border: 1px solid var(--border-subtle); border-radius: var(--r-control); background: var(--surface); color: var(--text-secondary); font-size: 10px; }
+.code-output-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; color: var(--text-tertiary); }
+.code-output-head .code-icon-button { margin-left: auto; }
+.code-output-body { flex: 1; min-height: 0; margin: 0; padding: 6px 10px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); outline: none; }
+.code-output-body:focus-visible { outline: 1px solid color-mix(in srgb, var(--user) 55%, transparent); outline-offset: -1px; }
+.code-output-empty { display: grid; place-items: center; height: 100%; padding: 14px; color: var(--text-tertiary); font-size: 10.5px; text-align: center; }
+
+.code-prompt-backdrop { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-start; justify-content: center; padding: min(12vh, 110px) 16px 16px; background: rgb(0 0 0 / 42%); backdrop-filter: blur(2px); }
+.code-prompt { width: min(560px, calc(100vw - 32px)); max-height: min(70vh, 620px); display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-panel); box-shadow: 0 24px 70px rgb(0 0 0 / 42%); outline: none; }
+.code-prompt-head { display: flex; align-items: center; gap: 8px; }
+.code-prompt-icon { width: 24px; height: 24px; display: grid; place-items: center; flex: none; border-radius: 6px; background: var(--accent-soft); color: var(--agent); }
+.code-prompt-head > div { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.code-prompt-head strong { font-size: 12px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-prompt-head small { font-size: 9px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-prompt-prompt { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--text-secondary); }
+.code-prompt-filter, .code-prompt-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 11px; outline: none; }
+.code-prompt-filter:focus, .code-prompt-input:focus { border-color: color-mix(in srgb, var(--user) 55%, transparent); }
+.code-prompt-input[aria-invalid="true"] { border-color: var(--danger-text); }
+.code-prompt-list { list-style: none; margin: 0; padding: 2px; min-height: 90px; max-height: min(40vh, 330px); overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--r-control); background: var(--surface); }
+.code-prompt-option { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 4px 7px; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); text-align: left; font-size: 10.5px; cursor: pointer; }
+.code-prompt-option:hover, .code-prompt-option[data-active="true"] { background: var(--surface-hover); color: var(--text-primary); }
+.code-prompt-check { width: 13px; height: 13px; display: grid; place-items: center; flex: none; border: 1px solid var(--border); border-radius: 3px; }
+.code-prompt-check[data-checked="true"] { border-color: var(--user); color: var(--user); }
+.code-prompt-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-prompt-description { margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: var(--text-tertiary); }
+.code-prompt-detail { display: none; }
+.code-prompt-empty { padding: 12px; text-align: center; font-size: 10px; color: var(--text-tertiary); }
+.code-prompt-validation { margin: 0; font-size: 10px; line-height: 1.4; color: var(--danger-text); }
+.code-prompt-actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 2px; }
+
+.code-ext-webview { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
+.code-ext-webview-frame { width: 100%; height: clamp(300px, 48vh, 560px); border: 1px solid var(--border-subtle); border-radius: 6px; background: #fff; }
+.code-ext-webview-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 8.5px; color: var(--text-tertiary); }
+.code-ext-webview-actions span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.code-ext-capabilities { margin-top: 4px; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 4px 6px; }
+.code-ext-capabilities summary { cursor: pointer; font-size: 9.5px; color: var(--text-secondary); }
+.code-ext-capabilities div { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; }
+.code-ext-capabilities strong { font-size: 9px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .06em; }
+.code-ext-capabilities code { font-size: 9px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
+.code-ext-capabilities ul { margin: 0; padding-left: 16px; }
+.code-ext-capabilities li { font-size: 9px; line-height: 1.45; color: var(--text-tertiary); }
+
+@media (max-width: 980px) {
+  .code-prompt-backdrop { padding-top: 56px; }
+}
+
+/* P0 — AI action disclosure/result without changing editor geometry. */
+.code-ai-floating {
+  position: fixed;
+  z-index: 115;
+  top: 54px;
+  right: 14px;
+  width: min(400px, calc(100vw - 28px));
+  max-height: min(72vh, 660px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 38%), 0 2px 8px rgb(0 0 0 / 24%);
+}
+.code-ai-floating .code-ai-action-card { margin: 0; }
+.code-ai-floating .code-ai-action-actions { flex-wrap: wrap; }

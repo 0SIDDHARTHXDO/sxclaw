@@ -1,0 +1,80 @@
+SX
+SXCLAW
+Skip to content
+sxclaw-x-window-node-FkVN7O
+Idle
+Trusted for writes
+SX
+sxclaw-x-window-node-FkVN7O
+C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-window-node-FkVN7O
+NODE.JS
+typescript
+Project setup
+Custom
+Project
+Run current file
+Open folder
+Preview
+1
+EXPLORER
+ignored
+app.js
+package.json
+app.js
+sxclaw-x-window-node-FkVN7O
+app.js
+92 B
+·
+3 lines
+·
+javascript
+·
+8a16159e
+Save
+1
+2
+3
+const NODE_B_ONLY = "NODE_WINDOW_B_CONTEXT";
+setInterval(() => { void NODE_B_ONLY }, 1000);
+AI
+No models available — add a provider in Settings.
+Chat — talk only
+Reasoning: Auto (provider default)
+@file
+@selection
+@project
+@tabs
+@diagnostics
+@build
+@tests
+
+Ask about the code, attach @file or @selection, and the answer streams here.
+
+Review context (optional)
+
+Add a provider in Settings and choose a default model to start chatting. Set up a model
+
+Terminal
+Problems
+Tasks
+Tests
+Build
+Output
+PowerShell 7
+
+No terminals
+
+A real shell with full keyboard support. Commands run on this machine with your permissions.
+
+New terminal
+Spaces: 2
+javascript
+Ln 1, Col 1
+Local
+Online
+Code
+✓
+Node.js 24.22.1
+EN
+Dark
+Downloads

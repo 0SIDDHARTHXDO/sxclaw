@@ -1,0 +1,35 @@
+/* Shortcut sheet styles (PRD §12.8). The 880 px shell comes from Modal (§13.26); these styles cover
+   the sheet's own body — a search field, two-column groups, rows drawn with Kbd (§13.33), and the
+   remapped-shortcut volt dot. Tokens only; no motion of its own beyond Modal's. Loaded by ShortcutSheet. */
+
+.ap-sheet-search { margin-bottom: var(--space-4); }
+
+/* Groups laid out in two columns; each group stays whole (§12.8). */
+.ap-sheet-grid {
+  column-count: 2; column-gap: var(--space-6);
+}
+.ap-sheet-group { break-inside: avoid; margin: 0 0 var(--space-5); }
+.ap-sheet-group-title {
+  margin: 0 0 var(--space-2); color: var(--text-tertiary);
+  font: 600 10.5px/14px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase;
+}
+/* "On this screen" leads and is tinted volt to mark it as context (§12.8). */
+.ap-sheet-group.is-screen .ap-sheet-group-title { color: var(--volt-300); }
+
+.ap-sheet-row {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 28px; padding: var(--space-1) 0;
+}
+.ap-sheet-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ap-sheet-row-label { color: var(--text-secondary); font: 400 12.5px/16px var(--font-sans); }
+/* The "when" note (e.g. "While a run is live") sits under the label in tertiary. */
+.ap-sheet-row-when { color: var(--text-tertiary); font: 400 10.5px/13px var(--font-sans); }
+.ap-sheet-row-keys { flex: none; display: inline-flex; align-items: center; gap: var(--space-1_5); }
+
+/* A remapped shortcut carries a 4 px volt dot next to the user's mapping (§12.8). */
+.ap-sheet-remap-dot {
+  flex: none; width: 4px; height: 4px; border-radius: var(--radius-full);
+  background: var(--volt-400);
+}
+
+.ap-sheet-empty { color: var(--text-tertiary); font: 400 13px/18px var(--font-sans);
+  padding: var(--space-4) 0; }

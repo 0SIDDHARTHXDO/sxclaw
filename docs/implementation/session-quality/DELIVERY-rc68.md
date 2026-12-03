@@ -1,0 +1,39 @@
+# Flutter debugging qualification — rc68
+
+2026-11-24. The three-phase IDE programme remains in progress.
+
+Real Windows Flutter debugging exposed and corrected launch ordering, cold-start deadlines, late breakpoint frame refresh and disconnect process leaks. Flutter uses the initialized/configurationDone handshake, a bounded120s request deadline, and graceful terminate before disconnect. Every new stop loads stack/scopes/locals; delayed replies cannot repopulate a resumed or replaced session. The existing Windows Job Object helper now forwards stdio and owns the complete Flutter process tree. EOF and forced owner exit kill descendants. A missing C# target is refused before starting NetCoreDbg.
+
+The packaged UI exposed two additional issues: normal Pub-cache and SDK file URIs were rejected as outside the workspace, and a root Flutter project shared the empty picker value with the placeholder. Local package directories are now inspected without reading external contents; remote/UNC roots, malformed schemes, missing directories and symlinks remain unavailable. Inspection counts all rows toward its cap. Root-project selection uses a distinct value. Real project metadata passes with dependencies from the actual SDK/cache.
+
+Packaging now extracts the Electron44.1.1 archive after matching `electron/checksums.json`, instead of copying an existing executed binary. Initial rc68 startup failed with0xc000001d; the installed runtime differed from the cached archive. Clean extraction fixed startup. An afterSign smoke gate rejects a nonstarting runtime before installer creation. `npm run package:rc` includes preparation and the gate. No binary instruction patch or integrity-check bypass was introduced. Archive SHA256: `c574a22981889b74212c90a9391adcca116cd9d74e32b660ab21d0130ab50cc2`.
+
+## Evidence
+
+- `.local/rc68-lifecycle-unit.*`:182passed/7files,77.10s, including DAP framing/deadlines, Flutter protocol, process-owner EOF/kill and existing task-service regression.
+- `.local/rc68-debug-final.*`:46passed/7files,38.59s, including real C++/C#/Node, lifecycle and delayed-frame races. This preceded final job integration; the subsequent lifecycle suite covers that change.
+- `.local/rc68-flutter-cleanup.*`: real Windows Flutter breakpoint, evaluation, source edit, reload/restart with counter7→8, disconnect and recorded child-PID exit;4passed including Windows process-owner tests.
+- `.local/rc68-package-roots.*`:11passed/2files for package metadata and development models.
+- `.local/rc68-qualified-package.*`: complete build/typecheck/clean-runtime preparation/package,exit0.
+- `rc68-flutter-ui-ready.*`: exact packaged UI1passed/0failed/skipped,2.0m. Opens Dart source, sets breakpoint5, selects Windows, launches, inspects counter7, edits Monaco/saves, sees real reload output, restarts at breakpoint with counter8, disconnects. Screenshot under `rc68-flutter-ui-ready-results`.
+- `.local/rc68-flutter-android-build.*`: real SDK-generated Android project, explicit Pub resolution and actual APK build,exit0,724.4s,150565040-byte APK. This is build evidence, not emulator/source-debug evidence.
+
+Initial failed receipts remain: `rc68-flutter-ui.*` and `ui-retry.*` (runtime startup), `ui-clean.*` (test closed an open Explorer), `ui-explorer.*` (production package-root readiness bug). Earlier service functional passes did not check descendant exit; later cleanup test exposed and verified the fix. Scratch native-resource experiment is not used by the packaging workflow.
+
+Current installer: `release/manual-engineering-rc68/SXCLAW-0.1.0-rc.manual.68-x64-unsigned.exe`,211192694bytes,SHA256 `B75D2F5158B8DF0128CEEC0A86A02E8AB6B2C370DC0666D25E57601181405D4C`. Unsigned/local only. Qualification tools are not bundled or silently installed for end users. Final build/typecheck, archive verification, runtime smoke and installer creation passed in `.local/rc68-validity-package.*`, exit0.
+
+Additional verification on 2026-11-24:
+
+- `rc68-final-packaged.*`: final installer executable passed9/9 real UI debugger journeys,0failed/0skipped/0flaky,279.83s,exit0. Python/debugpy, Python launch.json, Node inspector, conditions/logpoints, attach/detach, restart, C++ build/debug, C# restore/build/debug and Flutter desktop edit/reload/restart. Launch receipts verify packaged identity and app.asar renderer. This supersedes the earlier cross-debug cleanup failure for this selected suite only.
+- `.local/rc68-full-unit-final.*`:6386passed/1failed/14skipped,504passedfiles/1failed/9skipped,630.71s,exit1. Remaining failure is `EBUSY` removing the GCC probe's temporary directory. All assertions passed before teardown. This is not a green full-suite result; the isolated compiler pass and packaged C++ pass do not erase it.
+- `rc68-cross-debug.*`: 6 passed, 1 failed in Python test profile deletion (`EBUSY`), 186.9s. The Python breakpoint/value assertions completed, but the complete journey is not a pass. No skip.
+- `.local/rc68-full-unit.*`: 6363 passed, 18 failed, 14 skipped across 514 files, 507.40s. All reported failures are cleanup errors or a teardown timeout. A standalone Node child reproduced delayed directory release outside SXCLAW. Targeted test teardown now uses bounded asynchronous deletion retries; assertions and cleanup exhaustion failures remain intact.
+- `.local/rc68-cleanup-regression.*`: 94 passed, 1 failed across 7 files, 154.65s. Remaining failure is GCC probe directory removal. A longer bounded compiler cleanup check is running.
+- `.local/rc68-package-config-validity.*`: 13 passed, 1.42s. Invalid JSON, wrong shape, missing packages and unsupported config versions cannot report parsed package state. Both Flutter launch IPC paths and UI readiness now require parsed metadata. The final package above includes this guard.
+- `.local/rc68-portable-cleanup-final.*`: all5 portable checks passed,52.75s. However the subsequent whole-suite run again reported GCC cleanup failure; isolated success does not supersede that result.
+- `.local/rc68-flutter-android-rendered.*`:1passed176.85s, waits for a post-frame callback with counter8 before capture. Viewed PNG shows Flutter8, still behind the emulator's Messages ANR dialog. No clean visual claim.
+- `.local/rc68-flutter-android-lifecycle.*`: strengthened test adds app PID-exit verification before emulator shutdown. First attempt failed during ADB installation with Android package service `Broken pipe (32)`, before the new assertion. Earlier functional passes do not establish this stronger cleanup result.
+- `.local/rc68-flutter-android-lifecycle-retry.*`:1passed171.54s,exit0. Verified the real fixture app PID while paused, rendered counter8 after restart, and no app PID after disconnect BEFORE emulator shutdown. Original source restored; ADB device list empty afterward; no SXCLAW/emulator/fixture/job-owner processes remained. During this run the observed unresponsive Messages app in the disposable emulator was manually force-stopped with ADB. Final screenshot still shows a System UI ANR dialog over Flutter8. Therefore mobile source-debug/lifecycle assertions pass, but clean visual stability is not qualified. No physical device result is claimed.
+- `.local/rc68-flutter-android-updated.*`: real emulator + Flutter Dart debugging passed, 271.67s. Official SDK Manager updated the emulator from a nonstarting 37.2.13 to working 37.3.10. Breakpoint, edited counter8, reload/restart and shutdown passed. The screenshot had an unrelated Messages ANR dialog and preceding rendered frame, so clean visual acceptance is still pending. A post-frame check has been added.
+
+Android platform36/build-tools36.0.0/NDK28.2.13676358 were installed through official SDK manager using existing licences; no licence acceptance was piped. Full arbitrary VSIX compatibility, external provider authentication, native/.NET/Compose designers, broader workloads and signed clean-machine qualification remain open.

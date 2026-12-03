@@ -1,0 +1,99 @@
+{
+  "policy": "Session P current capture. Screenshots are captured at a fixed viewport, reduced motion, zoom 1 and an isolated profile. They are compared perceptually against session-p/baseline by scripts/visual-compare.mjs; a baseline replacement requires --approve --reason and is never automatic.",
+  "host": {
+    "platform": "win32",
+    "dpr": 1
+  },
+  "captured": [
+    {
+      "file": "01-smart-entry-1600.png",
+      "view": "Smart IDE Entry",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 120798,
+      "sha256": "fb6e2c117aa8737f87619fa723529c52dd5f4af021746a350016f45d9d5b0819"
+    },
+    {
+      "file": "02-node-dark-1600.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 75976,
+      "sha256": "4144378cf15c306c240090faf966da48eb28a49a3dd016d0acb75355ee68f05c"
+    },
+    {
+      "file": "03-node-dark-1366.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1350,
+      "height": 729,
+      "bytes": 73149,
+      "sha256": "b8eac9e965d1d927183db15104f69ee89a1a232042265d74986ef4a161e80f2a"
+    },
+    {
+      "file": "04-node-dark-1920.png",
+      "view": "Node IDE",
+      "theme": "dark",
+      "width": 1904,
+      "height": 1041,
+      "bytes": 78174,
+      "sha256": "84020dfc3ed38841363006da5ee634f85691b36a2a9dd91b24200cdf15407faa"
+    },
+    {
+      "file": "05-task-execution-1600.png",
+      "view": "Task execution",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 99468,
+      "sha256": "7e99caa66558116deb56321fe96e7a666d1ea416d98d0cba6b1116f4242f2052"
+    },
+    {
+      "file": "06-readiness-node-1600.png",
+      "view": "Language readiness",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 116668,
+      "sha256": "e92e790b6391fd6ebc2d088e0fe049a6fdc64bb9f8f2e907a07684668f4dba05"
+    },
+    {
+      "file": "07-ai-chat-activity-1600.png",
+      "view": "AI Chat activity",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 155839,
+      "sha256": "7345b0c583c8dfe016cc3e8a0989d419a3c914d4d34f75f81610d357664c26fe"
+    },
+    {
+      "file": "08-debugger-stopped-1600.png",
+      "view": "Debugger stopped",
+      "theme": "dark",
+      "width": 1584,
+      "height": 861,
+      "bytes": 149503,
+      "sha256": "6ceb2f8d53fce43e8a91a6d4d1a80b38c92922b1d37ca068148d33e5926cd9cc"
+    },
+    {
+      "file": "09-node-light-1600.png",
+      "view": "Node IDE",
+      "theme": "light",
+      "width": 1584,
+      "height": 861,
+      "bytes": 135374,
+      "sha256": "5f01ab175ef830078825f99a92ede8e389d17172d3e48244dc4e584910e5197d"
+    },
+    {
+      "file": "10-multilanguage-readiness-1600.png",
+      "view": "Multi-language readiness",
+      "theme": "light",
+      "width": 1584,
+      "height": 861,
+      "bytes": 145897,
+      "sha256": "b2d205c38f6e0fd861100747f2d0e8c3877ac1dbb172d391717500c0716ea1c5"
+    }
+  ]
+}

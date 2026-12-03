@@ -1,0 +1,18 @@
+{
+  "name": "@openassist/skills",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run src",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openassist/shared-contracts": "*",
+    "fflate": "^0.8.2",
+    "yaml": "^2.8.1"
+  }
+}

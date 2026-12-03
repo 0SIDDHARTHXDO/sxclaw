@@ -1,0 +1,330 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\.local\\rc117-build\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/.local/rc117-build/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc119-acceptance-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/.local/rc117-build/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "windows-release-update.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "warehouse-project.spec.ts",
+          "provider-editor-acceptance.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc119-acceptance.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "chat-history-layout.spec.ts",
+      "file": "chat-history-layout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "long conversation history scrolls without covering the composer or footer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17900,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T14:56:50.776Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "layout",
+                      "contentType": "application/json",
+                      "body": "eyJmaXRzIjp0cnVlLCJzY3JvbGxhYmxlIjp0cnVlfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d24b6755468063b89314-df37d0f6c3cc1d362bc6",
+          "file": "chat-history-layout.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "motion-preference.spec.ts",
+      "file": "motion-preference.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 36902,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T14:57:08.810Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-motion",
+                      "contentType": "application/json",
+                      "body": "ewogICJiZWZvcmUiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogNjAwLjg0MjAwMDAwMDAwMDYsCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDMwMC41ODkwMDAwMDMzNjIyLAogICAgICAidGFyZ2V0IjogImFjdGl2aXR5LWF0bW9zcGhlcmUtYWNjZW50IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAibXMtY2hhdC1zdHJlYW0iLAogICAgICAidGltZSI6IDMwMC41ODkwMDAwMDMzNjIyLAogICAgICAidGFyZ2V0IjogIm1lc3NhZ2Utcm93IHNwaW5lLXJvdyIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInJ1bm5pbmctYXJjLXNwaW4iLAogICAgICAidGltZSI6IDMwMC41ODkwMDAwMDMzNjIyLAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiAxNjcuMzkzMDAwMDAwODYzLAogICAgICAidGFyZ2V0IjogImJ1YmJsZS1jYXJldCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInN0YXRlLWJyZWF0aGUiLAogICAgICAidGltZSI6IDY1MC43NDAwMDAwMDIwOTQyLAogICAgICAidGFyZ2V0IjogInN0YXR1cy1pdGVtIHN0YXR1cy1sb2NhbCIKICAgIH0KICBdLAogICJhZnRlciI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAibXMtbG9nby1icmVhdGhlIiwKICAgICAgInRpbWUiOiA3NTAuODM2LAogICAgICAidGFyZ2V0IjogImJyYW5kLW1hcmsiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJtcy1iYWNrZ3JvdW5kLWRyaWZ0IiwKICAgICAgInRpbWUiOiA0NTAuNTgzMDAwMDAzMzYxNywKICAgICAgInRhcmdldCI6ICJhY3Rpdml0eS1hdG1vc3BoZXJlLWFjY2VudCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWNoYXQtc3RyZWFtIiwKICAgICAgInRpbWUiOiA0NTAuNTgzMDAwMDAzMzYxNywKICAgICAgInRhcmdldCI6ICJtZXNzYWdlLXJvdyBzcGluZS1yb3ciCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJydW5uaW5nLWFyYy1zcGluIiwKICAgICAgInRpbWUiOiA0NTAuNTgzMDAwMDAzMzYxNywKICAgICAgInRhcmdldCI6ICJbb2JqZWN0IFNWR0FuaW1hdGVkU3RyaW5nXSIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogImJ1YmJsZS1jYXJldC1ibGluayIsCiAgICAgICJ0aW1lIjogMzE3LjM4NzAwMDAwMDg2MjUsCiAgICAgICJ0YXJnZXQiOiAiYnViYmxlLWNhcmV0IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAic3RhdGUtYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogODAwLjczNDAwMDAwMjA5MzcsCiAgICAgICJ0YXJnZXQiOiAic3RhdHVzLWl0ZW0gc3RhdHVzLWxvY2FsIgogICAgfQogIF0KfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d7fc41159e154938658a-f23695c42a43aa6ae7e9",
+          "file": "motion-preference.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "provider-editor-acceptance.spec.ts",
+      "file": "provider-editor-acceptance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "account forms, provider setup and an editable JSON lightbulb in the packaged workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 33597,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T14:57:45.759Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "26faecd0643808c9b68e-9a011f23b4d354aeb371",
+          "file": "provider-editor-acceptance.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "windows-release-update.spec.ts",
+      "file": "windows-release-update.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Windows release feed, green sidebar, checksum rejection, download retry and installer handoff",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 17101,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-03T14:58:19.407Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ffad10a36f84f46e22c1-3d89c0da4705e0d6210c",
+          "file": "windows-release-update.spec.ts",
+          "line": 10,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-03T14:56:47.894Z",
+    "duration": 108694.5,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

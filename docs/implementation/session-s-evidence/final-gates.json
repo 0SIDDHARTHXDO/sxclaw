@@ -1,0 +1,26 @@
+{
+  "session": "S",
+  "recordedDate": "2026-11-04",
+  "status": "partially-complete/environment-blocked",
+  "typecheck": { "exitCode": 0 },
+  "unit": { "exitCode": 0, "filesPassed": 435, "filesSkipped": 4, "testsPassed": 5300, "testsSkipped": 6, "durationSeconds": 172.46 },
+  "build": { "exitCode": 0, "mainBytes": 2515788, "preloadBytes": 577389, "entryBytes": 2331117, "codeBytes": 1422038, "monacoBytes": 7666972 },
+  "electron": { "exitCode": 0, "passed": 154, "failed": 0, "skipped": 6, "total": 160, "durationMinutes": 18.4, "retries": 0 },
+  "visual": { "exitCode": 0, "passed": 23, "total": 23, "approvedBaselineChanged": false },
+  "redaction": { "exitCode": 0, "shippedFiles": 108, "bytes": 35846567, "canariesPassed": 4 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60, "statisticalGatesEarned": false },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "notFeatureAcceptance": true },
+  "nativeDebugging": { "status": "blocked", "candidateFoundInBoundedSearch": false, "debuggerInvoked": false, "realBreakpoint": false, "realVariables": false },
+  "verifiedWork": [
+    "Actual MSVC plus Ninja Debug and Release configure/build/run",
+    "Actual CMake codemodel target/source/artifact metadata and compile_commands",
+    "Actual CTest execution and compiler-failure handling",
+    "Persisted per-project generator/configuration/kit/target after reload",
+    "Real MSVC EXE/PDB GUID and age identity validation; no DAP acceptance implied",
+    "Passive SLN/SLNX/CSProj/VCXProj hierarchy and actual source navigation",
+    "Missing native adapter and failing preLaunchTask refuse without a session",
+    "Closing native build window leaves another window's real Node debugger running"
+  ],
+  "blocked": ["native DAP breakpoint/stack/locals/stepping", "clangd semantic acceptance", ".NET SDK and NetCoreDbg", "official Android SDK/emulator/image/AVD", "Flutter run/debug/hot reload", "M10", "VAVD-M5", "Flutter M12"],
+  "repository": { "headUnborn": true, "stagedFiles": 0, "commit": false, "push": false, "externalInstallation": false, "databaseMigrationHead": 35 }
+}

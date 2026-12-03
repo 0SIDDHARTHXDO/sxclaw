@@ -1,0 +1,258 @@
+{
+  "session": "Y",
+  "date": "2026-11-06",
+  "status": "complete-independent-scope-runtime-milestones-blocked",
+  "finalSourceChangedAfterRun": false,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line,json && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "rawLogs": {
+    "chain": "final-chain.log",
+    "typecheck": "final-typecheck.log",
+    "unit": "final-unit.log",
+    "build": "final-build.log",
+    "electron": "final-electron.log",
+    "electronJson": "final-electron.json",
+    "visual": "final-visual.log",
+    "redaction": "final-redaction.log",
+    "calibration": "final-calibration.log",
+    "prd": "final-prd.log"
+  },
+  "typecheck": {
+    "exitCode": 0
+  },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 457,
+    "filesSkipped": 4,
+    "filesTotal": 461,
+    "testsPassed": 5801,
+    "testsSkipped": 6,
+    "testsTotal": 5807,
+    "durationSeconds": 203,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2868891,
+    "preloadBytes": 598905,
+    "rendererEntryBytes": 2362273,
+    "codeWorkspaceBytes": 1530392,
+    "monacoBytes": 7666972,
+    "warnings": []
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 172,
+    "failed": 0,
+    "skipped": 8,
+    "total": 180,
+    "flaky": 0,
+    "retries": 0,
+    "durationSeconds": 1352.2,
+    "sessionYJourneys": [
+      {
+        "title": "Y-PROJECT: Flutter/Dart metadata, dependency state, Explorer navigation and restart selection",
+        "status": "passed"
+      },
+      {
+        "title": "Y-WIN: closing Flutter A preserves the real running Node debugger and AI/file state in B",
+        "status": "passed"
+      },
+      {
+        "title": "Y-DART: a standalone Dart package stays distinct and offers no Flutter runtime action",
+        "status": "passed"
+      }
+    ],
+    "skippedTests": [
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 179,
+        "title": "Android real acceptance: build, install, launch and logcat on a real device",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. A wrapper and a connected device are also required; SXCLAW does not download them."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 222,
+        "title": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. SXCLAW does not download SDK packages, images, emulators or accept licences."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 284,
+        "title": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set; no flutter on PATH. Flutter hot reload has NOT been verified."
+        ]
+      },
+      {
+        "file": "e2e/diagnostics-ownership.spec.ts",
+        "line": 30,
+        "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+        "reasons": [
+          "ESLint fixture missing (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run: npm install eslint@9 --no-save there"
+        ]
+      },
+      {
+        "file": "e2e/dotnet-debug.spec.ts",
+        "line": 123,
+        "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no .NET SDK (dotnet --list-sdks is empty); netcoredbg is not on PATH"
+        ]
+      },
+      {
+        "file": "e2e/flutter-debug.spec.ts",
+        "line": 98,
+        "title": "Flutter REAL debug acceptance on the managed emulator",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; no flutter on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. This journey is NOT replaced by the scripted protocol harness."
+        ]
+      },
+      {
+        "file": "e2e/lint.spec.ts",
+        "line": 22,
+        "title": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+        "reasons": [
+          "ESLint fixture not provisioned (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run npm install eslint@9 there"
+        ]
+      },
+      {
+        "file": "e2e/native-debug.spec.ts",
+        "line": 112,
+        "title": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no C/C++ compiler on PATH; cmake is not on PATH; no lldb-dap and no GDB 14+"
+        ]
+      }
+    ],
+    "failures": []
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.005738,
+    "approvedBaselineChanged": false,
+    "report": "final-visual-report.json"
+  },
+  "redaction": {
+    "exitCode": 0,
+    "files": 108,
+    "bytes": 36388647,
+    "canariesPassed": 4,
+    "credentialMatches": 0
+  },
+  "calibration": {
+    "exitCode": 0,
+    "verdict": "INSUFFICIENT-EVIDENCE",
+    "cases": 19,
+    "requiredCases": 60,
+    "gatesEarned": false
+  },
+  "prdStructure": {
+    "exitCode": 0,
+    "groups": 115,
+    "backlogAreas": 30,
+    "isFeatureAcceptance": false
+  },
+  "source": {
+    "hashReceipt": "final-source-hashes.json",
+    "filesHashed": 1472,
+    "capturedBeforeGateAt": "2026-11-05T18:33:01.881Z",
+    "unchangedDuringGate": true
+  },
+  "priorFinalAttempts": {
+    "attempt1": {
+      "outcome": "171 passed / 1 failed / 8 skipped",
+      "durationSeconds": 1248.35,
+      "failures": [
+        "compiled-refusal.spec.ts: old journey did not approve the new network-consent dialog for flutter pub get"
+      ],
+      "rawLog": "final-electron-attempt1.log",
+      "rawJson": "final-electron-attempt1.json",
+      "failureRecord": "final-attempt1-failure-record.md",
+      "targetedRetry": "compiled-refusal-retry.log: 1/1 passed"
+    }
+  },
+  "flutterDartRuntime": {
+    "status": "blocked",
+    "realSdk": false,
+    "realPubResolution": false,
+    "realDartLspSession": false,
+    "realDeviceRun": false,
+    "realDapSession": false,
+    "realHotReload": false,
+    "realHotRestart": false,
+    "realTestRun": false,
+    "realDevTools": false,
+    "reason": "No Flutter/Dart SDK, resolved packages, analyzer/device/VM service or adapter exists on this host."
+  },
+  "m10VavdM5M11FlutterM12Complete": false,
+  "repository": {
+    "gitMaintenance": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false,
+    "installed": false,
+    "licensesAccepted": false,
+    "signedPublishedDeployed": false,
+    "backupCreated": false
+  },
+  "performance": {
+    "report": "final-performance.json",
+    "coldOpenMs": {
+      "count": 8,
+      "median": 52,
+      "p95": 124.9,
+      "max": 124.9,
+      "min": 11.2
+    },
+    "warmSwitchMs": {
+      "count": 10,
+      "median": 7.2,
+      "p95": 7.9,
+      "max": 7.9,
+      "min": 6.7
+    },
+    "perKeyTypingMs": {
+      "count": 8,
+      "median": 6.9,
+      "p95": 17.2,
+      "max": 17.2,
+      "min": 5.1
+    },
+    "openTabs": 30,
+    "soak": {
+      "report": "final-soak-100.json",
+      "cycles": 100,
+      "processes": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "rssBytes": [
+        161906688,
+        170844160,
+        178769920,
+        184737792,
+        185659392
+      ],
+      "runningTasks": 0,
+      "liveDebugSessions": 0
+    }
+  }
+}

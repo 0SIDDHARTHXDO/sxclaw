@@ -1,0 +1,740 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc107-desktop-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc106-73ba352923964946b117a5e57a522d8f/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "warehouse-project.spec.ts",
+          "provider-editor-acceptance.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc107-desktop.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-coding.spec.ts",
+      "file": "ai-coding.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 81469,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:57:03.628Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b69f28b299cb61f87114-301042953e54eb2d701b",
+          "file": "ai-coding.spec.ts",
+          "line": 524,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "dotnet-debug.spec.ts",
+      "file": "dotnet-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 180787,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts:130:79)",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 130
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:130\n\n  128 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  129 |       child.once('exit', onExit)\n> 130 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  131 |     })\n  132 |     void app.close().catch(() => undefined)\n  133 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 130
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:130\n\n  128 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  129 |       child.once('exit', onExit)\n> 130 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  131 |     })\n  132 |     void app.close().catch(() => undefined)\n  133 |     await exited\n    at Timeout._onTimeout (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts:130:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:58:25.309Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc107-desktop-results\\dotnet-debug-real-NET-debu-5082e-top-variables-continue-stop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 130
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "99c9590f819bd6803c26-0e964ad9acaf3e43ce98",
+          "file": "dotnet-debug.spec.ts",
+          "line": 130,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "editor-workflows.spec.ts",
+      "file": "editor-workflows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "syntax colours, typed waves, split focus, and a reserved-character filename survive both themes",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 37531,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:01:43.792Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "bb0350907bddabc21733-bd3602263fba05350590",
+          "file": "editor-workflows.spec.ts",
+          "line": 119,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "full-extension-workbench.spec.ts",
+      "file": "full-extension-workbench.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "SXCLAW runs a 300-module Python project and selects an interpreter in the original window",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 115123,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:02:21.425Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "94108cda487ed2e504ee-aaac24a2ad61c57dfedb",
+          "file": "full-extension-workbench.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "live-ai-qualification.spec.ts",
+      "file": "live-ai-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "configured Numes DeepSeek repairs a real project through reviewed patch and task execution",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 83224,
+                  "error": {
+                    "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.",
+                    "stack": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n    at Timeout._onTimeout (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts:130:79)",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                      "column": 79,
+                      "line": 130
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:130\n\n  128 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  129 |       child.once('exit', onExit)\n> 130 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  131 |     })\n  132 |     void app.close().catch(() => undefined)\n  133 |     await exited"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                        "column": 79,
+                        "line": 130
+                      },
+                      "message": "Error: SXCLAW did not exit after its quit handshake within 30 seconds.\n\n   at harness.ts:130\n\n  128 |       const onExit = (): void => { clearTimeout(timer); resolve() }\n  129 |       child.once('exit', onExit)\n> 130 |       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)\n      |                                                                               ^\n  131 |     })\n  132 |     void app.close().catch(() => undefined)\n  133 |     await exited\n    at Timeout._onTimeout (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts:130:79)"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:04:19.394Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc107-desktop-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc107-desktop-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\harness.ts",
+                    "column": 79,
+                    "line": 130
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "643e03311beb14d92485-ff72dbb030f9c38db876",
+          "file": "live-ai-qualification.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "native-debug.spec.ts",
+      "file": "native-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 141134,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:05:54.564Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b7d3d4c3819359540ffc-5f26cb13d1e68ec54d97",
+          "file": "native-debug.spec.ts",
+          "line": 113,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "new-project.spec.ts",
+      "file": "new-project.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create cpp-cmake opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 34585,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:08:16.171Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-63b7c95328b457d84c1b",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create csharp-framework opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 46067,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:08:50.773Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-7b2052c0b0a8d917a109",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create android-kotlin opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 45654,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:09:36.863Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-6de3f6cdc355653978ca",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        },
+        {
+          "title": "create flutter-app opens its starting file and relevant workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 52810,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:10:22.531Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "76a5d6c33f257bdd4f21-90ec4a94641e2ea334d3",
+          "file": "new-project.spec.ts",
+          "line": 31,
+          "column": 3
+        }
+      ]
+    },
+    {
+      "title": "real-extensions.spec.ts",
+      "file": "real-extensions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "six published editor extensions show logos, apply themes and insert snippets; two runtime packages install in the same window",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 81844,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:11:15.390Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "sample.js-suggestions",
+                      "contentType": "text/plain",
+                      "body": "TG9hZGluZy4uLg=="
+                    },
+                    {
+                      "name": "sample.py-suggestions",
+                      "contentType": "text/plain",
+                      "body": "YXBwbHkuYWJzPT5jb21wbGV4CkFuIGV4YW1wbGUgZm9yIHVzaW5nIGFicyBtZXRob2QKYXBwbHkuYWJzPT5mbG9hdApBbiBleGFtcGxlIGZvciB1c2luZyBhYnMgbWV0aG9kCmFwcGx5LmFicz0+aW50CkFuIGV4YW1wbGUgZm9yIHVzaW5nIGFicyBtZXRob2QKYXBwbHkuYWxsPT5kaWN0aW9uYXJ5CkFuIGV4YW1wbGUgZm9yIHVzaW5nIGFsbCB3aXRoIGRpY3Rpb25hcnkKYXBwbHkuYWxsPT5saXN0MQpBbiBleGFtcGxlIGZvciB1c2luZyBhbGwgd2l0aCBsaXN0CmFwcGx5LmFsbD0+bGlzdDIKQW4gZXhhbXBsZSBmb3IgdXNpbmcgYWxsIHdpdGggbGlzdAphcHBseS5hbGw9PnNldApBbiBleGFtcGxlIGZvciB1c2luZyBhbGwgd2l0aCBzZXQKYXBwbHkuYWxsPT50dXBsZQpBbiBleGFtcGxlIGZvciB1c2luZyBhbGwgd2l0aCB0dXBsZQphcHBseS5hbnk9Pmxpc3QxCkFuIGV4YW1wbGUgZm9yIHVzaW5nIGFsbCB3aXRoIGxpc3QKYXBwbHkuYXNjaWk9PjEKQW4gZXhhbXBsZSBmb3IgdXNpbmcgYXNjaWkKYXBwbHkuYmluPT4xCkFuIGV4YW1wbGUgZm9yIHVzaW5nIGFzY2lpCmFwcGx5LmJvb2w9PjEKQW4gZXhhbXBsZSBmb3IgdXNpbmcgYm9vbA=="
+                    },
+                    {
+                      "name": "qualification",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJpZCI6ICJkcmFjdWxhLXRoZW1lLnRoZW1lLWRyYWN1bGEiLAogICAgInZlcnNpb24iOiAiMi4yNS4xIiwKICAgICJyZXN1bHQiOiAiaW5zdGFsbGVkOyBwYWNrYWdlIGxvZ28gZGVjb2RlZDsgdGhlbWUgYXBwbGllZCB0byByZWFsIGVkaXRvciIsCiAgICAiYmFja2dyb3VuZCI6ICJyZ2IoNDAsIDQyLCA1NCkiCiAgfSwKICB7CiAgICAiaWQiOiAiR2l0SHViLmdpdGh1Yi12c2NvZGUtdGhlbWUiLAogICAgInZlcnNpb24iOiAiNi4zLjUiLAogICAgInJlc3VsdCI6ICJpbnN0YWxsZWQ7IHBhY2thZ2UgbG9nbyBkZWNvZGVkOyB0aGVtZSBhcHBsaWVkIHRvIHJlYWwgZWRpdG9yIiwKICAgICJiYWNrZ3JvdW5kIjogInJnYigyNTUsIDI1NSwgMjU1KSIKICB9LAogIHsKICAgICJpZCI6ICJha2FtdWQudnNjb2RlLXRoZW1lLW9uZWRhcmsiLAogICAgInZlcnNpb24iOiAiMi4zLjAiLAogICAgInJlc3VsdCI6ICJpbnN0YWxsZWQ7IHBhY2thZ2UgbG9nbyBkZWNvZGVkOyB0aGVtZSBhcHBsaWVkIHRvIHJlYWwgZWRpdG9yIiwKICAgICJiYWNrZ3JvdW5kIjogInJnYig0MCwgNDQsIDUyKSIKICB9LAogIHsKICAgICJpZCI6ICJzZHJhcy5uaWdodC1vd2wiLAogICAgInZlcnNpb24iOiAiMi4xLjEiLAogICAgInJlc3VsdCI6ICJpbnN0YWxsZWQ7IHBhY2thZ2UgbG9nbyBkZWNvZGVkOyB0aGVtZSBhcHBsaWVkIHRvIHJlYWwgZWRpdG9yIiwKICAgICJiYWNrZ3JvdW5kIjogInJnYigxLCAyMiwgMzkpIgogIH0sCiAgewogICAgImlkIjogIkVyaWNTaWEucHl0aG9uc25pcHBldHMzIiwKICAgICJ2ZXJzaW9uIjogIjMuMy4xOCIsCiAgICAicmVzdWx0IjogImluc3RhbGxlZDsgcGFja2FnZSBsb2dvIGRlY29kZWQ7IGNvbnRyaWJ1dGVzIHNuaXBwZXRzIgogIH0sCiAgewogICAgImlkIjogInhhYmlrb3MuSmF2YVNjcmlwdFNuaXBwZXRzIiwKICAgICJ2ZXJzaW9uIjogIjEuOC4wIiwKICAgICJyZXN1bHQiOiAiaW5zdGFsbGVkOyBwYWNrYWdlIGxvZ28gZGVjb2RlZDsgY29udHJpYnV0ZXMgc25pcHBldHMiCiAgfSwKICB7CiAgICAiaWQiOiAibXMtcHl0aG9uLnB5dGhvbiIsCiAgICAidmVyc2lvbiI6ICIyMDI2LjEwLjAiLAogICAgInJlc3VsdCI6ICJpbnN0YWxsZWQgaW4gd29ya3NwYWNlIHJ1bnRpbWUiCiAgfSwKICB7CiAgICAiaWQiOiAiZm9ybXVsYWhlbmRyeS5jb2RlLXJ1bm5lciIsCiAgICAidmVyc2lvbiI6ICIwLjEyLjIiLAogICAgInJlc3VsdCI6ICJpbnN0YWxsZWQgaW4gd29ya3NwYWNlIHJ1bnRpbWUiCiAgfSwKICB7CiAgICAiZmlsZSI6ICJzYW1wbGUuanMiLAogICAgInJlc3VsdCI6ICJwdWJsaXNoZWQgc25pcHBldCBleHBhbmRlZCBpbiBlZGl0b3IiCiAgfSwKICB7CiAgICAiZmlsZSI6ICJzYW1wbGUucHkiLAogICAgInJlc3VsdCI6ICJwdWJsaXNoZWQgc25pcHBldCBleHBhbmRlZCBpbiBlZGl0b3IiCiAgfQpd"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7a7b1b4cb987610f1ac5-e465bb3300254976716a",
+          "file": "real-extensions.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "warehouse-project.spec.ts",
+      "file": "warehouse-project.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "warehouse project builds and reconciles inventory, previews it and saves an editor change",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 29675,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\nExpected: \u001b[32m\"passed\"\u001b[39m\nReceived: \u001b[31m\"running\"\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 60000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\u001b[22m\n\u001b[2m    7 × locator resolved to <button aria-pressed=\"true\" data-state=\"running\" data-selected=\"true\" title=\"npm run build\" data-task-id=\"npm:build\" class=\"code-task-run-row\" data-run-id=\"56bd25a2-d15b-4bc6-8b22-aa2573ae3d17\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"running\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\nExpected: \u001b[32m\"passed\"\u001b[39m\nReceived: \u001b[31m\"running\"\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 60000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\u001b[22m\n\u001b[2m    7 × locator resolved to <button aria-pressed=\"true\" data-state=\"running\" data-selected=\"true\" title=\"npm run build\" data-task-id=\"npm:build\" class=\"code-task-run-row\" data-run-id=\"56bd25a2-d15b-4bc6-8b22-aa2573ae3d17\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"running\"\u001b[22m\n\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\warehouse-project.spec.ts:31:27",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\warehouse-project.spec.ts",
+                      "column": 27,
+                      "line": 31
+                    },
+                    "snippet": "  29 |         await page.getByRole('button', { name: 'Run: npm run ' + task, exact: true }).first().click()\n  30 |         const row = page.locator('.code-task-run-row', { hasText: 'npm run ' + task }).first()\n> 31 |         await expect(row).toHaveAttribute('data-state', 'passed', { timeout: 60_000 })\n     |                           ^\n  32 |         await row.click()\n  33 |         await expect(page.locator('.code-tasks-output-pre')).toContainText(output)\n  34 |       }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\warehouse-project.spec.ts",
+                        "column": 27,
+                        "line": 31
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\nExpected: \u001b[32m\"passed\"\u001b[39m\nReceived: \u001b[31m\"running\"\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 60000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-task-run-row').filter({ hasText: 'npm run build' }).first()\u001b[22m\n\u001b[2m    7 × locator resolved to <button aria-pressed=\"true\" data-state=\"running\" data-selected=\"true\" title=\"npm run build\" data-task-id=\"npm:build\" class=\"code-task-run-row\" data-run-id=\"56bd25a2-d15b-4bc6-8b22-aa2573ae3d17\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"running\"\u001b[22m\n\n\n  29 |         await page.getByRole('button', { name: 'Run: npm run ' + task, exact: true }).first().click()\n  30 |         const row = page.locator('.code-task-run-row', { hasText: 'npm run ' + task }).first()\n> 31 |         await expect(row).toHaveAttribute('data-state', 'passed', { timeout: 60_000 })\n     |                           ^\n  32 |         await row.click()\n  33 |         await expect(page.locator('.code-tasks-output-pre')).toContainText(output)\n  34 |       }\n    at C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\warehouse-project.spec.ts:31:27"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T11:12:37.272Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc107-desktop-results\\warehouse-project-warehous-fbbba--and-saves-an-editor-change\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc106-73ba352923964946b117a5e57a522d8f\\tests\\e2e\\warehouse-project.spec.ts",
+                    "column": 27,
+                    "line": 31
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "c02daea2b01bdb6bdf65-24b9df7993843cff012b",
+          "file": "warehouse-project.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-01T10:56:57.297Z",
+    "duration": 969702.3949999999,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,80 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { createServer } from 'node:http'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { parse } from 'yaml'
+import type { AddressInfo } from 'node:net'
+import { expect, test } from 'playwright/test'
+import { launchApp, enterApp, closeApp } from './harness'
+
+test('Windows release feed, green sidebar, checksum rejection, download retry and installer handoff', async ({}, info) => {
+  test.setTimeout(180_000)
+  const cache = await mkdtemp(join(tmpdir(), 'sxclaw-update-cache-'))
+  const payload = Buffer.from('SXCLAW inert installer handoff fixture ' + randomUUID())
+  const output = dirname(dirname(process.env.SXCLAW_PACKAGED_EXECUTABLE!))
+  const metadata = await readFile(join(output, 'latest.yml'), 'utf8').catch(() => null)
+  const artifact = metadata ? parse(metadata).files[0] as { url: string; sha512: string; size: number } : null
+  const sha512 = artifact?.sha512 ?? createHash('sha512').update(payload).digest('base64')
+  const size = artifact?.size ?? payload.length
+  let version = '0.0.1'
+  let corrupt = true
+  let requests = 0
+  const server = createServer((req, res) => {
+    if (req.url?.includes('latest.yml')) {
+      requests++
+      const filename = 'SXCLAW-' + version + '-x64-unsigned.exe'
+      res.end(JSON.stringify({ version, path: filename, sha512, files: [{ url: filename, sha512, size }] }))
+    } else if (req.url?.includes('.exe')) {
+      res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
+      if (!corrupt && artifact) createReadStream(join(output, artifact.url)).pipe(res)
+      else res.end(corrupt ? Buffer.alloc(payload.length) : payload)
+    } else { res.writeHead(404); res.end() }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const running = await launchApp({ env: { LOCALAPPDATA: cache } })
+  const { page, app } = running
+  try {
+    await app.evaluate(({ session, shell }, port) => {
+      const updateSession = session.fromPartition('electron-updater', { cache: false })
+      updateSession.webRequest.onBeforeRequest({ urls: ['https://sxclawai.com/updates/windows/*'] }, (req, callback) => {
+        callback({ redirectURL: 'http://127.0.0.1:' + port + new URL(req.url).pathname })
+      })
+      // Capture the last OS boundary without changing the installed app on this PC.
+      shell.openPath = async path => { (globalThis as { openedInstaller?: string }).openedInstaller = path; return 'Test desktop has no installer handler' }
+    }, (server.address() as AddressInfo).port)
+    await enterApp(page)
+    await expect.poll(() => requests).toBeGreaterThan(0)
+    const check = () => page.evaluate(async () => {
+      const result = await window.desktopApi.app.checkUpdates()
+      window.dispatchEvent(new Event('sxclaw:update-checked'))
+      return result.ok ? result.data.phase : result.error.message
+    })
+    expect(await check()).toBe('current')
+    const badge = page.locator('.release-update-button')
+    await expect(badge).toHaveCount(0)
+    version = '9.0.0'
+    expect(await check()).toBe('available')
+    await badge.click()
+    const panel = page.getByRole('dialog', { name: 'Windows update' })
+    await expect(panel).toContainText(version)
+    await page.screenshot({ path: info.outputPath('update-available.png') })
+    await panel.getByRole('button', { name: 'Download update' }).click()
+    await expect(panel).toContainText('Download it again')
+    corrupt = false
+    await panel.getByRole('button', { name: 'Download update' }).click()
+    const install = panel.getByRole('button', { name: 'Close SXCLAW and open installer' })
+    await expect(install).toBeVisible({ timeout: 90_000 })
+    await page.screenshot({ path: info.outputPath('update-ready.png') })
+    await install.click()
+    await expect.poll(() => app.evaluate(() => (globalThis as { openedInstaller?: string }).openedInstaller), { timeout: 30_000 }).toMatch(/\.exe$/i)
+    await info.attach('verified-installer', { body: JSON.stringify({ artifact, size, sha512 }), contentType: 'application/json' })
+    await expect(panel).toContainText('Download it again')
+  } finally {
+    await closeApp(running)
+    server.closeAllConnections()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+    await rm(cache, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+})

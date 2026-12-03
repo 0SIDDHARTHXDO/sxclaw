@@ -1,0 +1,79 @@
+
+describe('Computer Use — explicit screen preview and live guidance (AH)', () => {
+  const frame = (): ScreenFrame => ({ png: Buffer.from([1, 2, 3, 4]), width: 4, height: 3, scaleFactor: 1, frameId: 'preview-f', capturedAt: 1, monitorIndex: 0 })
+
+  it('refuses a preview while Computer Use is disabled', async () => {
+    forceWindows()
+    const directory = mkdtempSync(join(tmpdir(), 'computer-use-preview-'))
+    directories.push(directory)
+    const database = openDatabase(join(directory, 'data.sqlite'))
+    databases.push(database)
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => null,
+      onEvent: () => {},
+      captureFrame: async () => frame()
+    })
+    await expect(service.previewScreen()).resolves.toMatchObject({ ok: false, error: { code: 'E-CU-001' } })
+    await service.shutdown()
+  })
+
+  it('captures once through the injected seam, shows it via view, and passes no blocked rects', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    const captured: number[][][] = []
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => null,
+      onEvent: () => {},
+      captureFrame: async blocked => {
+        captured.push(blocked as number[][])
+        return frame()
+      }
+    })
+    const view = await service.previewScreen()
+    expect(view).toMatchObject({ ok: true, data: { width: 4, height: 3, capturedAt: 1 } })
+    expect(captured).toEqual([[]])
+    expect(service.view()).toMatchObject({ ok: true, data: { width: 4 } })
+    await service.shutdown()
+  })
+
+  it('queues bounded live guidance for the running session and resets per session', async () => {
+    forceWindows()
+    const { database, directory } = createDatabase()
+    const gates: Array<() => void> = []
+    let calls = 0
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: async () => {
+        calls += 1
+        await new Promise<void>(resolve => { gates.push(resolve) })
+        return null
+      },
+      onEvent: () => {}
+    })
+
+    await service.start({ task: 'First long task' }, { alreadyApproved: true })
+    expect(service.guide({ text: 'Use the Export menu' })).toMatchObject({ ok: true, data: { accepted: 1 } })
+    for (let index = 2; index <= 6; index += 1) {
+      expect(service.guide({ text: `note ${index}` })).toMatchObject({ ok: true, data: { accepted: Math.min(index, 5) } })
+    }
+    expect(service.guide({ text: '' })).toMatchObject({ ok: false, error: { code: 'E-CU-INVALID' } })
+    await service.stop('Stopped by you.')
+    expect(service.guide({ text: 'late' })).toMatchObject({ ok: false, error: { code: 'E-CU-INVALID' } })
+
+    await service.start({ task: 'Second long task' }, { alreadyApproved: true })
+    expect(service.guide({ text: 'fresh session' })).toMatchObject({ ok: true, data: { accepted: 1 } })
+
+    for (const release of gates) release()
+    await new Promise(resolve => setTimeout(resolve, 50))
+    await service.shutdown()
+    expect(calls).toBe(2)
+  })
+})

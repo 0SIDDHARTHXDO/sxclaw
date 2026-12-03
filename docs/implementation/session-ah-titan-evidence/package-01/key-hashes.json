@@ -1,0 +1,22 @@
+[
+  {
+    "file": "SXCLAW.exe",
+    "bytes": 245289984,
+    "sha256": "af2bb85131175db97feefe96596cbd149c571c34145ff53a240ecfa14912ee73"
+  },
+  {
+    "file": "resources/app.asar",
+    "bytes": 190162192,
+    "sha256": "f3d8b6ca0756f638fc69da34fab5514843c25539c4da89a39f570fb22f428dac"
+  },
+  {
+    "file": "resources/task-job.exe",
+    "bytes": 8704,
+    "sha256": "8a724e5cf79779ed979dcd23380b5efc18b06cb7ab76d9e4e12179f1dad15c42"
+  },
+  {
+    "file": "resources/licenses/onnxruntime-v1.29.0-LICENSE.txt",
+    "bytes": 1073,
+    "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+  }
+]

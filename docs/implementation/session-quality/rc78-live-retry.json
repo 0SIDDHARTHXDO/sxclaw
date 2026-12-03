@@ -1,0 +1,228 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc78-live-retry-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc78-live-retry.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "live-ai-qualification.spec.ts",
+      "file": "live-ai-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "configured Numes DeepSeek repairs a real project through reviewed patch and task execution",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 156500,
+                  "error": {
+                    "message": "Error: {\"code\":\"E-AI-TIMEOUT\",\"message\":\"The AI provider did not answer within 120 seconds.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: {\"code\":\"E-AI-TIMEOUT\",\"message\":\"The AI provider did not answer within 120 seconds.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts:91:94",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                      "column": 94,
+                      "line": 91
+                    },
+                    "snippet": "  89 |     const result = await page.evaluate(input => window.desktopApi.codeai.runAction(input), { action: 'fix', modelRef, context, contextFingerprint: disclosure.data.fingerprint })\n  90 |     await info.attach('live-result', { body: JSON.stringify(result, null, 2), contentType: 'application/json' })\n> 91 |     expect(result.ok, JSON.stringify(result.ok ? { kind: result.data.kind } : result.error)).toBe(true)\n     |                                                                                              ^\n  92 |     if (!result.ok || result.data.kind !== 'proposal') throw new Error('Live model did not return a valid proposal')\n  93 |     expect(await readFile(join(workspace, 'allocate.cjs'), 'utf8')).toBe(original)\n  94 |     await page.keyboard.press('Control+Shift+C')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                        "column": 94,
+                        "line": 91
+                      },
+                      "message": "Error: {\"code\":\"E-AI-TIMEOUT\",\"message\":\"The AI provider did not answer within 120 seconds.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  89 |     const result = await page.evaluate(input => window.desktopApi.codeai.runAction(input), { action: 'fix', modelRef, context, contextFingerprint: disclosure.data.fingerprint })\n  90 |     await info.attach('live-result', { body: JSON.stringify(result, null, 2), contentType: 'application/json' })\n> 91 |     expect(result.ok, JSON.stringify(result.ok ? { kind: result.data.kind } : result.error)).toBe(true)\n     |                                                                                              ^\n  92 |     if (!result.ok || result.data.kind !== 'proposal') throw new Error('Live model did not return a valid proposal')\n  93 |     expect(await readFile(join(workspace, 'allocate.cjs'), 'utf8')).toBe(original)\n  94 |     await page.keyboard.press('Control+Shift+C')\n    at D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts:91:94"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:39:01.695Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "provider-verification",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAibW9kZWxJZCI6ICJkZWVwc2Vlay9kZWVwc2Vlay12NC4xLWZsYXNoOmZyZWUiLAogICAgInZlcmlmaWVkQXQiOiAxNzk1ODA0NzcyNTc4LAogICAgImxhdGVuY3lNcyI6IDQ1NzguNzczNCwKICAgICJjYXBhYmlsaXRpZXMiOiBbCiAgICAgICJnZW5lcmF0aW9uIiwKICAgICAgInN0cmVhbWluZyIsCiAgICAgICJ0b29scyIKICAgIF0KICB9Cn0="
+                    },
+                    {
+                      "name": "reviewed-context",
+                      "contentType": "application/json",
+                      "body": "ewogICJpdGVtcyI6IFsKICAgIHsKICAgICAgImtpbmQiOiAiZmlsZSIsCiAgICAgICJsYWJlbCI6ICJmaWxlIGFsbG9jYXRlLmNqcyIsCiAgICAgICJwYXRoIjogImFsbG9jYXRlLmNqcyIsCiAgICAgICJzdGFydExpbmUiOiBudWxsLAogICAgICAiZW5kTGluZSI6IG51bGwsCiAgICAgICJjb250ZW50IjogImV4cG9ydHMuYWxsb2NhdGUgPSAodG90YWwsIHdlaWdodHMpID0+IHdlaWdodHMubWFwKCgpID0+IDApO1xuIiwKICAgICAgImNoYXJzIjogNjEsCiAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAxNiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfSwKICAgIHsKICAgICAgImtpbmQiOiAibWVudGlvbiIsCiAgICAgICJsYWJlbCI6ICJtZW50aW9uIGFsbG9jYXRpb24udGVzdC5janMiLAogICAgICAicGF0aCI6ICJhbGxvY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgInN0YXJ0TGluZSI6IG51bGwsCiAgICAgICJlbmRMaW5lIjogbnVsbCwKICAgICAgImNvbnRlbnQiOiAiY29uc3Qge3Rlc3R9PXJlcXVpcmUoJ25vZGU6dGVzdCcpOyBjb25zdCBhc3NlcnQ9cmVxdWlyZSgnbm9kZTphc3NlcnQvc3RyaWN0Jyk7IGNvbnN0IHthbGxvY2F0ZX09cmVxdWlyZSgnLi9hbGxvY2F0ZS5janMnKTtcbnRlc3QoJ3Byb3BvcnRpb25hbCBzaGFyZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwMCxbMSwyLDFdKSxbMjUsNTAsMjVdKSk7XG50ZXN0KCdsYXJnZXN0IHJlbWFpbmRlciwgc3RhYmxlIGluZGV4IHRpZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwLFsxLDEsMV0pLFs0LDMsM10pKTtcbnRlc3QoJ3plcm8gd2VpZ2h0cyBleGNsdWRlZCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNyxbMCwzLDAsNF0pLFswLDMsMCw0XSkpO1xudGVzdCgnemVybyB0b3RhbCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMCxbMSwyXSksWzAsMF0pKTtcbnRlc3QoJ2RvZXMgbm90IG11dGF0ZSBpbnB1dCcsKCk9Pntjb25zdCB3PU9iamVjdC5mcmVlemUoWzIsMV0pO2Fzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNSx3KSxbMywyXSl9KTtcbnRlc3QoJ3JlamVjdCBpbnZhbGlkIHRvdGFscycsKCk9Pntmb3IoY29uc3QgdCBvZiBbLTEsMS41LE5hTixJbmZpbml0eSxOdW1iZXIuTUFYX1NBRkVfSU5URUdFUisxXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSh0LFsxXSkpfSk7XG50ZXN0KCdyZWplY3QgaW52YWxpZCB3ZWlnaHRzJywoKT0+e2Zvcihjb25zdCB3IG9mIFtbXSxbMCwwXSxbLTEsMl0sW05hTl0sW0luZmluaXR5XSxbJzEnXSxudWxsXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSgxLHcpKX0pO1xudGVzdCgnY29uc2VydmF0aW9uIGFjcm9zcyBnZW5lcmF0ZWQgY2FzZXMnLCgpPT57Zm9yKGxldCB0b3RhbD0wO3RvdGFsPDEwMTt0b3RhbCsrKWZvcihjb25zdCB3IG9mIFtbMSwyLDNdLFs5LDFdLFswLDcsMywyXV0pe2NvbnN0IHJlc3VsdD1hbGxvY2F0ZSh0b3RhbCx3KTthc3NlcnQuZXF1YWwocmVzdWx0Lmxlbmd0aCx3Lmxlbmd0aCk7YXNzZXJ0LmVxdWFsKHJlc3VsdC5yZWR1Y2UoKGEsYik9PmErYiwwKSx0b3RhbCk7YXNzZXJ0Lm9rKHJlc3VsdC5ldmVyeSh4PT5OdW1iZXIuaXNTYWZlSW50ZWdlcih4KSYmeD49MCkpfX0pO1xuIiwKICAgICAgImNoYXJzIjogMTEyOCwKICAgICAgImVzdGltYXRlZFRva2VucyI6IDI4MiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfQogIF0sCiAgImRyb3BwZWQiOiBbXSwKICAidG90YWxDaGFycyI6IDExODksCiAgImVzdGltYXRlZFRva2VucyI6IDI5OCwKICAiYnVkZ2V0VG9rZW5zIjogODE5MiwKICAiY29uc2VydmF0aXZlIjogdHJ1ZSwKICAiZmluZ2VycHJpbnQiOiAiMzg1ZGI2NzdmY2FlMTAxNjJkMmYyYWFlYzczYjZmYzc4Y2VlOTFlZDhiMDM5ZThlMDNiMmYwMzMxMzFiZjgxMSIKfQ=="
+                    },
+                    {
+                      "name": "live-result",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IGZhbHNlLAogICJlcnJvciI6IHsKICAgICJjb2RlIjogIkUtQUktVElNRU9VVCIsCiAgICAibWVzc2FnZSI6ICJUaGUgQUkgcHJvdmlkZXIgZGlkIG5vdCBhbnN3ZXIgd2l0aGluIDEyMCBzZWNvbmRzLiIKICB9Cn0="
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc78-live-retry-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc78-live-retry-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\test-failed-2.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc78-live-retry-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                    "column": 94,
+                    "line": 91
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "643e03311beb14d92485-ff72dbb030f9c38db876",
+          "file": "live-ai-qualification.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T18:38:59.329Z",
+    "duration": 159052.267,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

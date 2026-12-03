@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-07",
+  "resolution": "ONNX license text obtained from the exact-version upstream tag",
+  "packages": ["onnxruntime-node@1.29.0", "onnxruntime-common@1.29.0"],
+  "license": "MIT",
+  "licenseSource": {
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/v1.29.0/LICENSE",
+    "tagVerified": "refs/tags/v1.29.0 (GitHub API: object.sha 2e2543fbe9fae542f921d47a72d21d5a4ef0b710)",
+    "textSha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "savedTo": "session-ag-evidence/onnxruntime-v1.29.0-LICENSE.txt"
+  },
+  "npmTarballInspection": {
+    "url": "https://registry.npmjs.org/onnxruntime-node/-/onnxruntime-node-1.29.0.tgz",
+    "sizeBytes": 111735068,
+    "finding": "The npm tarball contains NO license file (0 entries matching LICENSE/NOTICE/COPYING across 20+ listed content files). package.json declares license: MIT. The upstream GitHub tag provides the authoritative text."
+  },
+  "note": "The MIT text is from the exact-version GitHub tag, verified against the tag ref via the GitHub API. This closes the 'license text absent' finding from Sessions AB-AF for these two packages. Full binary/transitive notice review for the embedded ONNX Runtime native DLLs remains a separate scope item.",
+  "disposition": "LICENSE text RESOLVED for onnxruntime-node and onnxruntime-common. Broader binary/transitive notice review remains a documented open item."
+}

@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-07T06:02:28.042Z","level":"info","event":"app_ready","details":{"version":"0.1.0-rc.ab.5","platform":"win32","arch":"x64"}}
+{"timestamp":"2026-11-07T06:03:06.919Z","level":"warn","event":"extension_review_failed","details":{"source":"open-vsx"}}

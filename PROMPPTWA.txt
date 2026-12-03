@@ -1,0 +1,54 @@
+All manual authentication setup is now complete.
+
+Confirmed:
+
+* Auth site is deployed and live at https://sidhuop.dpdns.org
+* https://sidhuop.dpdns.org/auth/callback successfully shows “Nothing to finish here”
+* DNS verification is successful
+* HTTPS/TLS is active
+* Supabase Authentication URL Configuration is already configured
+* Custom SMTP and email templates are already configured
+* Google OAuth redirect URI is configured as:
+  https://hbaeavvobiqxrdfbclkz.supabase.co/auth/v1/callback
+* Google OAuth consent screen is published
+* Do NOT redo or modify any of the above unless a test proves something is actually broken.
+
+Now continue from the current project state and finish the release.
+
+Tasks:
+
+1. Inspect the current project/package configuration first. Do not unnecessarily rewrite working code.
+2. Run:
+   npm run package
+3. If the package succeeds, verify that:
+   release\SXCLAW Setup 0.1.0.exe
+   exists.
+4. If packaging fails, diagnose the actual error and fix only what is necessary. Then rerun the package command.
+5. Do not replace the current Supabase project, OAuth configuration, auth domain, API keys, or working authentication implementation.
+6. After a successful build, perform the project's existing live A–J authentication tests against the packaged application.
+7. Specifically verify:
+
+   * Google sign-in
+   * auth callback/deep-link handling
+   * session persistence
+   * sign-out
+   * email confirmation/link flow
+   * password reset
+   * change-email flow
+   * packaged-build redirect handling
+   * app reopening with an existing session
+   * failure/error handling
+8. Use the production auth URL:
+   https://sidhuop.dpdns.org
+9. Use the existing custom protocol:
+   axiom://auth-callback
+10. Do not claim a test passed unless you actually verify it.
+11. At the end, give me a concise report containing:
+
+* package status
+* exact generated EXE path
+* each A–J test result
+* any remaining blocker
+* whether the release is actually production-ready
+
+Important: Continue from the current state. Do NOT repeat completed dashboard setup or ask me to redo steps 1–4.

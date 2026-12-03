@@ -1,0 +1,247 @@
+/* Tasks screen styles (PRD §11.1, §13.11 Task Row, §13.12 Task Card). Aperture tokens only
+   (tokens.css §5.13). Dark-only. Presentational: geometry, colour, hover/selection state for
+   the row, the card, the board, and the screen chrome (header, toolbar, body, bulk bar). */
+
+/* ---- Task Row (§13.11): two-line, 52 px, 24 px state slot, amber needs-you stripe ---- */
+.ap-task-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-2);
+  padding: var(--space-1_5) var(--space-3);
+  border-radius: var(--radius-m);
+  outline: none;
+  cursor: default;
+}
+.ap-task-row:hover { background: var(--surface-hover); }
+.ap-task-row.is-selected { background: var(--surface-selected); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ap-task-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.ap-task-row.is-archived { opacity: 0.62; }
+.ap-task-row[data-state="needs-you"]::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px;
+  border-radius: var(--radius-full); background: var(--amber-400);
+}
+
+.ap-task-row-state { display: grid; place-items: center; width: 24px; height: 24px; }
+.ap-task-state-glyph { display: grid; place-items: center; color: var(--text-tertiary); }
+.ap-task-state-glyph[data-glyph="seal-check"] { color: var(--seal-400); }
+.ap-task-state-glyph[data-glyph="red-cross"] { color: var(--red-400); }
+
+.ap-task-row-lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-task-row-title {
+  font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500;
+  color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-task-row-sub {
+  display: flex; align-items: center; gap: var(--space-1);
+  font-family: var(--font-sans); font-size: 12px; line-height: 16px; color: var(--text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ap-task-row-amberdot {
+  flex: 0 0 auto; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--amber-400);
+}
+
+/* Second-line kinds (shared by row and card). */
+.ap-task-line-step,
+.ap-task-line-result { color: var(--text-secondary); }
+.ap-task-line-question { color: var(--amber-300); }
+.ap-task-line-failure { color: var(--red-300); }
+.ap-task-line-meta { color: var(--text-tertiary); }
+
+/* Right metadata cluster: caps, workspace dot, model, progress, duration, time. */
+.ap-task-row-meta { display: flex; align-items: center; gap: var(--space-3); color: var(--text-tertiary); }
+.ap-task-row-caps { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-tertiary); }
+.ap-task-row-wsdot {
+  width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: var(--ws-tint, var(--neutral-400));
+}
+.ap-task-row-model { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
+.ap-task-row-progress { width: 96px; }
+.ap-task-row-dur,
+.ap-task-row-time {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary); font-variant-numeric: tabular-nums;
+}
+.ap-task-row-output {
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary);
+  max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.ap-task-row-actions { display: flex; align-items: center; gap: var(--space-0_5); opacity: 0; transition: opacity 120ms ease; }
+.ap-task-row:hover .ap-task-row-actions,
+.ap-task-row:focus-within .ap-task-row-actions { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ap-task-row-actions { transition: none; } }
+
+/* ---- Task Card (§13.12): 280–360 px column card, surface.raised, radius.l, e1 shadow ---- */
+.ap-task-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  width: 100%; min-height: 96px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--surface-raised); border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-l); box-shadow: var(--shadow-e1);
+  color: var(--text-primary); text-align: left; cursor: default;
+  transition: border-color 120ms ease;
+}
+.ap-task-card:hover { border-color: var(--line-default); }
+.ap-task-card.is-selected { box-shadow: var(--shadow-e1), inset 0 0 0 1px var(--volt-400); }
+.ap-task-card:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus-ring); }
+.ap-task-card[data-state="needs-you"]::before {
+  content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 2px;
+  border-radius: var(--radius-full); background: var(--amber-400);
+}
+@media (prefers-reduced-motion: reduce) { .ap-task-card { transition: none; } }
+
+.ap-task-card-top { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); }
+.ap-task-card-core { display: grid; place-items: center; width: 16px; height: 18px; }
+.ap-task-card-title {
+  font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text-primary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ap-task-card-more { opacity: 0; transition: opacity 120ms ease; }
+.ap-task-card:hover .ap-task-card-more,
+.ap-task-card:focus-within .ap-task-card-more { opacity: 1; }
+.ap-task-card-mid {
+  font-family: var(--font-sans); font-size: 12px; line-height: 16px; color: var(--text-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ap-task-card-progress { display: block; }
+.ap-task-card-bottom {
+  display: flex; align-items: center; gap: var(--space-2); margin-top: auto; color: var(--text-tertiary);
+}
+.ap-task-card-caps { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-tertiary); }
+.ap-task-card-outputs { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
+.ap-task-card-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); margin-left: auto; }
+
+/* ---- Task Board (§11.1 point 4): 3–4 columns, 280–360 px, horizontal scroll ---- */
+.ap-task-board {
+  display: flex; gap: var(--space-3); align-items: flex-start;
+  height: 100%; min-height: 0; overflow-x: auto; padding-bottom: var(--space-2);
+}
+.ap-task-col {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  flex: 1 1 0; width: 300px; min-width: 280px; max-width: 360px;
+  min-height: 0; max-height: 100%;
+}
+.ap-task-col-head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: var(--control-m); padding: 0 var(--space-1);
+}
+.ap-task-col-label {
+  font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--text-secondary);
+}
+.ap-task-col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
+.ap-task-col-list {
+  list-style: none; margin: 0; padding: 2px; display: flex; flex-direction: column; gap: var(--space-2);
+  min-height: 0; overflow-y: auto;
+}
+
+/* ---- Screen shell: 56 px header, 40 px toolbar, scrolling body, 44 px bulk bar ---- */
+.ap-tasks { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text-primary); }
+.ap-tasks-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  height: 56px; padding: 0 var(--space-5); flex: 0 0 auto;
+}
+.ap-tasks-title { margin: 0; }
+.ap-tasks-header-actions { display: flex; align-items: center; gap: var(--space-2); }
+.ap-tasks-toolbar {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: 40px; padding: var(--space-1) var(--space-5); border-bottom: 1px solid var(--line-subtle); flex: 0 0 auto;
+}
+.ap-tasks-views { flex: 0 0 auto; }
+.ap-tasks-toolbar-spacer { flex: 1 1 auto; }
+.ap-tasks-filters { display: flex; align-items: center; gap: var(--space-1_5); flex-wrap: nowrap; }
+.ap-menu-anchor { position: relative; display: inline-flex; }
+.ap-tasks-search { position: relative; width: 240px; flex: 0 0 auto; }
+.ap-tasks-search .ap-field-label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.ap-tasks-layout { display: inline-flex; align-items: center; gap: var(--space-0_5); }
+
+/* ---- Body: grouped grid list, board, empty/error/loading states ---- */
+.ap-tasks-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-5); }
+.ap-tasks-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.ap-tasks-group { display: flex; flex-direction: column; gap: 2px; }
+.ap-tasks-group-head {
+  position: sticky; top: calc(var(--space-3) * -1); z-index: var(--z-sticky);
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-3); background: var(--surface-stage);
+}
+.ap-tasks-group-label { color: var(--text-tertiary); }
+.ap-tasks-group-count { color: var(--text-tertiary); }
+
+.ap-tasks-skeletons { display: flex; flex-direction: column; gap: var(--space-2); }
+.ap-tasks-skeleton {
+  height: var(--row-2); border-radius: var(--radius-m);
+  background: linear-gradient(90deg, var(--surface-raised), var(--surface-elevated), var(--surface-raised));
+  background-size: 200% 100%; animation: ap-tasks-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ap-tasks-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-tasks-skeleton { animation: none; } }
+
+/* ---- Bulk bar (§11.1): appears when rows are selected ---- */
+.ap-tasks-bulkbar {
+  display: flex; align-items: center; gap: var(--space-3);
+  height: 44px; padding: 0 var(--space-5); flex: 0 0 auto;
+  border-top: 1px solid var(--line-default); background: var(--surface-chrome);
+}
+.ap-tasks-bulk-count { color: var(--text-secondary); }
+.ap-tasks-bulk-actions { display: flex; align-items: center; gap: var(--space-2); }
+
+/* ---- Task Summary layout (§10.10): header strip → Completion Summary → [Step Track | Live
+   Surface Replay] → Scrubber. The Replay pane is a foundation placeholder (§10.4 not yet). ---- */
+.ap-task-summary {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+}
+.ap-task-summary--empty { display: grid; place-items: center; }
+.ap-task-summary-note { margin: 0; color: var(--text-tertiary); font-size: 13px; }
+
+.ap-task-summary-head { display: flex; flex-direction: column; gap: var(--space-1_5); }
+.ap-task-summary-objective {
+  margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ap-task-summary-meta {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: 12px; color: var(--text-secondary); flex-wrap: wrap;
+}
+.ap-task-summary-state { color: var(--text-primary); font-weight: 500; }
+.ap-task-summary-sep { color: var(--text-tertiary); }
+.ap-task-summary-steps { color: var(--text-tertiary); }
+
+/* Two-column band: last run's Step Track on the left, Replay on the right (§10.10). */
+.ap-task-summary-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.35fr);
+  gap: var(--space-5);
+  align-items: stretch;
+  min-height: 260px;
+}
+.ap-task-summary-track { min-width: 0; }
+.ap-task-summary-replay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 260px; padding: var(--space-6); text-align: center;
+  border: 1px dashed var(--line-default); border-radius: var(--radius-l);
+  background: var(--surface-stage);
+}
+.ap-task-summary-replay-label {
+  font: 600 11px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.ap-task-summary-replay-note { font-size: 12px; color: var(--text-tertiary); max-width: 34ch; }
+
+/* Stack the band on narrow Stage widths (§10.12 responsive bands). */
+@media (max-width: 900px) {
+  .ap-task-summary-body { grid-template-columns: 1fr; }
+  .ap-task-summary-replay { min-height: 160px; }
+}
+
+

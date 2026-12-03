@@ -1,0 +1,48 @@
+[
+  {
+    "label": "production-build",
+    "command": [
+      "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\tools\\node-v24.22.1-win-x64\\node_modules\\npm\\bin\\npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-30T10:51:41.429Z",
+    "finishedAt": "2026-11-30T10:53:24.656Z",
+    "durationMs": 103225.84389999999,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc105-build\\production-build-2026-11-30T10-51-41-431Z.log"
+  },
+  {
+    "label": "prepare-electron-runtime",
+    "command": [
+      "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "scripts/prepare-electron-package-runtime.mjs"
+    ],
+    "startedAt": "2026-11-30T10:53:24.673Z",
+    "finishedAt": "2026-11-30T10:53:35.708Z",
+    "durationMs": 11035.37520000001,
+    "exit": 0,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc105-build\\prepare-electron-runtime.log"
+  },
+  {
+    "label": "package-win",
+    "command": [
+      "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\tools\\node-v24.22.1-win-x64\\node.exe",
+      "node_modules/electron-builder/cli.js",
+      "--config",
+      "electron-builder.rc.yml",
+      "-c.directories.output=C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\release\\rc105-workspace",
+      "-c.extraMetadata.version=0.1.0-rc.manual.105",
+      "--win",
+      "--x64",
+      "--publish",
+      "never"
+    ],
+    "startedAt": "2026-11-30T10:53:35.729Z",
+    "finishedAt": "2026-11-30T10:53:41.140Z",
+    "durationMs": 5411.301500000001,
+    "exit": 1,
+    "log": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc105-build\\package-win.log"
+  }
+]

@@ -1,0 +1,15 @@
+// Barrel for the Models screen (PRD §11.6). Exports the assembled screen, its parts, and the
+// pure model so a host can mount <ModelsScreen> and feed it runtime data over IPC.
+export { ModelsScreen } from './ModelsScreen'
+export type { ModelsScreenProps } from './ModelsScreen'
+export { ModelRow } from './ModelRow'
+export type { ModelRowProps } from './ModelRow'
+export { ProviderSection } from './ProviderSection'
+export type { ProviderSectionProps } from './ProviderSection'
+export { LocalComputeLine } from './LocalComputeLine'
+export { RoleDefaults } from './RoleDefaults'
+export { PlacementPopover } from './PlacementPopover'
+export type { PlacementPopoverProps } from './PlacementPopover'
+export { AddEndpointModal } from './AddEndpointModal'
+export { ModelInspector } from './ModelInspector'
+export * from './modelsModel'

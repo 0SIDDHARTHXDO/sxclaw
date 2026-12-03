@@ -1,0 +1,356 @@
+================================================================================
+PRODUCT REQUIREMENTS DOCUMENT (PRD)
+Project: "OpenAssist Desktop" — Free, BYOK AI Desktop Agent App
+(Inspired by Genspark Claw — same features, free of cost, users bring their own
+API keys and models)
+Version: 1.0 | Platform: Windows / macOS / Linux Desktop
+================================================================================
+
+--------------------------------------------------------------------------------
+1. VISION & GOAL
+--------------------------------------------------------------------------------
+Build a production-grade, cross-platform desktop AI agent application that:
+- Is 100% FREE for all users (no subscription, no credits system)
+- Uses BYOK (Bring Your Own Key): users add their own API keys for any AI
+  provider (OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, Ollama local,
+  custom OpenAI-compatible endpoints)
+- Gives users a full AI agent that can: chat, control their computer (Computer
+  Use), run scheduled tasks, connect to messaging channels, use modular skills,
+  record/transcribe meetings, and automate desktop workflows
+- Everything runs LOCALLY on the user's machine. No cloud backend required.
+  API keys stored encrypted on-device only.
+
+Monetization: none. Open source (MIT), distributed via GitHub Releases.
+
+--------------------------------------------------------------------------------
+2. TECH STACK (RECOMMENDED)
+--------------------------------------------------------------------------------
+- Shell: Electron (or Tauri for lighter builds)
+- Frontend: React + TypeScript + Tailwind CSS + Zustand (state)
+- Backend (inside app): Node.js main process
+- Local DB: SQLite (better-sqlite3) for sessions, schedules, settings, skills
+- Secure storage: Electron safeStorage (OS keychain) for API keys
+- AI routing: provider-agnostic adapter layer (OpenAI-compatible + Anthropic +
+  Gemini SDKs), streaming responses (SSE)
+- Desktop automation: nut-js / robotjs + OS screenshot APIs (Computer Use)
+- Scheduler: node-cron + persisted job store
+- Channels: per-platform bot libraries (see section 7)
+- Packaging: electron-builder; auto-update via GitHub Releases
+- CI: GitHub Actions (build .exe / .dmg / .AppImage)
+
+--------------------------------------------------------------------------------
+3. GLOBAL APP LAYOUT (exact structure observed)
+--------------------------------------------------------------------------------
+Three-column layout + far-left icon rail:
+
+A) FAR-LEFT ICON RAIL (dark, narrow, vertical)
+   - "Claw" equivalent → main AI Agent section (robot icon)
+   - "Buddy" → gamified pixel-art companion/pet section
+   - "Meeting Notes" → audio recording/transcription section
+   - Bottom: circular user avatar → opens Account popover:
+       * Profile name + email
+       * (Replace credits with) "Free / BYOK" badge
+       * App version + "Check for updates" button
+       * "Launch at Login" toggle
+       * Language dropdown (English, Hindi, etc.)
+       * Feedback, Upload Logs, Sign Out buttons
+
+B) SECOND LEFT COLUMN — COMPUTERS SIDEBAR
+   - "Local Computer" card: OS name (Windows/macOS), Online/Offline status dot,
+     sub-items: "Reach Me Anywhere", "Skills"
+   - "Cloud Computer" section (optional/advanced): list of connected remote
+     instances + "+ Cloud Computer" button (for our free app: allow connecting
+     any self-hosted VPS/remote agent instead of paid cloud)
+
+C) CENTER — CHAT INTERFACE
+   - Header: "Sessions" dropdown (multiple chat sessions, history)
+   - Chat log: user & agent messages with timestamps; inline tool-execution
+     cards (e.g. "computer_use — Take a full screenshot..." with running
+     indicator, expandable output)
+   - Bottom input bar:
+       * "Send a message... (/ to use a Skill)" — slash-command skill invoke
+       * "+" attachment button (files/images)
+       * Model selector dropdown (user's configured models, e.g. "GPT-4o",
+         "Claude Sonnet", "Gemini Flash", "Ollama: llama3")
+       * Workspace folder icon (pick working directory)
+       * Send button
+
+D) RIGHT PANEL — "Local Computer" details, header shows green "Connected"
+   badge. Tabs: HOME | TUTORIAL | CHANNELS | SCHEDULES | SKILLS | SETTINGS
+
+--------------------------------------------------------------------------------
+4. RIGHT PANEL TAB 1 — HOME
+--------------------------------------------------------------------------------
+4.1 Status Section (top):
+   - Gateway: "Running" with green dot (local agent engine status)
+   - Model: currently selected model name
+   - "Prevent Sleep" toggle (keep machine awake for tasks)
+   - "Heartbeat" toggle (periodic background agent checks)
+
+4.2 "Popular Tasks" gallery — tagline: "I see your screen. I click. I type."
+   Clickable template cards grouped in categories; clicking a card inserts the
+   prompt into chat. Categories & example cards (implement all):
+
+   ▸ TIDY MY MESS
+     - Organize Desktop by Content — open every file, sort into Work/Personal/
+       Finance/Screenshots folders
+     - Sort My Downloads — inspect each file, organize into meaningful folders
+     - Clean Up Old Screenshots — delete useless captures, keep meaningful ones
+
+   ▸ APP → APP
+     - Email Attachments → Merged PDF (Gmail → download PDFs → merge)
+     - Browser Article → Note
+
+   ▸ BATCH IT
+     - Batch Edit Photos (crop/rotate/mark best 10)
+     - Update Slack Channels (mute all except urgent, set status)
+     - Unsubscribe Emails (find last 10 marketing emails, click Unsubscribe)
+     - Rename Files by Content (read files, rename descriptively)
+
+   ▸ BROWSE & COLLECT
+     - Research → Spreadsheet (visit 5 competitor sites, collect pricing into
+       spreadsheet with raw data + summary sheets)
+     - Compare Flight Prices (Google Flights, screenshot top 5, spreadsheet)
+     - Grocery Shopping (Instacart cart fill, best-priced options)
+     - Price Check (Amazon/Best Buy/Walmart comparison → note)
+
+   ▸ BUILD & ANALYZE
+     - Refactor in VS Code (find functions >50 lines, refactor)
+     - Data Analysis in Spreadsheet (CSV → pivot + bar chart + print format)
+
+   ▸ FILL IT FOR ME
+     - Fill Job Application
+     - Receipts → Expense Sheet
+     - PDF Invoice → Web Form
+
+   ▸ SEE & EXTRACT
+     - Screenshot → Spreadsheet
+     - Whiteboard Photo → Doc
+     - Compare Two PDFs
+     - Business Cards → Contacts
+
+--------------------------------------------------------------------------------
+5. RIGHT PANEL TAB 2 — TUTORIAL (onboarding checklist)
+--------------------------------------------------------------------------------
+Accordion categories, each with progress meter (e.g. 0/6) and checkbox items
+that launch guided example prompts. Completing an item checks it off
+(persisted). Categories & items:
+
+▸ MAKE IT PERSONAL (0/6) — "I learn you, remember you, look out for you"
+  1. Here's my background — save it so you remember me
+  2. Call yourself Alex and be more direct with me
+  3. What do you remember about me from last week?
+  4. Remind me to follow up with someone tomorrow if I forget
+  5. Send me something useful I didn't ask for
+  6. Build me a custom skill for my weekly review
+
+▸ DAILY BRIEFING (0/5) — "Your world, summarized every morning"
+  1. Send me a morning briefing about AI and my industry every day at 8am
+  2. Add TechCrunch and Hacker News to my daily briefing
+  3. Also track what OpenAI and Anthropic ship each week
+  4. Remind me every Monday to review my goals
+  5. What happened in AI this morning?
+
+▸ EMAIL & CALENDAR (0/6) — "Inbox zero, schedule clear"
+  1. Draft a professional email declining a meeting request
+  2. Read all my unread emails and summarize what needs my attention
+  3. What's on my calendar tomorrow?
+  4. Block Thursday afternoon for deep work
+  5. Schedule a 30-min call with a colleague next week, avoid mornings
+  6. Push my schedule to me every morning before 9am
+
+▸ DOCS, SLIDES & SHEETS (0/6) — "I draft, format, and deliver"
+  1. Build a 10-slide deck for a product update presentation
+  2. Create a competitive landscape sheet comparing 5 rivals
+  3. Write a one-pager introducing my product to a new prospect
+  4. Rewrite this document — make it sharper and half as long
+  5. Every Friday, auto-generate a weekly progress report
+  6. Build a budget tracker spreadsheet from this data
+
+▸ AUTOPILOT WORKFLOWS (0/6) — "Tell me once, I run it forever"
+  1. Every Monday morning, pull last week's key metrics and email them to me
+  2. Watch this page and alert me when it changes
+  3. Every time I get an email from a VIP contact, draft a reply for review
+  4. Run a weekly summary of my most active channels
+  5. Set up a pipeline: research → summarize → send report
+  6. Monitor our app store reviews daily and flag anything below 3 stars
+
+▸ HEAVY RESEARCH & ANALYSIS (0/6) — "Parallel agents, live web, full report"
+  1. Give me a full competitive analysis of the top 3 players in my space
+  2. Summarize this 60-page report and pull out the key findings
+  3. Research the top 10 enterprise deals in my industry (last 6 months)
+  (+ 3 more similar research tasks)
+
+▸ AI IMAGE & VIDEO (0/6)
+  1. Generate a hero image for a landing page — clean, modern style
+  2. Create a logo concept for a product called "Spark Notes"
+  3. Make a product mockup of a mobile dashboard app
+  4. Edit this photo — remove background, make it professional
+  5. Generate a 5-second video clip of a city at night with neon lights
+  6. What's in this screenshot? Pull out all the text and data
+
+▸ INSTANT WEBSITES & TOOLS (0/6)
+  1. Build a personal portfolio site and give me a live URL
+  2. Create a simple sign-up page I can share with early users
+  3. Make a real-time dashboard I can check from my phone
+  4. Build a tool where I paste text and it gives me a clean summary
+  5. Set up a form that collects responses and emails them to me
+  6. Deploy this to my domain and make it live in minutes
+
+--------------------------------------------------------------------------------
+6. RIGHT PANEL TAB 3 — CHANNELS
+--------------------------------------------------------------------------------
+List of messaging platform integrations. Each row: icon + name + status
+("Not configured" / "Connected") + "Configure" button opening a setup wizard
+(bot token / QR / OAuth as appropriate). Supported channels:
+  - WhatsApp (QR scan via whatsapp-web.js/Baileys)
+  - LINE (Messaging API token)
+  - Slack (bot token + app-level token)
+  - Telegram (bot token via BotFather)
+  - Microsoft Teams
+  - Google Chat
+  - Discord (bot token)
+  - Signal (signal-cli)
+  - Feishu / Lark (WebSocket long connection)
+  - Mattermost
+  - QQ Bot
+  - WeCom (企业微信)
+  - Matrix
+Once configured, users can chat with their agent from that platform — the
+local app acts as gateway. Include per-channel allowlist (which users/groups
+can talk to the agent).
+
+--------------------------------------------------------------------------------
+7. RIGHT PANEL TAB 4 — SCHEDULES
+--------------------------------------------------------------------------------
+- Header: "Scheduled Tasks" + "+ Add Task" button
+- Built-in system job: "Heartbeat — checks every 30 min for tasks & reminders"
+  with ON/OFF toggle
+- Empty state: "No scheduled tasks yet"
+- Add Task dialog: name, schedule (cron expression / interval / one-time
+  datetime picker), prompt/task text, target model, delivery (in-app or to a
+  configured channel), enable/disable toggle
+- Job list: each with name, next-run time, last-run status, run-now, edit,
+  delete
+- Run history per job
+
+--------------------------------------------------------------------------------
+8. RIGHT PANEL TAB 5 — SKILLS
+--------------------------------------------------------------------------------
+- Search bar: "Search skills..." + import/upload button (install custom skill
+  from folder/zip/URL)
+- Scrollable list; each skill: icon, name, description, ON/OFF toggle
+- Skills = folders containing SKILL.md (instructions) + optional scripts;
+  loaded dynamically; invocable via "/" in chat
+- Ship with built-in skill pack (BYOK equivalents of these observed skills):
+    aidrive (file storage), analyze-media, audio-generation, audio-processing,
+    audio-transcribe, batch-crawl-url-and-answer, crawler, create-task,
+    get-service-url, github, gmail, google-calendar, google-contacts,
+    google-docs, google-drive, google-sheets, image-generation, image-search,
+    meeting, microsoft-teams, notion, onedrive, outlook-calendar,
+    outlook-contacts, outlook-email, phone-call, salesforce, sharepoint,
+    slack, social-instagram, social-reddit, social-twitter, stock-price,
+    summarize-large-document, understand-images, video-generation,
+    vm-email-send, voice-cloning, web-search, youtube, shopify-store
+  (Each mapped to free/BYOK APIs: e.g. web-search → Brave/SearXNG,
+   image-gen → user's Stability/Replicate/Gemini key, Google skills → user's
+   own OAuth, etc.)
+- Community skill marketplace: browse/install skills from a public GitHub repo
+
+--------------------------------------------------------------------------------
+9. RIGHT PANEL TAB 6 — SETTINGS
+--------------------------------------------------------------------------------
+9.1 Account section:
+   - Email display
+   - (Replace single API key with) MODEL PROVIDERS manager:
+       * Add provider: OpenAI / Anthropic / Google / OpenRouter / Groq /
+         Mistral / DeepSeek / Ollama (local) / Custom base URL
+       * Per provider: API key (masked input with show/hide eye + copy button),
+         base URL, model list fetch, default model selection
+       * Keys encrypted with OS keychain; never leave the device
+9.2 Computer Use (Beta) section:
+   - Description: AI can see screen, click, type, navigate apps; note on
+     resource usage
+   - Master Enable toggle
+   - Access Control List: tabs "Allowed (n)" / "Blocked (n)", "Search apps..."
+     bar
+   - Per-app permission rows: app name + permission dropdown (Full Access /
+     Click Only / Read Only / Blocked) + remove (x) button
+   - Approval dialog whenever agent requests access to a new app
+   - Escape key aborts any CU session; auto-end after 30s inactivity
+9.3 About section:
+   - Version number + "Check for updates"
+   - "Restart Engine" button (restarts local agent gateway)
+
+--------------------------------------------------------------------------------
+10. SECTION 2 — "BUDDY" (gamified companion)
+--------------------------------------------------------------------------------
+- Summon screen: "A wild buddy appeared!" card with AI-generated pixel-art
+  character (e.g. lobster with top hat), prompt text field to describe the
+  buddy, "Accept & Train" (primary) and "Re-summon" (regenerate) buttons
+- Training Dojo: avatar profile at left with badge "0/15 Skills Learned",
+  buttons "Back to Nursery" / "Training..."
+- Right: 4x4 grid of animation skill cards: Idle, Wait, Work, Think, Tool,
+  Walk, Run, Celebrate, Attack, Jump, Dance, Wave + locked "?" slots; states:
+  WAITING… / CREATING… / done
+- Buddy sprites generated via user's image-gen API key; buddy appears as
+  desktop companion reflecting agent state (idle/working/thinking)
+
+--------------------------------------------------------------------------------
+11. SECTION 3 — MEETING NOTES
+--------------------------------------------------------------------------------
+- Title: "Meeting Notes" — "Record, transcribe and summarize your audio"
+- Buttons: "Connect Calendar" (sync meetings), "New Note" (start recording —
+  primary black CTA), "Import Audio" (upload existing file)
+- Pipeline: record system+mic audio → transcribe (user's Whisper API key or
+  local whisper.cpp) → AI summary (action items, decisions, key points) →
+  saved notes list, searchable
+- Per-note view: audio player, full transcript w/ timestamps, summary,
+  export (MD/PDF)
+
+--------------------------------------------------------------------------------
+12. CORE ENGINE REQUIREMENTS
+--------------------------------------------------------------------------------
+- Agent loop: LLM + tool-calling (function calling) with streaming; tools:
+  shell exec, file read/write/edit, web search, web fetch, browser control,
+  computer use, image analysis, skill scripts
+- Sessions: multiple persistent chat sessions with history (SQLite)
+- Memory system: MEMORY.md + daily notes files in a workspace folder; agent
+  reads/writes them for personalization
+- Workspace: user-selectable working directory
+- Gateway: local background service managing agent, channels, schedules;
+  status shown on Home; restartable from Settings
+- Tool-execution cards in chat: name, args preview, live status, expandable
+  output
+- Safety: confirmation required for destructive file ops & external sends;
+  deletions go to OS trash; per-app CU permissions; links from emails never
+  auto-clicked
+
+--------------------------------------------------------------------------------
+13. NON-FUNCTIONAL REQUIREMENTS
+--------------------------------------------------------------------------------
+- Free & open source (MIT); no telemetry by default (opt-in anonymous stats)
+- All data local: SQLite + files; keys in OS keychain
+- Cross-platform: Windows 10+, macOS 12+, Ubuntu 20.04+
+- App size < 300MB; idle RAM < 400MB
+- Auto-update via GitHub Releases
+- i18n: English + Hindi at launch; language switcher in account popover
+- Dark/light theme
+- Crash-safe: schedules and sessions survive restarts
+
+--------------------------------------------------------------------------------
+14. MILESTONES
+--------------------------------------------------------------------------------
+M1 (Weeks 1–3): Electron shell, 3-column UI, chat with BYOK streaming,
+    provider/settings manager, sessions
+M2 (Weeks 4–6): Skills system + built-in skills, Home popular-task cards,
+    Tutorial checklist, workspace/memory
+M3 (Weeks 7–9): Scheduler + Heartbeat, Channels (Telegram, Discord, WhatsApp,
+    Slack first), gateway service
+M4 (Weeks 10–12): Computer Use (screenshot/click/type + permission system),
+    Meeting Notes, Buddy companion
+M5 (Weeks 13–14): Packaging, auto-update, docs, GitHub release
+
+================================================================================
+END OF PRD
+================================================================================

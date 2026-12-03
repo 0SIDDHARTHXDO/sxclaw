@@ -1,0 +1,66 @@
+describe('CodeTaskService — transient linker-lock retry (AH)', () => {
+  const counterScript = [
+    'const fs = require("fs")',
+    'const marker = process.argv[1] + ".runs"',
+    'const runs = (parseInt(fs.readFileSync(marker, "utf8") || "0", 10) || 0) + 1',
+    'fs.writeFileSync(marker, String(runs))',
+    'if (process.env.FAIL_UNTIL !== undefined && runs <= parseInt(process.env.FAIL_UNTIL, 10)) {',
+    '  process.stderr.write("LNK1168: cannot open answer.exe for writing\\n")',
+    '  process.exit(1)',
+    '}',
+    'process.stdout.write("linked ok\\n")'
+  ].join('\n')
+
+  it('retries a build once on LNK1168 and passes on the same run row', async () => {
+    const fixture = createFixture({ 'linker-fixture.cjs': counterScript }, { getWorkspaceTrust: () => 'trusted' })
+    const completion = await fixture.service.runDevelopmentToCompletion({
+      label: 'build RetryFixture',
+      argv: ['node', join(fixture.root, 'linker-fixture.cjs'), join(fixture.root, 'linker-fixture.cjs')],
+      cwd: '.',
+      env: { FAIL_UNTIL: '1' }
+    })
+    expect(completion.run.state).toBe('passed')
+    expect(completion.output).toContain('LNK1168')
+    expect(completion.output).toContain('Retrying the same build once')
+    expect(completion.output).toContain('linked ok')
+    expect(readFileSync(join(fixture.root, 'linker-fixture.cjs.runs'), 'utf8')).toBe('2')
+  }, 30_000)
+
+  it('never retries twice when the lock persists', async () => {
+    const fixture = createFixture({ 'linker-fixture.cjs': counterScript }, { getWorkspaceTrust: () => 'trusted' })
+    const stuck = await fixture.service.runDevelopmentToCompletion({
+      label: 'build StuckFixture',
+      argv: ['node', join(fixture.root, 'linker-fixture.cjs'), join(fixture.root, 'linker-fixture.cjs')],
+      cwd: '.',
+      env: { FAIL_UNTIL: '99' }
+    })
+    expect(stuck.run.state).toBe('failed')
+    expect(stuck.output).toContain('Retrying the same build once')
+    expect(readFileSync(join(fixture.root, 'linker-fixture.cjs.runs'), 'utf8')).toBe('2')
+  }, 30_000)
+
+  it('does not retry Run tasks even when their output matches the lock text', async () => {
+    const fixture = createFixture({ 'linker-fixture.cjs': counterScript }, { getWorkspaceTrust: () => 'trusted' })
+    const run = await fixture.service.runDevelopmentToCompletion({
+      label: 'run LockedThing',
+      argv: ['node', join(fixture.root, 'linker-fixture.cjs'), join(fixture.root, 'linker-fixture.cjs')],
+      cwd: '.',
+      env: { FAIL_UNTIL: '99' }
+    })
+    expect(run.run.state).toBe('failed')
+    expect(readFileSync(join(fixture.root, 'linker-fixture.cjs.runs'), 'utf8')).toBe('1')
+  }, 30_000)
+
+  it('does not retry real build failures that are not lock errors', async () => {
+    const fixture = createFixture({
+      'linker-fixture.cjs': 'process.stderr.write("fatal error C1083: cannot open include file\\n"); process.exit(1)'
+    }, { getWorkspaceTrust: () => 'trusted' })
+    const run = await fixture.service.runDevelopmentToCompletion({
+      label: 'build RealFailure',
+      argv: ['node', join(fixture.root, 'linker-fixture.cjs')],
+      cwd: '.'
+    })
+    expect(run.run.state).toBe('failed')
+    expect(run.output).not.toContain('Retrying the same build once')
+  }, 30_000)
+})

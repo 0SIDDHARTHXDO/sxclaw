@@ -1,0 +1,1 @@
+{"name":"live-allocation","private":true,"scripts":{"test":"node --test --test-reporter=tap allocation.test.cjs"}}

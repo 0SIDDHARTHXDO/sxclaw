@@ -1,0 +1,185 @@
+{
+  "recordedAt": "2026-11-06T15:09:21.742Z",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.19045",
+    "javaHome": null,
+    "androidSdkRoot": null
+  },
+  "results": [
+    {
+      "capability": "MSVC/CMake/Ninja build",
+      "checks": {
+        "cmake": null,
+        "ninja": null,
+        "ctest": null,
+        "msbuild": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "LLDB-DAP native adapter",
+      "checks": {
+        "paths": [],
+        "version": null
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "GDB adapter",
+      "checks": {
+        "paths": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "clangd language server",
+      "checks": {
+        "paths": [],
+        "version": null
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": ".NET SDK",
+      "checks": {
+        "paths": [
+          "C:\\Program Files\\dotnet\\dotnet.exe"
+        ],
+        "info": {
+          "label": "dotnet",
+          "file": "C:\\Program Files\\dotnet\\dotnet.exe",
+          "args": [
+            "--info"
+          ],
+          "exit": 0,
+          "stdout": "\r\nHost:\r\n  Version:      9.0.7\r\n  Architecture: x64\r\n  Commit:       3c298d9f00\r\n  RID:          win-x64\r\n\r\n.NET SDKs installed:\r\n  No SDKs were found.\r\n\r\n.NET runtimes installed:\r\n  Microsoft.NETCore.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App]\r\n  Microsoft.WindowsDesktop.App 9.0.7 [C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App]\r\n\r\nOther architectures found:\r\n  None\r\n\r\nEnvironment variables:\r\n  Not set\r\n\r\nglobal.json file:\r\n  Not found\r\n\r\nLearn more:\r\n  https://aka.ms/dotnet/info\r\n\r\nDownload .NET:\r\n  https://aka.ms/dotnet/download\r\n",
+          "stderr": "",
+          "error": null
+        }
+      },
+      "verdict": "FOUND"
+    },
+    {
+      "capability": "NetCoreDbg/managed adapter",
+      "checks": {
+        "paths": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "JDK",
+      "checks": {
+        "javaHome": null,
+        "javaPaths": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Android SDK",
+      "checks": {
+        "root": null,
+        "platformTools": [],
+        "buildTools": null,
+        "platforms": null,
+        "cmdlineTools": null,
+        "sdkManager": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "ADB",
+      "checks": {
+        "paths": [],
+        "version": null
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Android Emulator",
+      "checks": {
+        "paths": [],
+        "avds": null
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Gradle (system)",
+      "checks": {
+        "paths": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Flutter SDK",
+      "checks": {
+        "paths": [],
+        "version": null
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Dart SDK (standalone)",
+      "checks": {
+        "paths": []
+      },
+      "verdict": "MISSING"
+    },
+    {
+      "capability": "Node runtime",
+      "checks": {
+        "version": {
+          "label": "node",
+          "file": "node",
+          "args": [
+            "--version"
+          ],
+          "exit": 0,
+          "stdout": "v24.20.0\r\n",
+          "stderr": "",
+          "error": null
+        }
+      },
+      "verdict": "FOUND"
+    },
+    {
+      "capability": "Python runtime",
+      "checks": {
+        "paths": [
+          "C:\\Users\\SIDHU\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "C:\\Users\\SIDHU\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+        ],
+        "version": {
+          "label": "python",
+          "file": "C:\\Users\\SIDHU\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "args": [
+            "--version"
+          ],
+          "exit": 0,
+          "stdout": "Python 3.12.10\r\n",
+          "stderr": "",
+          "error": null
+        }
+      },
+      "verdict": "FOUND"
+    }
+  ],
+  "summary": {
+    "MSVC/CMake/Ninja build": "MISSING",
+    "LLDB-DAP native adapter": "MISSING",
+    "GDB adapter": "MISSING",
+    "clangd language server": "MISSING",
+    ".NET SDK": "FOUND",
+    "NetCoreDbg/managed adapter": "MISSING",
+    "JDK": "MISSING",
+    "Android SDK": "MISSING",
+    "ADB": "MISSING",
+    "Android Emulator": "MISSING",
+    "Gradle (system)": "MISSING",
+    "Flutter SDK": "MISSING",
+    "Dart SDK (standalone)": "MISSING",
+    "Node runtime": "FOUND",
+    "Python runtime": "FOUND"
+  }
+}

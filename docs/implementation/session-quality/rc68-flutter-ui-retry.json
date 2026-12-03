@@ -1,0 +1,188 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc68-flutter-ui-retry-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc68-flutter-ui-retry.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "flutter-desktop-debug.spec.ts",
+      "file": "flutter-desktop-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Flutter desktop app: breakpoint, saved edit, hot reload and restart",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 204,
+                  "error": {
+                    "message": "Error: Process failed to launch!",
+                    "stack": "Error: Process failed to launch!"
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: Process failed to launch!"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 15,
+                        "line": 55
+                      },
+                      "message": "Error: electron.launch: Process failed to launch!\nCall log:\n\u001b[2m  - <launching> \"D:\\NEWAP\\release\\manual-engineering-rc68\\win-unpacked\\SXCLAW.exe\" \"--inspect=0\" \"--remote-debugging-port=0\" \"--user-data-dir=C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-e2e-RE2RxI\"\u001b[22m\n\u001b[2m  - <launched> pid=11792\u001b[22m\n\u001b[2m  - [pid=11792] <kill>\u001b[22m\n\u001b[2m  - [pid=11792] <will force kill>\u001b[22m\n\u001b[2m  - [pid=11792] taskkill stderr: ERROR: The process \"11792\" not found.\u001b[22m\n\u001b[2m  - [pid=11792] <process did exit: exitCode=3221225501, signal=null>\u001b[22m\n\u001b[2m  - [pid=11792] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=11792] finished temporary directories cleanup\u001b[22m\n\n\n   at harness.ts:55\n\n  53 |   )\n  54 |   const launchedAt = performance.now()\n> 55 |   const app = await electron.launch({\n     |               ^\n  56 |     executablePath,\n  57 |     args: [...(packagedExecutable ? [`--user-data-dir=${profile}`] : [`--user-data-dir=${profile}`, projectRoot]), ...(options.args ?? [])],\n  58 |     cwd: packagedExecutable ? profile : projectRoot,\n    at launchApp (D:\\NEWAP\\tests\\e2e\\harness.ts:55:15)\n    at D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts:17:19"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-23T18:51:59.053Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc68-flutter-ui-retry-results\\flutter-desktop-debug-Flut-20eb0-edit-hot-reload-and-restart\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fe3219df5a21155ee1fc-84ad74dd6b2aba3db3e2",
+          "file": "flutter-desktop-debug.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-23T18:51:57.626Z",
+    "duration": 1721.632,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

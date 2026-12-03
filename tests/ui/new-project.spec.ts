@@ -1,0 +1,33 @@
+import { expect, test } from 'playwright/test'
+
+test('project chooser filters workflows, keeps selection explicit and recovers from IPC errors', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('http://127.0.0.1:4173/tests/ui/new-project.html')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radio')).toHaveCount(14)
+  await dialog.getByRole('button', { name: 'Android & Flutter', exact: true }).click()
+  await expect(dialog.getByRole('radio')).toHaveCount(2)
+  await dialog.locator('input[value="flutter-app"]').check()
+  await expect(dialog.locator('.code-project-details')).toContainText('lib/main.dart')
+  await dialog.getByRole('button', { name: 'All templates' }).click()
+  await dialog.getByRole('textbox', { name: 'Search languages or templates' }).fill('Python')
+  await expect(dialog.getByRole('radio')).toHaveCount(1)
+  await dialog.locator('input[value="python"]').check()
+  await dialog.locator('#code-new-project-name').fill('example')
+  await expect(dialog.getByRole('button', { name: 'Create project', exact: true })).toBeInViewport()
+  await page.screenshot({ path: info.outputPath('project-chooser.png') })
+  await dialog.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('Creation service unavailable')
+  await expect(dialog.getByRole('button', { name: 'Create project', exact: true })).toBeEnabled()
+})
+
+test('Hindi chooser fits a small viewport without horizontal overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 620, height: 720 })
+  await page.goto('http://127.0.0.1:4173/tests/ui/new-project.html?hi')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radio')).toHaveCount(14)
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await dialog.locator('#code-new-project-name').fill('app')
+  await dialog.locator('.code-primary-button').scrollIntoViewIfNeeded()
+  await expect(dialog.locator('.code-primary-button')).toBeInViewport()
+})

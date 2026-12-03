@@ -1,0 +1,1050 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-07T13:47:16.130Z",
+    "component": {
+      "type": "application",
+      "name": "openassist-desktop",
+      "version": "0.1.0-rc.ah.1"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "@types/trusted-types@2.0.7:node_modules/@types/trusted-types",
+      "name": "@types/trusted-types",
+      "version": "2.0.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "874a1714a5e3581c959cb6b43c4637bc8ea0b9bbd0ce02f997ea3a3d7ec75078"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@types/trusted-types"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@vscode/ripgrep@1.18.0:node_modules/@vscode/ripgrep",
+      "name": "@vscode/ripgrep",
+      "version": "1.18.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "215d02d16768da13248a4a79bc999d51b6629222f36b83b2a7cf0479fecc9618"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@vscode/ripgrep"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@vscode/ripgrep-win32-x64@1.18.0:node_modules/@vscode/ripgrep-win32-x64",
+      "name": "@vscode/ripgrep-win32-x64",
+      "version": "1.18.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "30ace0312c036e473902c568312c1ff1190f0e9f40640d95e6695b2fad893301"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@vscode/ripgrep-win32-x64"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@xterm/addon-fit@0.11.0:node_modules/@xterm/addon-fit",
+      "name": "@xterm/addon-fit",
+      "version": "0.11.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f421e2fabb51b0fcfa9fe123b0efa2caacac85f3b1096b570dfdd16aed25f69"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@xterm/addon-fit"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@xterm/addon-search@0.16.0:node_modules/@xterm/addon-search",
+      "name": "@xterm/addon-search",
+      "version": "0.16.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "878f259fc1b2aa3270f90ef3f6b0f5e966fcdd93203e54eefa8d58e40fa4152b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@xterm/addon-search"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "@xterm/xterm@6.0.0:node_modules/@xterm/xterm",
+      "name": "@xterm/xterm",
+      "version": "6.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3348a538b6d41eb689af48f6dd4153b6b7d89c9e66b10e37b7462358c38615eb"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/@xterm/xterm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "adm-zip@0.6.1:node_modules/adm-zip",
+      "name": "adm-zip",
+      "version": "0.6.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cf43810f1d0e9a9973b1723d56b9909077a9f4fbfec0b7418899564cc370beb4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/adm-zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "better-sqlite3@13.0.3:node_modules/better-sqlite3",
+      "name": "better-sqlite3",
+      "version": "13.0.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ea80d9ecb500dd65c9137567caee6bf5f0d91e65220962187a7cf6816ae458d1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/better-sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cron-parser@5.10.0:node_modules/cron-parser",
+      "name": "cron-parser",
+      "version": "5.10.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88be52a770f3513012f181def190dd72b215aeb32eb9835015a7190bba3f5cc0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/cron-parser"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "define-data-property@1.1.4:node_modules/define-data-property",
+      "name": "define-data-property",
+      "version": "1.1.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "602f59fc0553645bdb7b5104e957150173f5867b78dcc5031dc0b584021b5528"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/define-data-property"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "define-properties@1.2.1:node_modules/define-properties",
+      "name": "define-properties",
+      "version": "1.2.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b7135a549b6dabe7c783d5ed82226c6f5058ebb777d56c98fb48c6e765191688"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/define-properties"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dompurify@3.4.8:node_modules/dompurify",
+      "name": "dompurify",
+      "version": "3.4.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5c1be9c26510cbee081b19088b95f1b53d689ed09c5ad4c59d1b16ecf824e0e3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MPL-2.0 OR Apache-2.0)"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/dompurify"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "es-define-property@1.0.1:node_modules/es-define-property",
+      "name": "es-define-property",
+      "version": "1.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cb6138bb5ce0fbb9cc4755473edfd7c01cfc39f0bb3eaa85c90f1d079325b30e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/es-define-property"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "es-errors@1.3.0:node_modules/es-errors",
+      "name": "es-errors",
+      "version": "1.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "784a9bd7a8329bbb4a82e1b1d389a63d530ace21bd72e5435b6c9eede6b3e1ad"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/es-errors"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "escape-string-regexp@4.0.0:node_modules/escape-string-regexp",
+      "name": "escape-string-regexp",
+      "version": "4.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e2de0d0f2de8cb2e4a9cc43fafd48685e0a2c639895c37fe257da50613aeb443"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/escape-string-regexp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fflate@0.8.3:node_modules/fflate",
+      "name": "fflate",
+      "version": "0.8.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d897556903c401fbc7dbb0d973ae93c27778488f290baface1e303dd6e681fd7"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/fflate"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "global-agent@4.1.3:node_modules/global-agent",
+      "name": "global-agent",
+      "version": "4.1.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b89e9b6ec7980fef12f7d5382e3097e015e0eac9c8ca0befeab9e92826514976"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/global-agent"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "globalthis@1.0.4:node_modules/globalthis",
+      "name": "globalthis",
+      "version": "1.0.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3b336b7d3b6caeed8ccaab10fe1f95f16bb7dca457dc8d9b46de2d50c2cc6d92"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/globalthis"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "gopd@1.2.0:node_modules/gopd",
+      "name": "gopd",
+      "version": "1.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a8edda1819a364966e578b4b5fb49a5724115797dc0ac36d38bc71d04d063cfa"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/gopd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "has-property-descriptors@1.0.2:node_modules/has-property-descriptors",
+      "name": "has-property-descriptors",
+      "version": "1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03410bb8c511d5ad26628e2bdae3291d0432e736a807d8a39d9f627bac0eb16f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/has-property-descriptors"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lucide-react@1.43.0:node_modules/lucide-react",
+      "name": "lucide-react",
+      "version": "1.43.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1e82cc8d33521aa974b7165fddccb039d114458ec7573248f6c3bf1e04c09d21"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/lucide-react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "luxon@3.7.2:node_modules/luxon",
+      "name": "luxon",
+      "version": "3.7.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7893447d1a178237bfa65a191098fc241a18d455a690c43280929647e1618e38"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/luxon"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "marked@14.0.0:node_modules/marked",
+      "name": "marked",
+      "version": "14.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6520411082a7b78f532df5778a0388ef887a3d5b9d1c4371c990ef436328ac24"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/marked"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "matcher@4.0.0:node_modules/matcher",
+      "name": "matcher",
+      "version": "4.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08693acaf4b12d7bab96582d37c7af69031a5f9c02f019c59f4a3c8e676c8892"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/matcher"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "monaco-editor@0.56.0:node_modules/monaco-editor",
+      "name": "monaco-editor",
+      "version": "0.56.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a69175ba6b903787a0cd5d69bbf009d3e54aca032cf288f706bdc9aa29bf396"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/monaco-editor"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node-addon-api@8.9.2:node_modules/node-addon-api",
+      "name": "node-addon-api",
+      "version": "8.9.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ea1ab8aafd423168a7b8e852c85b9fa3de96919db8a4a2a7c347a293320f2b8b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/node-addon-api"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node-pty@1.1.0:node_modules/node-pty",
+      "name": "node-pty",
+      "version": "1.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "700103d92f8832effb035e2edcf028e6caba422fa6442ce9c06869369c79d644"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/node-pty"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node-addon-api@7.1.1:node_modules/node-pty/node_modules/node-addon-api",
+      "name": "node-addon-api",
+      "version": "7.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e9e737176e64bc99a3aaba4300aabedea056fc44f4d7f2b3c12943a2fc0a21c3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/node-pty/node_modules/node-addon-api"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "object-keys@1.1.1:node_modules/object-keys",
+      "name": "object-keys",
+      "version": "1.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d1e325bd53dfddbafb1cb668c83046f4a4174cc2673d33eced156c74744e7ea2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/object-keys"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "onnxruntime-common@1.29.0:node_modules/onnxruntime-common",
+      "name": "onnxruntime-common",
+      "version": "1.29.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "15856c100ca57ba5742f80216180afbdf75d4e845ab8abacca530d018025b53a"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/onnxruntime-common"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "onnxruntime-node@1.29.0:node_modules/onnxruntime-node",
+      "name": "onnxruntime-node",
+      "version": "1.29.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0c1fb5d38c08e8b9ef05e9a5fa1677fecd0dd54027b0064c4d2285c1792f37cc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/onnxruntime-node"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "playwright@1.58.0:node_modules/playwright",
+      "name": "playwright",
+      "version": "1.58.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fac77511a5b7b273ce56e047781d17723c8bbc164f9557dbd15ec44fd7ddf6fc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/playwright"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "playwright-core@1.58.0:node_modules/playwright-core",
+      "name": "playwright-core",
+      "version": "1.58.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "20c6f1b8bece99a75a30423f1c1aae8ea841259e1b3202deaa910a8742f394c2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/playwright-core"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pngjs@7.0.0:node_modules/pngjs",
+      "name": "pngjs",
+      "version": "7.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ea8d31e76e245c7f96775f4f444d38ed2e23fcdc96febeaeda6086e27ad836a5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/pngjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "react@19.2.8:node_modules/react",
+      "name": "react",
+      "version": "19.2.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "02093fab32aa4f6e6ad9736e2f67c0bd636b7b19309665081da5a409a0345223"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/react"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "react-dom@19.2.8:node_modules/react-dom",
+      "name": "react-dom",
+      "version": "19.2.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fcc2d79ed1322eb61d94beacd4e975040c8ec8025c7586fec2a1b42f32218642"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/react-dom"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "scheduler@0.27.0:node_modules/scheduler",
+      "name": "scheduler",
+      "version": "0.27.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dcfe24d76a1fe34cd650e2924b6c9ba1995fcf7d17f584af2c7f399b8b0e72c2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/scheduler"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "semver@7.8.5:node_modules/semver",
+      "name": "semver",
+      "version": "7.8.5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "58ad67ac517e1610524a9327efa766de640856fb2ea62244f9fb45aa7f9f3694"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/semver"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "serialize-error@8.1.0:node_modules/serialize-error",
+      "name": "serialize-error",
+      "version": "8.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5f7be883f360f922b8e8eef1481d41f88a9b069d09f8d24eb2bf54e0f42d8161"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/serialize-error"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "type-fest@0.20.2:node_modules/type-fest",
+      "name": "type-fest",
+      "version": "0.20.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d8538ed994c46a40240b404f7360f1f0578c77b8e9659f837e0f55fa560dc356"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MIT OR CC0-1.0)"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/type-fest"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vscode-oniguruma@2.0.1:node_modules/vscode-oniguruma",
+      "name": "vscode-oniguruma",
+      "version": "2.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "80f166221ff53ca8bb9fcdb886e4ce8d70da570dda904864594b723b2f96bab5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/vscode-oniguruma"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vscode-textmate@9.3.2:node_modules/vscode-textmate",
+      "name": "vscode-textmate",
+      "version": "9.3.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40a9c07fd7e52988b0bc0913658e61b5b8708e06595140a1c6b13a77329d6995"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/vscode-textmate"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "yaml@2.8.1:node_modules/yaml",
+      "name": "yaml",
+      "version": "2.8.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b034be0c662b370989104d049d485c278de3cbf9261961de70da539186692fb1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/yaml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zod@4.5.4:node_modules/zod",
+      "name": "zod",
+      "version": "4.5.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4bab708cf0c0ff1352222818578e1321fa1f6a4e23774a7b0d9f0c534727670a"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/zod"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zustand@5.0.15:node_modules/zustand",
+      "name": "zustand",
+      "version": "5.0.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ea5249f8e509fa530bfffd9f0ef4eb45f47cb73c5cf62cb28ff7d5917629674"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sxclaw:shipped-location",
+          "value": "node_modules/zustand"
+        }
+      ]
+    }
+  ]
+}

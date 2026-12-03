@@ -1,0 +1,393 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc94-device-service-serial-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc94-device-service-serial.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "chat-history-layout.spec.ts",
+      "file": "chat-history-layout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "long conversation history scrolls without covering the composer or footer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 41595,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T07:04:46.441Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "layout",
+                      "contentType": "application/json",
+                      "body": "eyJmaXRzIjp0cnVlLCJzY3JvbGxhYmxlIjp0cnVlfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d24b6755468063b89314-df37d0f6c3cc1d362bc6",
+          "file": "chat-history-layout.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "device-preview.spec.ts",
+      "file": "device-preview.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real Android device preview captures, refreshes, pauses, rotates and clears on stop",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 72535,
+                  "error": {
+                    "message": "Error: Couldn’t control the Android Emulator\n\nVerified acceleration, memory and disk capacity are required before starting this emulator.\n\nShow details",
+                    "stack": "Error: Couldn’t control the Android Emulator\n\nVerified acceleration, memory and disk capacity are required before starting this emulator.\n\nShow details\n    at D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts:32:44",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                      "column": 44,
+                      "line": 32
+                    },
+                    "snippet": "  30 |       const state = await row.locator('.code-android-device-state').textContent()\n  31 |       const failure = page.locator('.code-android .code-tree-error')\n> 32 |       if (await failure.isVisible()) throw new Error(await failure.innerText())\n     |                                            ^\n  33 |       if (state === 'failed' || state === 'crashed') throw new Error(`Emulator ${state}: ${await row.textContent()}`)\n  34 |       if (state === 'running') break\n  35 |       if (Date.now() >= bootDeadline) throw new Error(`Emulator did not boot: ${await row.textContent()}`)"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                        "column": 44,
+                        "line": 32
+                      },
+                      "message": "Error: Couldn’t control the Android Emulator\n\nVerified acceleration, memory and disk capacity are required before starting this emulator.\n\nShow details\n\n  30 |       const state = await row.locator('.code-android-device-state').textContent()\n  31 |       const failure = page.locator('.code-android .code-tree-error')\n> 32 |       if (await failure.isVisible()) throw new Error(await failure.innerText())\n     |                                            ^\n  33 |       if (state === 'failed' || state === 'crashed') throw new Error(`Emulator ${state}: ${await row.textContent()}`)\n  34 |       if (state === 'running') break\n  35 |       if (Date.now() >= bootDeadline) throw new Error(`Emulator did not boot: ${await row.textContent()}`)\n    at D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts:32:44"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T07:05:28.140Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-device-service-serial-results\\device-preview-real-Androi-22212--rotates-and-clears-on-stop\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc94-device-service-serial-results\\device-preview-real-Androi-22212--rotates-and-clears-on-stop\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\device-preview.spec.ts",
+                    "column": 44,
+                    "line": 32
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "16c660157e9decbaa45f-1b7ea43748a3cb86cf9c",
+          "file": "device-preview.spec.ts",
+          "line": 8,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "live-ai-qualification.spec.ts",
+      "file": "live-ai-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "configured Numes DeepSeek repairs a real project through reviewed patch and task execution",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 900000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 54543,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T07:07:42.570Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "provider-verification",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAibW9kZWxJZCI6ICJkZWVwc2Vlay9kZWVwc2Vlay12NC4xLWZsYXNoOmZyZWUiLAogICAgInZlcmlmaWVkQXQiOiAxNzk1OTM2MDkwMzE0LAogICAgImxhdGVuY3lNcyI6IDU4MjguNzMyNTk5OTk5OTk5LAogICAgImNhcGFiaWxpdGllcyI6IFsKICAgICAgImdlbmVyYXRpb24iLAogICAgICAic3RyZWFtaW5nIiwKICAgICAgInRvb2xzIgogICAgXQogIH0KfQ=="
+                    },
+                    {
+                      "name": "reasoning-configuration",
+                      "contentType": "application/json",
+                      "body": "eyJyZWFzb25pbmciOnsibW9kZSI6ImRpc2FibGVkIn0sInNvdXJjZSI6InJjODQtbnVtZXMtY2FwYWJpbGl0aWVzLmpzb24ifQ=="
+                    },
+                    {
+                      "name": "reviewed-context",
+                      "contentType": "application/json",
+                      "body": "ewogICJpdGVtcyI6IFsKICAgIHsKICAgICAgImtpbmQiOiAiZmlsZSIsCiAgICAgICJsYWJlbCI6ICJmaWxlIGFsbG9jYXRlLmNqcyIsCiAgICAgICJwYXRoIjogImFsbG9jYXRlLmNqcyIsCiAgICAgICJzdGFydExpbmUiOiBudWxsLAogICAgICAiZW5kTGluZSI6IG51bGwsCiAgICAgICJjb250ZW50IjogImV4cG9ydHMuYWxsb2NhdGUgPSAodG90YWwsIHdlaWdodHMpID0+IHdlaWdodHMubWFwKCgpID0+IDApO1xuIiwKICAgICAgImNoYXJzIjogNjEsCiAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAxNiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfSwKICAgIHsKICAgICAgImtpbmQiOiAibWVudGlvbiIsCiAgICAgICJsYWJlbCI6ICJtZW50aW9uIGFsbG9jYXRpb24udGVzdC5janMiLAogICAgICAicGF0aCI6ICJhbGxvY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgInN0YXJ0TGluZSI6IG51bGwsCiAgICAgICJlbmRMaW5lIjogbnVsbCwKICAgICAgImNvbnRlbnQiOiAiY29uc3Qge3Rlc3R9PXJlcXVpcmUoJ25vZGU6dGVzdCcpOyBjb25zdCBhc3NlcnQ9cmVxdWlyZSgnbm9kZTphc3NlcnQvc3RyaWN0Jyk7IGNvbnN0IHthbGxvY2F0ZX09cmVxdWlyZSgnLi9hbGxvY2F0ZS5janMnKTtcbnRlc3QoJ3Byb3BvcnRpb25hbCBzaGFyZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwMCxbMSwyLDFdKSxbMjUsNTAsMjVdKSk7XG50ZXN0KCdsYXJnZXN0IHJlbWFpbmRlciwgc3RhYmxlIGluZGV4IHRpZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwLFsxLDEsMV0pLFs0LDMsM10pKTtcbnRlc3QoJ3plcm8gd2VpZ2h0cyBleGNsdWRlZCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNyxbMCwzLDAsNF0pLFswLDMsMCw0XSkpO1xudGVzdCgnemVybyB0b3RhbCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMCxbMSwyXSksWzAsMF0pKTtcbnRlc3QoJ2RvZXMgbm90IG11dGF0ZSBpbnB1dCcsKCk9Pntjb25zdCB3PU9iamVjdC5mcmVlemUoWzIsMV0pO2Fzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNSx3KSxbMywyXSl9KTtcbnRlc3QoJ3JlamVjdCBpbnZhbGlkIHRvdGFscycsKCk9Pntmb3IoY29uc3QgdCBvZiBbLTEsMS41LE5hTixJbmZpbml0eSxOdW1iZXIuTUFYX1NBRkVfSU5URUdFUisxXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSh0LFsxXSkpfSk7XG50ZXN0KCdyZWplY3QgaW52YWxpZCB3ZWlnaHRzJywoKT0+e2Zvcihjb25zdCB3IG9mIFtbXSxbMCwwXSxbLTEsMl0sW05hTl0sW0luZmluaXR5XSxbJzEnXSxudWxsXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSgxLHcpKX0pO1xudGVzdCgnY29uc2VydmF0aW9uIGFjcm9zcyBnZW5lcmF0ZWQgY2FzZXMnLCgpPT57Zm9yKGxldCB0b3RhbD0wO3RvdGFsPDEwMTt0b3RhbCsrKWZvcihjb25zdCB3IG9mIFtbMSwyLDNdLFs5LDFdLFswLDcsMywyXV0pe2NvbnN0IHJlc3VsdD1hbGxvY2F0ZSh0b3RhbCx3KTthc3NlcnQuZXF1YWwocmVzdWx0Lmxlbmd0aCx3Lmxlbmd0aCk7YXNzZXJ0LmVxdWFsKHJlc3VsdC5yZWR1Y2UoKGEsYik9PmErYiwwKSx0b3RhbCk7YXNzZXJ0Lm9rKHJlc3VsdC5ldmVyeSh4PT5OdW1iZXIuaXNTYWZlSW50ZWdlcih4KSYmeD49MCkpfX0pO1xuIiwKICAgICAgImNoYXJzIjogMTEyOCwKICAgICAgImVzdGltYXRlZFRva2VucyI6IDI4MiwKICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICJ0cnVuY2F0ZWQiOiBmYWxzZQogICAgfQogIF0sCiAgImRyb3BwZWQiOiBbXSwKICAidG90YWxDaGFycyI6IDExODksCiAgImVzdGltYXRlZFRva2VucyI6IDI5OCwKICAiYnVkZ2V0VG9rZW5zIjogODE5MiwKICAiY29uc2VydmF0aXZlIjogdHJ1ZSwKICAiZmluZ2VycHJpbnQiOiAiMzUwZDhmMzMzZjc0NDRmYjU4YTFlYWFlZTIxOTEzYzY5ODk2OGZkOThiOGRhYTI2ZmFhYWMyZTYxNGEzOGNiMyIKfQ=="
+                    },
+                    {
+                      "name": "live-transport-timing",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJzdGFydGVkQXQiOiAxNzk1OTM2MDk0NTgyLAogICAgImJ5dGVzIjogMTkxNzQsCiAgICAiY2h1bmtzIjogNjUsCiAgICAibWF4VG9rZW5zIjogODE5MiwKICAgICJwcm9tcHRDaGFycyI6IDI5NzYsCiAgICAiaGVhZGVyc01zIjogMzY0OCwKICAgICJzdGF0dXMiOiAyMDAsCiAgICAiY29udGVudFR5cGUiOiAidGV4dC9ldmVudC1zdHJlYW0iLAogICAgImZpcnN0Q2h1bmtNcyI6IDM2NDksCiAgICAibGFzdENodW5rTXMiOiAxNDQzMCwKICAgICJhbnN3ZXJDaGFycyI6IDE2MTAsCiAgICAiZmluaXNoUmVhc29uIjogInN0b3AiLAogICAgImNvbXBsZXRpb25Ub2tlbnMiOiA1MTYsCiAgICAicmVhc29uaW5nVG9rZW5zIjogMCwKICAgICJjb21wbGV0ZWRNcyI6IDE0NTYzLAogICAgInJlYWRGYWlsZWRNcyI6IDE0NTYzCiAgfQpd"
+                    },
+                    {
+                      "name": "live-result",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAia2luZCI6ICJwcm9wb3NhbCIsCiAgICAicGF0Y2hJZCI6ICJhYjgwYjYzMi02YWE1LTQ1MGQtYjg5NC03MzU0MDg5OTRhMjMiLAogICAgInN1bW1hcnkiOiAiSW1wbGVtZW50IGFsbG9jYXRlIHdpdGggdmFsaWRhdGlvbiwgcHJvcG9ydGlvbmFsIGZsb29ycywgYW5kIHN0YWJsZSBsYXJnZXN0LXJlbWFpbmRlciBkaXN0cmlidXRpb24uIiwKICAgICJmaWxlcyI6IFsKICAgICAgewogICAgICAgICJwYXRoIjogImFsbG9jYXRlLmNqcyIsCiAgICAgICAgImNoYW5nZSI6ICJtb2RpZnkiLAogICAgICAgICJhZGRlZExpbmVzIjogNDgsCiAgICAgICAgInJlbW92ZWRMaW5lcyI6IDEKICAgICAgfQogICAgXSwKICAgICJpc3N1ZXMiOiBbXSwKICAgICJjb250ZXh0IjogewogICAgICAiaXRlbXMiOiBbCiAgICAgICAgewogICAgICAgICAgImtpbmQiOiAiZmlsZSIsCiAgICAgICAgICAibGFiZWwiOiAiZmlsZSBhbGxvY2F0ZS5janMiLAogICAgICAgICAgInBhdGgiOiAiYWxsb2NhdGUuY2pzIiwKICAgICAgICAgICJzdGFydExpbmUiOiBudWxsLAogICAgICAgICAgImVuZExpbmUiOiBudWxsLAogICAgICAgICAgImNvbnRlbnQiOiAiZXhwb3J0cy5hbGxvY2F0ZSA9ICh0b3RhbCwgd2VpZ2h0cykgPT4gd2VpZ2h0cy5tYXAoKCkgPT4gMCk7XG4iLAogICAgICAgICAgImNoYXJzIjogNjEsCiAgICAgICAgICAiZXN0aW1hdGVkVG9rZW5zIjogMTYsCiAgICAgICAgICAiZXhwbGljaXQiOiB0cnVlLAogICAgICAgICAgInJlZGFjdGVkIjogZmFsc2UsCiAgICAgICAgICAidHJ1bmNhdGVkIjogZmFsc2UKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJraW5kIjogIm1lbnRpb24iLAogICAgICAgICAgImxhYmVsIjogIm1lbnRpb24gYWxsb2NhdGlvbi50ZXN0LmNqcyIsCiAgICAgICAgICAicGF0aCI6ICJhbGxvY2F0aW9uLnRlc3QuY2pzIiwKICAgICAgICAgICJzdGFydExpbmUiOiBudWxsLAogICAgICAgICAgImVuZExpbmUiOiBudWxsLAogICAgICAgICAgImNvbnRlbnQiOiAiY29uc3Qge3Rlc3R9PXJlcXVpcmUoJ25vZGU6dGVzdCcpOyBjb25zdCBhc3NlcnQ9cmVxdWlyZSgnbm9kZTphc3NlcnQvc3RyaWN0Jyk7IGNvbnN0IHthbGxvY2F0ZX09cmVxdWlyZSgnLi9hbGxvY2F0ZS5janMnKTtcbnRlc3QoJ3Byb3BvcnRpb25hbCBzaGFyZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwMCxbMSwyLDFdKSxbMjUsNTAsMjVdKSk7XG50ZXN0KCdsYXJnZXN0IHJlbWFpbmRlciwgc3RhYmxlIGluZGV4IHRpZXMnLCgpPT5hc3NlcnQuZGVlcEVxdWFsKGFsbG9jYXRlKDEwLFsxLDEsMV0pLFs0LDMsM10pKTtcbnRlc3QoJ3plcm8gd2VpZ2h0cyBleGNsdWRlZCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNyxbMCwzLDAsNF0pLFswLDMsMCw0XSkpO1xudGVzdCgnemVybyB0b3RhbCcsKCk9PmFzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoMCxbMSwyXSksWzAsMF0pKTtcbnRlc3QoJ2RvZXMgbm90IG11dGF0ZSBpbnB1dCcsKCk9Pntjb25zdCB3PU9iamVjdC5mcmVlemUoWzIsMV0pO2Fzc2VydC5kZWVwRXF1YWwoYWxsb2NhdGUoNSx3KSxbMywyXSl9KTtcbnRlc3QoJ3JlamVjdCBpbnZhbGlkIHRvdGFscycsKCk9Pntmb3IoY29uc3QgdCBvZiBbLTEsMS41LE5hTixJbmZpbml0eSxOdW1iZXIuTUFYX1NBRkVfSU5URUdFUisxXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSh0LFsxXSkpfSk7XG50ZXN0KCdyZWplY3QgaW52YWxpZCB3ZWlnaHRzJywoKT0+e2Zvcihjb25zdCB3IG9mIFtbXSxbMCwwXSxbLTEsMl0sW05hTl0sW0luZmluaXR5XSxbJzEnXSxudWxsXSlhc3NlcnQudGhyb3dzKCgpPT5hbGxvY2F0ZSgxLHcpKX0pO1xudGVzdCgnY29uc2VydmF0aW9uIGFjcm9zcyBnZW5lcmF0ZWQgY2FzZXMnLCgpPT57Zm9yKGxldCB0b3RhbD0wO3RvdGFsPDEwMTt0b3RhbCsrKWZvcihjb25zdCB3IG9mIFtbMSwyLDNdLFs5LDFdLFswLDcsMywyXV0pe2NvbnN0IHJlc3VsdD1hbGxvY2F0ZSh0b3RhbCx3KTthc3NlcnQuZXF1YWwocmVzdWx0Lmxlbmd0aCx3Lmxlbmd0aCk7YXNzZXJ0LmVxdWFsKHJlc3VsdC5yZWR1Y2UoKGEsYik9PmErYiwwKSx0b3RhbCk7YXNzZXJ0Lm9rKHJlc3VsdC5ldmVyeSh4PT5OdW1iZXIuaXNTYWZlSW50ZWdlcih4KSYmeD49MCkpfX0pO1xuIiwKICAgICAgICAgICJjaGFycyI6IDExMjgsCiAgICAgICAgICAiZXN0aW1hdGVkVG9rZW5zIjogMjgyLAogICAgICAgICAgImV4cGxpY2l0IjogdHJ1ZSwKICAgICAgICAgICJyZWRhY3RlZCI6IGZhbHNlLAogICAgICAgICAgInRydW5jYXRlZCI6IGZhbHNlCiAgICAgICAgfQogICAgICBdLAogICAgICAiZHJvcHBlZCI6IFtdLAogICAgICAidG90YWxDaGFycyI6IDExODksCiAgICAgICJlc3RpbWF0ZWRUb2tlbnMiOiAyOTgsCiAgICAgICJidWRnZXRUb2tlbnMiOiA4MTkyLAogICAgICAiY29uc2VydmF0aXZlIjogdHJ1ZSwKICAgICAgImZpbmdlcnByaW50IjogIjM1MGQ4ZjMzM2Y3NDQ0ZmI1OGExZWFhZWUyMTkxM2M2OTg5NjhmZDk4YjhkYWEyNmZhYWFjMmU2MTRhMzhjYjMiCiAgICB9CiAgfQp9"
+                    },
+                    {
+                      "name": "proposal-review",
+                      "contentType": "application/json",
+                      "body": "ewogICJvayI6IHRydWUsCiAgImRhdGEiOiB7CiAgICAicGF0Y2hJZCI6ICJhYjgwYjYzMi02YWE1LTQ1MGQtYjg5NC03MzU0MDg5OTRhMjMiLAogICAgImZpbGVzIjogWwogICAgICB7CiAgICAgICAgInBhdGgiOiAiYWxsb2NhdGUuY2pzIiwKICAgICAgICAidG9QYXRoIjogbnVsbCwKICAgICAgICAiY2hhbmdlIjogIm1vZGlmeSIsCiAgICAgICAgImJlZm9yZSI6ICJleHBvcnRzLmFsbG9jYXRlID0gKHRvdGFsLCB3ZWlnaHRzKSA9PiB3ZWlnaHRzLm1hcCgoKSA9PiAwKTtcbiIsCiAgICAgICAgImFmdGVyIjogImV4cG9ydHMuYWxsb2NhdGUgPSAodG90YWwsIHdlaWdodHMpID0+IHtcbiAgaWYgKHR5cGVvZiB0b3RhbCAhPT0gJ251bWJlcicgfHwgIU51bWJlci5pc1NhZmVJbnRlZ2VyKHRvdGFsKSB8fCB0b3RhbCA8IDApIHtcbiAgICB0aHJvdyBuZXcgVHlwZUVycm9yKCd0b3RhbCBtdXN0IGJlIGEgbm9ubmVnYXRpdmUgc2FmZSBpbnRlZ2VyJyk7XG4gIH1cbiAgaWYgKCFBcnJheS5pc0FycmF5KHdlaWdodHMpKSB7XG4gICAgdGhyb3cgbmV3IFR5cGVFcnJvcignd2VpZ2h0cyBtdXN0IGJlIGFuIGFycmF5Jyk7XG4gIH1cbiAgY29uc3QgbiA9IHdlaWdodHMubGVuZ3RoO1xuICBpZiAobiA9PT0gMCkge1xuICAgIHRocm93IG5ldyBUeXBlRXJyb3IoJ3dlaWdodHMgbXVzdCBjb250YWluIGF0IGxlYXN0IG9uZSBlbGVtZW50Jyk7XG4gIH1cbiAgbGV0IHN1bSA9IDA7XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSB7XG4gICAgY29uc3QgdyA9IHdlaWdodHNbaV07XG4gICAgaWYgKHR5cGVvZiB3ICE9PSAnbnVtYmVyJyB8fCAhTnVtYmVyLmlzRmluaXRlKHcpIHx8IHcgPCAwKSB7XG4gICAgICB0aHJvdyBuZXcgVHlwZUVycm9yKCd3ZWlnaHRzIG11c3QgYmUgZmluaXRlIG5vbm5lZ2F0aXZlIG51bWJlcnMnKTtcbiAgICB9XG4gICAgc3VtICs9IHc7XG4gIH1cbiAgaWYgKCEoc3VtID4gMCkgfHwgIU51bWJlci5pc0Zpbml0ZShzdW0pKSB7XG4gICAgdGhyb3cgbmV3IFR5cGVFcnJvcignd2VpZ2h0cyBtdXN0IGhhdmUgYSBwb3NpdGl2ZSBmaW5pdGUgc3VtJyk7XG4gIH1cblxuICBjb25zdCBzaGFyZXMgPSBuZXcgQXJyYXkobik7XG4gIGNvbnN0IHJlbWFpbmRlcnMgPSBuZXcgQXJyYXkobik7XG4gIGxldCBhc3NpZ25lZCA9IDA7XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSB7XG4gICAgY29uc3QgZXhhY3QgPSAodG90YWwgKiB3ZWlnaHRzW2ldKSAvIHN1bTtcbiAgICBjb25zdCBmbG9vciA9IE1hdGguZmxvb3IoZXhhY3QpO1xuICAgIHNoYXJlc1tpXSA9IGZsb29yO1xuICAgIHJlbWFpbmRlcnNbaV0gPSBleGFjdCAtIGZsb29yO1xuICAgIGFzc2lnbmVkICs9IGZsb29yO1xuICB9XG5cbiAgbGV0IGxlZnRvdmVyID0gdG90YWwgLSBhc3NpZ25lZDtcbiAgY29uc3Qgb3JkZXIgPSBuZXcgQXJyYXkobik7XG4gIGZvciAobGV0IGkgPSAwOyBpIDwgbjsgaSsrKSBvcmRlcltpXSA9IGk7XG4gIG9yZGVyLnNvcnQoKGEsIGIpID0+IHtcbiAgICBpZiAocmVtYWluZGVyc1tiXSAhPT0gcmVtYWluZGVyc1thXSkgcmV0dXJuIHJlbWFpbmRlcnNbYl0gLSByZW1haW5kZXJzW2FdO1xuICAgIHJldHVybiBhIC0gYjtcbiAgfSk7XG5cbiAgZm9yIChsZXQgayA9IDA7IGsgPCBsZWZ0b3ZlcjsgaysrKSB7XG4gICAgc2hhcmVzW29yZGVyW2tdXSArPSAxO1xuICB9XG5cbiAgcmV0dXJuIHNoYXJlcztcbn07XG4iLAogICAgICAgICJiaW5hcnkiOiBmYWxzZSwKICAgICAgICAiYWRkZWRMaW5lcyI6IDQ4LAogICAgICAgICJyZW1vdmVkTGluZXMiOiAxCiAgICAgIH0KICAgIF0sCiAgICAiaXNzdWVzIjogW10sCiAgICAiY2xlYW4iOiB0cnVlCiAgfQp9"
+                    },
+                    {
+                      "name": "qualification",
+                      "contentType": "application/json",
+                      "body": "eyJwcm92aWRlciI6Im51bWVzIGFpIiwibW9kZWwiOiJkZWVwc2Vlay9kZWVwc2Vlay12NC4xLWZsYXNoOmZyZWUiLCJ3b3Jrc3BhY2UiOiJDOlxcVXNlcnNcXFNJREhVXFxBcHBEYXRhXFxMb2NhbFxcVGVtcFxcc3hjbGF3LWxpdmUtYWxsb2NhdGlvbi1VbDRHazAiLCJhc3NlcnRpb25zIjo4LCJtb2NrZWQiOmZhbHNlfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "643e03311beb14d92485-ff72dbb030f9c38db876",
+          "file": "live-ai-qualification.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "live-extension-registry.spec.ts",
+      "file": "live-extension-registry.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "live Open VSX marketplace shows documentation and downloads a checksum-reviewed theme",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 78189,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T07:08:37.168Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-registry",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpZXdUZXh0IjogIkluc3RhbGxhdGlvbiByZXZpZXdcbmRyYWN1bGEtdGhlbWUudGhlbWUtZHJhY3VsYUAyLjI1LjFcbm9wZW4tdnN4XG5jb21wYXRpYmxlXG5TSEEtMjU2IHByb3ZpZGVkIGJ5IHRoZSByZWdpc3RyeTsgdmVyaWZpZWQgZHVyaW5nIGluc3RhbGxhdGlvbi5cbkRFQ0xBUkVEIFBFUk1JU1NJT05TXG5cblRoaXMgcGFja2FnZSBkZWNsYXJlcyBubyBjb2RlIHBlcm1pc3Npb25zLlxuXG5ERUNMQVJFRCBDT05UUklCVVRJT05TXG5cbuKAlFxuXG5DYW5jZWxcbkNvbmZpcm0gaW5zdGFsbCIsCiAgInB5dGhvbiI6IHsKICAgICJvayI6IHRydWUsCiAgICAiZGF0YSI6IHsKICAgICAgInRva2VuIjogIjFkOGQyNDAwLTJiOTMtNDdjMC05MTlmLWE0NmJlNDg3NWQ1MyIsCiAgICAgICJuYW1lc3BhY2UiOiAibXMtcHl0aG9uIiwKICAgICAgIm5hbWUiOiAicHl0aG9uIiwKICAgICAgInZlcnNpb24iOiAiMjAyNi4xMC4wIiwKICAgICAgImRpc3BsYXlOYW1lIjogIlB5dGhvbiIsCiAgICAgICJkZXNjcmlwdGlvbiI6ICJQeXRob24gbGFuZ3VhZ2Ugc3VwcG9ydCB3aXRoIGV4dGVuc2lvbiBhY2Nlc3MgcG9pbnRzIGZvciBJbnRlbGxpU2Vuc2UgKFB5bGFuY2UpLCBEZWJ1Z2dpbmcgKFB5dGhvbiBEZWJ1Z2dlciksIGxpbnRpbmcsIGZvcm1hdHRpbmcsIHJlZmFjdG9yaW5nLCB1bml0IHRlc3RzLCBhbmQgbW9yZS4iLAogICAgICAic291cmNlIjogIm9wZW4tdnN4IiwKICAgICAgInNoYTI1NiI6ICJkMDk2NDEzNTIxNzNkY2MwYjJjZWE4ZGZhNmYzY2MwNzIzMmI5ZjQ2YTVmOTAwNmFmZjc5ZGMxZGY3YTc5MTY4IiwKICAgICAgInBlcm1pc3Npb25zIjogW10sCiAgICAgICJ0aWVyIjogInJ1bnRpbWUiLAogICAgICAiY29tcGF0aWJpbGl0eSI6ICJwYXJ0aWFsIiwKICAgICAgImNvbnRyaWJ1dGlvbnMiOiB7CiAgICAgICAgInZpZXdzQ29udGFpbmVycyI6IFtdLAogICAgICAgICJ2aWV3cyI6IFtdLAogICAgICAgICJjb21tYW5kcyI6IFtdLAogICAgICAgICJtZW51cyI6IHsKICAgICAgICAgICJ2aWV3VGl0bGUiOiBbXSwKICAgICAgICAgICJ2aWV3SXRlbUNvbnRleHQiOiBbXSwKICAgICAgICAgICJjb21tYW5kUGFsZXR0ZSI6IFtdCiAgICAgICAgfSwKICAgICAgICAiY29uZmlndXJhdGlvbiI6IFtdLAogICAgICAgICJrZXliaW5kaW5ncyI6IFtdLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzIjogW10KICAgICAgfSwKICAgICAgInVuc3VwcG9ydGVkIjogWwogICAgICAgICJwcm9ibGVtTWF0Y2hlcnMiLAogICAgICAgICJ3YWxrdGhyb3VnaHMiLAogICAgICAgICJicmVha3BvaW50cyIsCiAgICAgICAgImRlYnVnZ2VycyIsCiAgICAgICAgImpzb25WYWxpZGF0aW9uIiwKICAgICAgICAic3VibWVudXMiLAogICAgICAgICJ2aWV3c1dlbGNvbWUiLAogICAgICAgICJ5YW1sVmFsaWRhdGlvbiIsCiAgICAgICAgImxhbmd1YWdlTW9kZWxUb29scyIsCiAgICAgICAgIm1lbnVzLmlzc3VlL3JlcG9ydGVyIiwKICAgICAgICAibWVudXMudGVzdGluZy9pdGVtL2NvbnRleHQiLAogICAgICAgICJtZW51cy50ZXN0aW5nL2l0ZW0vZ3V0dGVyIiwKICAgICAgICAibWVudXMuZWRpdG9yL2NvbnRlbnQiLAogICAgICAgICJtZW51cy5lZGl0b3IvY29udGV4dCIsCiAgICAgICAgIm1lbnVzLnB5dGhvbi5ydW5GaWxlSW50ZXJhY3RpdmUiLAogICAgICAgICJtZW51cy5weXRob24ucnVuIiwKICAgICAgICAibWVudXMuZWRpdG9yL3RpdGxlL3J1biIsCiAgICAgICAgIm1lbnVzLmV4cGxvcmVyL2NvbnRleHQiLAogICAgICAgICJtZW51cy5maWxlL25ld0ZpbGUiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLm9uRGVidWdJbml0aWFsQ29uZmlndXJhdGlvbnMiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLm9uTGFuZ3VhZ2U6cHl0aG9uIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkRlYnVnUmVzb2x2ZTpweXRob24iLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOm1zcHl0aG9uY29uZmlnLmpzb24iLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOnB5cHJvamVjdC50b21sIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczpQaXBmaWxlIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczpzZXR1cC5weSIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6cmVxdWlyZW1lbnRzLnR4dCIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6cHlsb2NrLnRvbWwiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOioqL3B5bG9jay4qLnRvbWwiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOm1hbmFnZS5weSIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6YXBwLnB5IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczoudmVudiIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6LmNvbmRhIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkxhbmd1YWdlTW9kZWxUb29sOmdldF9weXRob25fZW52aXJvbm1lbnRfZGV0YWlscyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDpnZXRfcHl0aG9uX2V4ZWN1dGFibGVfZGV0YWlscyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDppbnN0YWxsX3B5dGhvbl9wYWNrYWdlcyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDpjb25maWd1cmVfcHl0aG9uX2Vudmlyb25tZW50IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkxhbmd1YWdlTW9kZWxUb29sOmNyZWF0ZV92aXJ0dWFsX2Vudmlyb25tZW50IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vblRlcm1pbmFsU2hlbGxJbnRlZ3JhdGlvbjpweXRob24iLAogICAgICAgICJ2aWV3cy9jb21tYW5kcy9jb25maWcgKG5lZWQgVGllciAxIGNvZGUpIgogICAgICBdCiAgICB9CiAgfQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "da4792647fdc7809ca34-4e2e7d40e383c28af0c7",
+          "file": "live-extension-registry.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 2 tests:\u001b[39m\ntests\\e2e\\chat-history-layout.spec.ts:7:1 › long conversation history scrolls without covering the composer or footer\ntests\\e2e\\device-preview.spec.ts:8:1 › real Android device preview captures, refreshes, pauses, rotates and clears on stop",
+      "stack": "\u001b[31mWorker teardown timeout of 60000ms exceeded.\u001b[39m\n\n\u001b[31mFailed worker ran 2 tests:\u001b[39m\ntests\\e2e\\chat-history-layout.spec.ts:7:1 › long conversation history scrolls without covering the composer or footer\ntests\\e2e\\device-preview.spec.ts:8:1 › real Android device preview captures, refreshes, pauses, rotates and clears on stop"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-29T07:04:42.776Z",
+    "duration": 312634.78500000003,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

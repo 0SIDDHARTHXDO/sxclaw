@@ -1,0 +1,174 @@
+/* Command Palette styles (PRD §12.1 anatomy, §12.6 motion). Loaded by Palette.tsx. All classes are
+   `ap-`-prefixed; colours/radii/shadows/type come from the token layer only (no literals). Motion
+   honours prefers-reduced-motion (§6.11). Dark-only Aperture. Spring/ease curves match §6.7:
+   spring.snappy = cubic-bezier(0.22,1,0.36,1); ease.exit = cubic-bezier(0.4,0,1,1). */
+
+/* ── Overlay + scrim (§12.1 surface, §12.6 open/close) ───────────────────── */
+.ap-palette-scrim {
+  position: fixed; inset: 0; z-index: var(--z-scrim);
+  background: var(--scrim);
+  animation: ap-palette-scrim-in 180ms linear both;
+}
+.ap-palette-root {
+  position: fixed; inset: 0; z-index: var(--z-palette);
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: 0 var(--space-4);
+}
+
+/* ── The glass panel ─────────────────────────────────────────────────────── */
+.ap-palette {
+  display: flex; flex-direction: column; box-sizing: border-box; width: 680px; max-width: 100%;
+  max-height: 560px; overflow: hidden;
+  background: var(--surface-glass); backdrop-filter: var(--blur-l); -webkit-backdrop-filter: var(--blur-l);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-e4);
+  transform-origin: top center;
+  animation: ap-palette-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ap-palette--wide { width: 900px; }
+.ap-palette--w720 { width: 720px; }
+.ap-palette.is-closing { animation: ap-palette-out 140ms cubic-bezier(0.4, 0, 1, 1) both; }
+
+.ap-palette-body { display: flex; min-height: 0; }
+.ap-palette-main { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+
+/* ── Input row (52 px) ───────────────────────────────────────────────────── */
+.ap-palette-input-row {
+  display: flex; align-items: center; gap: var(--space-2_5); flex: none; height: 52px;
+  padding: 0 var(--space-4); border-bottom: 1px solid var(--line-subtle);
+}
+.ap-palette-glyph { flex: none; display: inline-flex; color: var(--text-tertiary); }
+.ap-palette-glyph.is-ready { color: var(--state-ready); }
+.ap-palette-input {
+  flex: 1 1 auto; min-width: 0; height: 100%; border: 0; background: transparent; outline: none;
+  color: var(--text-primary); font: 400 15px/22px var(--font-sans); letter-spacing: 0.01em;
+}
+.ap-palette-input::placeholder { color: var(--text-tertiary); }
+/* Scope chip ("Tasks" with a remove x) + Esc hint, right side of the input row (§12.1). */
+.ap-palette-scope-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1); flex: none; height: 24px;
+  padding: 0 var(--space-1) 0 var(--space-2); background: var(--surface-accent-subtle);
+  border: 1px solid var(--line-default); border-radius: var(--radius-s);
+  color: var(--text-secondary); font: 500 11.5px/14px var(--font-sans); white-space: nowrap;
+}
+.ap-palette-scope-x {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
+  padding: 0; border: 0; background: transparent; color: var(--text-tertiary); cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+.ap-palette-scope-x:hover { color: var(--text-primary); background: var(--surface-hover); }
+.ap-palette-esc { flex: none; }
+
+/* ── Results list (§12.1) ────────────────────────────────────────────────── */
+.ap-palette-results {
+  position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-1_5) 0;
+}
+.ap-palette-empty { padding: var(--space-6) var(--space-4); color: var(--text-tertiary);
+  font: 400 13px/18px var(--font-sans); text-align: center; }
+.ap-palette-group-header {
+  display: flex; align-items: center; height: 28px; padding: 0 var(--space-4);
+  color: var(--text-tertiary); font: 600 10.5px/14px var(--font-sans);
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* The single selection bar that slides between rows (§12.1: shared element, spring.snappy). */
+.ap-palette-selbar {
+  position: absolute; left: var(--space-2); width: 2px; height: 40px; top: 0;
+  background: var(--volt-400); border-radius: var(--radius-full); pointer-events: none;
+  opacity: 0; transform: translateY(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms linear;
+}
+.ap-palette-selbar.is-active { opacity: 1; }
+/* ── Result row (40 px) ──────────────────────────────────────────────────── */
+.ap-palette-row {
+  position: relative; display: flex; align-items: center; gap: var(--space-2_5); box-sizing: border-box;
+  height: 40px; margin: 0 var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  cursor: pointer; color: var(--text-secondary);
+}
+.ap-palette-row.is-selected { background: var(--surface-selected-strong); }
+.ap-palette-row.is-running { background: var(--surface-accent-subtle); }
+.ap-palette-row-glyph { flex: none; display: inline-flex; color: var(--text-tertiary); }
+.ap-palette-row.is-selected .ap-palette-row-glyph { color: var(--text-secondary); }
+.ap-palette-row-dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: var(--state-idle); }
+.ap-palette-tint-dot { flex: none; width: 10px; height: 10px; border-radius: var(--radius-full);
+  background: var(--workspace-tint); }
+.ap-palette-row-title {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 400 13px/18px var(--font-sans); color: var(--text-secondary);
+}
+.ap-palette-row-title mark { background: transparent; color: var(--text-primary); font-weight: 600; }
+.ap-palette-row-context {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-tertiary); font: 400 12px/16px var(--font-sans);
+}
+.ap-palette-row-right { flex: none; margin-left: auto; display: inline-flex; align-items: center;
+  gap: var(--space-2); color: var(--text-tertiary); font: 400 11.5px/14px var(--font-mono); }
+
+/* "Show all N" row — scopes the palette to that group (§12.3). */
+.ap-palette-showall {
+  display: flex; align-items: center; height: 32px; margin: 0 var(--space-2); padding: 0 var(--space-2);
+  border: 0; background: transparent; cursor: pointer; color: var(--text-link);
+  font: 500 12px/16px var(--font-sans); border-radius: var(--radius-m);
+}
+.ap-palette-showall:hover { background: var(--surface-hover); }
+/* ── Preview column (280 px, §12.1) ──────────────────────────────────────── */
+.ap-palette-preview {
+  flex: none; width: 280px; box-sizing: border-box; overflow-y: auto; padding: var(--space-3);
+  background: var(--surface-input); border-left: 1px solid var(--line-subtle);
+}
+.ap-palette-preview-title { color: var(--text-primary); font: 600 13px/18px var(--font-sans);
+  margin: 0 0 var(--space-2); }
+.ap-palette-preview-meta { color: var(--text-tertiary); font: 400 12px/17px var(--font-sans);
+  margin: 0 0 var(--space-1); }
+.ap-palette-preview-body { color: var(--text-secondary); font: 400 12px/18px var(--font-mono);
+  white-space: pre-wrap; word-break: break-word; }
+.ap-palette-preview-empty { color: var(--text-tertiary); font: 400 12px/17px var(--font-sans); }
+
+/* ── Footer (32 px, §12.1) ───────────────────────────────────────────────── */
+.ap-palette-footer {
+  display: flex; align-items: center; gap: var(--space-4); flex: none; height: 32px;
+  padding: 0 var(--space-4); border-top: 1px solid var(--line-subtle);
+}
+/* §12.3 empty-query "line of prefix hints" — a discoverability row under Recent + Suggested that names
+   each leading-character scope (SCOPE_PREFIXES). Shown only on the empty, unscoped query. */
+.ap-palette-prefix-hints {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1_5) var(--space-3);
+  flex: none; padding: var(--space-2_5) var(--space-4); border-top: 1px solid var(--line-subtle);
+}
+.ap-palette-prefix-hint {
+  display: inline-flex; align-items: center; gap: var(--space-1_5);
+  color: var(--text-tertiary); font: 400 11px/14px var(--font-sans); white-space: nowrap;
+}
+.ap-palette-prefix-key {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+  padding: 0 4px; border-radius: var(--radius-xs); background: var(--surface-input);
+  color: var(--text-secondary); font: 600 11px/1 var(--font-mono);
+}
+.ap-palette-hint { display: inline-flex; align-items: center; gap: var(--space-1_5);
+  color: var(--text-tertiary); font: 400 10.5px/14px var(--font-mono); white-space: nowrap; }
+
+/* ── Motion (§12.6) ──────────────────────────────────────────────────────── */
+@keyframes ap-palette-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-palette-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ap-palette-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.99); }
+}
+/* Input + results fade in 80 ms after the surface morph starts (§12.6). */
+.ap-palette-input-row, .ap-palette-results { animation: ap-palette-content-in 120ms linear 80ms both; }
+@keyframes ap-palette-content-in { from { opacity: 0; } to { opacity: 1; } }
+/* Reduced motion: 120 ms opacity cross-fades only; no transforms, no sliding bar (§12.6 / §6.11). */
+@media (prefers-reduced-motion: reduce) {
+  .ap-palette { animation: ap-palette-content-in 120ms linear both; transform: none; }
+  .ap-palette.is-closing { animation: ap-palette-rm-out 120ms linear both; }
+  .ap-palette-input-row, .ap-palette-results { animation: none; }
+  .ap-palette-selbar { transition: opacity 120ms linear; }
+  @keyframes ap-palette-rm-out { from { opacity: 1; } to { opacity: 0; } }
+}
+
+
+

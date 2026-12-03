@@ -1,0 +1,88 @@
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue offline","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Continue","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Code","family":"shell"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Keep read-only","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Reject all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Fix code","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Run with AI","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Accept all","family":"general"}
+{"journey":"inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval","label":"Apply decisions","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Continue offline","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Continue","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Code","family":"shell"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Keep read-only","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Fix code","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Run with AI","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Accept hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Next change","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Reject hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Next change","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Accept hunk","family":"general"}
+{"journey":"hunk-level review accepts one edit, rejects another and applies only the accepted hunks","label":"Apply decisions","family":"general"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Code","family":"shell"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Languages","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Language project tools","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Restore explicitly; may contact configured NuGet sources","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Explorer","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Build and run project","family":"desktop"}
+{"journey":"real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop","label":"Minimize","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue offline","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Click to trust this workspace and allow approved model writes and execution.","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Code","family":"shell"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Close","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Run and Debug","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Native","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"CMake project","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Executable","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Statically compatible; a native launch may be attempted. Breakpoints, locals and stepping have not been runtime verified","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Step over","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Locals","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Continue","family":"desktop"}
+{"journey":"real C/C++ debugging through the UI: compiled executable, breakpoint, scopes, step, continue, stop","label":"Disconnect","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Continue offline","family":"shell"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Continue","family":"shell"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Code","family":"shell"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Keep read-only","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Click to trust this workspace and allow approved model writes and execution.","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Languages","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Language project tools","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Generator for SNative","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Ninja","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Compiler kit for SNative","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Selected MSVC x64","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Configure","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Target for SNative","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"answer","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Build","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Build and run project","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Run","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Run SNative","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Test","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Build configuration for SNative","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Release","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Configure","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Build","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Run","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Continue offline","family":"shell"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Close","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Languages","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Languages","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Language project tools","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"Build","family":"desktop"}
+{"journey":"S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart","label":"build SNative","family":"desktop"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Continue offline","family":"shell"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Continue","family":"shell"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Code","family":"shell"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Keep read-only","family":"general"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Click to trust this workspace and allow approved model writes and execution.","family":"general"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Source Control","family":"general"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"Initialize repository","family":"general"}
+{"journey":"initialize, edit a changed file, compare, stage and commit using the IDE","label":"main.py","family":"general"}

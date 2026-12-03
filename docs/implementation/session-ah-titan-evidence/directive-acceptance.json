@@ -1,0 +1,1255 @@
+{
+  "recordedAt": "2026-11-07T13:53:23.005Z",
+  "scope": "Exact explicitly numbered AH directive cases; separate from feature discovery IDs. Partial is never counted passed.",
+  "families": [
+    {
+      "family": "AUT",
+      "total": 20,
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 12,
+      "partial": 7,
+      "unsupported": 0
+    },
+    {
+      "family": "VOICE",
+      "total": 20,
+      "passed": 1,
+      "failed": 0,
+      "blocked": 6,
+      "notTested": 6,
+      "partial": 7,
+      "unsupported": 0
+    },
+    {
+      "family": "CROSS",
+      "total": 10,
+      "passed": 0,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 10,
+      "partial": 0,
+      "unsupported": 0
+    },
+    {
+      "family": "EDIT",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 0,
+      "partial": 0,
+      "unsupported": 0
+    },
+    {
+      "family": "EXT",
+      "total": 14,
+      "passed": 12,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 0,
+      "partial": 2,
+      "unsupported": 0
+    },
+    {
+      "family": "AUTH",
+      "total": 12,
+      "passed": 0,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 6,
+      "partial": 6,
+      "unsupported": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "AUT-01",
+      "family": "AUT",
+      "requirement": "Natural-language task is translated into a valid plan.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-02",
+      "family": "AUT",
+      "requirement": "Planned steps match user scope.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-03",
+      "family": "AUT",
+      "requirement": "Authorized desktop application opens.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-04",
+      "family": "AUT",
+      "requirement": "A genuine supported UI control is interacted with.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/desktop-runtime-01/result.json"
+      ],
+      "limitation": "Real Windows UIA button invocation in an owned fixture. Does not exercise the complete model/permission/UI task path."
+    },
+    {
+      "id": "AUT-05",
+      "family": "AUT",
+      "requirement": "A genuine browser workflow completes.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/browser-runtime-01.json"
+      ],
+      "limitation": "Real Chromium BrowserWorker local form, injected local-origin guard; not full agent/browser task acceptance."
+    },
+    {
+      "id": "AUT-06",
+      "family": "AUT",
+      "requirement": "File organization changes only approved test files.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-07",
+      "family": "AUT",
+      "requirement": "Execution progress matches real actions.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-08",
+      "family": "AUT",
+      "requirement": "Failure is detected.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/scheduler-cancel-before.json",
+        "docs/implementation/session-ah-titan-evidence/safety-unit-04.json"
+      ],
+      "limitation": "Scheduler failures are detected and persisted; arbitrary desktop failures not all accepted."
+    },
+    {
+      "id": "AUT-09",
+      "family": "AUT",
+      "requirement": "Retry behavior is bounded.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/schedule-integration-01.json"
+      ],
+      "limitation": "Bounded scheduler retry logic tested; not all operator recovery loops."
+    },
+    {
+      "id": "AUT-10",
+      "family": "AUT",
+      "requirement": "Pause works.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-11",
+      "family": "AUT",
+      "requirement": "Cancel works.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/safety-unit-04.json",
+        "docs/implementation/session-ah-titan-evidence/consent-unit-02.json"
+      ],
+      "limitation": "Active/backoff/pending-consent cancellation tested; full desktop execution cancellation still pending."
+    },
+    {
+      "id": "AUT-12",
+      "family": "AUT",
+      "requirement": "Consequential action requires approval.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/approval-ownership.spec.ts",
+              "title": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "limitation": "Real request and owner enforcement; denial fixture never performs consequential action."
+    },
+    {
+      "id": "AUT-13",
+      "family": "AUT",
+      "requirement": "Rejected action is not performed.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/approval-ownership.spec.ts",
+              "title": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "limitation": "Origin denial returns E-CU-DENIED and no captured view; scoped Computer Use consent path."
+    },
+    {
+      "id": "AUT-14",
+      "family": "AUT",
+      "requirement": "Crash/restart does not blindly replay external actions.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-15",
+      "family": "AUT",
+      "requirement": "Multi-step task output is verified.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-16",
+      "family": "AUT",
+      "requirement": "Task history is accurate.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-17",
+      "family": "AUT",
+      "requirement": "Multiple windows/users are isolated.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/approval-ownership.spec.ts",
+              "title": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+              "line": 5
+            }
+          ]
+        }
+      ],
+      "limitation": "Native windows scoped for approval; user/account data isolation remains open."
+    },
+    {
+      "id": "AUT-18",
+      "family": "AUT",
+      "requirement": "Sensitive applications are not silently controlled.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-19",
+      "family": "AUT",
+      "requirement": "An unauthorized file or application action is rejected.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUT-20",
+      "family": "AUT",
+      "requirement": "Final task report accurately distinguishes completed, failed and skipped steps.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-01",
+      "family": "VOICE",
+      "requirement": "Microphone permission is requested correctly.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/renderer-security.spec.ts",
+              "title": "AH-SEC-03: camera and denied microphone requests fail without starting capture",
+              "line": 60
+            }
+          ]
+        }
+      ],
+      "limitation": "Real permission callbacks with a native-dialog test decision, not a human-operated physical-device session."
+    },
+    {
+      "id": "VOICE-02",
+      "family": "VOICE",
+      "requirement": "Actual microphone capture starts.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+              "line": 110
+            }
+          ]
+        }
+      ],
+      "limitation": "Synthetic device/injected lifecycle inputs; genuine MediaRecorder/IPC persistence. No physical microphone or STT acceptance."
+    },
+    {
+      "id": "VOICE-03",
+      "family": "VOICE",
+      "requirement": "Captured audio reaches actual processing pipeline.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+              "line": 110
+            }
+          ]
+        }
+      ],
+      "limitation": "Synthetic device/injected lifecycle inputs; genuine MediaRecorder/IPC persistence. No physical microphone or STT acceptance."
+    },
+    {
+      "id": "VOICE-04",
+      "family": "VOICE",
+      "requirement": "English recognition works in supported environment.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-05",
+      "family": "VOICE",
+      "requirement": "Hindi recognition tested.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-06",
+      "family": "VOICE",
+      "requirement": "Hinglish recognition tested.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-07",
+      "family": "VOICE",
+      "requirement": "Spoken assistant response is genuinely produced.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-08",
+      "family": "VOICE",
+      "requirement": "Audio output device functions.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-09",
+      "family": "VOICE",
+      "requirement": "Interruption stops active speech.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-10",
+      "family": "VOICE",
+      "requirement": "User can start a new turn after interruption.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-11",
+      "family": "VOICE",
+      "requirement": "Muting works.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-12",
+      "family": "VOICE",
+      "requirement": "Stop session releases audio devices.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+              "line": 110
+            }
+          ]
+        }
+      ],
+      "limitation": "Synthetic device/injected lifecycle inputs; genuine MediaRecorder/IPC persistence. No physical microphone or STT acceptance."
+    },
+    {
+      "id": "VOICE-13",
+      "family": "VOICE",
+      "requirement": "Microphone denial is handled.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/renderer-security.spec.ts",
+              "title": "AH-SEC-03: camera and denied microphone requests fail without starting capture",
+              "line": 60
+            }
+          ]
+        }
+      ],
+      "limitation": "Explicit denied microphone request returns NotAllowedError; synthetic device prevents private audio capture."
+    },
+    {
+      "id": "VOICE-14",
+      "family": "VOICE",
+      "requirement": "Device disconnect is handled.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/safety-unit-04.json"
+      ],
+      "limitation": "Injected track-ended unit test; physical unplug not performed."
+    },
+    {
+      "id": "VOICE-15",
+      "family": "VOICE",
+      "requirement": "Provider error is visible.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-16",
+      "family": "VOICE",
+      "requirement": "Network disconnect is handled.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-17",
+      "family": "VOICE",
+      "requirement": "Reconnect does not duplicate speech.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "VOICE-18",
+      "family": "VOICE",
+      "requirement": "No hidden audio capture continues after stop.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+              "line": 67
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-02: stop releases capture before persistence finishes",
+              "line": 39
+            }
+          ]
+        },
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+              "line": 110
+            }
+          ]
+        }
+      ],
+      "limitation": "Synthetic device/injected lifecycle inputs; genuine MediaRecorder/IPC persistence. No physical microphone or STT acceptance."
+    },
+    {
+      "id": "VOICE-19",
+      "family": "VOICE",
+      "requirement": "Real latency measurements recorded.",
+      "status": "BLOCKED",
+      "evidence": [],
+      "limitation": "Requires explicit physical audio/service setup and genuine utterance/output acceptance; not fabricated."
+    },
+    {
+      "id": "VOICE-20",
+      "family": "VOICE",
+      "requirement": "Voice UI state matches actual stream state.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/voice-lifecycle.spec.ts",
+              "title": "AH-VOICE-03: navigating away cancels a pending microphone request",
+              "line": 110
+            }
+          ]
+        },
+        "docs/implementation/session-ah-titan-evidence/safety-unit-04.json"
+      ],
+      "limitation": "Starting/listening state corrected/tested with synthetic callbacks; full live conversation state not accepted."
+    },
+    {
+      "id": "CROSS-01",
+      "family": "CROSS",
+      "requirement": "Voice opens an existing permitted project.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-02",
+      "family": "CROSS",
+      "requirement": "Voice requests actual workspace search.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-03",
+      "family": "CROSS",
+      "requirement": "Voice explains real build output.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-04",
+      "family": "CROSS",
+      "requirement": "Voice starts an authorized test task.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-05",
+      "family": "CROSS",
+      "requirement": "Voice can pause an automation.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-06",
+      "family": "CROSS",
+      "requirement": "Voice can stop supported agent activity.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-07",
+      "family": "CROSS",
+      "requirement": "Voice-created source changes still require review.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-08",
+      "family": "CROSS",
+      "requirement": "Voice cannot bypass a denied permission.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-09",
+      "family": "CROSS",
+      "requirement": "Spoken completion accurately reflects actual task status.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "CROSS-10",
+      "family": "CROSS",
+      "requirement": "Closing voice session does not corrupt unrelated running work.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "EDIT-01",
+      "family": "EDIT",
+      "requirement": "Inline red/green appears in central Monaco.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+              "line": 362
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-02",
+      "family": "EDIT",
+      "requirement": "Preview leaves actual files unchanged.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+              "line": 362
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-03",
+      "family": "EDIT",
+      "requirement": "Reject leaves actual files unchanged.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+              "line": 362
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-04",
+      "family": "EDIT",
+      "requirement": "Accept applies exact approved hunk.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "hunk-level review accepts one edit, rejects another and applies only the accepted hunks",
+              "line": 420
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-05",
+      "family": "EDIT",
+      "requirement": "Multi-file proposals remain correct.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "multi-file proposal: accept one file, reject the other; the decision persists across restart",
+              "line": 474
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-06",
+      "family": "EDIT",
+      "requirement": "Stale source is refused.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "a proposal that goes stale on disk is refused instead of overwriting",
+              "line": 578
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-07",
+      "family": "EDIT",
+      "requirement": "Dirty buffers are protected.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "dirty buffers block approval; project switching isolates conversations and proposals",
+              "line": 605
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-08",
+      "family": "EDIT",
+      "requirement": "Project/window isolation holds.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/multi-window.spec.ts",
+              "title": "AI context and proposals stay in their originating window",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-09",
+      "family": "EDIT",
+      "requirement": "Editor state remains stable.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-coding.spec.ts",
+              "title": "P0: an AI proposal never hijacks the editor; changes open only on explicit review",
+              "line": 718
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EDIT-10",
+      "family": "EDIT",
+      "requirement": "Real build/test can follow approved changes.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/ai-build-integration.spec.ts",
+              "title": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+              "line": 72
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled loopback AI fixtures; actual source, editor, filesystem and supported build services. Not a spoken request."
+    },
+    {
+      "id": "EXT-01",
+      "family": "EXT",
+      "requirement": "Genuine registry discovery where authorized.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-marketplace.spec.ts",
+              "title": "marketplace searches with pagination, opens real details and installs a verified package",
+              "line": 47
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled registry fixture, not newly authorized live public discovery."
+    },
+    {
+      "id": "EXT-02",
+      "family": "EXT",
+      "requirement": "Compatible VSIX installs.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-03",
+      "family": "EXT",
+      "requirement": "Real extension activation.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-04",
+      "family": "EXT",
+      "requirement": "Contributed sidebar icon.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+              "line": 193
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-05",
+      "family": "EXT",
+      "requirement": "Functional tree view.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-06",
+      "family": "EXT",
+      "requirement": "Genuine command execution.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-07",
+      "family": "EXT",
+      "requirement": "Secure webview.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+              "line": 193
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-08",
+      "family": "EXT",
+      "requirement": "Two-way messaging.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "a contributed webview renders real local resources, exchanges messages and is isolated",
+              "line": 193
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-09",
+      "family": "EXT",
+      "requirement": "Configuration persistence.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/multi-window.spec.ts",
+              "title": "VSIX contributed views and settings stay scoped to their workspace window",
+              "line": 550
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-10",
+      "family": "EXT",
+      "requirement": "Disable/uninstall cleanup.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+              "line": 83
+            }
+          ]
+        }
+      ],
+      "limitation": "Stop/reactivation cleanup covered; complete uninstall lifecycle requires its exact journey mapping."
+    },
+    {
+      "id": "EXT-11",
+      "family": "EXT",
+      "requirement": "Permission bypass rejected.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+              "line": 266
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-12",
+      "family": "EXT",
+      "requirement": "Unsupported APIs reported.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+              "line": 266
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "EXT-13",
+      "family": "EXT",
+      "requirement": "Works inside packaged SXCLAW.",
+      "status": "PASSED",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/package-01/full.json"
+      ],
+      "limitation": "Compatible VSIX fixtures in actual AH executable; not arbitrary extensions."
+    },
+    {
+      "id": "EXT-14",
+      "family": "EXT",
+      "requirement": "Multiple windows remain isolated.",
+      "status": "PASSED",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/extension-runtime.spec.ts",
+              "title": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+              "line": 266
+            }
+          ]
+        }
+      ],
+      "limitation": "Compatible local VSIX fixtures and bounded API subset, not universal extension support."
+    },
+    {
+      "id": "AUTH-01",
+      "family": "AUTH",
+      "requirement": "Real supported sign-up completes.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUTH-02",
+      "family": "AUTH",
+      "requirement": "Real supported login completes.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUTH-03",
+      "family": "AUTH",
+      "requirement": "Incorrect credentials fail safely.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/regression-03/unit.json"
+      ],
+      "limitation": "Auth unit/transport fixtures only; real hosted login not accepted."
+    },
+    {
+      "id": "AUTH-04",
+      "family": "AUTH",
+      "requirement": "Password reset works where implemented.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/auth-site.spec.ts",
+              "title": "reset: sets a new password through Supabase and ends the recovery session",
+              "line": 142
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled auth-site transport fixture, not real account mutation."
+    },
+    {
+      "id": "AUTH-05",
+      "family": "AUTH",
+      "requirement": "OAuth redirects validated.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/auth-site.spec.ts",
+              "title": "callback: a Google code goes to the app, and the code leaves the address bar",
+              "line": 92
+            }
+          ]
+        }
+      ],
+      "limitation": "Controlled callback test plus PKCE units, not live OAuth sign-in."
+    },
+    {
+      "id": "AUTH-06",
+      "family": "AUTH",
+      "requirement": "Token refresh works.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUTH-07",
+      "family": "AUTH",
+      "requirement": "Logout invalidates session appropriately.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUTH-08",
+      "family": "AUTH",
+      "requirement": "App restart handles session correctly.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    },
+    {
+      "id": "AUTH-09",
+      "family": "AUTH",
+      "requirement": "Unauthorized user cannot read another user's data.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/SESSION_AH_AUTHENTICATION_AND_DATA.md"
+      ],
+      "limitation": "Source audit identifies missing core account partition; runtime cross-account acceptance not executed. P0 remains open for the multi-account privacy claim."
+    },
+    {
+      "id": "AUTH-10",
+      "family": "AUTH",
+      "requirement": "Secrets never appear in logs.",
+      "status": "PARTIAL",
+      "evidence": [
+        "docs/implementation/session-ah-titan-evidence/package-01/supply-chain/package-scan.json"
+      ],
+      "limitation": "Bounded static package/redaction scans; cannot prove secrets never appear in every log."
+    },
+    {
+      "id": "AUTH-11",
+      "family": "AUTH",
+      "requirement": "Offline or auth-server failure is handled correctly.",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "receipt": "docs/implementation/session-ah-titan-evidence/full-source-01.json",
+          "tests": [
+            {
+              "file": "e2e/app-surfaces.spec.ts",
+              "title": "Meeting Notes is its own workspace and navigation returns without losing state",
+              "line": 39
+            }
+          ]
+        }
+      ],
+      "limitation": "Offline app entry works; full auth-server failure/session transition mapping pending."
+    },
+    {
+      "id": "AUTH-12",
+      "family": "AUTH",
+      "requirement": "Account recovery and deletion match actual supported behavior.",
+      "status": "NOT TESTED",
+      "evidence": [],
+      "limitation": "No complete AH acceptance for this exact requirement."
+    }
+  ]
+}

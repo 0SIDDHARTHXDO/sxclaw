@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "startedAt": "2026-11-07T13:25:34.775Z",
+  "finishedAt": "2026-11-07T13:25:36.042Z",
+  "title": "AH browser fixture",
+  "result": "verified-local-browser-action",
+  "credentialDenied": true,
+  "scope": "Real installed Chromium via production BrowserWorker. Owned loopback fixture only; injected origin guard. Not main-process permission/SSRF or model-driven task acceptance."
+}

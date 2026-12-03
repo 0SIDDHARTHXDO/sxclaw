@@ -1,0 +1,237 @@
+/**
+ * Agent response workspace, driven through the REAL chat UI against a deterministic
+ * local provider (Milestone 35.5).
+ *
+ * There is no credential in this environment, so this does NOT prove anything about a
+ * hosted provider. What it does prove is the whole local chain: composer → chat IPC →
+ * provider adapter → HTTP + SSE streaming → message state → markdown/code rendering →
+ * stop. The model is a scripted OpenAI-compatible server in this process, configured
+ * through the app's own provider API (`kind: 'local'`, which the contract allows to
+ * point at 127.0.0.1).
+ */
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { expect, test } from 'playwright/test'
+import { closeApp, enterApp, launchApp } from './harness'
+
+/** A reply that exercises headings, a list, a fenced block and a table. */
+const RICH_REPLY = [
+  '## Done',
+  '',
+  'I added the retry helper and wired the queue:',
+  '',
+  '- `src/retry.ts` — new helper',
+  '- `src/queue.ts` — uses it',
+  '',
+  '```ts',
+  'export const retry = <T>(run: () => Promise<T>): Promise<T> => run()',
+  '```',
+  '',
+  '| Check | Result |',
+  '| --- | --- |',
+  '| typecheck | 0 |'
+].join('\n')
+
+const sseChunk = (content: string): string =>
+  `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`
+
+/**
+ * Scripted OpenAI-compatible server. The requested `model` selects the behaviour:
+ * `fixture-ok` streams RICH_REPLY, `fixture-slow` drips a long reply so Stop can be
+ * pressed mid-flight, `fixture-error` answers 500.
+ */
+async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string }> {
+  const server = createServer((request, response) => {
+    // Model verification reads GET /v1/models; answer it for every fixture model.
+    if ((request.method ?? 'GET') === 'GET' && (request.url ?? '').includes('/models')) {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({
+        data: ['fixture-ok', 'fixture-slow', 'fixture-error'].map((id) => ({
+          id,
+          name: id,
+          context_window: 8_192,
+          capabilities: ['streaming', 'tools']
+        }))
+      }))
+      return
+    }
+    let body = ''
+    request.on('data', (chunk) => { body += chunk.toString('utf8') })
+    request.on('end', () => {
+      let model = ''
+      let lastMessage = ''
+      try {
+        const parsed = JSON.parse(body) as {
+          readonly model?: unknown
+          readonly messages?: readonly { readonly content?: unknown }[]
+        }
+        model = String(parsed.model ?? '')
+        const last = parsed.messages?.[parsed.messages.length - 1]
+        lastMessage = typeof last?.content === 'string' ? last.content : ''
+      } catch {
+        model = ''
+        lastMessage = ''
+      }
+      if (model === 'fixture-error') {
+        response.writeHead(500, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ error: { message: 'scripted failure', type: 'server_error' } }))
+        return
+      }
+      response.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive'
+      })
+      if (model === 'fixture-slow' && lastMessage.includes('Stream something long')) {
+        const words = Array.from({ length: 40 }, (_, index) => `part${String(index)} `)
+        let sent = 0
+        const timer = setInterval(() => {
+          if (sent >= words.length || response.destroyed) {
+            clearInterval(timer)
+            if (!response.destroyed) response.end('data: [DONE]\n\n')
+            return
+          }
+          response.write(sseChunk(words[sent] ?? ''))
+          sent += 1
+        }, 180)
+        // Watch the RESPONSE: the request stream closes as soon as the body is
+        // consumed, which would cancel the stream before the first chunk.
+        response.on('close', () => clearInterval(timer))
+        return
+      }
+      // fixture-ok (and any other prompt): the whole reply in a few deltas, then the terminator.
+      const parts = RICH_REPLY.match(/[\s\S]{1,40}/gu) ?? []
+      for (const part of parts) response.write(sseChunk(part))
+      response.end('data: [DONE]\n\n')
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  const port = (server.address() as AddressInfo).port
+  return { server, baseUrl: `http://127.0.0.1:${port}/v1` }
+}
+
+
+/**
+ * Create the deterministic provider, then reload: the chat controller reads the
+ * provider registry when it mounts, exactly as it does when the user adds one in
+ * Settings and comes back. The provider itself is persisted by the app.
+ */
+async function configureProvider(page: import('playwright/test').Page, baseUrl: string, model: string): Promise<void> {
+  await enterApp(page)
+  const created = await page.evaluate(async ({ url, selectedModel }) => {
+    const api = window.desktopApi.providers
+    const result = await api.create({
+      kind: 'local',
+      label: 'Deterministic fixture',
+      baseUrl: url,
+      defaultModel: selectedModel
+    })
+    if (!result.ok) return { ok: false, error: result.error }
+    await api.update({ id: result.data.id, defaultModel: selectedModel, enabled: true })
+    // The chat only offers a provider whose model has been VERIFIED. Run the real
+    // verification against the fixture, then pin the default model.
+    const verified = await api.verifyModel({ id: result.data.id, model: selectedModel })
+    if (!verified.ok) return { ok: false, error: verified.error }
+    await api.setDefaultModel({ id: result.data.id, model: selectedModel })
+    return { ok: true, id: result.data.id }
+  }, { url: baseUrl, selectedModel: model })
+  if (!created.ok) throw new Error(`provider create failed: ${JSON.stringify(created.error)}`)
+  await page.reload()
+  await enterApp(page)
+  // The composer now has a model; "Set up a model" is gone.
+  await expect(page.locator('.composer textarea')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.composer-toolbar')).not.toContainText('Set up a model', { timeout: 30_000 })
+}
+
+test('a task streams a real reply through the local provider and renders it fully', async () => {
+  test.setTimeout(240_000)
+  const { server, baseUrl } = await startFixtureProvider()
+  const running = await launchApp()
+  const { page } = running
+  try {
+    await configureProvider(page, baseUrl, 'fixture-ok')
+    await expect(page.locator('.composer textarea')).toBeVisible({ timeout: 20_000 })
+    await page.locator('.composer textarea').fill('Add a retry helper and wire the queue.')
+    await page.locator('.composer textarea').press('Enter')
+
+    // The user's request is its own row.
+    const userRow = page.locator('.message-row[data-role="user"]').first()
+    await expect(userRow).toContainText('Add a retry helper', { timeout: 60_000 })
+
+    // The assistant's reply arrives through the real stream and renders completely.
+    const assistant = page.locator('.message-row[data-role="assistant"]').first()
+    await expect(assistant.locator('.message-bubble h4')).toHaveText('Done', { timeout: 90_000 })
+    await expect(assistant.locator('.message-bubble li')).toHaveCount(2)
+    const code = assistant.locator('.code-block')
+    await expect(code.locator('.code-lang')).toHaveText('ts')
+    await expect(code).toContainText('export const retry')
+    await expect(assistant.locator('table.md-table')).toBeVisible()
+    await expect(assistant).not.toContainText('```')
+
+    // The run is a real session: it appears in the agent rail with a title.
+    await expect(page.locator('.agent-rail .agent-rail-item')).toHaveCount(1, { timeout: 30_000 })
+
+    // Scrolled to the end, the reply must not sit under the floating composer. This
+    // was a measured defect (78px of the last lines hidden) before the transcript
+    // reserved the composer's real height. The measurement is polled because the
+    // transcript settles asynchronously after a streamed reply (a fixed 300 ms wait
+    // read a mid-scroll frame under full-suite load); the assertion is unchanged.
+    await expect.poll(async () => page.evaluate(() => {
+      const transcript = document.querySelector('.transcript')
+      if (transcript !== null) transcript.scrollTop = transcript.scrollHeight
+      const composer = document.querySelector('.composer-wrap')
+      const bubbles = [...document.querySelectorAll('.message-row[data-role="assistant"] .message-bubble')]
+      const last = bubbles[bubbles.length - 1]
+      if (composer === null || last === undefined) return 0
+      return Math.max(0, last.getBoundingClientRect().bottom - composer.getBoundingClientRect().top)
+    }), { timeout: 15_000 }).toBe(0)
+
+    // Run Ledger row: the "mode · status" line must be readable in the 360px panel, not
+    // clipped to a fragment (it rendered 77px wide inside a 347px row before the fix).
+    await page.locator('.right-panel [role="tab"]', { hasText: 'Runs' }).click()
+    const subtitle = page.locator('.run-ledger-row-main small').first()
+    await expect(subtitle).toBeVisible({ timeout: 30_000 })
+    await expect(subtitle).toContainText('·')
+    const fit = await subtitle.evaluate((element) => ({
+      client: element.clientWidth,
+      scroll: element.scrollWidth,
+      text: (element.textContent ?? '').trim()
+    }))
+    // Fully rendered at this width — no truncation, and the label is not a fragment.
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client + 1)
+    expect(fit.text).toMatch(/^[a-z]+ · /i)
+  } finally {
+    await closeApp(running)
+    server.close()
+  }
+})
+
+test('Stop ends a streaming reply and the UI reports it as stopped', async () => {
+  test.setTimeout(180_000)
+  const { server, baseUrl } = await startFixtureProvider()
+  const running = await launchApp()
+  const { page } = running
+  try {
+    await configureProvider(page, baseUrl, 'fixture-slow')
+    await page.locator('.composer textarea').fill('Stream something long.')
+    await page.locator('.composer textarea').press('Enter')
+
+    // Streaming is real: partial text appears before the reply is complete.
+    const assistant = page.locator('.message-row[data-role="assistant"]').first()
+    await expect(assistant).toContainText('part0', { timeout: 90_000 })
+    await expect(assistant).not.toContainText('part39')
+
+    // THE reply stop: the composer's Stop button (aria-label "Stop"). The rc43
+    // quiet top bar removed the header Stop, and the voice row's "Stop speaking
+    // now" would otherwise win a loose /stop/i match.
+    const stop = page.getByRole('button', { name: 'Stop', exact: true }).first()
+    await expect(stop).toBeVisible({ timeout: 30_000 })
+    await stop.click()
+
+    // The turn ends as stopped, not as a completed reply.
+    await expect(page.locator('.message-status.warn')).toContainText(/stopped/i, { timeout: 30_000 })
+  } finally {
+    await closeApp(running)
+    server.close()
+  }
+})

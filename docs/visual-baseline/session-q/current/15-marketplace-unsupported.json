@@ -1,0 +1,14 @@
+{
+  "view": "Marketplace unsupported package",
+  "theme": "dark",
+  "fixture": "loopback-registry-incompatible",
+  "expected": [
+    "named refusal",
+    "no install"
+  ],
+  "file": "15-marketplace-unsupported.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 107144,
+  "sha256": "c3cb7d89ff4fbeddcdbd92877b93ebc9f3c394c280cd038103b4054d69330528"
+}

@@ -1,0 +1,976 @@
+{
+  "recordedAt": "2026-11-07T14:06:41.929Z",
+  "testCount": 194,
+  "tests": [
+    {
+      "file": "e2e/accessibility.spec.ts",
+      "name": "command palette, AI composer focus and reduced-motion mode work without a mouse",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/accessibility.spec.ts",
+      "name": "computed workbench text and focus indicators meet WCAG contrast ratios",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/accessibility.spec.ts",
+      "name": "125%, 150% and 200% text scaling keep the workbench usable without horizontal overflow",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/accessibility.spec.ts",
+      "name": "forced-colors mode keeps essential workbench controls visible and non-color state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/accessibility.spec.ts",
+      "name": "core surfaces expose roles, accessible names and selected state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/adaptive-ide.spec.ts",
+      "name": "Smart Entry maps a Flutter goal to the real Flutter template and writes a genuine scaffold",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/adaptive-ide.spec.ts",
+      "name": "Work with AI leaves the IDE for the real Agent workspace",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/adaptive-ide.spec.ts",
+      "name": "adaptive tools hide Android for a Node workspace, can be overridden, and reset",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/adaptive-ide.spec.ts",
+      "name": "named layouts change real panels and persist across a reload",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/adaptive-ide.spec.ts",
+      "name": "project library pins, safe switching and continue-recent work through the real app",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/agent-response.spec.ts",
+      "name": "a task streams a real reply through the local provider and renders it fully",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/agent-response.spec.ts",
+      "name": "Stop ends a streaming reply and the UI reports it as stopped",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-build-integration.spec.ts",
+      "name": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "explain selection sends the real selection to the provider and shows the answer",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "AI chat reviews the same exact context before streaming a real reply",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "a custom-model provider configured outside CODE appears in IDE chat and receives the selected request",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "fix code proposes a reviewable patch; accepting writes exactly the approved file",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "hunk-level review accepts one edit, rejects another and applies only the accepted hunks",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "multi-file proposal: accept one file, reject the other; the decision persists across restart",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "a traversal proposal is refused before any file is touched",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "a symlink escape becomes a visible issue and cannot be accepted",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "a proposal that goes stale on disk is refused instead of overwriting",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "dirty buffers block approval; project switching isolates conversations and proposals",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "build failure explanation and approved test runs use the real task services",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "without a configured provider the action refuses honestly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-coding.spec.ts",
+      "name": "P0: an AI proposal never hijacks the editor; changes open only on explicit review",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/ai-typing-stream.spec.ts",
+      "name": "typing in 30 open tabs stays responsive during AI streaming",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/android.spec.ts",
+      "name": "Android panel parses the real project, lists variants, and refuses a build without a wrapper",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/android.spec.ts",
+      "name": "Android real acceptance: build, install, launch and logcat on a real device",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/android.spec.ts",
+      "name": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/android.spec.ts",
+      "name": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/app-surfaces.spec.ts",
+      "name": "settings owns model configuration and its dialogs open and dismiss with Escape",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/app-surfaces.spec.ts",
+      "name": "Meeting Notes is its own workspace and navigation returns without losing state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/approval-ownership.spec.ts",
+      "name": "AH-SEC-04: approval reaches its originating window and another window cannot answer it",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "callback: a Google code goes to the app, and the code leaves the address bar",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "callback: a cancelled Google consent is explained and reported to the app",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "callback: a confirmed sign-up email says so",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "callback: an expired email link never shows Supabase's raw text",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "callback: implicit tokens are never forwarded; a recovery link moves to the reset page",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "reset: sets a new password through Supabase and ends the recovery session",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "reset: Supabase refusing the same password is explained and can be retried",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "reset: an expired reset link says so and offers no form",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/auth-site.spec.ts",
+      "name": "landing page and styles load under the production CSP",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/build-dag.spec.ts",
+      "name": "builds dependencies first and shows real per-project output and state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/build-dag.spec.ts",
+      "name": "refuses a dependency cycle and runs nothing instead of inventing an order",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/bundled-runtime.spec.ts",
+      "name": "offline fresh install: bundled runtime hydrates, probes, registers and reads ready",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/bundled-runtime.spec.ts",
+      "name": "real release bundle hydrates the official Node archive offline (when prepared)",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/catalog-install.spec.ts",
+      "name": "E4/E8: signed catalog → pinned-key verification → consent → install reaches ready",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/checkpoint-review.spec.ts",
+      "name": "Runs checkpoint: external conflict preserves bytes, fresh selected review restores exactly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/cloud.spec.ts",
+      "name": "pairs this device, refuses a wrong code, and never fakes a connection",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/cloud.spec.ts",
+      "name": "the identity survives a restart and keeps its fingerprint",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/code-journeys.spec.ts",
+      "name": "J1/J8: open a folder, edit a file, save, and the change lands on disk (offline)",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/code-journeys.spec.ts",
+      "name": "J9: reopening the same profile restores the workspace and its open tab",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/code-journeys.spec.ts",
+      "name": "§13.5 / FR-CODE-069: force-push is a locked, non-toggleable guarantee",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/compiled-refusal.spec.ts",
+      "name": "compiled and mobile build tasks name the missing toolchain instead of faking a run",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/crash-recovery.spec.ts",
+      "name": "a real renderer crash triggers the product auto-reload (product-log evidence)",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/crash-recovery.spec.ts",
+      "name": "hard termination and relaunch restore the workspace, tabs and saved source",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/csharp-framework.spec.ts",
+      "name": "C# project: real csc build, run the artifact, a real compile error, then a clean rebuild",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/debug.spec.ts",
+      "name": "real debugpy: gutter breakpoint, launch, stop, frame, variables, continue, disconnect",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/debug.spec.ts",
+      "name": "real Node.js: built-in inspector adapter stops on a breakpoint with real variables",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/debug.spec.ts",
+      "name": "conditional breakpoint pauses only on a match, then a logpoint prints without pausing",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/debug.spec.ts",
+      "name": "attaches to an externally started Node process and detaches without stopping it",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/debug.spec.ts",
+      "name": "Restart starts a new execution that hits the same breakpoint again",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/designer.spec.ts",
+      "name": "HTML designer: real tree, visual selection, text/style edits, undo/redo and source save",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/designer.spec.ts",
+      "name": "designer save refuses an external edit and a dirty Monaco buffer",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/designer.spec.ts",
+      "name": "malformed HTML is preserved and enters read-only designer mode",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/designer.spec.ts",
+      "name": "two windows design independent documents on their own preview servers",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/designer.spec.ts",
+      "name": "native window close Save All persists dirty designer source",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/development-ownership.spec.ts",
+      "name": "R-WIN: two native project windows keep toolchain selections and project actions isolated",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/diagnostics-ownership.spec.ts",
+      "name": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/diagnostics.spec.ts",
+      "name": "shows real measurements and cleans only disposable data",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/dotnet-debug.spec.ts",
+      "name": "the .NET panel names the missing SDK and adapter instead of faking a session",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/dotnet-debug.spec.ts",
+      "name": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/dotnet.spec.ts",
+      "name": "C# console project: real SDK scaffold + build + run, or an honest named failure",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/editorconfig.spec.ts",
+      "name": "a root .editorconfig overrides indentation per file in the real editor",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "opens a secure renderer with the validated preload API",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "records startup milestones in the isolated profile",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "shuts down cleanly without leaving the Electron process alive",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "focuses the existing window and exits a second instance",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "shows a safe recovery view when renderer navigation fails",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/electron-smoke.spec.ts",
+      "name": "restarts repeatedly from the same clean profile",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/environment-install.spec.ts",
+      "name": "E9.1: a Node project with a lockfile offers Install, runs the real task, and the state flips on evidence",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/environment-install.spec.ts",
+      "name": "E10: the skip-scripts variant runs npm ci --ignore-scripts and the state still flips",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-marketplace.spec.ts",
+      "name": "marketplace searches with pagination, opens real details and installs a verified package",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-marketplace.spec.ts",
+      "name": "extension discovery requires review; direct registry installation is refused",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-runtime-perf.spec.ts",
+      "name": "extension activation, webview startup, output bounds and process cleanup are measured",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-runtime.spec.ts",
+      "name": "real Uri/workspace.fs, tree, output channel, Quick Pick and validated Input Box",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-runtime.spec.ts",
+      "name": "a contributed webview renders real local resources, exchanges messages and is isolated",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-runtime.spec.ts",
+      "name": "two windows keep independent extension output; denied permissions and a killed host stay isolated",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extension-ui.spec.ts",
+      "name": "a VSIX contributes a real activity-bar view, tree, commands, configuration and keybinding",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/extensions.spec.ts",
+      "name": "install → disable → enable → restart → uninstall a declarative extension",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/flutter-debug.spec.ts",
+      "name": "Flutter debug mode is honest without a Flutter SDK and keeps Launch disabled",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/flutter-debug.spec.ts",
+      "name": "Flutter REAL debug acceptance on the managed emulator",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/format.spec.ts",
+      "name": "Format Document reports a missing formatter honestly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/languages.spec.ts",
+      "name": "detects the project type and shows probe-backed toolchain state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/languages.spec.ts",
+      "name": "shows the workspace project graph and a project's declared dependency",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/languages.spec.ts",
+      "name": "C# readiness distinguishes a .NET runtime from an SDK and names the missing debugger",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/languages.spec.ts",
+      "name": "shows the honest empty state for a folder with no project markers",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/lint.spec.ts",
+      "name": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/lsp-features.spec.ts",
+      "name": "real server: hover text, F12 to a cross-file declaration, references and outline",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/lsp.spec.ts",
+      "name": "real TypeScript server: diagnostic in Problems, navigate, fix in the editor clears it",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/lsp.spec.ts",
+      "name": "switching workspaces starts a fresh session instead of reusing a disposed one",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/marketplace-scale.spec.ts",
+      "name": "a 5,000-record catalog stays virtualized and search-responsive",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/memory-controls.spec.ts",
+      "name": "Explicit memory: CRUD, toggles, JSON files and deleted state survive restart",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "AI context and proposals stay in their originating window",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "concurrent tasks run in both windows with isolated output and cancellation",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "a restart restores both project windows, layouts and open tabs without restarting work",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "two windows debug independently and stopping one leaves the other at its breakpoint",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "both projects can build at the same time without sharing scheduler state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "dirty window close offers Cancel, Discard or Save All without silent data loss",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "VSIX contributed views and settings stay scoped to their workspace window",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "create project in a new window leaves the launching window untouched",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "light shell theme keeps the Monaco editor in the same theme",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "the project library reports a missing project without deleting its history",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/multi-window.spec.ts",
+      "name": "two native windows keep independent projects, files, layouts and same-project focus policy",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/native-debug.spec.ts",
+      "name": "the Native panel names the missing compiler, build system and adapter instead of faking a session",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/native-debug.spec.ts",
+      "name": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/native-launch-profile.spec.ts",
+      "name": "S-NDBG: native launch profiles never substitute Node and failed prebuild never launches old output",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/native-multi-window.spec.ts",
+      "name": "S-WIN: closing an actual native build window leaves another window Node debugger running",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/new-project.spec.ts",
+      "name": "New Project scaffold writes the static site, opens src/main.js, and refuses to clobber",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/node-attach.spec.ts",
+      "name": "Node attach uses a validated loopback endpoint and never kills the external process",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/packaged-startup.spec.ts",
+      "name": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+      "status": "skipped"
+    },
+    {
+      "file": "e2e/performance-instrumented.spec.ts",
+      "name": "measure cold file-open and warm tab-switch latency inside the renderer",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/performance.spec.ts",
+      "name": "large tree, many tabs, repeated tasks and debugger sessions stay bounded",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/permissions-access.spec.ts",
+      "name": "Permissions: reachable from the mounted Settings tab, list/revoke round-trip through real IPC",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/preview-multi-window.spec.ts",
+      "name": "a crashed preview renderer stops only its own server and leaves the IDE alive",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/preview-multi-window.spec.ts",
+      "name": "two project windows preview simultaneously; closing one preview never stops the other",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/preview.spec.ts",
+      "name": "Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/preview.spec.ts",
+      "name": "New Project static site previews immediately, and a workspace switch stops it",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/professional-projects.spec.ts",
+      "name": "S-CMAKE: actual Ninja Debug/Release targets, CTest, compiler failure and configuration restart",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/professional-projects.spec.ts",
+      "name": "S-PROJ: solution hierarchy opens real C# source without passive build or restore",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/professional-workbench.spec.ts",
+      "name": "the workbench uses neutral graphite surfaces in dark, light and system themes",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/professional-workbench.spec.ts",
+      "name": "the contextual project menu starts a real Node build and routes to the debugger",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/project-resume.spec.ts",
+      "name": "an interrupted creation is listed and resumes honestly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/python-attach.spec.ts",
+      "name": "attaches to an external debugpy target, hits a real breakpoint and detaches without killing it",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/python-attach.spec.ts",
+      "name": "a Python attach with no listener fails honestly and creates no live session",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/python-debug.spec.ts",
+      "name": "launch.json starts a real Python process and stops at a genuine breakpoint",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/renderer-security.spec.ts",
+      "name": "AH-SEC-01: unmanaged renderer cannot invoke privileged application IPC",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/renderer-security.spec.ts",
+      "name": "AH-VOICE-01: bounded recording bytes persist through real IPC",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/renderer-security.spec.ts",
+      "name": "AH-SEC-03: camera and denied microphone requests fail without starting capture",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/renderer-security.spec.ts",
+      "name": "AH-SEC-02: untrusted window cannot obtain microphone or camera permission",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/run-file.spec.ts",
+      "name": "runs the active JavaScript file and streams its real output",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/run-file.spec.ts",
+      "name": "detects the language from CONTENT when the extension is unknown",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/schedule-runtime.spec.ts",
+      "name": "AH-AUTO-01: cron task executes through gateway using the exact selected provider",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-t-projects.spec.ts",
+      "name": "T-PROJ: nested collapse, duplicate labels, filter, selection and source actions survive reload",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-t-projects.spec.ts",
+      "name": "T-PROJ: bounded large hierarchy searches real metadata without rendering every file",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-editor-restore.spec.ts",
+      "name": "U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-editor-restore.spec.ts",
+      "name": "U-EDIT: an external disk change is never silently overwritten",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-editor-restore.spec.ts",
+      "name": "U-EDIT: a missing restored file is actionable and Retry loads it after it returns",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-presets.spec.ts",
+      "name": "U-PRESET: real configured presets build, run, test and persist across reload",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-presets.spec.ts",
+      "name": "U-PRESET: a preset pinned to another compiler is refused without starting a task",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-presets.spec.ts",
+      "name": "U-PRESET: untrusted preset files are never evaluated by CMake",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-u-presets.spec.ts",
+      "name": "U-WIN: two windows retain independent configure-preset selections",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-v-ctest.spec.ts",
+      "name": "V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-v-ctest.spec.ts",
+      "name": "V-TEST: an untrusted CMake workspace never evaluates its CTest definitions",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-v-ctest.spec.ts",
+      "name": "V-TEST: CTest cancellation is managed and two windows keep independent CTest state",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-w-dotnet.spec.ts",
+      "name": "W-SDK/PROJ: runtime-only readiness, global.json, Solution Explorer metadata and refused build",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-w-dotnet.spec.ts",
+      "name": "W-WIN: two windows resolve independent global.json SDK requests",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-x-android.spec.ts",
+      "name": "X-PROJECT: Android app/library Explorer navigation, blocked offline actions and restart selection",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-x-android.spec.ts",
+      "name": "X-SAFE: trusted Android status never runs poisoned workspace version probes or Gradle bootstrap",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-x-android.spec.ts",
+      "name": "X-WIN: closing Android A preserves the real running Node debugger and AI/file state in B",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-y-flutter.spec.ts",
+      "name": "Y-PROJECT: Flutter/Dart metadata, dependency state, Explorer navigation and restart selection",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-y-flutter.spec.ts",
+      "name": "Y-WIN: closing Flutter A preserves the real running Node debugger and AI/file state in B",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/session-y-flutter.spec.ts",
+      "name": "Y-DART: a standalone Dart package stays distinct and offers no Flutter runtime action",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/soak-100.spec.ts",
+      "name": "100 real mixed cycles keep processes and tasks bounded",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/soak.spec.ts",
+      "name": "repeated task, debugger and project lifecycles stay bounded",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/task-orchestration.spec.ts",
+      "name": "dependency order, background readiness, problem matchers and reviewed shell execution",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/tasks.spec.ts",
+      "name": "real npm build/test, a failing task, cancellation, Python/TS run-file and a missing toolchain",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/terminal.spec.ts",
+      "name": "opens a real terminal, executes a command, and shows its output",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/test-explorer.spec.ts",
+      "name": "discovers a suite, runs its real task, and shows the captured output",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/test-explorer.spec.ts",
+      "name": "Run All executes two independent suites and reports the failing one honestly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/test-explorer.spec.ts",
+      "name": "streams live output and cancels ONE suite while the other completes",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/test-explorer.spec.ts",
+      "name": "bounded parallelism: limits 1-4 are genuine process concurrency and a fifth suite waits",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/textmate.spec.ts",
+      "name": "a contributed TextMate grammar colorizes its language in the real editor",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/tier1-host.spec.ts",
+      "name": "a Tier 1 extension runs only after the grant, with no ambient authority",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/toolchain-selection.spec.ts",
+      "name": "R-ENV: native installation picker validates MSVC, project UI builds/runs real C++ and persists selection",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/toolchain-selection.spec.ts",
+      "name": "R-ENV: an invalid existing installation leaves configuration unchanged",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/typing-benchmark.spec.ts",
+      "name": "single-file Monaco input appears promptly",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/visual-baseline.spec.ts",
+      "name": "capture the deterministic dark/light workbench, tools, AI and debugger baseline",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/voice-lifecycle.spec.ts",
+      "name": "AH-VOICE-02: stop releases capture before persistence finishes",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/voice-lifecycle.spec.ts",
+      "name": "AH-VOICE-04: real MediaRecorder encodes synthetic device input after native consent",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/voice-lifecycle.spec.ts",
+      "name": "AH-VOICE-03: navigating away cancels a pending microphone request",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/vscode-config.spec.ts",
+      "name": "a supported .vscode/settings.json applies real editor behavior without executing project code",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/vscode-config.spec.ts",
+      "name": "a real .vscode/tasks.json process task runs with cwd/env and reports unsupported entries",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/vscode-launch.spec.ts",
+      "name": "launch.json runs its preLaunchTask and then starts a real Node session with breakpoints",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/workspaces.spec.ts",
+      "name": "IDE, Agent and Computer are distinct workspaces and nothing was lost",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/workspaces.spec.ts",
+      "name": "the navigator control collapses the workspace rail instead of a dead column",
+      "status": "expected"
+    },
+    {
+      "file": "e2e/workspaces.spec.ts",
+      "name": "the layout stays coherent at the minimum window size",
+      "status": "expected"
+    },
+    {
+      "file": "ui/screens.spec.ts",
+      "name": "assistant response surface renders production markdown, code and tool rows",
+      "status": "expected"
+    },
+    {
+      "file": "ui/screens.spec.ts",
+      "name": "Files moves, previews, attaches selected rows, and excludes only eligible files",
+      "status": "expected"
+    },
+    {
+      "file": "ui/screens.spec.ts",
+      "name": "Context J/K, Space, and Ctrl+Shift+A are owned by the mounted list",
+      "status": "expected"
+    },
+    {
+      "file": "ui/screens.spec.ts",
+      "name": "Skills uses one roving row, jumps classes, toggles, and inserts commands",
+      "status": "expected"
+    },
+    {
+      "file": "ui/screens.spec.ts",
+      "name": "renders What/Why/Tried, localized actions, dismiss, and an expandable copyable Details",
+      "status": "expected"
+    }
+  ]
+}

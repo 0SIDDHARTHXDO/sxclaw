@@ -1,0 +1,8 @@
+{
+  "emptyRejected": true,
+  "missingRejected": true,
+  "sameSizeMismatchRejected": true,
+  "matchingPassed": true,
+  "workflowParses": true,
+  "buildScriptParses": true
+}

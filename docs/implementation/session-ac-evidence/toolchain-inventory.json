@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-11-06",
+  "correction": "The initial PATH-only probe (toolchain-inventory-initial-path-probe.json) underreported installed tools. This corrected inventory adds vswhere and standard-root verification and is authoritative.",
+  "verified": {
+    "msvcBuildTools": { "root": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools", "vcToolsVersion": "14.44.35207", "cl": true, "link": true, "discovery": "vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath" },
+    "cmakeVsBundled": { "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe", "version": "cmake version 3.31.6-msvc6" },
+    "ctestNinjaVsBundled": { "ctest": true, "ninja": true },
+    "dotnet": { "sdks": [], "runtimes": ["Microsoft.NETCore.App 9.0.7", "Microsoft.WindowsDesktop.App 9.0.7"], "note": "Runtime-only; no SDK. Build/test/managed-debug acceptance BLOCKED, readiness UI already reports this distinction." },
+    "node": "v24.20.0",
+    "python": "present on PATH"
+  },
+  "missing": ["lldb-dap", "gdb", "clangd", "netcoredbg/vsdbg", ".NET SDK", "JDK", "Android SDK/platform-tools/build-tools/cmdline-tools", "adb", "gradle", "Android emulator + system image + AVD", "flutter", "dart"],
+  "plan": "SESSION_AC_INSTALLATION_APPROVAL.md — staged official sources; nothing installed, downloaded or licensed by Session AC"
+}

@@ -1,0 +1,27 @@
+{
+  "host": "win32",
+  "workload": "session-o",
+  "projectOpenMs": 211,
+  "largeTreeExpandMs": 185,
+  "eightTabSwitchesMs": 1743,
+  "taskRunMs": [
+    989,
+    964,
+    962
+  ],
+  "taskStopMs": 239,
+  "debuggerInitMs": [
+    517,
+    502
+  ],
+  "postWorkloadInputMs": 65,
+  "mainRssBefore": 155619328,
+  "mainRssAfter": 182419456,
+  "electronProcessesBefore": 5,
+  "electronProcessesAfter": 5,
+  "rendererHeap": 56800000,
+  "taskState": {
+    "runs": 4,
+    "running": 0
+  }
+}

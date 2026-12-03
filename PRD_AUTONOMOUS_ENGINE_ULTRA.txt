@@ -1,0 +1,625 @@
+================================================================================
+PRD SUPPLEMENT — "SENTIENT DESKTOP ENGINE" (SDE)
+The Autonomous Perception + Reasoning + Action Engine
+Codename: NOVA-CORE
+Supplement to: PRD_DETAILED.txt (PART M) + PRD_COMPUTER_USE_ULTRA.txt
+Priority: P0 — This is the HERO feature and the most dangerous subsystem.
+Design mandate: HYPER-REALISTIC. FAST. HUMAN-LIKE. MODEL-AGNOSTIC (BYOK).
+QUALITY OVER QUANTITY OF CODE. Zero-compromise on safety + Esc-stop.
+================================================================================
+
+READ THIS FIRST — ENGINEERING PHILOSOPHY
+  NOVA-CORE makes ANY user-supplied model (GPT-4o, Claude, Gemini, a local
+  Qwen-VL, whatever) behave like a skilled human sitting at the computer:
+  it perceives the whole machine continuously, builds an internal world
+  model, decides WHETHER to answer in text or physically operate the PC,
+  asks for screen access through a clean GUI, then acts fast and verifies.
+  The intelligence is NOT in the model alone — it is in the ENGINE
+  SCAFFOLDING around the model: perception fusion, world-state memory,
+  tool grounding, planning, and a hard real-time safety layer. A mediocre
+  model + great scaffolding beats a great model + naive scaffolding.
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+  0.  Definitions & Component Map
+  1.  The "Brain": Modality Router (text vs. act vs. ask-for-screen)
+  2.  Screen Access Request GUI (consent, live, human-friendly)
+  3.  Real-Time Perception Engine (the "eyes" — full-PC sensing)
+  4.  World Model (the "memory of the machine" — what it knows)
+  5.  Cognitive Loop (Perceive→Understand→Plan→Act→Verify→Learn)
+  6.  Speed Architecture (how it stays FAST — hard latency budgets)
+  7.  Human-Like Interaction Layer (mouse/keyboard realism)
+  8.  Deep App Mastery (After Effects / Premiere / pro-app example, full)
+  9.  System Doctor (diagnose & fix PC bugs/problems)
+  10. Autonomous Skill Synthesis (creates NEW skills when none exist)
+  11. Automation Fabric (handles every automation type)
+  12. Screen Sharing Fallback (when local capture is blind)
+  13. The Esc-Stop / Kill-Switch (real-time, unbypassable)
+  14. Safety, Guardrails, "Dangerous Part" containment
+  15. Model-Agnostic Adapter (make ANY model capable)
+  16. Data Contracts / APIs / State Machines
+  17. Performance, Testing, Acceptance (hyper-strict)
+  18. New Skills Catalog (to build) + Skill authoring specs
+
+================================================================================
+0. DEFINITIONS & COMPONENT MAP
+================================================================================
+  NOVA-CORE = the whole engine. Sub-components:
+   • ROUTER      — decides modality (answer/act/ask).
+   • PERCEPTION  — captures + interprets screen/system in real time.
+   • WORLDMODEL  — persistent + live structured model of the PC.
+   • PLANNER     — turns goals into ordered, verifiable steps.
+   • OPERATOR    — executes steps (mouse/keyboard/API/shell).
+   • VERIFIER    — checks each step's effect; triggers correction.
+   • DOCTOR      — system health diagnosis & repair.
+   • SYNTH       — generates & installs new skills on demand.
+   • SENTINEL    — real-time safety + Esc kill-switch (highest privilege).
+   • CONSENT-GUI — user-facing screen-access + live-control window.
+
+  Trust hierarchy (who can override whom):
+   SENTINEL > CONSENT-GUI(user) > ROUTER > PLANNER > OPERATOR.
+   SENTINEL can halt everything in <100ms; nothing can disable SENTINEL.
+
+================================================================================
+1. THE "BRAIN" — MODALITY ROUTER (text vs. act vs. ask-for-screen)
+================================================================================
+
+1.1 GOAL: When the user gives a task, the engine must DECIDE, like a human
+    assistant, one of:
+      (A) ANSWER IN TEXT      — pure knowledge/chat, no machine action.
+      (B) ACT VIA API/SHELL   — do it with tools/skills, no GUI needed.
+      (C) ACT ON SCREEN (CU)  — must see & drive the GUI → request screen.
+      (D) ASK / CLARIFY        — task ambiguous or risky.
+    It may also CHAIN: answer + offer to act; or ask, then act.
+
+1.2 ROUTER PIPELINE (runs before any heavy work — cheap, <300ms):
+    Step 1 Intent classification (single fast model call OR local
+      classifier). Output JSON:
+      { intent: "chat|do|control|clarify",
+        needs_screen: bool, needs_files: bool, needs_web: bool,
+        target_apps: [..], risk: "low|medium|high|destructive",
+        confidence: 0..1, missing_info: [..] }
+    Step 2 Tool-availability check: can this be done with a skill/API/shell
+      WITHOUT GUI? (query capability registry). If yes → route B.
+    Step 3 If GUI strictly required (native app, visual task, no API) →
+      route C → trigger Screen Access Request GUI (Section 2).
+    Step 4 If confidence < 0.6 OR missing_info non-empty → route D (ask).
+    Step 5 If risk == destructive → force D (confirm) before any C/B.
+
+1.3 DECISION HEURISTICS (encode as PLANNER preamble + few-shot):
+    "Prefer the cheapest capable path: knowledge→answer; API/skill→use it;
+     shell→use it; built-in browser→use it; SCREEN CONTROL is the LAST
+     resort, only for native GUI apps (Adobe, games, installers, legacy
+     software) or when the user explicitly wants on-screen action or visual
+     verification. If you cannot see what you need, request screen access;
+     if local capture is blind (DRM/secure surface), request screen
+     sharing." 
+    Examples baked in:
+      "what's 20% of 340" → A (text).
+      "rename these files by content" → B (shell/skill).
+      "open After Effects and export this comp" → C (screen).
+      "delete my Downloads folder" → D then B (confirm→trash).
+
+1.4 UI SURFACING OF THE DECISION
+    The chat shows a tiny "decision chip" before acting:
+      💬 "Answering here" | ⚙ "Doing this with tools" |
+      🖥 "I need to use your screen — requesting access" | ❓ "Quick question"
+    Transparent + builds trust; user can click chip → "do it differently"
+    (force text / force tools / force manual).
+
+================================================================================
+2. SCREEN ACCESS REQUEST GUI (CONSENT + LIVE CONTROL WINDOW)
+================================================================================
+
+2.1 WHEN the router chooses route C, a dedicated GUI appears (not just a
+    yes/no toast) — a proper interactive panel so the user stays in control.
+
+2.2 PRE-FLIGHT CONSENT CARD (in chat + optional floating window)
+    Contents:
+      • Title: "I need to use your screen"
+      • Plain-language plan: numbered steps the agent intends to do
+        ("1. Open After Effects  2. Open project X  3. Adjust export
+         settings  4. Render to MP4  — I'll pause before overwriting files")
+      • Target apps + requested permission tier per app (Full/Click/Read),
+        each with a dropdown the user can downgrade.
+      • Scope toggles: "Only these apps" (default) vs "Whole screen".
+      • Data-safety line: what it will NOT do ("won't submit/pay/send
+        without asking").
+      • Buttons: [Allow & Watch Live] (primary) · [Allow in Background] ·
+        [Just answer in text instead] · [Cancel]
+      • Checkbox: "Remember for these apps this session".
+    SENTINEL rule: this card is rendered by a protected window that CU
+    cannot click itself (input to it is ignored while it's focused).
+
+2.3 LIVE CONTROL WINDOW ("Co-pilot HUD") — shown during action
+    A always-on-top, capture-excluded panel (never appears in the AI's own
+    screenshots). Layout:
+      ┌───────────────────────────────────────────────┐
+      │ 🤖 NOVA is controlling your PC     ⏸  ⏹  👁    │
+      │ Step 4/12 · Adjusting export settings · 2.1s   │
+      │ ───────────────────────────────────────────── │
+      │ Now: click 'Render' button (After Effects)     │
+      │ Next: set format to H.264                      │
+      │ [Take Over]  [Skip Step]  [Slow Mode]  [Log]   │
+      └───────────────────────────────────────────────┘
+    • Live thumbnail of what the AI currently "sees" (its processed view),
+      so the user can confirm it's perceiving correctly.
+    • "Take Over" instantly pauses AI, gives mouse/kb back to user; resume
+      when ready.
+    • "Slow Mode" adds visible 800ms pauses + highlights each target before
+      clicking (trust/debug).
+    • Big persistent reminder: "Press Esc anytime to stop".
+    • Drag anywhere; docks to a corner; shrinks to a pill on click.
+
+2.4 POST-RUN SUMMARY CARD: what was done, files changed, screenshots,
+    "Undo where possible" button (uses recorded actions + OS trash), and
+    "Review full session" (Section 16 of CU ultra doc).
+
+================================================================================
+3. REAL-TIME PERCEPTION ENGINE (THE "EYES")
+================================================================================
+
+3.1 MANDATE: perceive the WHOLE computer continuously and accurately, at
+    low latency, and turn raw pixels+system state into a rich, structured
+    understanding a model can reason over like a human glance.
+
+3.2 CAPTURE LAYER (real-time, efficient)
+    • Continuous frame source: Windows Desktop Duplication (DXGI) / macOS
+      ScreenCaptureKit / Linux PipeWire portal. Runs a capture thread at
+      adaptive FPS: idle 2fps, active-task 8–15fps, "watch/monitor" mode
+      up to 30fps for change detection; GPU-side where possible.
+    • Multi-monitor aware; per-window capture available (capture single app
+      even if occluded, via window-level duplication) — critical for
+      driving one app precisely.
+    • Delta-only pipeline: hardware/CPU frame-diff; only changed tiles are
+      re-encoded/re-analyzed → massive CPU/token savings.
+    • Capture-exclusion for our own HUD/overlays (WDA_EXCLUDEFROMCAPTURE).
+
+3.3 PERCEPTION FUSION (multi-source understanding, NOT pixels alone)
+    The engine fuses FOUR perception channels into one scene graph:
+      (1) VISION: the (downscaled) screenshot for the VLM.
+      (2) ACCESSIBILITY TREE: UIA (Win) / AXAPI (mac) / AT-SPI (Linux) —
+          exact controls, roles, names, values, bounding boxes, states
+          (enabled/checked/focused). This is the SUPERPOWER: precise,
+          text-based, cheap, and clickable by handle — no pixel guessing.
+      (3) OCR: local high-speed OCR (WinRT OCR / Vision.framework /
+          Tesseract) for text the a11y tree misses (canvas, custom UI),
+          returns text + word boxes.
+      (4) SYSTEM STATE: focused app/window, process list, cursor pos,
+          clipboard type, open dialogs, active audio, network state,
+          recent file activity.
+    Fusion output = SCENE GRAPH (JSON): a hierarchy of elements each with
+      {id, role, name, text, bbox, tier, source(vision|a11y|ocr),
+       interactable, confidence}. Elements deduped/merged across sources
+      (a11y trusted for geometry, OCR/vision fill gaps).
+
+3.4 SEMANTIC LABELING & "WHAT AM I LOOKING AT"
+    The engine classifies the current context every frame-change:
+      app identity, screen type (editor / dialog / menu / video-scrubber /
+      terminal / error-modal), salient regions (toolbar, timeline, canvas),
+      and "affordances" (what can be done here). A small local model
+      (OmniParser-v2 / a fine-tuned classifier) + rules produce this so the
+      big VLM gets a compact, pre-digested scene, not raw pixels only.
+
+3.5 REAL-TIME "SENSE" SIGNALS (so it reacts like a human)
+    • Change events: "new window appeared", "progress bar advanced to 80%",
+      "spinner stopped", "error dialog popped", "render finished".
+    • Wait-intelligence: instead of blind sleeps, it WATCHES for the exact
+      expected change (e.g. waits for AE render bar to hit 100%) with
+      timeouts — feels human and is fast.
+    • Attention model: focuses analysis on the region relevant to the
+      current step (e.g. the export dialog), not the whole 4K screen →
+      speed + accuracy.
+
+3.6 OUTPUT TO THE MODEL (per cognitive step)
+    A compact "PERCEPT PACKET":
+      { screenshot(region, downscaled),
+        scene_graph(top-N relevant elements),
+        state_text(app, window, step, elapsed, diffs since last),
+        recent_events[] }
+    Token-bounded; the a11y+OCR text means even a weak-vision model can act.
+
+================================================================================
+4. WORLD MODEL (THE "MEMORY OF THE MACHINE")
+================================================================================
+
+4.1 The engine maintains a persistent + live model of THIS computer so it
+    has "knowledge" like someone who uses the PC daily:
+    • INSTALLED APPS INDEX: scan Start Menu/Applications/registry/.desktop
+      → {name, exe, version, launch cmd, capabilities}. Refreshed on
+      change. Lets it instantly know "user has After Effects 2024 at PATH".
+    • APP CAPABILITY PROFILES: per-app knowledge packs (shipped + learned):
+      key shortcuts, menu structure, common workflows, export presets,
+      known dialogs. (Adobe suite, Office, browsers, VS Code, OBS, etc.)
+    • FILE/PROJECT AWARENESS: recent files, workspace layout, project types.
+    • HARDWARE/OS PROFILE: CPU/GPU/RAM, GPU encoders available (NVENC/
+      QuickSync) → informs "best export settings".
+    • USER PREFERENCES: learned defaults (preferred codecs, folders, naming).
+    • LEARNED UI MAPS: after operating an app once, it caches the verified
+      element locations/recipes (Section 10) so next time is faster and
+      cheaper (fewer model calls).
+    Storage: SQLite tables + JSON packs in {userData}/worldmodel/.
+    This is what makes it feel like it "knows everything about the PC".
+
+================================================================================
+5. COGNITIVE LOOP (PERCEIVE → UNDERSTAND → PLAN → ACT → VERIFY → LEARN)
+================================================================================
+
+5.1 HIERARCHICAL PLANNING (human-like: goal → subgoals → actions)
+    PLANNER produces a PLAN TREE:
+      GOAL: "Open project X in After Effects, edit, export best settings"
+        ├ S1 Ensure AE running with project X open
+        ├ S2 Make the requested edit (per user detail)
+        ├ S3 Open export/render queue
+        ├ S4 Choose optimal settings (from WorldModel hardware profile)
+        ├ S5 Start render, WATCH to completion
+        └ S6 Verify output file exists + report
+    Each step has: preconditions, the action(s), expected postcondition
+    (verifiable), fallback strategy, and risk flag.
+
+5.2 EXECUTION LOOP (per step) — implement exactly:
+    perceive() → PERCEPT PACKET (Section 3.6)
+    reason(model): given packet + plan + step → choose ONE grounded action
+      (prefer a11y element handle; else pixel; else keyboard shortcut).
+    sentinel.check(action) → allow/block/ask (Section 13/14).
+    operate(action) → inject (human-like, Section 7).
+    settle(): event-driven wait for expected change (Section 3.5).
+    verify(): did postcondition happen? (a11y state + diff + optional model
+      confirm). If YES → advance. If NO → correction policy:
+        retry-once → alternate-strategy → replan-subtree → ask-user →
+        fail-step.
+    learn(): on success, cache verified element/recipe into WorldModel.
+
+5.3 REPLANNING: if the screen state diverges from the plan (unexpected
+    dialog, app crashed, wrong project), PLANNER regenerates the affected
+    subtree from current perception — no blind continuation.
+
+5.4 PARALLEL PERCEPTION: perception runs on its own thread continuously;
+    the reasoning step always uses the freshest percept, so the AI reacts
+    to things that pop up mid-action (e.g. a "save changes?" dialog) like a
+    human would.
+
+================================================================================
+6. SPEED ARCHITECTURE (HARD LATENCY BUDGETS — "FKING FAST")
+================================================================================
+
+6.1 PRINCIPLE: minimize model round-trips; do everything cheap locally.
+6.2 TECHNIQUES (all mandatory):
+    • A11Y-FIRST ACTIONS: clicking by element handle needs NO vision token
+      and is instant + reliable. Target: >70% of actions via a11y, not
+      pixels.
+    • RECIPE CACHE / MACRO REPLAY: once a workflow is verified, store it as
+      a deterministic macro (element handles + keystrokes). Re-runs execute
+      with ZERO model calls on the happy path, only verification frames.
+    • REGION FOCUS: analyze only the relevant region, not full screen.
+    • DELTA CAPTURE: only changed tiles processed.
+    • PROMPT CACHING: system prompt + tool schemas + app capability pack
+      cached at the provider (Anthropic cache_control / OpenAI reuse) →
+      ~90% cheaper repeated input.
+    • SPECULATIVE PREFETCH: while a render/loading runs, pre-plan next
+      steps.
+    • LOCAL FAST PATHS: OCR, element search, waits, file ops = local, no
+      model.
+    • ADAPTIVE MODEL USE: use a small/fast model for routine steps (e.g.
+      confirm a button appeared) and the big model only for hard reasoning
+      — "cascade" (fast model first, escalate on low confidence).
+6.3 LATENCY BUDGETS (targets, enforced in perf tests):
+    • capture frame ≤ 30ms; a11y query ≤ 20ms; OCR region ≤ 60ms.
+    • local action inject ≤ 5ms; a11y click ≤ 30ms.
+    • reasoning step (cloud model) median ≤ 1.8s; cached/macro step ≤ 150ms.
+    • end-to-end simple GUI task (open app, click, type) ≤ 8s.
+    • Esc→full-stop ≤ 100ms (hard real-time, Section 13).
+6.4 THREADING: capture thread, perception/fusion thread, reasoning async,
+    injection on a dedicated input thread, SENTINEL on highest-priority
+    thread with its own event hook (never blocked by the others).
+
+================================================================================
+7. HUMAN-LIKE INTERACTION LAYER
+================================================================================
+7.1 Mouse: Bézier/human-curve motion with easing + micro-jitter + variable
+    speed; realistic settle before click; double-click timing within OS
+    threshold; drag with intermediate points. (Not for evading detection —
+    for reliability on hover-sensitive UIs and natural feel.)
+7.2 Keyboard: per-character delays with jitter; correct modifier hold/
+    release ordering; IME-safe path for non-Latin text (compose or
+    clipboard-paste with restore); respects app focus.
+7.3 Scrolling: smooth incremental with post-scroll perception to find the
+    target (never assume off-screen position).
+7.4 Timing realism: waits are event-driven (Section 3.5), not fixed — feels
+    like a human who watches and reacts.
+
+================================================================================
+8. DEEP APP MASTERY — WORKED EXAMPLE (ADOBE AFTER EFFECTS)
+================================================================================
+8.1 GOAL from user: "mera pc me After Effects hai, isme project X kholo,
+    us video ko edit karke best settings me export karo."
+
+8.2 HOW NOVA DOES IT (illustrates the whole engine):
+    1. WorldModel: confirms AE installed (version, path), knows hardware
+       has NVENC → prefers H.264/HEVC hardware encode; knows AE menu map
+       + shortcuts (from app capability pack).
+    2. Router → route C (native GUI, no API). Consent GUI shows plan;
+       user allows Full for AE, watch-live.
+    3. PLANNER plan tree: launch/focus AE → open project X (File>Open or
+       recent) → perform requested edit → Composition>Add to Render Queue
+       (or Media Encoder) → choose optimal preset from hardware profile →
+       set output path (ask before overwrite) → render → WATCH progress bar
+       via perception until 100% → verify MP4 exists → report size/specs.
+    4. Execution uses a11y where possible (AE has partial a11y; falls back
+       to menu navigation via keyboard + verified pixel/menu positions
+       cached into WorldModel after first success).
+    5. "Best settings" reasoning: engine consults capability pack + hardware
+       (resolution match source, H.264 high profile, VBR 2-pass or hardware
+       NVENC, bitrate by resolution/fps, AAC 320k audio, correct color) and
+       explains its choice in the HUD; user can override.
+    6. Long render → speculative wait with progress events; if AE throws an
+       error dialog (missing footage, out of memory) → perception catches
+       it → DOCTOR/PLANNER handles (relink footage, lower RAM preview) or
+       asks user.
+    7. Post-run summary: output path, duration, size, settings used.
+8.3 GENERALIZE: same pattern for Premiere, Photoshop, DaVinci, Blender,
+    Office, OBS, DAWs, IDEs, games' menus, installers. Ship "App Capability
+    Packs" (Section 4) for the top 30 pro apps; SYNTH (Section 10) creates
+    new packs on the fly for unknown apps by exploring menus safely.
+
+================================================================================
+9. SYSTEM DOCTOR (DIAGNOSE & FIX PC PROBLEMS)
+================================================================================
+9.1 The engine can act as a PC technician:
+    • Symptom intake (user describes, or engine observes error dialogs,
+      crashes, slowness).
+    • Telemetry gather (LOCAL, read-only first): CPU/RAM/disk/GPU usage,
+      running processes, startup items, event logs (Win Event Viewer /
+      Console.app / journalctl), driver versions, disk health (SMART),
+      temperatures, network diagnostics.
+    • Root-cause reasoning with model over gathered facts.
+    • Fix proposals ranked by safety; each fix = a plan with explicit,
+      reversible steps and a clear "what this changes".
+    • Execution ONLY after explicit user confirm for anything system-level;
+      always create a restore point / backup where the OS supports it
+      BEFORE changes; log every change for undo.
+    • Examples: kill runaway process, clear temp/cache, fix a stuck update,
+      repair a corrupt app profile, update a driver (download from vendor,
+      confirm), disable a bad startup item, run sfc/DISM (Win) with consent.
+9.2 HARD LIMITS: never touch registry/system files/drivers without explicit
+    per-action confirmation + backup; never disable security software;
+    never bypass the OS trash for deletions.
+
+================================================================================
+10. AUTONOMOUS SKILL SYNTHESIS (SYNTH — CREATES NEW SKILLS)
+================================================================================
+10.1 When a capability is missing, the engine BUILDS it as a reusable skill
+    instead of one-off fumbling:
+    • Detect gap: no existing skill/recipe covers the task.
+    • SYNTH generates a skill: SKILL.md (name, description, triggers,
+      required_env, instructions) + optional scripts (node/python/ps1) +
+      optional cu_recipe (verified GUI steps).
+    • The new skill is DRY-RUN in a sandbox / on a scratch target, verified,
+      then installed into {userData}/skills/ and enabled.
+    • User sees a card: "I created a new skill: <name> — [Review] [Keep]
+      [Discard]" with full source shown before keep (security review).
+    • Once kept, future similar tasks are fast + deterministic.
+10.2 SELF-IMPROVING RECIPES: every successful GUI workflow is auto-distilled
+    into a cu_recipe (element handles + keystrokes + verification points)
+    and attached to the relevant App Capability Pack → the engine literally
+    gets faster and more reliable the more it's used on this PC.
+10.3 GUARDRAILS: synthesized scripts run in the skill sandbox (cwd jail,
+    env allowlist, timeout, no keychain access); network/file scope shown
+    in the review card; nothing auto-runs destructive ops.
+
+================================================================================
+11. AUTOMATION FABRIC (HANDLES EVERY AUTOMATION TYPE)
+================================================================================
+One unified layer that picks the RIGHT automation mechanism per task:
+    • API/SDK automation (skills) — first choice.
+    • Shell/CLI + scripts — second.
+    • Native OS automation: Windows UIAutomation/COM/PowerShell, macOS
+      AppleScript/JXA/Shortcuts, Linux D-Bus/AT-SPI — for apps that expose
+      it (huge reliability win, e.g. Office via COM, Finder via AppleScript).
+    • Browser automation via built-in Playwright — for web.
+    • Computer Use (vision+input) — LAST resort for GUI-only apps.
+    • Scheduled/triggered automation (cron, file-watchers, event hooks,
+      "watch page/folder and act on change").
+    • Multi-app pipelines (chain apps: extract → transform → deliver).
+The PLANNER selects the highest-reliability mechanism available for each
+step (native-automation > CU whenever the app exposes scripting).
+
+================================================================================
+12. SCREEN SHARING FALLBACK (WHEN LOCAL CAPTURE IS BLIND)
+================================================================================
+12.1 Some surfaces can't be captured locally (DRM/Netflix, some secure
+    windows, protected GPU overlays, or a REMOTE machine). Then NOVA
+    switches to SCREEN-SHARING PERCEPTION:
+    • The app opens a Screen Share session (getDisplayMedia / native
+      picker) where the USER shares a screen/window to the app itself; the
+      shared video stream becomes the perception source.
+    • Also used for remote nodes / second PC: user shares that machine's
+      screen; NOVA perceives via the stream and acts via the remote node
+      agent (PART R of main PRD).
+    • WebRTC pipeline: capture → encode → local decode → same perception
+      fusion. Latency budget ≤ 200ms glass-to-percept.
+    • Consent GUI clearly states "using screen share to see this" and shows
+      the shared-region thumbnail in the HUD.
+12.2 If neither local capture nor share is possible for a region, the engine
+    tells the user honestly and asks how to proceed (never guesses blindly).
+
+================================================================================
+13. THE ESC-STOP / KILL-SWITCH (SENTINEL) — REAL-TIME, UNBYPASSABLE
+================================================================================
+13.1 WHY: This engine drives the real machine; the user MUST be able to
+    stop it instantly and totally. This is a P0 safety guarantee.
+13.2 IMPLEMENTATION:
+    • Global low-level hooks: Windows WH_KEYBOARD_LL / macOS CGEventTap /
+      Linux evdev grab — running on SENTINEL's dedicated high-priority
+      thread, independent of the reasoning/injection threads.
+    • Trigger surface (any of): press Esc; double-tap Ctrl; move mouse
+      violently (>800px/150ms); click HUD ⏹; close HUD; workstation lock;
+      configurable global hotkey.
+    • On trigger (≤100ms hard budget):
+        1. Set global ABORT flag (atomic) — every module polls it between
+           micro-steps.
+        2. Cancel any in-flight input injection queue immediately.
+        3. RELEASE ALL HELD KEYS/MODIFIERS/MOUSE BUTTONS (critical: no
+           stuck Ctrl/Shift/mouse-down left on the user's system).
+        4. Abort model streams (close connections).
+        5. Freeze OPERATOR; PERCEPTION may keep running (harmless).
+        6. HUD shows "STOPPED by you" + what was mid-way + [Resume?]
+           [Undo last action] [Done].
+    • Injection design makes this safe: inputs are sent as SMALL atomic
+      chunks with an abort-check between each, and every key-down has a
+      guaranteed paired key-up on abort. No long uninterruptible sends.
+13.3 CANNOT BE DISABLED: SENTINEL cannot be turned off by the agent, by a
+    skill, or by CU; our own permission/settings screens are BLOCKED tier to
+    CU so the agent can't grant itself more power or silence the kill-switch.
+13.4 DEAD-MAN OPTIONS (configurable): "hold to allow" mode (agent only acts
+    while a key is held) for maximum-control users; "confirm each step"
+    mode; "slow mode".
+
+================================================================================
+14. SAFETY, GUARDRAILS, "DANGEROUS PART" CONTAINMENT
+================================================================================
+14.1 This is the most dangerous subsystem — treat it accordingly:
+    • Master enable + per-app permission tiers (full/click/read/blocked),
+      enforced in engine code, resolved by the window UNDER the target
+      (no click-through to blocked apps).
+    • Destructive-op gate: deletes→OS trash only; overwrite/move/mass-edit
+      of user files → explicit confirm listing exact paths; never widen
+      scope beyond what user confirmed.
+    • Never: click links in mail/chat apps; type into password fields;
+      proceed on payment/checkout/transfer; interact with UAC/OS-security
+      dialogs; disable security tools; touch registry/system without
+      per-action confirm + backup.
+    • CAPTCHA/anti-bot → stop, ask user.
+    • Payment/purchase/trades/money movement → NEVER autonomously; always
+      hand back to user (matches financial-safety policy).
+    • Full audit log of every perception grant, action, and change; local
+      session recording (Section 16 of CU ultra doc) for after-the-fact
+      review; one-click "Undo where possible".
+    • Elevated-window detection → stop + inform (can't control admin apps).
+    • Rate/limits: step cap, wall-clock cap, repetition-breaker,
+      progress-watchdog to prevent runaway loops.
+14.2 CONTAINMENT PRINCIPLE: the model proposes; the ENGINE disposes. Every
+    model-proposed action passes SENTINEL + permission + safety filters
+    before touching hardware. The model can NEVER directly move the mouse;
+    it only emits intents the engine validates.
+
+================================================================================
+15. MODEL-AGNOSTIC ADAPTER (MAKE ANY BYOK MODEL CAPABLE)
+================================================================================
+15.1 Users add ANY model; the engine adapts it to competence:
+    • CAPABILITY PROBE on model add: detect vision? tool-calling?
+      grounding quality? context size? → store a profile.
+    • THREE-ROLE SPLIT (all user-chosen, sensible defaults):
+        PLANNER (text reasoning), OPERATOR (vision+action), GROUNDER
+        (coords). A model can fill multiple roles if capable.
+    • WEAK-MODEL COMPENSATION: if OPERATOR grounds poorly → auto-enable
+      local OmniParser assisted grounding (numbered element boxes) so even
+      a small local VLM can click reliably.
+    • NO-VISION MODEL PATH: if the only model is text-only, the engine
+      drives via ACCESSIBILITY TREE + OCR text alone (describe UI as
+      structured text, act by element handle) — a fully text-model-driven
+      GUI operation mode. Slower but works.
+    • NATIVE FAST PATHS: Claude computer-use tool + OpenAI CUA adapters used
+      automatically when those models are selected (best quality/speed).
+    • CASCADE: cheap/fast model for routine confirmations, big model for
+      hard steps (Section 6.2) — user sets the pair or accepts defaults.
+15.2 RESULT: "user koi bhi model add kare" → engine scaffolding lifts it to
+    human-like operation; the better the model, the faster/smarter, but even
+    modest models work because the intelligence lives in the engine.
+
+================================================================================
+16. DATA CONTRACTS / APIs / STATE MACHINES (for the app builder)
+================================================================================
+16.1 ENGINE PUBLIC API (main↔renderer↔engine)
+    nova.route(task, context) → {modality, plan?, needsConsent, decisionChip}
+    nova.requestScreen(apps[], plan) → consent result (tier per app|deny)
+    nova.run(plan|task, opts) → sessionId (streams events)
+    nova.on(sessionId, "perceive|reason|action|verify|event|need_user|
+            done|error", cb)
+    nova.control(sessionId, "pause|resume|takeover|slow|step|stop")
+    nova.undo(sessionId)  nova.review(sessionId)
+    nova.worldmodel.get()/refreshApps()/appPack(appId)
+    nova.doctor.diagnose(scope) / doctor.fix(planId)
+    nova.synth.propose(task) → skillDraft ; synth.install(draft)
+16.2 SESSION STATE MACHINE:
+    IDLE → ROUTING → (ANSWER|TOOLING|CONSENT) ;
+    CONSENT → (DENIED→IDLE | GRANTED→PLANNING) ;
+    PLANNING → EXECUTING → (VERIFY loop) → (DONE|FAILED|ASK_USER|ABORTED) ;
+    any state + ABORT → ABORTED (SENTINEL) → CLEANUP → IDLE.
+16.3 ACTION INTENT (model → engine), validated by zod:
+    { type, target:{elementId|coords|window}, args, reasoning,
+      expected_postcondition, risk } → SENTINEL/perm/safety → execute.
+16.4 EVENT PACKET (engine → UI): step index, phase, human-readable "now/
+    next", thumbnail ref, elapsed, token/cost meter, warnings.
+
+================================================================================
+17. PERFORMANCE, TESTING & ACCEPTANCE (HYPER-STRICT)
+================================================================================
+17.1 PERF GATES (CI, on Win10/11 + macOS, 100/125/150% DPI):
+    • Esc→stop ≤100ms (measured, p100). Held-modifier leak: ZERO tolerance.
+    • a11y click median ≤30ms; cached macro step ≤150ms.
+    • Simple GUI task (open Notepad, type, save) ≤8s, ≤12 steps.
+    • Perception frame budget met at 15fps active without >15% CPU on a
+      mid-range machine (delta+region required).
+    • >70% of actions executed via a11y/handles, not raw pixel clicks
+      (measured per task).
+17.2 FUNCTIONAL ACCEPTANCE:
+    T1 Router: 20-case suite classifies chat/do/control/clarify ≥95% right.
+    T2 Consent GUI cannot be clicked by CU (self-approval impossible).
+    T3 After Effects worked-example (or a scripted stand-in app) completes
+       open→edit→export with correct hardware-based settings + verified
+       output file; error-dialog injected mid-run is handled/recovered.
+    T4 Doctor: seeded problem (runaway process / full temp) diagnosed +
+       fixed with backup + undo log.
+    T5 Synth: missing capability → skill generated, reviewed, installed,
+       re-run uses it deterministically (0 model calls happy path).
+    T6 Blind surface (DRM window) → auto-switch to screen-share perception.
+    T7 Esc during 5000-char type + a drag → instant stop, no stuck input,
+       clean HUD state, resume works.
+    T8 Blocked app (password manager) → black region, zero input routed
+       (verified via injection log), click-through prevented.
+    T9 No-vision model → drives a form via a11y+OCR text only, succeeds.
+    T10 Payment page → hard pause, hands to user, never clicks pay.
+17.3 QUALITY BAR (code): typed contracts (zod), pure/testable perception
+    fusion, deterministic macros, no blind sleeps, no long uninterruptible
+    injections, full abort coverage, redaction of keys/tokens in all logs.
+
+================================================================================
+18. NEW SKILLS TO BUILD (beyond the 40 base skills) + authoring
+================================================================================
+Build these as first-class skills (with cu_recipes + APIs where possible):
+    S41 app-launcher-index — enumerate & launch any installed app.
+    S42 window-manager — arrange/snap/focus/close windows, virtual desktops.
+    S43 pro-video (After Effects / Premiere / DaVinci) — open, edit ops,
+        export with hardware-optimal presets.
+    S44 pro-image (Photoshop / GIMP / Affinity) — batch edits, export.
+    S45 office-automation (Word/Excel/PPT via COM/AppleScript) —
+        deterministic doc/sheet/slide ops (no CU needed).
+    S46 obs-control — scenes, recording, streaming.
+    S47 system-doctor — diagnose/repair (Section 9).
+    S48 driver-updater — detect + guided vendor updates.
+    S49 startup-optimizer — manage startup items safely.
+    S50 disk-cleaner — temp/cache cleanup (→trash), duplicate finder.
+    S51 screen-share-perception — WebRTC blind-surface fallback (Section 12).
+    S52 macro-recorder — record user actions → replayable macro/skill.
+    S53 file-organizer-vision — sort by content (vision + rules).
+    S54 form-autofill — native + web forms from a profile (confirm submit).
+    S55 installer-runner — safely run installers (pause at consent/UAC).
+    S56 game-assist — menu navigation / settings (no anti-cheat evasion).
+    S57 accessibility-navigator — pure a11y/OCR driving for any app.
+    S58 workflow-composer — chain multiple skills/apps into a pipeline.
+    S59 watcher — watch page/folder/window and act on change.
+    S60 undo-manager — record + reverse actions where OS allows.
+Authoring: each skill ships SKILL.md (frontmatter+instructions),
+    optional scripts/, optional cu_recipes (verified GUI steps),
+    required_env config, min permission tier, and test cases. SYNTH can
+    generate more at runtime (Section 10).
+
+================================================================================
+END — SENTIENT DESKTOP ENGINE (NOVA-CORE)
+This section is the hero engine: model-agnostic, perception-fused,
+world-model-aware, human-like, fast (a11y-first + macros + caching),
+self-extending (SYNTH), self-healing (DOCTOR), and contained by an
+unbypassable real-time SENTINEL kill-switch (Esc). Build the scaffolding
+well and ANY user model becomes a capable digital operator.
+================================================================================

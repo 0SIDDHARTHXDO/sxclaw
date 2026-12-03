@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "cpp",
+      "runtimeConstraint": "c++20",
+      "constraintSource": "CMakeLists.txt:2",
+      "pkgManager": "cmake",
+      "depsState": null
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "dotnet",
+    "archiveDigest": "330DDD2665B43CD2E428216A0D8EA1AC7BB19B5434FDC530E62010DC3B52823A620BF95489D628E1ED6F5122401793EE4887CCA4A019122361A1231497F632EE",
+    "algorithm": "SHA512",
+    "nativeAndScriptEntries": 3723,
+    "mismatches": [],
+    "staging": "D:/NEWAP/.local/rc105-clean-tools\\dotnet"
+  },
+  {
+    "tool": "cpp",
+    "archiveDigest": "3C69305081E4A647144339A936244FCF7D3D9E558319E1AD7BE2CD2886D4B6A1",
+    "algorithm": "SHA256",
+    "nativeAndScriptEntries": 214,
+    "mismatches": [],
+    "staging": "D:/NEWAP/.local/rc105-clean-tools\\cpp"
+  },
+  {
+    "tool": "flutter",
+    "archiveDigest": "D8E2B5977E09082C6440F89DC1AA887B94C8FBCC3B39222797046295A3F68A9E",
+    "algorithm": "SHA256",
+    "nativeAndScriptEntries": 169,
+    "mismatches": [],
+    "staging": "D:/NEWAP/.local/rc105-clean-tools\\flutter"
+  }
+]

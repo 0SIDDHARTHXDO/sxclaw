@@ -1,0 +1,748 @@
+{
+  "recordedAt": "2026-11-27T10:32:10.487Z",
+  "records": [
+    {
+      "name": "rc71-workflows",
+      "stats": {
+        "startTime": "2026-11-25T11:45:46.322Z",
+        "duration": 292108.46499999997,
+        "expected": 12,
+        "skipped": 1,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "title": "device-preview.spec.ts / real Android device preview captures, refreshes, pauses, rotates and clears on stop",
+          "file": "device-preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "skipped",
+              "durationMs": 3,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / auto-save afterDelay saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 23732,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / auto-save onFocusChange saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 21365,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / Run current file uses the focused split and saves its actual buffer",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 25661,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / a crashed preview renderer stops only its own server and leaves the IDE alive",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 19069,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / two project windows preview simultaneously; closing one preview never stops the other",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 48290,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 23069,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / New Project static site previews immediately, and a workspace switch stops it",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 18227,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / runs the active JavaScript file and streams its real output",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16680,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / detects the language from CONTENT when the extension is unknown",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16732,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 29978,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: an external disk change is never silently overwritten",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 18248,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: a missing restored file is actionable and Retry loads it after it returns",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 28686,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rc71-workflows-final",
+      "stats": {
+        "startTime": "2026-11-25T11:54:58.998Z",
+        "duration": 684928.61,
+        "expected": 27,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "title": "adaptive-ide.spec.ts / Smart Entry maps a Flutter goal to the real Flutter template and writes a genuine scaffold",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 39506,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "adaptive-ide.spec.ts / Work with AI leaves the IDE for the real Agent workspace",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16326,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "adaptive-ide.spec.ts / adaptive tools hide Android for a Node workspace, can be overridden, and reset",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 14421,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "adaptive-ide.spec.ts / named layouts change real panels and persist across a reload",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 17188,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "adaptive-ide.spec.ts / desktop layout puts project tools on the right, resizes correctly and restores after reload",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 20463,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "adaptive-ide.spec.ts / project library pins, safe switching and continue-recent work through the real app",
+          "file": "adaptive-ide.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 28167,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "code-journeys.spec.ts / CODE journeys — offline & deterministic / J1/J8: open a folder, edit a file, save, and the change lands on disk (offline)",
+          "file": "code-journeys.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 19795,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "code-journeys.spec.ts / CODE journeys — offline & deterministic / J9: reopening the same profile restores the workspace and its open tab",
+          "file": "code-journeys.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 33862,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "code-journeys.spec.ts / CODE journeys — offline & deterministic / §13.5 / FR-CODE-069: force-push is a locked, non-toggleable guarantee",
+          "file": "code-journeys.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16136,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / auto-save afterDelay saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 18520,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / auto-save onFocusChange saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 20840,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / Run current file uses the focused split and saves its actual buffer",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 20429,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / create python opens its starting file and relevant workspace",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 18460,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / create cpp-cmake opens its starting file and relevant workspace",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16473,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / create csharp-framework opens its starting file and relevant workspace",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 23461,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / create android-kotlin opens its starting file and relevant workspace",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 17976,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / create flutter-app opens its starting file and relevant workspace",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 23526,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "new-project.spec.ts / New Project scaffold writes the static site, opens src/main.js, and refuses to clobber",
+          "file": "new-project.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 39602,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / a crashed preview renderer stops only its own server and leaves the IDE alive",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 24506,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / two project windows preview simultaneously; closing one preview never stops the other",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 27656,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 29212,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / New Project static site previews immediately, and a workspace switch stops it",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 24127,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / runs the active JavaScript file and streams its real output",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 45095,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / detects the language from CONTENT when the extension is unknown",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 16866,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 38876,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: an external disk change is never silently overwritten",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 31299,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: a missing restored file is actionable and Retry loads it after it returns",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 37238,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rc71-final-candidate",
+      "stats": {
+        "startTime": "2026-11-27T10:20:43.796Z",
+        "duration": 555072.294,
+        "expected": 11,
+        "skipped": 0,
+        "unexpected": 2,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "title": "editor-workflows.spec.ts / auto-save afterDelay saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 86722,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / auto-save onFocusChange saves the edited file across tab and split focus changes",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 35074,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "editor-workflows.spec.ts / Run current file uses the focused split and saves its actual buffer",
+          "file": "editor-workflows.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 36154,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / a crashed preview renderer stops only its own server and leaves the IDE alive",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 22025,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview-multi-window.spec.ts / two project windows preview simultaneously; closing one preview never stops the other",
+          "file": "preview-multi-window.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 34196,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / Preview renders a real Vite build instead of its root TypeScript source page",
+          "file": "preview.spec.ts",
+          "ok": false,
+          "results": [
+            {
+              "status": "failed",
+              "durationMs": 27462,
+              "errors": [
+                "Error: EBUSY: resource busy or locked, rmdir 'C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-vite-preview-VdRcIm'"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / Preview serves the static site, runs its CSS/JS, and cannot leave the folder",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 17882,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "preview.spec.ts / New Project static site previews immediately, and a workspace switch stops it",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 25067,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / runs the active JavaScript file and streams its real output",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 47255,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "run-file.spec.ts / detects the language from CONTENT when the extension is unknown",
+          "file": "run-file.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 29666,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": false,
+          "results": [
+            {
+              "status": "failed",
+              "durationMs": 136591,
+              "errors": [
+                "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ready\"\u001b[39m\nReceived: \u001b[31m\"extracting\"\u001b[39m\n\nCall Log:\n- Timeout 120000ms exceeded while waiting on the predicate\n\n   at harness.ts:134\n\n  132 |     // A real package hydrates its bundled runtime on first run. Complete that\n  133 |     // same user-facing step instead of clicking through or hiding the modal.\n> 134 |     await expect.poll(async () => {\n      |     ^\n  135 |       const jobs = await page.evaluate(async () => window.desktopApi.env.installJobs())\n  136 |       return jobs.ok ? jobs.data.find(job => job.trigger === 'setup')?.state : undefined\n  137 |     }, { timeout: 120_000 }).toBe('ready')\n    at enterApp (D:\\NEWAP\\tests\\e2e\\harness.ts:134:5)\n    at D:\\NEWAP\\tests\\e2e\\session-u-editor-restore.spec.ts:21:5"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: an external disk change is never silently overwritten",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 20525,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: a missing restored file is actionable and Retry loads it after it returns",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 27205,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rc71-vite-acceptance",
+      "stats": {
+        "startTime": "2026-11-27T10:26:46.802Z",
+        "duration": 143152.86899999998,
+        "expected": 0,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "title": "preview.spec.ts / Preview renders a real Vite build instead of its root TypeScript source page",
+          "file": "preview.spec.ts",
+          "ok": false,
+          "results": [
+            {
+              "status": "failed",
+              "durationMs": 138640,
+              "errors": [
+                "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"ready\"\u001b[39m\nReceived: \u001b[31m\"extracting\"\u001b[39m\n\nCall Log:\n- Timeout 120000ms exceeded while waiting on the predicate\n\n   at harness.ts:134\n\n  132 |     // A real package hydrates its bundled runtime on first run. Complete that\n  133 |     // same user-facing step instead of clicking through or hiding the modal.\n> 134 |     await expect.poll(async () => {\n      |     ^\n  135 |       const jobs = await page.evaluate(async () => window.desktopApi.env.installJobs())\n  136 |       return jobs.ok ? jobs.data.find(job => job.trigger === 'setup')?.state : undefined\n  137 |     }, { timeout: 120_000 }).toBe('ready')\n    at enterApp (D:\\NEWAP\\tests\\e2e\\harness.ts:134:5)\n    at D:\\NEWAP\\tests\\e2e\\preview.spec.ts:31:5"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rc71-affected-serial",
+      "stats": {
+        "startTime": "2026-11-27T10:30:35.545Z",
+        "duration": 84095.408,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "title": "preview.spec.ts / Preview renders a real Vite build instead of its root TypeScript source page",
+          "file": "preview.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 23804,
+              "errors": []
+            }
+          ]
+        },
+        {
+          "title": "session-u-editor-restore.spec.ts / U-EDIT: thirty tabs, pins, cursor, selection and scroll restore with real source content",
+          "file": "session-u-editor-restore.spec.ts",
+          "ok": true,
+          "results": [
+            {
+              "status": "passed",
+              "durationMs": 57713,
+              "errors": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "startedAt": "2026-11-07T13:43:51.849Z",
+  "finishedAt": "2026-11-07T13:43:58.169Z",
+  "target": {
+    "pid": 4244,
+    "role": "ControlType.Button",
+    "matchedOwnedProcess": true
+  },
+  "action": "PowerShellDesktopHost.invokeElement",
+  "actual": "authorized-fixture-button-invoked",
+  "scope": "Real Windows UIA invocation on an owned visible WinForms fixture. No screenshots, clipboard, private files, external network, model planning or full app permission path."
+}

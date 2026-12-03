@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # §47.9 / §48: the redaction gate fails the build if any credential-shaped
+      # value survives into the shipped bundles. Runs after build because it
+      # scans out/. Self-tests its detector against canaries before trusting a
+      # clean result, so a broken detector aborts rather than passing green.
+      - run: npm run redaction-gate
+      # §48: verifier calibration measured and reported each release. Exits
+      # non-zero only on a genuine calibration FAILURE; an under-sized corpus
+      # reports "insufficient-evidence" and does not fail the build.
+      - run: npm run calibration

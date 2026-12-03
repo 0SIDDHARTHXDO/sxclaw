@@ -1,0 +1,1205 @@
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { BrowserWindow, globalShortcut, screen } from 'electron'
+import { SkillStoreAdapter, type OpenAssistDatabase } from '@openassist/database'
+import { HeldInputRegistry, MachineSessionLock } from '@openassist/sentinel'
+import {
+  ActuationLease,
+  AppAccessControl,
+  AuditChain,
+  type AuditEvent,
+  CompositeDesktopHost,
+  afterEffectsAvailability,
+  checkEntitlement,
+  defaultParameterize,
+  defaultExecVector,
+  discoverAdobeHosts,
+  lockedToolNames,
+  mediaTooling,
+  OPERATOR_TOOLS,
+  OperatorLoop,
+  PersistentSkillStore,
+  SkillCapture,
+  createDesktopHost,
+  SessionRecorder,
+  wilsonLowerBound,
+  writeCheckpoint,
+  type AutonomyLevel,
+  type DesktopHost,
+  type Entitlement,
+  type OperatorStatus,
+  type ScreenFrame,
+  type Rect,
+  type SkillRecord
+} from '@openassist/computer-use'
+import {
+  computerUseControlSchema,
+  computerUseEventSchema,
+  computerUseGuideSchema,
+  computerUseSettingsPatchSchema,
+  computerUseSettingsSchema,
+  computerUseSnapshotSchema,
+  computerUseTaskSchema,
+  computerUseViewSchema,
+  defaultComputerUseSettings,
+  type ComputerUseCapability,
+  type ComputerUseEngineReport,
+  type ComputerUseEvent,
+  type ComputerUseGuideResult,
+  type ComputerUseSettings,
+  type ComputerUseSnapshot,
+  type ComputerUseState,
+  type ComputerUseView,
+  type ComputerUseViewResult
+} from '@openassist/shared-contracts'
+import type { ModelAdapter } from '@openassist/providers'
+import type { ProviderKind } from '@openassist/shared-contracts'
+import type { ApprovalGateway } from './approval-gateway'
+import { captureElectronPrimary, primaryPhysicalSize } from './computer-use-windows'
+import { appendLedgerEvent, beginLedgerRun, ledgerWorkspaceId } from './run-ledger'
+
+const SETTINGS_KEY = 'computer-use.settings'
+const SESSION_OWNER = 'computer-use'
+
+/**
+ * Every accelerator that must halt actuation immediately. Both are registered
+ * while a session runs and both are torn down when it ends. More stop keys is
+ * strictly safer — the point is that the user always has a way out — and F4 is
+ * the one the product documents as the panic key, kept alongside Esc because Esc
+ * is also swallowed by many full-screen apps.
+ */
+const EMERGENCY_STOP_KEYS = ['Escape', 'F4'] as const
+
+export interface ComputerUseServiceOptions {
+  readonly database: OpenAssistDatabase
+  readonly approvals: ApprovalGateway
+  readonly sessionsRoot: string
+  /** Resolves the adapter for the requested operator model (settings choice, or
+   *  `null`/absent to auto-pick the first configured vision-capable provider). */
+  readonly createAdapter: (operatorModel?: string | null) => Promise<{
+    adapter: ModelAdapter
+    model: string
+    contextWindowTokens?: number
+    reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
+    reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities
+    advertisedCapabilities?: readonly string[]
+    /**
+     * The provider kind behind this adapter, used to decide entitlement.
+     *
+     * Optional so existing callers and tests keep compiling; when it is absent
+     * the run is treated as entitled, which is the honest default for an
+     * in-process fixture that has no provider record at all.
+     */
+    providerKind?: ProviderKind
+    /** Whether a credential or base URL is actually configured for it. */
+    providerConfigured?: boolean
+  } | null>
+  readonly onEvent: (event: ComputerUseEvent) => void
+  readonly getWorkspaceRoot?: () => string | null
+  /** Test seam: a deterministic desktop host. Production omits this. */
+  readonly host?: DesktopHost
+  /**
+   * Test seam: the frame source for user-initiated screen previews. Production
+   * omits this and captures through the same Electron path sessions use.
+   */
+  readonly captureFrame?: (blocked: readonly Rect[]) => Promise<ScreenFrame>
+}
+
+interface Session {
+  readonly maxDurationMs: number
+  readonly maxSteps: number
+  readonly completion: Promise<string>
+  readonly complete: (summary: string) => void
+  readonly resumeWaiters: Set<() => void>
+  readonly id: string
+  readonly task: string
+  readonly startedAt: number
+  /** Live user guidance for this session, drained by the loop at step boundaries. */
+  guidance: string[]
+  step: number
+  currentAction: string | null
+  summary: string | null
+  error: string | null
+  state: Exclude<ComputerUseState, 'disabled' | 'idle'>
+  focusedApp: string | null
+  focusedTitle: string | null
+  evidence: string | null
+  recovery: string | null
+  tokensUsed: number
+  visionAvailable: boolean
+  ledgerStarted: boolean
+  ledgerTerminal: boolean
+  ledgerPaused: boolean
+  ledgerStepStarted: number
+  readonly controller: AbortController
+}
+
+export class ComputerUseService {
+  readonly #database: OpenAssistDatabase
+  readonly #approvals: ApprovalGateway
+  readonly #sessionsRoot: string
+  readonly #createAdapter: (operatorModel?: string | null) => Promise<{
+    adapter: ModelAdapter
+    model: string
+    contextWindowTokens?: number
+    reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
+    reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities
+    advertisedCapabilities?: readonly string[]
+    /**
+     * The provider kind behind this adapter, used to decide entitlement.
+     *
+     * Optional so existing callers and tests keep compiling; when it is absent
+     * the run is treated as entitled, which is the honest default for an
+     * in-process fixture that has no provider record at all.
+     */
+    providerKind?: ProviderKind
+    /** Whether a credential or base URL is actually configured for it. */
+    providerConfigured?: boolean
+  } | null>
+  readonly #onEvent: (event: ComputerUseEvent) => void
+  readonly #getWorkspaceRoot: (() => string | null) | undefined
+  readonly #lock = new MachineSessionLock()
+  readonly #lease = new ActuationLease()
+  /**
+   * The platform host, chosen once at construction.
+   *
+   * Windows gets the PowerShell/UIA host, macOS the AXUIElement host, Linux the
+   * AT-SPI host. On a platform with no adapter the selection carries a reason
+   * instead of a working host, and the first action fails with that one
+   * explicit message rather than silently doing nothing.
+   */
+  readonly #selection = createDesktopHost()
+  readonly #host: DesktopHost
+  readonly #composite: CompositeDesktopHost
+  readonly #captureFrame: (blocked: readonly Rect[]) => Promise<ScreenFrame>
+  #captureDisplayIdentity: string | null = null
+  readonly #held = new HeldInputRegistry(async () => {
+    await this.#host.releaseHeld()
+  })
+  readonly #loop = new OperatorLoop()
+  readonly #capture = new SkillCapture()
+  /**
+   * Durable skill storage.
+   *
+   * The in-memory `SkillStore` this replaced lost every learned procedure when
+   * the app closed, which made "learns from your work" untrue in the only way
+   * that matters. The adapter maps the repository onto the computer-use
+   * package's persistence port so ranking and promotion rules stay in one
+   * place.
+   */
+  readonly #skills: PersistentSkillStore
+  #settings: ComputerUseSettings
+  #session: Session | null = null
+  #pendingConsent: AbortController | null = null
+  #overlay: BrowserWindow | null = null
+  #paused = false
+  #pauseRequested = false
+  #lastFrame: ScreenFrame | null = null
+  /**
+   * The provider behind the most recent run, remembered so `engineReport()` can
+   * state the entitlement without starting a task.
+   *
+   * Held rather than persisted on purpose: it is derived from the currently
+   * selected provider, and a stale copy in the settings table would outlive a
+   * provider change and report the wrong tier.
+   */
+  #lastProviderKind: ProviderKind | undefined = undefined
+  #lastProviderConfigured: boolean | undefined = undefined
+
+  constructor(options: ComputerUseServiceOptions) {
+    this.#database = options.database
+    this.#approvals = options.approvals
+    this.#sessionsRoot = options.sessionsRoot
+    this.#createAdapter = options.createAdapter
+    this.#onEvent = options.onEvent
+    this.#getWorkspaceRoot = options.getWorkspaceRoot
+    // Injectable so hermetic tests can exercise capture paths without touching
+    // the real desktop; production always uses the platform selection.
+    this.#host = options.host ?? this.#selection.host
+    this.#captureFrame = options.captureFrame ?? (async blocked => {
+      const display = screen.getPrimaryDisplay()
+      const identity = JSON.stringify([display.id, display.bounds, display.scaleFactor])
+      if (this.#session !== null) {
+        if (this.#captureDisplayIdentity !== null && this.#captureDisplayIdentity !== identity) throw new Error('Display configuration changed during the task. Stop and start a new task before acting.')
+        this.#captureDisplayIdentity = identity
+      }
+      return await captureElectronPrimary(blocked ?? [])
+    })
+    this.#composite = new CompositeDesktopHost(this.#host, (blocked) => this.#captureFrame(blocked ?? []))
+    this.#skills = new PersistentSkillStore(new SkillStoreAdapter(options.database.skills))
+    const stored = options.database.settings.get(SETTINGS_KEY, computerUseSettingsSchema)
+    this.#settings = stored === undefined
+      ? defaultComputerUseSettings
+      : computerUseSettingsSchema.parse({ ...defaultComputerUseSettings, ...stored })
+  }
+
+  snapshot(): ComputerUseSnapshot {
+    const session = this.#session
+    const enabled = this.#settings.enabled
+    const platformSupported = process.platform === 'win32'
+    const state: ComputerUseState = !enabled
+      ? 'disabled'
+      : session === null
+        ? this.#pendingConsent === null ? 'idle' : 'consent'
+        : this.#paused && session.state === 'running'
+          ? 'paused'
+          : session.state
+    return computerUseSnapshotSchema.parse({
+      state,
+      enabled,
+      platformSupported,
+      visionAvailable: session?.visionAvailable ?? true,
+      sessionId: session?.id ?? null,
+      task: session?.task ?? null,
+      step: session?.step ?? 0,
+      maxSteps: session?.maxSteps ?? this.#settings.maxSteps,
+      currentAction: session?.currentAction ?? null,
+      summary: session?.summary ?? null,
+      error: session?.error ?? null,
+      startedAt: session?.startedAt ?? null,
+      elapsedMs: session === null ? 0 : Date.now() - session.startedAt,
+      autonomyLevel: this.#settings.autonomyLevel,
+      appAccessMode: this.#settings.appAccessMode,
+      operatorModel: this.#settings.operatorModel,
+      standingNote: this.#settings.standingNote,
+      focusedApp: session?.focusedApp ?? null,
+      focusedTitle: session?.focusedTitle ?? null,
+      evidence: session?.evidence ?? null,
+      recovery: session?.recovery ?? null,
+      tokensUsed: session?.tokensUsed ?? 0
+    })
+  }
+
+  getSettings(): ComputerUseSettings {
+    return this.#settings
+  }
+
+  updateSettings(input: unknown) {
+    const parsed = computerUseSettingsPatchSchema.safeParse(input)
+    if (!parsed.success) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'The Computer Use settings update is invalid.' } }
+    }
+    if (parsed.data.enabled === true && process.platform !== 'win32') {
+      return {
+        ok: false as const,
+        error: { code: 'E-CU-PLATFORM', message: 'Computer Use is only implemented on Windows in this build.' }
+      }
+    }
+    if ((this.#session !== null || this.#pendingConsent !== null) && parsed.data.enabled === false) {
+      void this.stop('Computer Use was disabled.')
+    }
+    const updated = computerUseSettingsSchema.parse({ ...this.#settings, ...parsed.data })
+    this.#database.settings.set(SETTINGS_KEY, updated)
+    this.#settings = updated
+    this.#emit()
+    return { ok: true as const, data: this.snapshot() }
+  }
+
+  status() {
+    return { ok: true as const, data: this.snapshot() }
+  }
+
+  view() {
+    const frame = this.#lastFrame
+    const data: ComputerUseView = computerUseViewSchema.parse({
+      pngBase64: frame === null ? null : frame.png.toString('base64'),
+      width: frame?.width ?? 0,
+      height: frame?.height ?? 0,
+      capturedAt: frame?.capturedAt ?? null
+    })
+    return { ok: true as const, data }
+  }
+
+  /**
+   * One explicit, user-initiated screen look. The button press IS the consent:
+   * the frame is captured locally, shown only to the requesting window, and is
+   * never sent to a model or written to the session store by this path.
+   */
+  async previewScreen(): Promise<ComputerUseViewResult> {
+    if (!this.#settings.enabled) {
+      return { ok: false as const, error: { code: 'E-CU-001', message: 'Computer Use is disabled. Enable it in Settings first.' } }
+    }
+    if (process.platform !== 'win32') {
+      return { ok: false as const, error: { code: 'E-CU-PLATFORM', message: 'Computer Use is only implemented on Windows in this build.' } }
+    }
+    try {
+      const frame = await this.#captureFrame([])
+      this.#lastFrame = frame
+      return {
+        ok: true as const,
+        data: computerUseViewSchema.parse({
+          pngBase64: frame.png.toString('base64'),
+          width: frame.width,
+          height: frame.height,
+          capturedAt: frame.capturedAt ?? null
+        })
+      }
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: { code: 'E-CU-CAPTURE', message: error instanceof Error ? error.message : 'The screen could not be captured.' }
+      }
+    }
+  }
+
+  /**
+   * Queue live user guidance for the running session. Bounded per session; the
+   * operator loop drains it at the next step boundary as plain user turns.
+   */
+  guide(input: unknown): ComputerUseGuideResult {
+    const parsed = computerUseGuideSchema.safeParse(input)
+    if (!parsed.success) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'The guidance text is invalid.' } }
+    }
+    const session = this.#session
+    if (session === null) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'No Computer Use session can receive that guidance.' } }
+    }
+    session.guidance.push(parsed.data.text)
+    if (session.guidance.length > 5) session.guidance.splice(0, session.guidance.length - 5)
+    return { ok: true as const, data: { accepted: session.guidance.length } }
+  }
+
+  async start(input: unknown, options: { alreadyApproved?: boolean; maxDurationMs?: number; maxSteps?: number } = {}) {
+    const maxDurationMs = options.maxDurationMs ?? this.#settings.maxDurationMs
+    const maxSteps = options.maxSteps ?? this.#settings.maxSteps
+    if (!Number.isInteger(maxDurationMs) || maxDurationMs < 10_000 || maxDurationMs > 30 * 60_000 || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 200) return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'Task budgets must be 10 seconds to 30 minutes and 1 to 200 steps.' } }
+    const parsed = computerUseTaskSchema.safeParse(input)
+    if (!parsed.success) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'The Computer Use task is invalid.' } }
+    }
+    if (!this.#settings.enabled) {
+      return { ok: false as const, error: { code: 'E-CU-001', message: 'Computer Use is disabled. Enable it in Settings first.' } }
+    }
+    if (process.platform !== 'win32') {
+      return { ok: false as const, error: { code: 'E-CU-PLATFORM', message: 'Computer Use is only implemented on Windows in this build.' } }
+    }
+    if (!this.#lock.acquire(SESSION_OWNER)) {
+      return { ok: false as const, error: { code: 'E-CU-BUSY', message: 'A Computer Use session is already running.' } }
+    }
+    // Desktop tasks need a model that can act on screenshots. Without an explicit
+    // Operator model the run would silently borrow a provider default and then
+    // refuse mid-task — asking HERE, before consent, is the fix for that journey.
+    if (this.#settings.operatorModel === null) {
+      this.#lock.release(SESSION_OWNER)
+      this.#emit()
+      return {
+        ok: false as const,
+        error: { code: 'E-CU-NO-OPERATOR-MODEL', message: 'Choose an Operator Model for Computer Use in Settings — the agent needs a model that can see the screen to click and type safely.' }
+      }
+    }
+
+    const consent = new AbortController()
+    this.#pendingConsent = consent
+    this.#emit()
+    const approved = options.alreadyApproved === true || await this.#approvals.request(
+      {
+        category: 'computer_input',
+        risk: 'high',
+        title: 'Allow Computer Use',
+        description:
+          'The agent wants to see your screen and control the mouse and keyboard for this task. Press Esc or F4 at any time to stop it instantly. Password fields, payments, and blocked apps stay off-limits.',
+        scopes: ['computer_use'],
+        paths: [],
+        preview: parsed.data.task
+      },
+      consent.signal
+    )
+    if (this.#pendingConsent !== consent || consent.signal.aborted) {
+      return { ok: false as const, error: { code: 'E-CU-CANCELLED', message: 'Computer Use was cancelled before it started.' } }
+    }
+    this.#pendingConsent = null
+    if (!approved || !this.#settings.enabled) {
+      this.#lock.release(SESSION_OWNER)
+      this.#emit()
+      return { ok: false as const, error: { code: 'E-CU-DENIED', message: 'You did not approve Computer Use for this task.' } }
+    }
+
+    const sessionId = randomUUID()
+    const startedAt = Date.now()
+    if (!this.#lease.acquire(sessionId)) {
+      this.#lock.release(SESSION_OWNER)
+      return { ok: false as const, error: { code: 'E-CU-BUSY', message: 'The actuation lease is already held.' } }
+    }
+    let complete!: (summary: string) => void
+    const completion = new Promise<string>(resolve => { complete = resolve })
+    const session: Session = {
+      maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
+      id: sessionId,
+      task: parsed.data.task,
+      startedAt,
+      guidance: [],
+      step: 0,
+      currentAction: 'Starting',
+      summary: null,
+      error: null,
+      state: 'consent',
+      focusedApp: null,
+      focusedTitle: null,
+      evidence: null,
+      recovery: null,
+      tokensUsed: 0,
+      visionAvailable: true,
+      ledgerStarted: beginLedgerRun(this.#database, {
+        runId: sessionId,
+        workspaceId: ledgerWorkspaceId(this.#getWorkspaceRoot?.()),
+        taskTitle: 'Computer Use task',
+        mode: 'act',
+        modelId: 'pending',
+        profileId: 'computer-use',
+        origin: 'computer-use',
+        startedAt
+      }),
+      ledgerTerminal: false,
+      ledgerPaused: false,
+      ledgerStepStarted: 0,
+      controller: new AbortController()
+    }
+    this.#session = session
+    this.#captureDisplayIdentity = null
+    this.#paused = false
+    this.#pauseRequested = false
+    this.#armAbortHook()
+    this.#showOverlay()
+    session.state = 'running'
+    this.#emit()
+    void this.#run(session)
+    return { ok: true as const, data: this.snapshot() }
+  }
+
+  control(input: unknown) {
+    const parsed = computerUseControlSchema.safeParse(input)
+    if (!parsed.success || (this.#session === null && this.#pendingConsent === null)) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'No Computer Use session can receive that control.' } }
+    }
+    if (parsed.data.action === 'stop') {
+      void this.stop('Stopped by you.')
+      return { ok: true as const, data: this.snapshot() }
+    }
+    if (this.#session === null) {
+      return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'Only Stop is available while consent is pending.' } }
+    }
+    if (parsed.data.action === 'pause') {
+      // A pause is a request. The operator loop observes it between actions and
+      // reports the paused state only at that step boundary.
+      this.#pauseRequested = true
+      this.#emit()
+      return { ok: true as const, data: this.snapshot() }
+    }
+    this.#pauseRequested = false
+    this.#paused = false
+    for (const wake of this.#session.resumeWaiters) wake()
+    this.#emit()
+    return { ok: true as const, data: this.snapshot() }
+  }
+
+  async runToolTask(task: string, signal: AbortSignal): Promise<string> {
+    if (signal.aborted) return 'Computer Use was cancelled before starting.'
+    const started = await this.start({ task }, { alreadyApproved: true })
+    if (!started.ok) return `Computer Use did not start: ${started.error.message}`
+    const session = this.#session
+    if (session === null) return 'Computer Use ended before it could start.'
+    const onAbort = (): void => { if (this.#session?.id === session.id) void this.stop('Stopped by you.') }
+    signal.addEventListener('abort', onAbort, { once: true })
+    if (signal.aborted) onAbort()
+    try { return await session.completion } finally { signal.removeEventListener('abort', onAbort) }
+  }
+
+  async stop(reason: string): Promise<void> {
+    const consent = this.#pendingConsent
+    if (consent !== null) {
+      this.#pendingConsent = null
+      consent.abort()
+      this.#lock.release(SESSION_OWNER)
+      this.#emit()
+    }
+    const session = this.#session
+    if (session === null) return
+    session.state = 'aborted'
+    session.summary = reason
+    this.#appendTerminal(session, 'run.stopped', { cause: stopCause(reason) })
+    session.controller.abort()
+    session.complete(reason)
+    for (const wake of session.resumeWaiters) wake()
+    this.#pauseRequested = false
+    this.#paused = false
+    this.#disarmAbortHook()
+    this.#lease.emergencyStop()
+    await this.#held.cleanup()
+    if (this.#session?.id !== session.id) return
+    await this.#host.emergencyStop().catch(() => undefined)
+    if (this.#session?.id !== session.id) return
+    this.#hideOverlay()
+    this.#lease.release(session.id)
+    this.#lock.release(SESSION_OWNER)
+    this.#emit()
+    this.#session = null
+    this.#emit()
+  }
+
+  async shutdown(): Promise<void> {
+    await this.stop('The application is closing.')
+    // Optional call: the in-process fixture host has nothing to release, and
+    // teardown must never be the thing that throws during shutdown.
+    await this.#host.dispose?.().catch(() => undefined)
+  }
+
+  /**
+   * Decide what this run may reach, from the provider behind it.
+   *
+   * Absent provider metadata means entitled: the alternative would silently
+   * strip the toolset from any caller that did not thread the new fields
+   * through, which would look like a broken engine rather than a product rule.
+   */
+  #entitlementFor(selected: {
+    readonly providerKind?: ProviderKind
+    readonly providerConfigured?: boolean
+  }): Entitlement | undefined {
+    if (selected.providerKind === undefined) return undefined
+    return checkEntitlement({
+      providerKind: selected.providerKind,
+      hasApiKey: selected.providerConfigured === true
+    })
+  }
+
+  /**
+   * Retrieve learned procedures for the loop's `skill_recall` tool.
+   *
+   * Quarantined skills are excluded by `retrieve`, which is what keeps a
+   * repeatedly-failing procedure from being offered again.
+   */
+  async #recallSkills(query: {
+    readonly query: string
+    readonly app: string
+  }): Promise<readonly {
+    readonly name: string
+    readonly app: string
+    readonly status: string
+    readonly confidence: number
+    readonly trialCount: number
+    readonly steps: readonly { readonly action: string; readonly args: Readonly<Record<string, unknown>> }[]
+  }[]> {
+    const needle = query.app.length > 0 ? query.app : query.query
+    const matches = this.#skills.retrieve(needle, 3)
+    return matches.map((skill) => ({
+      name: skill.name,
+      app: skill.app,
+      status: skill.status,
+      confidence: wilsonLowerBound(skill.successCount, skill.trialCount),
+      trialCount: skill.trialCount,
+      steps: skill.steps.map((step) => ({ action: step.action, args: step.args }))
+    }))
+  }
+
+  /**
+   * Turn a finished session into a learned procedure.
+   *
+   * Only a completed run is recorded. A failed run's action sequence is a
+   * record of what did *not* work, and storing it as a skill would put a broken
+   * procedure into the retrieval pool where its Wilson bound could eventually
+   * promote it.
+   *
+   * Credentials never reach storage: `defaultParameterize` replaces any typed
+   * value that looks like a secret with a `credential` parameter before the
+   * steps are written. That is a hard requirement, not a preference — the
+   * skills table is plain SQLite on the user's disk.
+   */
+  #learnFromSession(session: Session, status: 'completed' | 'failed' | 'aborted'): void {
+    try {
+      if (status !== 'completed') {
+        this.#capture.reset()
+        return
+      }
+      const segments = this.#capture.segments()
+      if (segments.length === 0) {
+        this.#capture.reset()
+        return
+      }
+      const app = session.focusedApp ?? 'desktop'
+      const skill = this.#capture.synthesize({
+        id: randomUUID(),
+        name: session.task.slice(0, 60),
+        app,
+        minTier: 'full',
+        parameterize: defaultParameterize
+      })
+      if (skill === null) {
+        this.#capture.reset()
+        return
+      }
+      /**
+       * A repeated task should reinforce the skill already learned, not pile up
+       * duplicates. Matching on task text against existing skills for the same
+       * application is crude but stable, and a duplicate that gains a trial is
+       * strictly more useful than a second row that starts at zero.
+       */
+      const existing = this.#skills
+        .list()
+        .find((candidate) => candidate.app === app && candidate.name === skill.name)
+      if (existing !== undefined) {
+        this.#skills.recordTrial(existing.id, true, 'Task completed again.')
+      } else {
+        this.#skills.put(skill)
+      }
+      this.#capture.reset()
+    } catch {
+      // Learning is a background improvement. A failure to record a skill must
+      // never turn a task that actually succeeded into a reported failure.
+      this.#capture.reset()
+    }
+  }
+
+  /**
+   * Record the outcome of a recalled procedure.
+   *
+   * Called when the loop used a retrieved skill; the counters here are the
+   * evidence the Wilson-bound promotion decision reads.
+   */
+  recordSkillOutcome(id: string, succeeded: boolean, note = ''): void {
+    this.#skills.recordTrial(id, succeeded, note)
+    const promoted = this.#skills.tryPromote(id)
+    if (promoted !== undefined && promoted.status === 'quarantined') {
+      // The bound was not met. Quarantine is written by `tryPromote`; saying so
+      // in the event stream is what stops a user wondering why a skill vanished.
+      this.#emit()
+    }
+  }
+
+  /** Learned skills, for the Settings screen. */
+  listSkills(): readonly SkillRecord[] {
+    return this.#skills.list()
+  }
+
+  /** User curation: forget a learned procedure. Returns the remaining list. */
+  forgetSkill(id: string): readonly SkillRecord[] {
+    this.#skills.forget(id)
+    return this.#skills.list()
+  }
+
+  /**
+   * What this engine can actually reach, what is locked, and what it has
+   * learned — the user-facing surface for `capability_report` and entitlement.
+   *
+   * Deliberately reports measurements rather than intentions. Everything heavy
+   * here depends on something that may be absent (a creative application, a
+   * media binary), and an agent that discovers that three steps into a plan has
+   * wasted the user's time; a Settings panel that claims the capability anyway
+   * is worse, because it is the thing the user checked before starting.
+   *
+   * Learnings are summarised WITHOUT their step arguments. A learned procedure
+   * can hold text the user typed, and this report crosses into the renderer —
+   * which is unprivileged — so it carries shape and score only. Capability
+   * probes that shell out are allowed to fail: an unavailable probe reports as
+   * unavailable rather than throwing, because a report that cannot render is
+   * worse than one that admits it could not tell.
+   */
+  async engineReport(): Promise<ComputerUseEngineReport> {
+    const entitlement = this.#entitlementFor({
+      ...(this.#lastProviderKind === undefined ? {} : { providerKind: this.#lastProviderKind }),
+      ...(this.#lastProviderConfigured === undefined ? {} : { providerConfigured: this.#lastProviderConfigured })
+    })
+    const effective: Entitlement = entitlement ?? {
+      tier: 'byok',
+      unlocked: true,
+      reason: 'No model is selected yet, so nothing is locked. Choose a provider in Settings to see what it unlocks.'
+    }
+
+    const [tooling, afterEffects, hosts] = await Promise.all([
+      mediaTooling().catch(() => null),
+      afterEffectsAvailability().catch(() => null),
+      discoverAdobeHosts(defaultExecVector).catch(() => [])
+    ])
+
+    const capabilities: ComputerUseCapability[] = [
+      {
+        family: 'Office (.xlsx / .pptx)',
+        available: true,
+        note: 'The workbook and deck writers work on the file format directly and need no Office installation.',
+        requiresByok: true
+      },
+      {
+        family: 'Coding',
+        available: true,
+        note: 'Workspace-confined repository reads. Edits, test/build execution and debugging require Code mode with its permission and patch review gates.',
+        requiresByok: true
+      },
+      {
+        family: 'GUI control',
+        available: process.platform === 'win32',
+        note: process.platform === 'win32'
+          ? 'Windows UI Automation plus guarded mouse and keyboard. Requires consent and permitted apps. No UAC/secure-desktop operation, CAPTCHA bypass, or system-audio/video understanding.'
+          : `No native input adapter for ${process.platform} yet; GUI control is unavailable here.`,
+        requiresByok: false
+      },
+      {
+        family: 'Media (ffmpeg / ffprobe)',
+        available: tooling?.canProbe === true,
+        note: tooling?.note ?? 'Media tooling could not be probed on this machine.',
+        requiresByok: true
+      },
+      {
+        family: 'Adobe hosts',
+        available: hosts.length > 0,
+        note: hosts.length === 0
+          ? 'No Adobe applications were found in the standard install locations.'
+          : hosts.map((host) => `${host.productName || host.app} ${host.version || '(version unread)'}`).join(', '),
+        requiresByok: true
+      },
+      {
+        family: 'After Effects',
+        available: afterEffects?.installed === true,
+        note: afterEffects?.note ?? 'After Effects availability could not be determined on this machine.',
+        requiresByok: true
+      }
+    ]
+
+    return {
+      tier: effective.tier,
+      unlocked: effective.unlocked,
+      reason: effective.reason,
+      lockedTools: [...lockedToolNames(OPERATOR_TOOLS, effective)],
+      capabilities,
+      /**
+       * What this engine has sent, read from the loop's own cumulative ledger.
+       *
+       * Cumulative across the session rather than per-task, because the question
+       * is "has this ever sent my screen" and a task that happened to send no
+       * images would otherwise report a clean record for a session that has been
+       * uploading screenshots all morning. An engine report with no egress
+       * section would make the privacy claim unverifiable, which is the one
+       * thing this surface exists to prevent.
+       */
+      egress: this.#loop.egressReport(),
+      skills: this.#skills.list().map((skill) => ({
+        id: skill.id,
+        name: skill.name,
+        app: skill.app,
+        status: skill.status,
+        confidence: wilsonLowerBound(skill.successCount, skill.trialCount),
+        trialCount: skill.trialCount,
+        successCount: skill.successCount,
+        stepCount: skill.steps.length
+      }))
+    }
+  }
+
+  async #run(session: Session): Promise<void> {
+    const audit = new AuditChain({ onAppend: (event) => this.#projectAudit(session, event) })
+    const acl = new AppAccessControl()
+    const recorder = new SessionRecorder(join(this.#sessionsRoot, session.id))
+    try {
+      await recorder.init()
+      const selected = await this.#createAdapter(this.#settings.operatorModel)
+      if (selected === null) {
+        if (!session.ledgerTerminal) {
+          session.state = 'failed'
+          session.visionAvailable = false
+          session.error = 'No vision-capable model is configured. Add a provider with a vision model first.'
+          session.summary = session.error
+          this.#appendTerminal(session, 'run.failed', { reason: 'model_unavailable' })
+        }
+        return
+      }
+      // A text-only operator would refuse mid-task after consent was granted —
+      // fail BEFORE any screen capture or input lease is taken instead.
+      if (selected.advertisedCapabilities !== undefined &&
+          selected.advertisedCapabilities.length > 0 &&
+          !selected.advertisedCapabilities.some((item) => /vision|image|multimodal/iu.test(item)) &&
+          /gpt-4o|gpt-4\.1|gpt-5|o3|o4|claude|gemini|sonnet|haiku|opus|qwen.*vl|llava|computer-use|ui-tars|vision|vlm|internvl|minicpm-v|glm-4v|pixtral/iu.test(selected.model) === false) {
+        if (!session.ledgerTerminal) {
+          session.state = 'failed'
+          session.visionAvailable = false
+          session.error = `The Operator model "${selected.model}" does not report vision support. Choose a vision-capable Operator Model in Settings, then start the task again.`
+          session.summary = session.error
+          this.#appendTerminal(session, 'run.failed', { reason: 'model_no_vision' })
+        }
+        return
+      }
+      if (session.ledgerTerminal) return
+
+      appendLedgerEvent(this.#database, session.id, 'model.selected', { model: selected.model })
+      audit.append('session_start', session.id, { task: session.task, model: selected.model })
+      const physical = primaryPhysicalSize()
+      const captureDisplay = screen.getPrimaryDisplay()
+      const captureIdentity = JSON.stringify([captureDisplay.id, captureDisplay.bounds, captureDisplay.scaleFactor])
+      this.#captureDisplayIdentity = captureIdentity
+      /**
+       * Start recording this session's actions.
+       *
+       * `begin` resets any previous recording, so a second task does not
+       * inherit the first task's steps and synthesize a skill that splices two
+       * unrelated procedures together.
+       */
+      this.#capture.begin()
+      // Remembered here, before the run, so the Settings report can state the
+      // entitlement even if the task is then refused or aborted immediately.
+      this.#lastProviderKind = selected.providerKind
+      this.#lastProviderConfigured = selected.providerConfigured
+      const entitlement = this.#entitlementFor(selected)
+      const result = await this.#loop.run({
+        sessionId: session.id,
+        task: session.task,
+        adapter: selected.adapter,
+        model: selected.model,
+        ...(selected.contextWindowTokens === undefined ? {} : { contextWindowTokens: selected.contextWindowTokens }),
+        ...(selected.reasoning === undefined ? {} : { reasoning: selected.reasoning }),
+        ...(selected.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: selected.reasoningCapabilities }),
+        ...(selected.advertisedCapabilities === undefined
+          ? {}
+          : { advertisedCapabilities: selected.advertisedCapabilities }),
+        host: this.#composite,
+        lease: this.#lease,
+        acl,
+        audit,
+        maxSteps: session.maxSteps,
+        maxDurationMs: session.maxDurationMs,
+        autonomyLevel: this.#settings.autonomyLevel as AutonomyLevel,
+        appAccessMode: this.#settings.appAccessMode,
+        ...(this.#settings.standingNote.trim().length === 0
+          ? {}
+          : { standingNote: this.#settings.standingNote }),
+        signal: session.controller.signal,
+        isPaused: () => this.#pauseRequested,
+        waitUntilResumed: async signal => {
+          if (!this.#pauseRequested || signal.aborted) return
+          await new Promise<void>(resolve => {
+            const wake = (): void => { session.resumeWaiters.delete(wake); signal.removeEventListener('abort', wake); resolve() }
+            session.resumeWaiters.add(wake)
+            signal.addEventListener('abort', wake, { once: true })
+            if (!this.#pauseRequested || signal.aborted) wake()
+          })
+        },
+        takeGuidance: () => session.guidance.splice(0, session.guidance.length),
+        physical,
+        assertCaptureScope: () => {
+          if (this.#session?.id !== session.id || session.controller.signal.aborted) throw new Error('Stopped desktop session.')
+          const display = screen.getPrimaryDisplay()
+          if (JSON.stringify([display.id, display.bounds, display.scaleFactor]) !== captureIdentity) throw new Error('Display configuration changed. Start a new task before acting.')
+        },
+        onStatus: (status) => this.#applyStatus(session, status),
+        askUser: (question, signal) => this.#askUser(session, question, signal),
+        httpGet: (url, signal) => guardedHttpGet(url, signal),
+        downloadFile: (url, signal) => guardedDownload(url, signal),
+        // Skill recording: the port existed on the loop input from Phase 10 but
+        // was never passed, so nothing was ever captured. This is that wire.
+        skillCapture: this.#capture,
+        recallSkills: async (query) => this.#recallSkills(query),
+        ...(entitlement === undefined ? {} : { entitlement }),
+        ...(this.#getWorkspaceRoot?.() === null || this.#getWorkspaceRoot?.() === undefined
+          ? {}
+          : { workspaceRoot: this.#getWorkspaceRoot() as string }),
+        recordFrame: async (step, kind, frame) => {
+          this.#lastFrame = frame
+          if (!this.#settings.recordSessions) return
+          await recorder.saveFrame(step, kind, frame)
+        }
+      })
+
+      if (session.ledgerTerminal) return
+      if (session.state === 'running' || session.state === 'planning' || session.state === 'recovering' || session.state === 'consent') {
+        session.state = result.status
+        session.summary = result.summary
+        session.error = result.error
+      }
+      if (result.status === 'completed') {
+        this.#appendTerminal(session, 'run.completed', { steps: session.step })
+      } else if (result.status === 'failed') {
+        this.#appendTerminal(session, 'run.failed', { reason: 'operator_failed', steps: session.step })
+      } else {
+        this.#appendTerminal(session, 'run.stopped', { cause: 'aborted', steps: session.step })
+      }
+
+      // Learn from the run: a completed task becomes a draft skill, and a
+      // failed one is not recorded as a procedure worth repeating.
+      this.#learnFromSession(session, result.status)
+
+      await writeCheckpoint(join(this.#sessionsRoot, session.id), {
+        sessionId: session.id,
+        task: session.task,
+        step: session.step,
+        graph: result.graph.serialize(),
+        summary: result.summary,
+        at: Date.now()
+      }).catch(() => undefined)
+      await recorder.append({
+        step: session.step,
+        action: session.currentAction ?? result.status,
+        reasoning: result.summary,
+        note: result.error ?? result.summary,
+        at: Date.now()
+      }).catch(() => undefined)
+
+      audit.append('session_end', session.id, { status: result.status, summary: result.summary })
+    } catch (error) {
+      if (!session.ledgerTerminal) {
+        const aborted = session.controller.signal.aborted
+        session.state = aborted ? 'aborted' : 'failed'
+        session.error = error instanceof Error ? error.message : 'Computer Use failed.'
+        session.summary = session.error
+        this.#appendTerminal(session, aborted ? 'run.stopped' : 'run.failed', {
+          reason: aborted ? 'aborted' : 'runtime_error'
+        })
+      }
+    } finally {
+      await this.#finish(session)
+    }
+  }
+
+  #appendTerminal(session: Session, type: 'run.completed' | 'run.failed' | 'run.stopped', payload: Record<string, unknown>): void {
+    if (!session.ledgerStarted || session.ledgerTerminal) return
+    // Set the guard before calling into SQLite: terminal paths can race with a
+    // stop signal and must never produce two terminal rows for one run.
+    session.ledgerTerminal = true
+    appendLedgerEvent(this.#database, session.id, type, payload)
+  }
+
+  #projectAudit(session: Session, event: AuditEvent): void {
+    if (session.ledgerTerminal || event.type !== 'action') return
+    const payload = event.payload
+    const action = typeof payload.name === 'string' ? payload.name.slice(0, 96) : 'unknown'
+    appendLedgerEvent(this.#database, session.id, 'action.completed', {
+      action,
+      ok: payload.ok === true,
+      usedAccessibility: payload.usedAccessibility === true,
+      usedCoordinates: payload.usedCoordinates === true,
+      step: session.step
+    }, event.at)
+  }
+
+  async #askUser(session: Session, question: string, signal: AbortSignal): Promise<string | null> {
+    if (!session.ledgerTerminal) appendLedgerEvent(this.#database, session.id, 'question.asked', { step: session.step })
+    this.#onEvent(computerUseEventSchema.parse({ type: 'need_user', question }))
+    const approved = await this.#approvals.request(
+      {
+        category: 'computer_input',
+        risk: 'high',
+        title: 'Computer Use needs you',
+        description: question,
+        scopes: ['computer_use'],
+        paths: []
+      },
+      signal
+    )
+    if (!session.ledgerTerminal) appendLedgerEvent(this.#database, session.id, 'approval.decided', {
+      outcome: approved ? 'granted' : 'denied',
+      step: session.step
+    })
+    return approved ? 'continue' : null
+  }
+
+  #applyStatus(session: Session, status: OperatorStatus): void {
+    if (this.#session?.id !== session.id || session.ledgerTerminal) return
+    session.step = status.step
+    session.currentAction = status.currentAction
+    session.summary = status.summary
+    session.error = status.error
+    session.focusedApp = status.focusedApp
+    session.focusedTitle = status.focusedTitle
+    session.evidence = status.evidence
+    session.recovery = status.recovery
+    session.tokensUsed = status.tokensUsed
+    session.visionAvailable = status.visionAvailable
+    if (status.state === 'paused') {
+      this.#paused = true
+      if (!session.ledgerPaused) {
+        session.ledgerPaused = true
+        appendLedgerEvent(this.#database, session.id, 'run.paused', { step: session.step })
+      }
+    } else if (session.ledgerPaused) {
+      session.ledgerPaused = false
+      this.#paused = false
+      appendLedgerEvent(this.#database, session.id, 'run.resumed', { step: session.step })
+    }
+    if (status.state === 'running' && status.step > session.ledgerStepStarted) {
+      session.ledgerStepStarted = status.step
+      appendLedgerEvent(this.#database, session.id, 'step.started', { step: status.step })
+    }
+    if (
+      status.state === 'running' ||
+      status.state === 'planning' ||
+      status.state === 'awaiting_user' ||
+      status.state === 'recovering' ||
+      status.state === 'completed' ||
+      status.state === 'failed' ||
+      status.state === 'aborted'
+    ) {
+      session.state = status.state
+    }
+    this.#emit()
+  }
+
+  async #finish(session: Session): Promise<void> {
+    session.complete(session.summary ?? session.error ?? 'Computer Use ended.')
+    for (const wake of session.resumeWaiters) wake()
+    // A prior run may settle after a replacement has acquired the shared host.
+    // It must not disarm the replacement's hotkeys, release its lease, or clear
+    // its held inputs and overlay.
+    if (this.#session?.id !== session.id) return
+    this.#disarmAbortHook()
+    await this.#held.cleanup()
+    if (this.#session?.id !== session.id) return
+    await this.#host.releaseHeld().catch(() => undefined)
+    if (this.#session?.id !== session.id) return
+    this.#hideOverlay()
+    this.#lease.release(session.id)
+    this.#lock.release(SESSION_OWNER)
+    this.#paused = false
+    this.#pauseRequested = false
+    this.#emit()
+    this.#session = null
+    this.#emit()
+  }
+
+  #armAbortHook(): void {
+    for (const key of EMERGENCY_STOP_KEYS) {
+      globalShortcut.unregister(key)
+      const label = key === 'Escape' ? 'Esc' : key
+      globalShortcut.register(key, () => {
+        void this.stop(`Stopped by ${label}.`)
+      })
+    }
+  }
+
+  #disarmAbortHook(): void {
+    for (const key of EMERGENCY_STOP_KEYS) globalShortcut.unregister(key)
+  }
+
+  #showOverlay(): void {
+    this.#hideOverlay()
+    const display = screen.getPrimaryDisplay()
+    const overlay = new BrowserWindow({
+      width: 520,
+      height: 72,
+      x: Math.round(display.workArea.x + (display.workArea.width - 520) / 2),
+      y: display.workArea.y + 16,
+      frame: false,
+      transparent: true,
+      alwaysOnTop: true,
+      skipTaskbar: true,
+      resizable: false,
+      focusable: false,
+      fullscreenable: false,
+      hasShadow: false,
+      backgroundColor: '#00000000',
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false
+      }
+    })
+    overlay.setAlwaysOnTop(true, 'screen-saver')
+    overlay.setIgnoreMouseEvents(true)
+    overlay.setContentProtection(true)
+    void overlay.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(overlayHtml())}`)
+    this.#overlay = overlay
+  }
+
+  #hideOverlay(): void {
+    if (this.#overlay !== null && !this.#overlay.isDestroyed()) this.#overlay.destroy()
+    this.#overlay = null
+  }
+
+  #emit(): void {
+    const event = computerUseEventSchema.parse({ type: 'status', snapshot: this.snapshot() })
+    this.#onEvent(event)
+    const overlay = this.#overlay
+    if (overlay !== null && !overlay.isDestroyed()) {
+      const snapshot = this.snapshot()
+      void overlay.webContents.executeJavaScript(
+        `document.body.dataset.state=${JSON.stringify(snapshot.state)};document.getElementById('action').textContent=${JSON.stringify(snapshot.currentAction ?? snapshot.state)};document.getElementById('step').textContent=${JSON.stringify(`${snapshot.step}/${snapshot.maxSteps}`)};document.getElementById('app').textContent=${JSON.stringify(snapshot.focusedApp ?? '')};`
+      ).catch(() => undefined)
+    }
+  }
+}
+
+async function guardedHttpGet(url: string, signal: AbortSignal): Promise<{ status: number; body: string }> {
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Only http(s) URLs are allowed.')
+  }
+  const hostname = parsed.hostname.toLowerCase()
+  const local =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname.endsWith('.localhost')
+  if (!local && parsed.protocol === 'http:') {
+    throw new Error('Remote HTTP verification must use https.')
+  }
+  const response = await fetch(url, { signal, redirect: 'error' })
+  const body = await response.text()
+  return { status: response.status, body: body.slice(0, 8_000) }
+}
+
+/**
+ * The network side of the download_file tool: same URL guards as the HTTP
+ * verifier (http(s) only, no plaintext HTTP to a remote host, redirects are
+ * surfaced rather than followed so a cross-host hop is the model's explicit
+ * decision), plus a size cap so a runaway or hostile response cannot exhaust
+ * memory. The orchestrator owns the workspace-containment and protected-path
+ * checks; this function owns the wire.
+ */
+const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+async function guardedDownload(url: string, signal: AbortSignal): Promise<{ status: number; bytes: Uint8Array }> {
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Only http(s) URLs are allowed.')
+  }
+  const hostname = parsed.hostname.toLowerCase()
+  const local =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname.endsWith('.localhost')
+  if (!local && parsed.protocol === 'http:') {
+    throw new Error('Remote downloads must use https.')
+  }
+  const response = await fetch(url, { signal, redirect: 'error' })
+  if (!response.ok || response.body === null) {
+    return { status: response.status, bytes: new Uint8Array(0) }
+  }
+  const declared = Number(response.headers.get('content-length') ?? '')
+  if (Number.isFinite(declared) && declared > MAX_DOWNLOAD_BYTES) {
+    throw new Error(`Download exceeds the ${String(MAX_DOWNLOAD_BYTES)}-byte cap.`)
+  }
+  const chunks: Uint8Array[] = []
+  let total = 0
+  const reader = response.body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (value !== undefined) {
+      total += value.byteLength
+      if (total > MAX_DOWNLOAD_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        throw new Error(`Download exceeds the ${String(MAX_DOWNLOAD_BYTES)}-byte cap.`)
+      }
+      chunks.push(value)
+    }
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return { status: response.status, bytes }
+}
+
+function stopCause(reason: string): 'user' | 'emergency_key' | 'disabled' | 'shutdown' | 'cancelled' {
+  if (/Esc|F4/iu.test(reason)) return 'emergency_key'
+  if (/disabled/iu.test(reason)) return 'disabled'
+  if (/closing/iu.test(reason)) return 'shutdown'
+  if (/cancel|abort/iu.test(reason)) return 'cancelled'
+  return 'user'
+}
+
+function overlayHtml(): string {
+  return `<!doctype html><html><body style="margin:0;font:13px/1.3 system-ui,sans-serif;color:#eef2ff;background:rgba(9,11,16,.92);border:1px solid #334;border-radius:14px;display:flex;align-items:center;gap:12px;padding:0 16px;height:72px">
+  <strong style="letter-spacing:.04em">NOVA</strong>
+  <span id="action">Starting</span>
+  <span id="app" style="color:#9aa4c2"></span>
+  <span id="step" style="margin-left:auto;color:#9aa4c2">0/40</span>
+  <span style="color:#f8b4b4">Esc / F4 stops</span>
+  </body></html>`
+}

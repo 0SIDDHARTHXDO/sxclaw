@@ -1,0 +1,22 @@
+{
+  "name": "@openassist/environment",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run src",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openassist/shared-contracts": "*",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.9.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.0"
+  }
+}

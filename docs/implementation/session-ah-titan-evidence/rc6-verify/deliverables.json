@@ -1,0 +1,65 @@
+{
+  "recordedAt": "2026-11-07T23:25:46.509Z",
+  "installer": {
+    "name": "SXCLAW-0.1.0-rc.ah.6-x64-unsigned.exe",
+    "bytes": 210333339,
+    "sha256": "e03d28d426976d23ab97a40647d54a0d7fcbd6e104ef8a8429cf07a0bab3ff46",
+    "architecture": "x64",
+    "kind": "NSIS per-user assisted installer; never executed in AH"
+  },
+  "exe": {
+    "file": "SXCLAW.exe",
+    "bytes": 245385728,
+    "sha256": "775f0e414c41ef466f6fe326fc69abf64f52aef6ec3e19b903037867a46b91d2",
+    "what": "application executable"
+  },
+  "taskJob": {
+    "file": "resources\\task-job.exe",
+    "bytes": 8704,
+    "sha256": "f9d945273a76e3f57e4fd136b0a912f39229fd0a549c2cfc52b3056a8fe6ea5e",
+    "what": "Windows task owner (Job Object launcher)"
+  },
+  "bundledRuntimes": [
+    {
+      "tool": "node",
+      "version": "24.22.1",
+      "artifact": "node-v24.22.1-win-x64.zip",
+      "sha256": "d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5"
+    }
+  ],
+  "onnxLicense": {
+    "file": "resources\\licenses\\onnxruntime-v1.29.0-LICENSE.txt",
+    "bytes": 1073,
+    "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "what": "bundled third-party license text"
+  },
+  "offlineGuarantee": "app.asar contains no hosted Supabase endpoint; local-first offline entry guaranteed",
+  "ripgrep": [
+    {
+      "file": "resources\\app.asar.unpacked\\node_modules\\@vscode\\ripgrep-win32-x64\\bin\\rg.exe",
+      "sha256": "f9dde63498b3193f098355dbec97af99dc4f6b8fa0df5ed04114a03012c042cb"
+    }
+  ],
+  "nodePty": [
+    "resources\\app.asar.unpacked\\node_modules\\node-pty\\prebuilds\\win32-x64\\conpty\\conpty.dll",
+    "resources\\app.asar.unpacked\\node_modules\\node-pty\\prebuilds\\win32-x64\\conpty.node",
+    "resources\\app.asar.unpacked\\node_modules\\node-pty\\prebuilds\\win32-x64\\conpty_console_list.node",
+    "resources\\app.asar.unpacked\\node_modules\\node-pty\\prebuilds\\win32-x64\\pty.node",
+    "resources\\app.asar.unpacked\\node_modules\\node-pty\\third_party\\conpty\\1.23.251008001\\win10-x64\\conpty.dll"
+  ],
+  "onnxRuntime": [
+    "resources\\app.asar.unpacked\\node_modules\\onnxruntime-node\\bin\\napi-v6\\win32\\x64\\DirectML.dll",
+    "resources\\app.asar.unpacked\\node_modules\\onnxruntime-node\\bin\\napi-v6\\win32\\x64\\dxcompiler.dll",
+    "resources\\app.asar.unpacked\\node_modules\\onnxruntime-node\\bin\\napi-v6\\win32\\x64\\dxil.dll",
+    "resources\\app.asar.unpacked\\node_modules\\onnxruntime-node\\bin\\napi-v6\\win32\\x64\\onnxruntime.dll"
+  ],
+  "icon": {
+    "build": "build/icon.ico (7 entries: 16/24/32/48/64/128/256), from the user SX monogram",
+    "receipt": "session-ah-titan-evidence/icon-receipt.json"
+  },
+  "notes": [
+    "The app self-contains its runtime: first launch hydrates the bundled Node runtime into the user profile — no external downloads, SDK installs or PATH changes are needed.",
+    "The installer is per-user (no elevation) and registers the axiom:// sign-in protocol with the app.",
+    "Compiler/debugger/mobile SDKs remain optional toolchains SXCLAW never downloads; their absence is reported honestly inside the app."
+  ]
+}

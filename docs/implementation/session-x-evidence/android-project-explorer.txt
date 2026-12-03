@@ -1,0 +1,110 @@
+SX
+SXCLAW
+Skip to content
+sxclaw-x-project-OEYXEU
+Idle
+Trusted for writes
+SX
+sxclaw-x-project-OEYXEU
+C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-project-OEYXEU
+ANDROID
+kotlin
+3 projects
+Project setup
+Custom
+Project
+Run current file
+Open folder
+1
+EXPLORER
+ignored
+Projects & solutions
+SessionXAndroid
+Android · static metadata
+Properties & limitations
+Gradle configuration
+:app
+application · com.sessionx.app
+Select module in Android tools
+Properties & limitations
+Manifests
+Gradle configuration
+Instrumented tests · androidTest
+Main · main
+Properties & limitations
+Java source
+Kotlin source
+Resources
+Assets
+Unit tests · test
+:lib
+library · com.sessionx.lib
+Select module in Android tools
+Properties & limitations
+Manifests
+Gradle configuration
+Main · main
+Properties & limitations
+Kotlin source
+Open project build tools
+
+Declared project metadata; browsing does not run build scripts or restore packages.
+
+app
+gradle
+lib
+build.gradle.kts
+settings.gradle.kts
+MainActivity.kt
+Helper.java
+strings.xml
+config.json
+AndroidManifest.xml
+build.gradle.kts
+LocalTest.java
+DeviceTest.kt
+Library.kt
+sxclaw-x-project-OEYXEU
+lib
+src
+main
+kotlin
+Library.kt
+75 B
+·
+3 lines
+·
+kotlin
+·
+1ce6b16d
+Save
+1
+2
+3
+package com.sessionx.lib
+class Library { val identity = "LIBRARY_X_ONLY" }
+Terminal
+Problems
+Tasks
+Tests
+Build
+Output
+PowerShell 7
+
+No terminals
+
+A real shell with full keyboard support. Commands run on this machine with your permissions.
+
+New terminal
+Spaces: 2
+kotlin
+Ln 1, Col 1
+Changed on disk
+×11
+app/src/main/res
+Local
+Online
+Code
+EN
+Dark
+Downloads

@@ -1,0 +1,102 @@
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { app, shell } from 'electron'
+import updaterPackage from 'electron-updater'
+import type { UpdateCheckResult } from '@openassist/shared-contracts'
+
+type Snapshot = Extract<UpdateCheckResult, { ok: true }>['data']
+
+export class WindowsReleaseUpdates {
+  private state: Snapshot = { phase: 'idle', version: '', upToDate: false, message: 'Waiting for a release check.' }
+  private client?: typeof updaterPackage.autoUpdater
+  private checking: Promise<void> | undefined
+  private installer: string | undefined
+  private checksum?: string
+  private installRequested = false
+
+  private updater() {
+    if (this.client) return this.client
+    const client = updaterPackage.autoUpdater
+    client.autoDownload = false
+    client.autoInstallOnAppQuit = false
+    client.channel = 'latest'
+    client.allowDowngrade = false
+    client.disableDifferentialDownload = true
+    client.on('error', () => { /* The initiating operation handles its rejection. */ })
+    client.on('download-progress', progress => {
+      if (this.state.phase === 'downloading') this.state.percent = Math.max(0, Math.min(100, Math.round(progress.percent)))
+    })
+    this.client = client
+    return client
+  }
+
+  private async check() {
+    if (this.state.phase === 'downloading' || this.state.phase === 'ready') return
+    try {
+      const result = await this.updater().checkForUpdates()
+      if (!result) throw new Error('Unavailable')
+      if (!result.isUpdateAvailable) {
+        this.state = { phase: 'current', version: app.getVersion(), upToDate: true, message: 'You have the latest published version.' }
+        return
+      }
+      const { version, files } = result.updateInfo
+      const installer = files.find(file => file.url.toLowerCase().endsWith('.exe'))
+      if (!installer || !/^[A-Za-z0-9+/]{86}==$/.test(installer.sha512)) throw new Error('Invalid installer metadata')
+      this.checksum = installer.sha512
+      this.state = { phase: 'available', version, upToDate: false, message: 'A new Windows update is available.' }
+    } catch {
+      this.state = { phase: 'failed', version: app.getVersion(), upToDate: false, message: 'Could not check the release website. Try again later.' }
+    }
+  }
+
+  private async download() {
+    this.state = { ...this.state, phase: 'downloading', percent: 0, message: 'Downloading the Windows installer.' }
+    try {
+      const files = await this.updater().downloadUpdate()
+      this.installer = files.find(file => file.toLowerCase().endsWith('.exe'))
+      if (!this.installer) throw new Error('Missing installer')
+      this.state = { ...this.state, phase: 'ready', percent: 100, message: 'Update downloaded. Open the installer when ready.' }
+    } catch {
+      this.installer = undefined
+      this.state = { ...this.state, phase: 'available', percent: 0, message: 'Download or verification failed. Retry the download.' }
+    }
+  }
+
+  async run(action: unknown = 'check'): Promise<UpdateCheckResult> {
+    if (!this.state.version) this.state.version = app.getVersion()
+    if (!app.isPackaged || process.platform !== 'win32') return {
+      ok: false, error: { code: 'E-UPDATE-PLATFORM', message: 'Install the Windows release to check for updates.' }
+    }
+    if (action === 'check') {
+      this.checking ??= this.check().finally(() => { this.checking = undefined })
+      await this.checking
+    } else if (action === 'download' && this.state.phase === 'available' && !this.checking) {
+      void this.download()
+    } else if (action === 'install' && this.state.phase === 'ready' && !this.installRequested) {
+      this.installRequested = true
+      setImmediate(() => app.quit())
+    }
+    return { ok: true, data: { ...this.state } }
+  }
+
+  cancelInstall() { this.installRequested = false }
+
+  // Called only after all workspace windows have approved closing their editors.
+  async openRequestedInstaller(): Promise<boolean> {
+    if (!this.installRequested) return true
+    this.cancelInstall()
+    try {
+      if (!this.installer) throw new Error('Missing download')
+      const hash = createHash('sha512')
+      for await (const chunk of createReadStream(this.installer)) hash.update(chunk)
+      if (hash.digest('base64') !== this.checksum) throw new Error('Checksum mismatch')
+      const error = await shell.openPath(this.installer)
+      if (error) throw new Error(error)
+      return true
+    } catch {
+      this.installer = undefined
+      this.state = { ...this.state, phase: 'available', message: 'The installer could not be opened. Download it again.' }
+      return false
+    }
+  }
+}

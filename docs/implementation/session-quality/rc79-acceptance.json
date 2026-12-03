@@ -1,0 +1,304 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc79-acceptance-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc79-acceptance.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "agent-response.spec.ts",
+      "file": "agent-response.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a task streams a real reply through the local provider and renders it fully",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 29721,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:53:00.873Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9d04a8fa2582b0a9ba88-8f4ac7dd40dcf049f3c1",
+          "file": "agent-response.spec.ts",
+          "line": 146,
+          "column": 1
+        },
+        {
+          "title": "Stop ends a streaming reply and the UI reports it as stopped",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16796,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:53:30.617Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9d04a8fa2582b0a9ba88-a0270c1bffdbfe072189",
+          "file": "agent-response.spec.ts",
+          "line": 209,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "chat-history-layout.spec.ts",
+      "file": "chat-history-layout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "long conversation history scrolls without covering the composer or footer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 26339,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:53:47.454Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "layout",
+                      "contentType": "application/json",
+                      "body": "eyJmaXRzIjp0cnVlLCJzY3JvbGxhYmxlIjp0cnVlfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d24b6755468063b89314-df37d0f6c3cc1d362bc6",
+          "file": "chat-history-layout.spec.ts",
+          "line": 7,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "motion-preference.spec.ts",
+      "file": "motion-preference.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 34803,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:54:13.827Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-motion",
+                      "contentType": "application/json",
+                      "body": "ewogICJiZWZvcmUiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogMjUwLjE4MDAwMDAwMDAwMDMsCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDIzMy42NDMwMDAwMDEzNzQ3MywKICAgICAgInRhcmdldCI6ICJhY3Rpdml0eS1hdG1vc3BoZXJlLWFjY2VudCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWNoYXQtc3RyZWFtIiwKICAgICAgInRpbWUiOiAyMzMuNjQzMDAwMDAxMzc0NzMsCiAgICAgICJ0YXJnZXQiOiAibWVzc2FnZS1yb3cgc3BpbmUtcm93IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAicnVubmluZy1hcmMtc3BpbiIsCiAgICAgICJ0aW1lIjogMjMzLjY0MzAwMDAwMTM3NDczLAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiAwLAogICAgICAidGFyZ2V0IjogImJ1YmJsZS1jYXJldCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInN0YXRlLWJyZWF0aGUiLAogICAgICAidGltZSI6IDU2Ny4wMzEwMDAwMDA0Nzg4LAogICAgICAidGFyZ2V0IjogInN0YXR1cy1pdGVtIHN0YXR1cy1sb2NhbCIKICAgIH0KICBdLAogICJhZnRlciI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAibXMtbG9nby1icmVhdGhlIiwKICAgICAgInRpbWUiOiA0MTYuNjIsCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDQwMC4wODMwMDAwMDEzNzQ0NCwKICAgICAgInRhcmdldCI6ICJhY3Rpdml0eS1hdG1vc3BoZXJlLWFjY2VudCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWNoYXQtc3RyZWFtIiwKICAgICAgInRpbWUiOiA0MDAuMDgzMDAwMDAxMzc0NDQsCiAgICAgICJ0YXJnZXQiOiAibWVzc2FnZS1yb3cgc3BpbmUtcm93IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAicnVubmluZy1hcmMtc3BpbiIsCiAgICAgICJ0aW1lIjogNDAwLjA4MzAwMDAwMTM3NDQ0LAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiAxNjYuNzQ0MDAwMDAyODUxNSwKICAgICAgInRhcmdldCI6ICJidWJibGUtY2FyZXQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJzdGF0ZS1icmVhdGhlIiwKICAgICAgInRpbWUiOiA3MzMuNDcxMDAwMDAwNDc4NSwKICAgICAgInRhcmdldCI6ICJzdGF0dXMtaXRlbSBzdGF0dXMtbG9jYWwiCiAgICB9CiAgXQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d7fc41159e154938658a-f23695c42a43aa6ae7e9",
+          "file": "motion-preference.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T18:52:59.074Z",
+    "duration": 109611.04299999999,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

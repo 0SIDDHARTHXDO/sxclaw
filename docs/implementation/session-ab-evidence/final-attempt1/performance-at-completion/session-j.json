@@ -1,0 +1,114 @@
+{
+  "installVsixMs": 103,
+  "treeActivationMs": 430,
+  "bulkOutputMs": 779,
+  "outputChars": 101976,
+  "webviewStartupMs": 1118,
+  "metricsWithHosts": 8,
+  "metricsWithHostsDetail": [
+    {
+      "type": "Browser",
+      "name": null,
+      "serviceName": null,
+      "pid": 11060,
+      "workingSetKb": 207692
+    },
+    {
+      "type": "GPU",
+      "name": null,
+      "serviceName": "GPU",
+      "pid": 3252,
+      "workingSetKb": 167788
+    },
+    {
+      "type": "Utility",
+      "name": "Network Service",
+      "serviceName": "network.mojom.NetworkService",
+      "pid": 4928,
+      "workingSetKb": 53224
+    },
+    {
+      "type": "Utility",
+      "name": "SXCLAW Gateway",
+      "serviceName": "node.mojom.NodeService",
+      "pid": 2320,
+      "workingSetKb": 112124
+    },
+    {
+      "type": "Tab",
+      "name": null,
+      "serviceName": null,
+      "pid": 7600,
+      "workingSetKb": 244584
+    },
+    {
+      "type": "Utility",
+      "name": "sxclaw-extension-host:sxclaw.fixture-developer-tools",
+      "serviceName": "node.mojom.NodeService",
+      "pid": 8660,
+      "workingSetKb": 120560
+    },
+    {
+      "type": "Utility",
+      "name": "sxclaw-extension-host:sxclaw.fixture-webview",
+      "serviceName": "node.mojom.NodeService",
+      "pid": 12960,
+      "workingSetKb": 112368
+    },
+    {
+      "type": "Tab",
+      "name": null,
+      "serviceName": null,
+      "pid": 10748,
+      "workingSetKb": 107508
+    }
+  ],
+  "metricsAfterStop": 6,
+  "metricsAfterStopDetail": [
+    {
+      "type": "Browser",
+      "name": null,
+      "serviceName": null,
+      "pid": 11060,
+      "workingSetKb": 208044
+    },
+    {
+      "type": "GPU",
+      "name": null,
+      "serviceName": "GPU",
+      "pid": 3252,
+      "workingSetKb": 168300
+    },
+    {
+      "type": "Utility",
+      "name": "Network Service",
+      "serviceName": "network.mojom.NetworkService",
+      "pid": 4928,
+      "workingSetKb": 53240
+    },
+    {
+      "type": "Utility",
+      "name": "SXCLAW Gateway",
+      "serviceName": "node.mojom.NodeService",
+      "pid": 2320,
+      "workingSetKb": 112128
+    },
+    {
+      "type": "Tab",
+      "name": null,
+      "serviceName": null,
+      "pid": 7600,
+      "workingSetKb": 245740
+    },
+    {
+      "type": "Tab",
+      "name": null,
+      "serviceName": null,
+      "pid": 10748,
+      "workingSetKb": 107268
+    }
+  ],
+  "workingSetBaselineKb": 908644,
+  "workingSetWithHostsKb": 1125848,
+  "workingSetAfterStopKb": 894720
+}

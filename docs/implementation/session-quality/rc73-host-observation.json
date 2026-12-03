@@ -1,0 +1,15 @@
+{
+  "recordedAt": "2026-11-27T15:33:18.3835743Z",
+  "minimumObservedFreePhysicalKiB": 285656,
+  "unrelatedProcess": {
+    "name": "DiniiXX.jpeg",
+    "path": "C:/Users/SIDHU/AppData/Roaming/Microsoft/DiniiXX.jpeg",
+    "pid": 18540,
+    "workingSetBytes": 2467209216,
+    "signature": "NotSigned",
+    "relationToToolChanges": "Not established",
+    "action": "Read-only inspection; not terminated or modified"
+  },
+  "guestFocus": "Application Not Responding: com.android.systemui",
+  "note": "Low free RAM is observed; no definitive ANR cause or malware classification established."
+}

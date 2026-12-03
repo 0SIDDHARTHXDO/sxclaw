@@ -1,0 +1,239 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\playwright.ah-packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence/docs/implementation/session-ah-titan-evidence/rc5-verify/standalone-retest-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "crash-recovery.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "renderer-security.spec.ts",
+          "voice-lifecycle.spec.ts",
+          "approval-ownership.spec.ts",
+          "schedule-runtime.spec.ts",
+          "schedule-ui.spec.ts",
+          "computer-use-surface.spec.ts",
+          "app-surfaces.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-ah-titan-evidence/rc5-verify/standalone-retest.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "packaged-startup.spec.ts",
+      "file": "packaged-startup.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 47676,
+                  "error": {
+                    "message": "TimeoutError: locator.click: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /continue offline/i })\u001b[22m\n",
+                    "stack": "TimeoutError: locator.click: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /continue offline/i })\u001b[22m\n\n    at enterApp (C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\harness.ts:103:17)\n    at C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\packaged-startup.spec.ts:51:11",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\harness.ts",
+                      "column": 17,
+                      "line": 103
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mharness.ts:103\n\n\u001b[0m \u001b[90m 101 |\u001b[39m \u001b[36mexport\u001b[39m \u001b[36mconst\u001b[39m enterApp \u001b[33m=\u001b[39m \u001b[36masync\u001b[39m (page\u001b[33m:\u001b[39m \u001b[33mPage\u001b[39m)\u001b[33m:\u001b[39m \u001b[33mPromise\u001b[39m\u001b[33m<\u001b[39m\u001b[36mvoid\u001b[39m\u001b[33m>\u001b[39m \u001b[33m=>\u001b[39m {\n \u001b[90m 102 |\u001b[39m   \u001b[36mconst\u001b[39m offline \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[35m/continue offline/i\u001b[39m })\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 103 |\u001b[39m   \u001b[36mawait\u001b[39m offline\u001b[33m.\u001b[39mclick({ timeout\u001b[33m:\u001b[39m \u001b[35m45\u001b[39m_000 })\n \u001b[90m     |\u001b[39m                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 104 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.app-shell'\u001b[39m))\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m45\u001b[39m_000 })\n \u001b[90m 105 |\u001b[39m   \u001b[36mif\u001b[39m (packagedExecutable) {\n \u001b[90m 106 |\u001b[39m     \u001b[90m// A real package hydrates its bundled runtime on first run. Complete that\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\harness.ts",
+                        "column": 17,
+                        "line": 103
+                      },
+                      "message": "TimeoutError: locator.click: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /continue offline/i })\u001b[22m\n\n\n   at harness.ts:103\n\n  101 | export const enterApp = async (page: Page): Promise<void> => {\n  102 |   const offline = page.getByRole('button', { name: /continue offline/i })\n> 103 |   await offline.click({ timeout: 45_000 })\n      |                 ^\n  104 |   await expect(page.locator('.app-shell')).toBeVisible({ timeout: 45_000 })\n  105 |   if (packagedExecutable) {\n  106 |     // A real package hydrates its bundled runtime on first run. Complete that\n    at enterApp (C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\harness.ts:103:17)\n    at C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\packaged-startup.spec.ts:51:11"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": "locator.click: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /continue offline/i })\u001b[22m\n\n    at enterApp \u001b[90m(C:\\Users\\SIDHU\\Documents\\NEWAP\\\u001b[39mtests\\e2e\\harness.ts:103:17\u001b[90m)\u001b[39m\n    at \u001b[90mC:\\Users\\SIDHU\\Documents\\NEWAP\\\u001b[39mtests\\e2e\\packaged-startup.spec.ts:51:11 {\n  name: \u001b[32m'TimeoutError'\u001b[39m,\n  \u001b[32mSymbol(step)\u001b[39m: {\n    location: {\n      file: \u001b[32m'C:\\\\Users\\\\SIDHU\\\\Documents\\\\NEWAP\\\\tests\\\\e2e\\\\harness.ts'\u001b[39m,\n      line: \u001b[33m103\u001b[39m,\n      column: \u001b[33m17\u001b[39m,\n      function: \u001b[32m'enterApp'\u001b[39m\n    },\n    category: \u001b[32m'pw:api'\u001b[39m,\n    title: \u001b[32m\"Click getByRole('button', { name: /continue offline/i })\"\u001b[39m,\n    apiName: \u001b[32m'locator.click'\u001b[39m,\n    params: {\n      selector: \u001b[32m'internal:role=button[name=/continue offline/i]'\u001b[39m,\n      strict: \u001b[33mtrue\u001b[39m,\n      timeout: \u001b[33m45000\u001b[39m\n    },\n    group: \u001b[90mundefined\u001b[39m,\n    stepId: \u001b[32m'pw:api@41'\u001b[39m,\n    boxedStack: \u001b[90mundefined\u001b[39m,\n    steps: [],\n    attachmentIndices: [],\n    info: TestStepInfoImpl {\n      annotations: [],\n      _testInfo: \u001b[36m[TestInfoImpl]\u001b[39m,\n      _stepId: \u001b[32m'pw:api@41'\u001b[39m,\n      _title: \u001b[32m\"Click getByRole('button', { name: /continue offline/i })\"\u001b[39m,\n      _parentStep: \u001b[90mundefined\u001b[39m,\n      skip: \u001b[36m[Function (anonymous)]\u001b[39m\n    },\n    complete: \u001b[36m[Function: complete]\u001b[39m,\n    endWallTime: \u001b[33m1794088708778\u001b[39m,\n    error: {\n      message: \u001b[32m'TimeoutError: locator.click: Timeout 45000ms exceeded.\\n'\u001b[39m +\n        \u001b[32m'Call log:\\n'\u001b[39m +\n        \u001b[32m\"\\x1B[2m  - waiting for getByRole('button', { name: /continue offline/i })\\x1B[22m\\n\"\u001b[39m,\n      stack: \u001b[32m'TimeoutError: locator.click: Timeout 45000ms exceeded.\\n'\u001b[39m +\n        \u001b[32m'Call log:\\n'\u001b[39m +\n        \u001b[32m\"\\x1B[2m  - waiting for getByRole('button', { name: /continue offline/i })\\x1B[22m\\n\"\u001b[39m +\n        \u001b[32m'\\n'\u001b[39m +\n        \u001b[32m'    at enterApp (C:\\\\Users\\\\SIDHU\\\\Documents\\\\NEWAP\\\\tests\\\\e2e\\\\harness.ts:103:17)\\n'\u001b[39m +\n        \u001b[32m'    at C:\\\\Users\\\\SIDHU\\\\Documents\\\\NEWAP\\\\tests\\\\e2e\\\\packaged-startup.spec.ts:51:11'\u001b[39m,\n      cause: \u001b[90mundefined\u001b[39m\n    }\n  }\n}\n"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-11-07T21:57:42.218Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "packaged-startup-error",
+                      "contentType": "text/plain",
+                      "body": "bG9jYXRvci5jbGljazogVGltZW91dCA0NTAwMG1zIGV4Y2VlZGVkLgpDYWxsIGxvZzoKG1sybSAgLSB3YWl0aW5nIGZvciBnZXRCeVJvbGUoJ2J1dHRvbicsIHsgbmFtZTogL2NvbnRpbnVlIG9mZmxpbmUvaSB9KRtbMjJtCgogICAgYXQgZW50ZXJBcHAgKEM6XFVzZXJzXFNJREhVXERvY3VtZW50c1xORVdBUFx0ZXN0c1xlMmVcaGFybmVzcy50czoxMDM6MTcpCiAgICBhdCBDOlxVc2Vyc1xTSURIVVxEb2N1bWVudHNcTkVXQVBcdGVzdHNcZTJlXHBhY2thZ2VkLXN0YXJ0dXAuc3BlYy50czo1MToxMQ=="
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\docs\\implementation\\session-ah-titan-evidence\\rc5-verify\\standalone-retest-results\\packaged-startup-packaged--bbdd8-erves-protocol-registration\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\tests\\e2e\\harness.ts",
+                    "column": 17,
+                    "line": 103
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b7856453c222fee303ba-f2b1f3203995d0dd4ffb",
+          "file": "packaged-startup.spec.ts",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "soak.spec.ts",
+      "file": "soak.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "repeated task, debugger and project lifecycles stay bounded",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15174,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T21:58:31.190Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c6beb51bfea44d74f96f-877612cbc59cade3d657",
+          "file": "soak.spec.ts",
+          "line": 36,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-07T21:57:40.365Z",
+    "duration": 66056.398,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

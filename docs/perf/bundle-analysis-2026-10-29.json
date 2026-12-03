@@ -1,0 +1,121 @@
+{
+  "measuredAt": "2026-10-29",
+  "method": "electron-vite build with a Rollup generateBundle recorder (scripts/analyze-bundle.config.ts); no new dependency",
+  "entryChunk": "assets/index-BF98WHBq.js",
+  "entryBytes": 1946891,
+  "moduleCount": 320,
+  "sumRenderedBytes": 2070788,
+  "byPackage": {
+    "app:renderer": 959387,
+    "react-dom": 561323,
+    "zod": 246140,
+    "workspace:shared-contracts": 184103,
+    "lucide-react": 83990,
+    "react": 20311,
+    "scheduler": 11420,
+    "other": 2506,
+    "zustand": 1608
+  },
+  "topModules": [
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/react-dom/cjs/react-dom-client.production.js",
+      "bytes": 552879
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/locales/hi.ts",
+      "bytes": 118062
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/locales/en.ts",
+      "bytes": 117709
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/core/schemas.js",
+      "bytes": 68884
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/ChatPane.tsx",
+      "bytes": 63512
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/environment/EnvironmentPanel.tsx",
+      "bytes": 59899
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "bytes": 49942
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/PanelContent.tsx",
+      "bytes": 40309
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/runs/RunLedgerPanel.tsx",
+      "bytes": 37529
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/classic/schemas.js",
+      "bytes": 31491
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/core/to-json-schema.js",
+      "bytes": 28435
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/core/util.js",
+      "bytes": 24544
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/MeetingsView.tsx",
+      "bytes": 21455
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/AdaptersPanel.tsx",
+      "bytes": 21426
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/core/json-schema-processors.js",
+      "bytes": 21407
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/AuthGate.tsx",
+      "bytes": 20494
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/SkillsPanel.tsx",
+      "bytes": 20022
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/packages/shared-contracts/src/environment.ts",
+      "bytes": 19191
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/ProviderSettings.tsx",
+      "bytes": 18478
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/packages/shared-contracts/src/index.ts",
+      "bytes": 18426
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/react/cjs/react.production.js",
+      "bytes": 18321
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/ProfilePanel.tsx",
+      "bytes": 17901
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/CodePanel.tsx",
+      "bytes": 16777
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/apps/renderer/src/components/MemoryPanel.tsx",
+      "bytes": 16170
+    },
+    {
+      "id": "C:/Users/SIDHU/Documents/NEWAP/node_modules/zod/v4/core/checks.js",
+      "bytes": 15567
+    }
+  ]
+}

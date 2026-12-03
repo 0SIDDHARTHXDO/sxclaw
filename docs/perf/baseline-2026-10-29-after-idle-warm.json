@@ -1,0 +1,131 @@
+{
+  "environment": {
+    "measuredAt": "2026-10-29T09:38:11.770Z",
+    "label": "after-idle-warm",
+    "platform": "win32",
+    "arch": "x64",
+    "os": "Windows 10 Pro (10.0.19045)",
+    "cpu": "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz × 4",
+    "memoryGb": 23.4,
+    "node": "v24.20.0",
+    "electron": "44.1.1",
+    "build": "electron-vite build (out/), unpacked dev Electron binary — not the NSIS installer",
+    "isolation": "isolated --user-data-dir per profile, OPENASSIST_E2E=1 (offline, no provider)",
+    "samplesPerCondition": 5,
+    "warmupPerCondition": 1,
+    "startupJsonlAppReadyToRendererMs": [
+      414,
+      409,
+      416,
+      409,
+      427
+    ]
+  },
+  "scenarios": {
+    "A-cold-startup": {
+      "definition": "process spawn → auth gate is interactive (\"Continue offline\" actionable); separate: that click → .app-shell visible",
+      "firstSurfaceMs": {
+        "samples": [
+          940.1,
+          983.6,
+          949.1,
+          923.3,
+          938.5
+        ],
+        "count": 5,
+        "min": 923.3,
+        "max": 983.6,
+        "median": 940.1,
+        "mean": 946.9,
+        "mad": 9.1,
+        "spreadPct": 6.4
+      },
+      "clickToShellMs": {
+        "samples": [
+          164.2,
+          160.8,
+          175.2,
+          194.5,
+          160.1
+        ],
+        "count": 5,
+        "min": 160.1,
+        "max": 194.5,
+        "median": 164.2,
+        "mean": 171,
+        "mad": 4.1,
+        "spreadPct": 21
+      }
+    },
+    "A-warm-startup": {
+      "definition": "same definitions, reusing a profile that has been launched once (database + Chromium cache present)",
+      "firstSurfaceMs": {
+        "samples": [
+          859.9,
+          838.9,
+          855.2,
+          859,
+          895.8
+        ],
+        "count": 5,
+        "min": 838.9,
+        "max": 895.8,
+        "median": 859,
+        "mean": 861.8,
+        "mad": 3.8,
+        "spreadPct": 6.6
+      },
+      "clickToShellMs": {
+        "samples": [
+          191,
+          185.6,
+          194.9,
+          195.6,
+          190.6
+        ],
+        "count": 5,
+        "min": 185.6,
+        "max": 195.6,
+        "median": 191,
+        "mean": 191.6,
+        "mad": 3.9,
+        "spreadPct": 5.2
+      }
+    },
+    "B-code-readiness": {
+      "definition": "CODE nav click → opened src/main.js source rendered in Monaco .view-lines",
+      "firstOpenMs": {
+        "samples": [
+          925.6,
+          948.4,
+          947.1,
+          927.5,
+          931.5
+        ],
+        "count": 5,
+        "min": 925.6,
+        "max": 948.4,
+        "median": 931.5,
+        "mean": 936,
+        "mad": 5.9,
+        "spreadPct": 2.4
+      },
+      "reopenMs": {
+        "samples": [
+          342.3,
+          362.2,
+          326.6,
+          343.2,
+          360.7
+        ],
+        "count": 5,
+        "min": 326.6,
+        "max": 362.2,
+        "median": 343.2,
+        "mean": 347,
+        "mad": 16.6,
+        "spreadPct": 10.4
+      }
+    }
+  }
+}

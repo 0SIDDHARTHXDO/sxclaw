@@ -1,0 +1,10 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; }
+body { margin: 0; padding: 14px; background: #171923; color: #e6edf3; }
+h1 { font-size: 15px; margin: 0 0 6px; }
+p { font-size: 12px; color: #9aa4b2; margin: 0 0 12px; }
+button { appearance: none; border: 1px solid #2f3542; border-radius: 6px; background: #222736; color: #e6edf3; padding: 7px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+button:hover { border-color: #9ece6a; }
+button#ping { background: #9ece6a; color: #10141c; font-weight: 650; }
+#status { margin-top: 12px; font-size: 12px; color: #7aa2f7; }
+#counter { font-variant-numeric: tabular-nums; }
+a { color: #7aa2f7; font-size: 11px; }

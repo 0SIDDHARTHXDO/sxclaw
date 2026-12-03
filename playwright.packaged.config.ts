@@ -1,0 +1,48 @@
+import { defineConfig } from 'playwright/test'
+
+if (!process.env.SXCLAW_PACKAGED_EXECUTABLE) {
+  throw new Error('Set SXCLAW_PACKAGED_EXECUTABLE to the actual packaged SXCLAW executable.')
+}
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  testMatch: [
+    'source-control-project.spec.ts', 'app-surfaces.spec.ts', 'memory-controls.spec.ts', 'computer-use-surface.spec.ts',
+    'schedule-ui.spec.ts', 'diagnostics.spec.ts', 'cloud.spec.ts', 'permissions-access.spec.ts',
+    'checkpoint-review.spec.ts', 'diagnostics-ownership.spec.ts',
+    'full-extension-workbench.spec.ts',
+    'real-extensions.spec.ts', 'windows-release-update.spec.ts',
+    'live-extension-registry.spec.ts',
+    'window-disposal.spec.ts',
+    'chat-history-layout.spec.ts',
+    'designer.spec.ts', 'motion-preference.spec.ts', 'live-ai-qualification.spec.ts',
+    'monorepo-qualification.spec.ts', 'warehouse-project.spec.ts', 'provider-editor-acceptance.spec.ts',
+    'code-journeys.spec.ts', 'editor-workflows.spec.ts', 'editorconfig.spec.ts', 'ai-coding.spec.ts', 'ai-typing-stream.spec.ts',
+    'extensions.spec.ts', 'extension-ui.spec.ts', 'extension-runtime.spec.ts',
+    'extension-runtime-perf.spec.ts', 'extension-marketplace.spec.ts',
+    'multi-window.spec.ts', 'terminal.spec.ts', 'tasks.spec.ts',
+    'debug.spec.ts', 'python-debug.spec.ts', 'dotnet-debug.spec.ts', 'flutter-desktop-debug.spec.ts', 'device-preview.spec.ts', 'run-file.spec.ts',
+    'compiled-refusal.spec.ts', 'session-w-dotnet.spec.ts',
+    'session-x-android.spec.ts', 'session-y-flutter.spec.ts',
+    'session-v-ctest.spec.ts', 'toolchain-selection.spec.ts',
+    'session-u-editor-restore.spec.ts', 'accessibility.spec.ts', 'obsidian-theme.spec.ts',
+    'marketplace-scale.spec.ts', 'performance-instrumented.spec.ts',
+    'typing-benchmark.spec.ts', 'soak.spec.ts', 'packaged-startup.spec.ts',
+    'agent-response.spec.ts', 'preview.spec.ts', 'preview-multi-window.spec.ts', 'soak-100.spec.ts',
+    'model-setup-and-toolchains.spec.ts', 'reliability-controls.spec.ts', 'project-setup-review.spec.ts',
+    'crash-recovery.spec.ts',
+    'toolchain-selection.spec.ts', 'session-v-ctest.spec.ts', 'professional-projects.spec.ts',
+    'ai-build-integration.spec.ts',
+    'native-launch-profile.spec.ts', 'native-multi-window.spec.ts', 'native-debug.spec.ts', 'session-u-presets.spec.ts',
+    'development-ownership.spec.ts',
+    'languages.spec.ts', 'lsp.spec.ts', 'lsp-features.spec.ts', 'format.spec.ts', 'lint.spec.ts', 'adaptive-ide.spec.ts', 'new-project.spec.ts'
+  ],
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [['line'], ['json', { outputFile: process.env.SXCLAW_PACKAGED_REPORT ?? 'docs/implementation/session-ab-evidence/packaged-tests.json' }]],
+  outputDir: process.env.SXCLAW_PACKAGED_RESULTS ?? 'docs/implementation/session-ab-evidence/packaged-test-results',
+  use: { screenshot: 'only-on-failure', trace: 'retain-on-failure' }
+})

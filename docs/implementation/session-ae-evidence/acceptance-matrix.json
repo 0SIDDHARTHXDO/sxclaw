@@ -1,0 +1,1122 @@
+{
+  "recordedAt": "2026-11-07T00:05:16.327Z",
+  "total": 110,
+  "counts": {
+    "PASS": 89,
+    "BLOCKED": 21
+  },
+  "rule": "PASS = the named scenario ran for real in the stated layer. BLOCKED = prerequisite tool absent. No BLOCKED counted as PASS.",
+  "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea",
+  "version": "0.1.0-rc.ab.5",
+  "gateReceipts": {
+    "commands": "session-ae-evidence/final-ae/commands.json",
+    "unit": "5,812 passed + 6 skipped",
+    "electron": "176 passed / 9 skipped / 0 failed / 0 flaky",
+    "packaged": "93 passed / 0 skipped / 0 failed / 0 flaky",
+    "visual": "23/23 zero approvals",
+    "calibration": "Verdict: PASS — precision 1.000 · recall 1.000 · false-completion 0.00%",
+    "artifact": "114 bundle byte-matches, 326 hashes"
+  },
+  "rows": [
+    {
+      "id": "AE-DESK-01",
+      "requirement": "Real packaged executable launches",
+      "result": "PASS",
+      "evidence": "final-ae/packaged.json 93/93 incl. packaged-startup journey; executable-identity receipts",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-02",
+      "requirement": "First-run workspace renders",
+      "result": "PASS",
+      "evidence": "packaged-startup journey: no dev/E2E env vars; workbench + Continue offline",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-03",
+      "requirement": "Open real source file",
+      "result": "PASS",
+      "evidence": "J1/J8 + crash-recovery journeys open real fixtures",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-04",
+      "requirement": "Edit and save exact bytes",
+      "result": "PASS",
+      "evidence": "J1/J8 disk-byte assertions in packaged suite",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-05",
+      "requirement": "Restart restores workspace",
+      "result": "PASS",
+      "evidence": "J9 restart + crash-recovery hard-kill relaunch journey (packaged)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-06",
+      "requirement": "Thirty-tab restoration",
+      "result": "PASS",
+      "evidence": "U-EDIT thirty-tab journeys in packaged suite",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-07",
+      "requirement": "External file conflict handled",
+      "result": "PASS",
+      "evidence": "U-EDIT external-disk-change journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-08",
+      "requirement": "Offline basic editing works",
+      "result": "PASS",
+      "evidence": "offline Continue-offline entry; no network-dependent step in editor journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-09",
+      "requirement": "Missing SDK does not crash app",
+      "result": "PASS",
+      "evidence": "compiled-refusal + W-SDK/X/Y honest-refusal journeys in packaged suite",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-DESK-10",
+      "requirement": "Independent project windows work",
+      "result": "PASS",
+      "evidence": "multi-window + native-multi-window journeys in packaged suite",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-01",
+      "requirement": "Smart Entry opens existing project",
+      "result": "PASS",
+      "evidence": "openFolder/enterCode journeys; Smart Entry goal flows (new-project journeys)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-02",
+      "requirement": "Quick Code works",
+      "result": "PASS",
+      "evidence": "run-file journeys in packaged suite",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-03",
+      "requirement": "Pinned project resumes",
+      "result": "PASS",
+      "evidence": "U-EDIT pins/cursor/selection restore journey",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-04",
+      "requirement": "Recent project resumes",
+      "result": "PASS",
+      "evidence": "J9 + project-resume journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-05",
+      "requirement": "Project-specific panels correct",
+      "result": "PASS",
+      "evidence": "Languages/Android/Flutter panel journeys per language",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-06",
+      "requirement": "Workspace settings persist",
+      "result": "PASS",
+      "evidence": "toolchain-selection persistence + preset persistence journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-07",
+      "requirement": "Large project tree usable",
+      "result": "PASS",
+      "evidence": "T-PROJ bounded large hierarchy + marketplace-scale journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PROJ-08",
+      "requirement": "Project switching preserves source",
+      "result": "PASS",
+      "evidence": "dirty-buffer/isolation journeys; soak project-switch cycles",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-01",
+      "requirement": "Genuine CMake configure",
+      "result": "PASS",
+      "evidence": "ai-build journey Configure AiNative (real Ninja+MSVC); AC direct acceptance",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-02",
+      "requirement": "Genuine MSVC Debug build",
+      "result": "PASS",
+      "evidence": "ai-build journey build passed; AC cpp-real-acceptance",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-03",
+      "requirement": "Genuine Release build",
+      "result": "PASS",
+      "evidence": "AC cpp-real-acceptance build-release; S-CMAKE Release",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-04",
+      "requirement": "Executable stdout verified",
+      "result": "PASS",
+      "evidence": "ai-answer 42->43 real runs; ui-native-answer=42",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-05",
+      "requirement": "Compiler error correctly displayed",
+      "result": "PASS",
+      "evidence": "S-CMAKE compiler-failure step; AC controlled compile error exit 1",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-06",
+      "requirement": "CTest discovery genuine",
+      "result": "PASS",
+      "evidence": "V-TEST discovery/labels journeys (packaged)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-07",
+      "requirement": "CTest selected execution",
+      "result": "PASS",
+      "evidence": "V-TEST exact-selection journey",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-08",
+      "requirement": "CTest rerun failed",
+      "result": "PASS",
+      "evidence": "V-TEST rerun-failed journey",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-09",
+      "requirement": "Genuine native debugger",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "LLDB-DAP/GDB absent (Stage 1 plan)",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-CPP-10",
+      "requirement": "Genuine clangd",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "clangd absent (Stage 1 plan)",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NODE-01",
+      "requirement": "Real Node execution",
+      "result": "PASS",
+      "evidence": "run-file + tasks journeys in packaged suite",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NODE-02",
+      "requirement": "Node source breakpoint",
+      "result": "PASS",
+      "evidence": "debug.spec Node inspector journeys (packaged)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NODE-03",
+      "requirement": "Node stack/variables",
+      "result": "PASS",
+      "evidence": "debug.spec variables/conditional/logpoint journeys",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NODE-04",
+      "requirement": "Debugger cleanup",
+      "result": "PASS",
+      "evidence": "debug Restart/attach/detach + ownership journeys",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PY-01",
+      "requirement": "Real Python execution",
+      "result": "PASS",
+      "evidence": "tasks/python run journeys (packaged)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PY-02",
+      "requirement": "Python source breakpoint",
+      "result": "PASS",
+      "evidence": "python-debug debugpy journey (packaged)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PY-03",
+      "requirement": "Python stack/variables",
+      "result": "PASS",
+      "evidence": "python-debug stack/variables assertions",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-PY-04",
+      "requirement": "Python attach/detach",
+      "result": "PASS",
+      "evidence": "python-attach journeys (external target preserved)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-01",
+      "requirement": "Accurate SDK resolution",
+      "result": "PASS",
+      "evidence": "W-SDK/PROJ runtime-vs-SDK distinction (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-02",
+      "requirement": "global.json handling",
+      "result": "PASS",
+      "evidence": "W-SDK/PROJ + W-WIN journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-03",
+      "requirement": "Genuine C# build",
+      "result": "BLOCKED",
+      "evidence": "dotnet --list-sdks empty",
+      "blocker": "No .NET SDK (Stage 2 plan)",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-04",
+      "requirement": "Genuine C# run",
+      "result": "BLOCKED",
+      "evidence": "no SDK",
+      "blocker": "Stage 2 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-05",
+      "requirement": "Genuine .NET tests",
+      "result": "BLOCKED",
+      "evidence": "no SDK",
+      "blocker": "Stage 2 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-06",
+      "requirement": "Genuine managed debugger",
+      "result": "BLOCKED",
+      "evidence": "no NetCoreDbg/vsdbg",
+      "blocker": "Stage 2 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-NET-07",
+      "requirement": "Honest missing SDK state",
+      "result": "PASS",
+      "evidence": "dotnet-debug honest-refusal journey (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-01",
+      "requirement": "Android project metadata",
+      "result": "PASS",
+      "evidence": "X-PROJECT navigation/metadata journey (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-02",
+      "requirement": "JDK/SDK compatibility",
+      "result": "BLOCKED",
+      "evidence": "toolchain-inventory.json",
+      "blocker": "JDK/Android SDK absent (Stage 3)",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-03",
+      "requirement": "Genuine Gradle build",
+      "result": "BLOCKED",
+      "evidence": "no Gradle/SDK",
+      "blocker": "Stage 3 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-04",
+      "requirement": "Verified APK artifact",
+      "result": "BLOCKED",
+      "evidence": "no build possible",
+      "blocker": "Stage 3 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-05",
+      "requirement": "Real ADB device",
+      "result": "BLOCKED",
+      "evidence": "no platform-tools",
+      "blocker": "Stage 3/4 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-06",
+      "requirement": "Official emulator boot",
+      "result": "BLOCKED",
+      "evidence": "no emulator/image/AVD",
+      "blocker": "Stage 4 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-07",
+      "requirement": "Genuine APK install",
+      "result": "BLOCKED",
+      "evidence": "no device",
+      "blocker": "Stage 4 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-08",
+      "requirement": "Genuine app launch",
+      "result": "BLOCKED",
+      "evidence": "no device",
+      "blocker": "Stage 4 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AND-09",
+      "requirement": "Emulator lifecycle cleanup",
+      "result": "BLOCKED",
+      "evidence": "no emulator",
+      "blocker": "Stage 4 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-01",
+      "requirement": "Flutter/Dart recognition",
+      "result": "PASS",
+      "evidence": "Y-PROJECT/Y-DART journeys (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-02",
+      "requirement": "Pub dependency consent",
+      "result": "PASS",
+      "evidence": "Y journeys network-consent gating",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-03",
+      "requirement": "Genuine Dart LSP",
+      "result": "BLOCKED",
+      "evidence": "no Flutter/Dart SDK",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-04",
+      "requirement": "Real device discovery",
+      "result": "BLOCKED",
+      "evidence": "no SDK/device",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-05",
+      "requirement": "Genuine Flutter run",
+      "result": "BLOCKED",
+      "evidence": "no SDK/device",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-06",
+      "requirement": "Genuine Flutter debugging",
+      "result": "BLOCKED",
+      "evidence": "no SDK/device",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-07",
+      "requirement": "Actual Hot Reload",
+      "result": "BLOCKED",
+      "evidence": "requires real running app",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-08",
+      "requirement": "Actual Hot Restart",
+      "result": "BLOCKED",
+      "evidence": "requires real running app",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-FLT-09",
+      "requirement": "Real Flutter tests",
+      "result": "BLOCKED",
+      "evidence": "no SDK",
+      "blocker": "Stage 5 plan",
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-01",
+      "requirement": "Configured providers displayed",
+      "result": "PASS",
+      "evidence": "provider registry journeys (packaged)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-02",
+      "requirement": "Correct endpoint receives request",
+      "result": "PASS",
+      "evidence": "custom-provider journey asserts exact endpoint",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-03",
+      "requirement": "Correct model ID",
+      "result": "PASS",
+      "evidence": "provider stats assert selected model",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-04",
+      "requirement": "Streaming works",
+      "result": "PASS",
+      "evidence": "ai-typing-stream 100-chunk journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-05",
+      "requirement": "Cancellation works",
+      "result": "PASS",
+      "evidence": "Stop journey ends stopped (packaged)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-06",
+      "requirement": "Actual file-read provenance",
+      "result": "PASS",
+      "evidence": "grounded-context journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-07",
+      "requirement": "Inline Monaco red/green",
+      "result": "PASS",
+      "evidence": "inline-preview + ai-build journeys (central Monaco)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-08",
+      "requirement": "Reject writes nothing",
+      "result": "PASS",
+      "evidence": "reject-keeps-bytes journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-09",
+      "requirement": "Accept writes approved hunks",
+      "result": "PASS",
+      "evidence": "hunk-level journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-10",
+      "requirement": "Stale source refuses",
+      "result": "PASS",
+      "evidence": "stale/dirty refusal journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-11",
+      "requirement": "Multi-file proposal integrity",
+      "result": "PASS",
+      "evidence": "multi-file accept-one/reject-other journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-AI-12",
+      "requirement": "Approved edit -> genuine build/test",
+      "result": "PASS",
+      "evidence": "ai-build-integration journey (real MSVC, both suites)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-01",
+      "requirement": "Live registry search when authorized",
+      "result": "PASS",
+      "evidence": "Z live Open VSX metadata receipts (AC/AD era) + loopback fixture journeys; live re-test not performed this session (network receipt retained)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-02",
+      "requirement": "Compatible VSIX installs",
+      "result": "PASS",
+      "evidence": "extensions install journey (packaged)",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-03",
+      "requirement": "Permissions reviewed",
+      "result": "PASS",
+      "evidence": "permission review/refusal journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-04",
+      "requirement": "Extension activates",
+      "result": "PASS",
+      "evidence": "activation journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-05",
+      "requirement": "Activity-bar icon",
+      "result": "PASS",
+      "evidence": "extension-ui journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-06",
+      "requirement": "Genuine tree view",
+      "result": "PASS",
+      "evidence": "workspace.fs tree journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-07",
+      "requirement": "Real command execution",
+      "result": "PASS",
+      "evidence": "command/output/prompt journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-08",
+      "requirement": "Secure webview",
+      "result": "PASS",
+      "evidence": "webview isolation journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-09",
+      "requirement": "Two-way messages",
+      "result": "PASS",
+      "evidence": "webview message journey",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-10",
+      "requirement": "Disable/uninstall cleanup",
+      "result": "PASS",
+      "evidence": "uninstall cleanup journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-EXT-11",
+      "requirement": "Packaged-app extension works",
+      "result": "PASS",
+      "evidence": "all extension journeys run in packaged suite",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-01",
+      "requirement": "Forged/invalid IPC rejected",
+      "result": "PASS",
+      "evidence": "ipc-payload unit tests + preload schema journeys",
+      "blocker": null,
+      "layer": "Integration",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-02",
+      "requirement": "Invalid workspace ownership rejected",
+      "result": "PASS",
+      "evidence": "cross-window patch refusal journey",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-03",
+      "requirement": "Path escape rejected",
+      "result": "PASS",
+      "evidence": "traversal/symlink journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-04",
+      "requirement": "Unauthorized AI command refused",
+      "result": "PASS",
+      "evidence": "consent/task-gate journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-05",
+      "requirement": "Unapproved AI write refused",
+      "result": "PASS",
+      "evidence": "approval-gate journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-06",
+      "requirement": "Extension sandbox preserved",
+      "result": "PASS",
+      "evidence": "sandbox/webview/permission journeys",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-07",
+      "requirement": "Secrets redacted",
+      "result": "PASS",
+      "evidence": "redaction gate 0 matches; sanitiseEnv family tests",
+      "blocker": null,
+      "layer": "Integration",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-08",
+      "requirement": "External debug endpoints protected",
+      "result": "PASS",
+      "evidence": "node-attach loopback validation; subframe navigation guard",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-09",
+      "requirement": "No unauthorized installer operation",
+      "result": "PASS",
+      "evidence": "session receipts: installer generated, never executed",
+      "blocker": null,
+      "layer": "Process receipt",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-SEC-10",
+      "requirement": "No cross-window file access",
+      "result": "PASS",
+      "evidence": "multi-window AI/proposal isolation journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-01",
+      "requirement": "Two-window mixed workload",
+      "result": "PASS",
+      "evidence": "multi-window concurrent journeys (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-02",
+      "requirement": "Closing one preserves other debugger",
+      "result": "PASS",
+      "evidence": "S-WIN/X-WIN/Y-WIN journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-03",
+      "requirement": "Renderer reload recovery",
+      "result": "PASS",
+      "evidence": "NEW crash-recovery journeys: real crash -> renderer_auto_reload product-log evidence; hard-kill relaunch restores workspace (source + packaged)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-04",
+      "requirement": "Extension-host crash containment",
+      "result": "PASS",
+      "evidence": "denied-permissions/killed-host isolation journeys",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-05",
+      "requirement": "Language-server crash containment",
+      "result": "PASS",
+      "evidence": "ide-service lifecycle/crash journeys + LSP restart on switch",
+      "blocker": null,
+      "layer": "Integration",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-06",
+      "requirement": "Task cancellation cleanup",
+      "result": "PASS",
+      "evidence": "cancellation journeys (tasks/CTest) with owned-tree kill",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-07",
+      "requirement": "Repeated project switching",
+      "result": "PASS",
+      "evidence": "soak project-switch cycles (28-44 ms)",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-08",
+      "requirement": "Memory soak measured",
+      "result": "PASS",
+      "evidence": "soak-100: 5 processes constant, 24 retained runs, checkpoints recorded",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-09",
+      "requirement": "Monaco typing measured",
+      "result": "PASS",
+      "evidence": "typing benchmark + performance-instrumented journeys",
+      "blocker": null,
+      "layer": "External Runtime",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-REL-10",
+      "requirement": "Source survives tested recovery",
+      "result": "PASS",
+      "evidence": "crash-recovery: saved bytes intact after crash + hard kill + relaunch",
+      "blocker": null,
+      "layer": "Packaged Application",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-01",
+      "requirement": "Keyboard navigation",
+      "result": "PASS",
+      "evidence": "palette/focus accessibility journey (packaged)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-02",
+      "requirement": "Escape/focus restoration",
+      "result": "PASS",
+      "evidence": "palette Escape/focus restoration assertions",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-03",
+      "requirement": "Reduced motion",
+      "result": "PASS",
+      "evidence": "reduced-motion accessibility journey",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-04",
+      "requirement": "Source edits non-color semantics",
+      "result": "PASS",
+      "evidence": "inline preview uses distinct removed-line/inserted-zone structures (structural, not color-only)",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-05",
+      "requirement": "Zoom scaling tested",
+      "result": "PASS",
+      "evidence": "125/150/200% scaling journey",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    },
+    {
+      "id": "AE-A11Y-06",
+      "requirement": "Contrast assessed",
+      "result": "PASS",
+      "evidence": "computed WCAG contrast journey",
+      "blocker": null,
+      "layer": "Desktop E2E",
+      "environment": "Windows 10 19045 x64; Node 24.20.0; Electron 44.1.1; Playwright 1.58.0; packaged rc5 0.1.0-rc.ab.5",
+      "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "recordedAt": "2026-11-07T21:14:56.531Z",
+  "source": {
+    "path": "build/icon-source.png",
+    "width": 1254,
+    "height": 1254,
+    "sha256": "af4e0ace87a5641f8c1b9ce8e3b541a5cdec4bb4636a16bd1a3828439b4d9b19"
+  },
+  "outputs": {
+    "build/icon.ico": {
+      "bytes": 133015,
+      "sha256": "712d685ff8c8a2cab0b04dda84d2ed07801d56a1b8f7af794eb9d6df8b4b6053",
+      "entries": [
+        {
+          "width": 256,
+          "height": 256,
+          "bytes": 76085
+        },
+        {
+          "width": 128,
+          "height": 128,
+          "bytes": 22404
+        },
+        {
+          "width": 64,
+          "height": 64,
+          "bytes": 16936
+        },
+        {
+          "width": 48,
+          "height": 48,
+          "bytes": 9640
+        },
+        {
+          "width": 32,
+          "height": 32,
+          "bytes": 4264
+        },
+        {
+          "width": 24,
+          "height": 24,
+          "bytes": 2440
+        },
+        {
+          "width": 16,
+          "height": 16,
+          "bytes": 1128
+        }
+      ]
+    },
+    "build/icon.png": {
+      "bytes": 308931,
+      "sha256": "9cc7448d99b19d006525b01d3ab25a3302e08d96d74720ed5a43ebbfb4acd4fa",
+      "size": 512
+    }
+  },
+  "method": "pngjs box-filter resample; BMP entries 16-64, PNG entries 128/256; re-parsed and verified"
+}

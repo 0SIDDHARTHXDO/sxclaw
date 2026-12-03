@@ -1,0 +1,44 @@
+{
+  "host": "win32",
+  "schedule": {
+    "task": 30,
+    "tab": 20,
+    "projectSwitch": 20,
+    "debugger": 10,
+    "aiSession": 10,
+    "editSave": 10
+  },
+  "cycles": 100,
+  "checkpoints": [
+    {
+      "cycle": 0,
+      "rss": 189501440,
+      "processes": 5
+    },
+    {
+      "cycle": 15,
+      "rss": 194838528,
+      "processes": 5
+    },
+    {
+      "cycle": 70,
+      "rss": 235646976,
+      "processes": 5
+    },
+    {
+      "cycle": 80,
+      "rss": 239157248,
+      "processes": 5
+    },
+    {
+      "cycle": 100,
+      "rss": 241020928,
+      "processes": 5
+    }
+  ],
+  "taskState": {
+    "runs": 24,
+    "running": 0
+  },
+  "liveDebugSessions": 0
+}

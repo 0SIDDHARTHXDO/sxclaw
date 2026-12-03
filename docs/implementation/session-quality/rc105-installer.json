@@ -1,0 +1,10 @@
+{
+  "installer": "D:\\NEWAP\\release\\rc105-workspace\\SXCLAW-0.1.0-rc.manual.105-x64-unsigned.exe",
+  "sha256": "0bd6c8c9181ae4af8bf8cc8f3d661d81e500cf40de9c450456b0aa25384bee06",
+  "installerBytes": 285729152,
+  "comparedFiles": 4238,
+  "nativeFiles": 58,
+  "comparedBytes": 1008099581,
+  "version": "0.1.0-rc.manual.105",
+  "publicSigning": false
+}

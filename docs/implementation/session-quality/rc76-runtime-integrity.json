@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "emulator",
+    "path": "crashpad_handler.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "crashreport.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "emulator-check.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "emulator.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "mksdcard.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "netsimd.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "nimble_bridge.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu-img.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qsn.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "lib64/qt/bin/QtWebEngineProcess.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "lib64/vulkan/glslangValidator.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-aarch64-headless.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-aarch64.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-armel-headless.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-armel.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-i386-headless.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-i386.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-x86_64-headless.exe",
+    "matches": true
+  },
+  {
+    "kind": "emulator",
+    "path": "qemu/windows-x86_64/qemu-system-x86_64.exe",
+    "matches": true
+  },
+  {
+    "kind": "dart",
+    "path": "bin/cache/dart-sdk/bin/dart.exe",
+    "matches": true
+  },
+  {
+    "kind": "dart",
+    "path": "bin/cache/dart-sdk/bin/dartaotruntime.exe",
+    "matches": true
+  },
+  {
+    "kind": "dart",
+    "path": "bin/cache/dart-sdk/bin/dartvm.exe",
+    "matches": true
+  },
+  {
+    "kind": "dart",
+    "path": "bin/cache/dart-sdk/bin/utils/gen_snapshot.exe",
+    "matches": true
+  },
+  {
+    "kind": "dart",
+    "path": "bin/cache/dart-sdk/bin/utils/wasm-opt.exe",
+    "matches": true
+  }
+]

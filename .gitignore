@@ -1,0 +1,62 @@
+node_modules/
+.local/
+.vercel/
+.utim/
+release-authfix/
+docs/implementation/session-quality/*-results/
+docs/implementation/manual-engineering/official-artifacts/
+build/electron-package-runtime/
+build/electron-package-runtime.json
+*.exe
+*.blockmap
+*.pfx
+*.p12
+out/
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
+# Catalog publisher private keys — NEVER commit or ship.
+# The explicit paths alone were not enough: a second key existed at
+# outputs/catalog-multi/ and would have been staged by a `git add -A`.
+sxclaw-private.pem
+**/sxclaw-private.pem
+*.pem
+!**/sxclaw-public.pem
+
+# Installer output and the generated bundled-runtime payload (build inputs live in
+# scripts/prepare-bundled-runtime.mjs; the archive is fetched and verified at build time)
+release/
+release-ship/
+release-ship-2/
+release-verify/
+build/bundled/
+build/code-workbench/
+build/workbench-stage-*/
+.local/vscodium-reh-web-*.tar.gz
+
+# Playwright artifacts (traces, screenshots) and session scratch, none of which is source.
+trace.zip
+docs/implementation/session-quality/*-profile-backup.json
+test-results/
+playwright-report/
+.utim_tmp/
+.agents/
+.zed/
+.claude/
+.kombai/
+__agent__/
+outputs/
+verify-*.txt
+tc-*.txt
+dump-fixtures.mjs
+trace-dump.mjs
+
+# Windows shell/redirection scratch files observed in this working tree.
+nul
+{})

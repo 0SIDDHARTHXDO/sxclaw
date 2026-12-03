@@ -1,0 +1,144 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\diag.config.ts",
+    "rootDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence/lnk1168-diagnostic/results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/Documents/NEWAP/docs/implementation/session-ah-titan-evidence",
+        "testIgnore": [],
+        "testMatch": [
+          "startup-diag.spec.ts"
+        ],
+        "timeout": 900000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag\\report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "startup-diag.spec.ts",
+      "file": "startup-diag.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "diagnose rc5 normal startup",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 26,
+                  "error": {
+                    "message": "Error: electron.launch: Failed to launch: Error: spawn C:\\Windows\\system32\\cmd.exe ENOENT\nCall log:\n\u001b[2m  - <launching> \"C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ah-rc5\\win-unpacked\\SXCLAW.exe\" \"--inspect=0\" \"--remote-debugging-port=0\" \"--user-data-dir=C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-diag-1794089506935\"\u001b[22m\n\u001b[2m  - [pid=N/A] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=N/A] finished temporary directories cleanup\u001b[22m\n",
+                    "stack": "Error: electron.launch: Failed to launch: Error: spawn C:\\Windows\\system32\\cmd.exe ENOENT\nCall log:\n\u001b[2m  - <launching> \"C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ah-rc5\\win-unpacked\\SXCLAW.exe\" \"--inspect=0\" \"--remote-debugging-port=0\" \"--user-data-dir=C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-diag-1794089506935\"\u001b[22m\n\u001b[2m  - [pid=N/A] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=N/A] finished temporary directories cleanup\u001b[22m\n\n    at C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag.spec.ts:18:15",
+                    "location": {
+                      "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag.spec.ts",
+                      "column": 15,
+                      "line": 18
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 16 |\u001b[39m     \u001b[33m!\u001b[39mkey\u001b[33m.\u001b[39mstartsWith(\u001b[32m'ELECTRON_'\u001b[39m) \u001b[33m&&\u001b[39m \u001b[33m!\u001b[39mkey\u001b[33m.\u001b[39mstartsWith(\u001b[32m'SXCLAW_'\u001b[39m)\n \u001b[90m 17 |\u001b[39m   )) \u001b[36mas\u001b[39m \u001b[33mRecord\u001b[39m\u001b[33m<\u001b[39m\u001b[33mstring\u001b[39m\u001b[33m,\u001b[39m string\u001b[33m>\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 18 |\u001b[39m   \u001b[36mconst\u001b[39m app \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m electron\u001b[33m.\u001b[39mlaunch({ executablePath\u001b[33m,\u001b[39m args\u001b[33m:\u001b[39m [\u001b[32m`--user-data-dir=${profile}`\u001b[39m]\u001b[33m,\u001b[39m cwd\u001b[33m:\u001b[39m profile\u001b[33m,\u001b[39m env\u001b[33m,\u001b[39m timeout\u001b[33m:\u001b[39m \u001b[35m45\u001b[39m_000 })\n \u001b[90m    |\u001b[39m               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 19 |\u001b[39m   \u001b[36mconst\u001b[39m page \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m app\u001b[33m.\u001b[39mfirstWindow({ timeout\u001b[33m:\u001b[39m \u001b[35m45\u001b[39m_000 })\n \u001b[90m 20 |\u001b[39m   \u001b[36mconst\u001b[39m consoleLines\u001b[33m:\u001b[39m string[] \u001b[33m=\u001b[39m []\n \u001b[90m 21 |\u001b[39m   page\u001b[33m.\u001b[39mon(\u001b[32m'console'\u001b[39m\u001b[33m,\u001b[39m message \u001b[33m=>\u001b[39m consoleLines\u001b[33m.\u001b[39mpush(\u001b[32m`${message.type()}: ${message.text().slice(0, 400)}`\u001b[39m))\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag.spec.ts",
+                        "column": 15,
+                        "line": 18
+                      },
+                      "message": "Error: electron.launch: Failed to launch: Error: spawn C:\\Windows\\system32\\cmd.exe ENOENT\nCall log:\n\u001b[2m  - <launching> \"C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ah-rc5\\win-unpacked\\SXCLAW.exe\" \"--inspect=0\" \"--remote-debugging-port=0\" \"--user-data-dir=C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-diag-1794089506935\"\u001b[22m\n\u001b[2m  - [pid=N/A] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=N/A] finished temporary directories cleanup\u001b[22m\n\n\n  16 |     !key.startsWith('ELECTRON_') && !key.startsWith('SXCLAW_')\n  17 |   )) as Record<string, string>\n> 18 |   const app = await electron.launch({ executablePath, args: [`--user-data-dir=${profile}`], cwd: profile, env, timeout: 45_000 })\n     |               ^\n  19 |   const page = await app.firstWindow({ timeout: 45_000 })\n  20 |   const consoleLines: string[] = []\n  21 |   page.on('console', message => consoleLines.push(`${message.type()}: ${message.text().slice(0, 400)}`))\n    at C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag.spec.ts:18:15"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-07T22:11:46.917Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\lnk1168-diagnostic\\results\\startup-diag-diagnose-rc5-normal-startup\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\startup-diag.spec.ts",
+                    "column": 15,
+                    "line": 18
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "b9fe8cd44c3a501cbff9-65554d23ebd5ed3fece5",
+          "file": "startup-diag.spec.ts",
+          "line": 10,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-07T22:11:45.364Z",
+    "duration": 1644.7440000000001,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "view": "Inline AI hunk decisions",
+  "theme": "dark",
+  "fixture": "ai-hunks-three",
+  "expected": [
+    "3 hunk controls",
+    "accept/reject counts"
+  ],
+  "file": "23-inline-ai-hunk-decisions.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 106048,
+  "sha256": "97175685c30e0b53e8a4db08c9847071c128295e3a45d3ef1c76e9e0e1dc9d9f"
+}

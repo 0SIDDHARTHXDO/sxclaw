@@ -1,0 +1,12 @@
+{
+  "name": "SXCLAW-0.1.0-rc.manual.92-x64-unsigned.exe",
+  "bytes": 285934256,
+  "sha256": "7A1352A0919F9A1382E4021D9FC7A455DC66C0670D59A4CF649ADCE447494728",
+  "signing": "NotSigned",
+  "notices": [
+    "VSCode-LICENSE.txt",
+    "VSCode-ThirdPartyNotices.txt",
+    "VSCodium-LICENSE.txt"
+  ],
+  "bridgePresent": true
+}

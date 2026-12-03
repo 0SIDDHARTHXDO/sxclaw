@@ -1,0 +1,16 @@
+{
+  "view": "Marketplace browse",
+  "theme": "dark",
+  "fixture": "loopback-registry-55",
+  "expected": [
+    "search",
+    "virtualized rows",
+    "trust wording",
+    "last visible row hovered"
+  ],
+  "file": "11-marketplace-browse.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 108564,
+  "sha256": "c96f0a69ae11e8e6843d9e6fbeac1e9120a2a16f9643719ea77b262a659e2d42"
+}

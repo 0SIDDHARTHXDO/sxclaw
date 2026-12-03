@@ -1,0 +1,77 @@
+{
+  "note": "Exclusive filename-based test categorization, not directive feature acceptance or completeness. AI_EDIT combines overlapping AI/source-review tests.",
+  "families": {
+    "A11Y": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "IDE_OTHER": {
+      "total": 91,
+      "passed": 89,
+      "failed": 0,
+      "skipped": 2
+    },
+    "AI_EDIT": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "LANG": {
+      "total": 30,
+      "passed": 24,
+      "failed": 0,
+      "skipped": 6
+    },
+    "SEC": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "AUTH": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "REC": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "WIN": {
+      "total": 16,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 1
+    },
+    "EXT": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "PERF": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "AUTO": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "VOICE": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
+}

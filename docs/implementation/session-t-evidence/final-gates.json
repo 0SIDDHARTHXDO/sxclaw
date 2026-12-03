@@ -1,0 +1,88 @@
+{
+  "session": "T",
+  "date": "2026-11-04",
+  "status": "complete-independent-scope-runtime-milestones-blocked",
+  "finalSourceChangedAfterRun": false,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "typecheck": { "exitCode": 0 },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 442,
+    "filesSkipped": 4,
+    "filesTotal": 446,
+    "testsPassed": 5561,
+    "testsSkipped": 6,
+    "testsTotal": 5567,
+    "durationSeconds": 149.00,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2600900,
+    "preloadBytes": 580787,
+    "rendererEntryBytes": 2338823,
+    "codeWorkspaceBytes": 1440245,
+    "monacoBytes": 7666972,
+    "warnings": ["Existing dynamic/static import overlap", "Dependency pure-annotation placement", "Large renderer chunks"]
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 156,
+    "failed": 0,
+    "skipped": 6,
+    "total": 162,
+    "reportedDuration": "17.6m",
+    "cleanCompleteRun": true,
+    "retries": 0,
+    "skippedMilestones": ["Real .NET debugger", "Real native C/C++ debugger", "Real Android build/device", "Real virtual Android device", "Real Flutter run on emulator", "Real Flutter debug on emulator"]
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.00571,
+    "approvedBaselineChanged": false,
+    "baselineHashesMatchManifest": true,
+    "report": "visual-report.json"
+  },
+  "redaction": { "exitCode": 0, "files": 108, "bytes": 35964906, "canariesPassed": 4, "credentialMatches": 0 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60, "gatesEarned": false },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "isFeatureAcceptance": false },
+  "realAcceptance": {
+    "msvcNinjaDebugRelease": true,
+    "ctest": true,
+    "targetStdout": "file-api=42 / s-native=42",
+    "matchingExePdbIdentity": true,
+    "nativeWindowClosePreservesNodeDebugger": true,
+    "nodePythonDebugRegression": true,
+    "nativeDebuggerRuntime": "BLOCKED: no approved installed compatible adapter",
+    "clangdSemanticRuntime": "BLOCKED: clangd absent"
+  },
+  "measurements": {
+    "warmTabSwitch": { "samples": 10, "medianMs": 7.3, "sampleP95Ms": 8.0 },
+    "coldFileOpen": { "samples": 8, "medianMs": 31.3, "sampleP95Ms": 165.4 },
+    "perKeyTyping": { "samples": 8, "medianMs": 11.4, "sampleP95Ms": 16.2 },
+    "typingDuringAiStream": { "samples": 5, "medianMs": 15.2, "sampleP95Ms": 20.8, "streamingStillActive": true },
+    "singleFileTypingMs": 56,
+    "marketplace": { "fixtureRecords": 5000, "domRows": 12, "firstPaintMs": 109, "searchMs": 189, "loadMoreMs": 74 },
+    "soak": { "cycles": 100, "rssStartBytes": 158318592, "rssEndBytes": 188256256, "processes": 5, "runningTasksAtEnd": 0, "liveDebugSessionsAtEnd": 0 },
+    "qualification": "Small sample descriptions only; no performance improvement, population-percentile or certification claim. Marketplace and AI transport are deterministic local fixtures."
+  },
+  "retainedFailedAttempts": [
+    { "log": "starting-electron-failed.log", "passed": 152, "failed": 2, "skipped": 6, "reportedDuration": "21.2m", "cause": "Immediate typing observation before rendered marker" },
+    { "log": "final-attempt-1-failed.log", "passed": 154, "failed": 2, "skipped": 6, "reportedDuration": "21.3m", "cause": "AI fixture setup and missing restored editor file contents" },
+    { "log": "restored-tabs-selection-failed.log", "passed": 4, "failed": 1, "cause": "Debounced selected-tab persistence lost on immediate reload" },
+    { "log": "final-attempt-2-unit-import-failed.log", "filesFailed": 5, "cause": "Browser pagehide registration at non-browser store import; guarded in source" }
+  ],
+  "repository": { "branch": "master", "unbornHead": true, "trackedFiles": 0, "databaseMigrationHead": 35, "staged": false, "committed": false, "pushed": false },
+  "unauthorizedActions": { "externalToolchainInstall": false, "licenseAcceptance": false, "globalPathChange": false, "virtualizationChange": false, "proprietaryDebuggerExtraction": false, "signReleaseDeploy": false }
+}

@@ -1,0 +1,90 @@
+/* Accessibility hardening — forced colours (§15.1) + increased contrast (§15.1).
+   TOKEN-LEVEL and additive: it only redefines Aperture design tokens (from tokens.css)
+   under the relevant media queries, so every `ap-*` surface that reads a token adapts
+   with no per-component change and the default (Tier A, standard-contrast) appearance is
+   untouched. Reduced motion (§6.11) is handled per-component in each namespaced sheet and
+   in motion/reduce.ts, so it is intentionally NOT duplicated here.
+
+   Imported last in main.tsx so these overrides win the cascade over the component sheets. */
+
+/* ── Forced colours (§15.1): "borders use CanvasText, focus uses Highlight, glass /
+   State Light / lattice / shadows off, and state glyph shapes carry meaning alone."
+   The browser force-colours ordinary text/background/border automatically; what it can
+   NOT fix are our box-shadow rings, backdrop blur, and decorative gradient/canvas layers
+   — so those are what we neutralise to system colours here. ── */
+@media (forced-colors: active) {
+  :root {
+    /* Glass and inputs fall back to the system surface colours. */
+    --surface-glass: Canvas;
+    --surface-input: Field;
+    --scrim: rgba(0, 0, 0, 0.5);
+
+    /* Hairlines become real system borders. */
+    --line-subtle: CanvasText;
+    --line-default: CanvasText;
+    --line-strong: CanvasText;
+    --line-highlight: CanvasText;
+
+    /* Focus is the one place we spend the system accent. */
+    --focus-ring: Highlight;
+
+    /* Elevation shadows carry no meaning in forced colours; keep only the 1px ring
+       (drawn via box-shadow, which the browser will not auto-colour) as a CanvasText
+       border so raised surfaces stay separable. */
+    --shadow-e1: none;
+    --shadow-e2: 0 0 0 1px CanvasText;
+    --shadow-e3: 0 0 0 1px CanvasText;
+    --shadow-e4: 0 0 0 1px CanvasText;
+
+    /* Glows are decorative; reuse the accent as a plain ring so emphasis survives. */
+    --glow-volt: 0 0 0 2px Highlight;
+    --glow-amber: 0 0 0 2px Highlight;
+
+    /* Blur/saturate is meaningless against opaque system surfaces. */
+    --blur-s: none;
+    --blur-m: none;
+    --blur-l: none;
+  }
+
+  /* Ambient decorative layers are aria-hidden and information-free (§15.1) — remove them
+     so our gradients never paint over the system palette. The agent-state Core canvases
+     are deliberately left intact: their glyph + label carry the state, and hiding a
+     labelled element could remove meaning. */
+  .ap-stage-light,
+  .ap-stage-lattice,
+  .ap-launch-halo {
+    display: none !important;
+  }
+}
+
+/* ── Increased contrast (§15.1): honour `prefers-contrast: more` OR Settings ▸
+   Accessibility ▸ Contrast. Precedence mirrors motion (see contrast/useContrastMode.ts):
+   the OS signal applies unless the user explicitly chose Standard, and an explicit
+   "More" choice applies regardless of the OS. Line alphas rise ~60 %, tertiary text
+   steps up one neutral, and hover/selection overlays double. ── */
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="standard"]) {
+    --line-subtle: color-mix(in srgb, var(--text-primary) 30%, var(--bg-panel));
+    --line-default: color-mix(in srgb, var(--text-primary) 40%, var(--bg-panel));
+    --line-strong: color-mix(in srgb, var(--text-primary) 55%, var(--bg-panel));
+    --line-highlight: color-mix(in srgb, var(--text-primary) 20%, transparent);
+    --text-tertiary: var(--text-secondary);
+    --surface-hover: color-mix(in srgb, var(--text-primary) 12%, var(--bg-panel));
+    --surface-pressed: color-mix(in srgb, var(--text-primary) 18%, var(--bg-panel));
+    --surface-selected: color-mix(in srgb, var(--primary) 20%, var(--bg-panel));
+    --surface-selected-strong: color-mix(in srgb, var(--primary) 32%, var(--bg-panel));
+  }
+}
+
+/* Explicit Settings choice — same override set, OS-independent. */
+:root[data-contrast="more"] {
+  --line-subtle: color-mix(in srgb, var(--text-primary) 30%, var(--bg-panel));
+  --line-default: color-mix(in srgb, var(--text-primary) 40%, var(--bg-panel));
+  --line-strong: color-mix(in srgb, var(--text-primary) 55%, var(--bg-panel));
+  --line-highlight: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  --text-tertiary: var(--text-secondary);
+  --surface-hover: color-mix(in srgb, var(--text-primary) 12%, var(--bg-panel));
+  --surface-pressed: color-mix(in srgb, var(--text-primary) 18%, var(--bg-panel));
+  --surface-selected: color-mix(in srgb, var(--primary) 20%, var(--bg-panel));
+  --surface-selected-strong: color-mix(in srgb, var(--primary) 32%, var(--bg-panel));
+}

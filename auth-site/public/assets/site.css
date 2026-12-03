@@ -1,0 +1,55 @@
+/* SXCLAW auth website — same graphite/teal/blue system as the desktop app. */
+:root {
+  color-scheme: dark;
+  --bg: #141519; --surface: #1E1F25; --surface-2: #25262D;
+  --border: rgba(255,255,255,.075); --border-strong: rgba(255,255,255,.13);
+  --text: #E6E8EC; --muted: #9AA0AC;
+  --agent: #2EB5C0; --user: #5B9BF0; --user-2: #4A85DB; --user-soft: rgba(91,155,240,.13);
+  --success: #47B67D; --success-soft: rgba(71,182,125,.1);
+  --warning: #E0A94A; --warning-soft: rgba(224,169,74,.1);
+  --danger: #E58C97; --danger-soft: rgba(229,100,107,.14);
+  --font: Inter, "Inter var", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #F5F6F8; --surface: #FFFFFF; --surface-2: #F0F1F4;
+    --border: rgba(20,25,35,.1); --border-strong: rgba(20,25,35,.17);
+    --text: #1A1C22; --muted: #5E6473;
+    --agent: #148A97; --user: #2F7BD6; --user-2: #2569BE; --user-soft: rgba(47,123,214,.1);
+    --success: #1F8A56; --success-soft: rgba(31,138,86,.08);
+    --warning: #9A6410; --warning-soft: rgba(181,121,26,.1);
+    --danger: #C0392F; --danger-soft: rgba(209,67,67,.08);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.shell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 100vh; padding: 32px 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; letter-spacing: -.01em; text-decoration: none; }
+.orb { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border-strong); border-radius: 10px; color: var(--agent); background: var(--surface); font-size: 13px; font-weight: 600; }
+.card { width: 100%; max-width: 440px; padding: 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.card h1 { margin: 0 0 8px; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.card p { margin: 0 0 12px; color: var(--muted); }
+.card[data-tone="success"] { border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+.card[data-tone="success"] h1::before { content: "✓ "; color: var(--success); }
+.card[data-tone="warning"] { border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+.card[data-tone="warning"] h1::before { content: "! "; color: var(--warning); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin-top: 8px; padding: 0 18px; border: 0; border-radius: 8px; color: #0b0f16; background: var(--user); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--user-2); }
+.button:disabled { opacity: .6; cursor: not-allowed; }
+.button[hidden] { display: none; }
+.button:focus-visible, .brand:focus-visible, input:focus-visible { outline: 2px solid var(--user); outline-offset: 2px; }
+.form { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.form[hidden] { display: none; }
+.form label { margin-top: 8px; font-size: 13px; font-weight: 500; }
+.form input { height: 42px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); background: var(--surface-2); font: inherit; }
+.form .button { margin-top: 14px; }
+.error { margin: 8px 0 0; padding: 9px 12px; border-radius: 8px; color: var(--danger); background: var(--danger-soft); font-size: 13px; }
+.error[hidden] { display: none; }
+.fineprint { max-width: 440px; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { animation: rise .24s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

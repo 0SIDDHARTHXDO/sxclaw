@@ -1,0 +1,87 @@
+SX
+SXCLAW
+Skip to content
+sxclaw-x-project-OEYXEU
+Idle
+Trusted for writes
+SX
+sxclaw-x-project-OEYXEU
+C:\Users\SIDHU\AppData\Local\Temp\sxclaw-x-project-OEYXEU
+ANDROID
+kotlin
+3 projects
+Project setup
+Custom
+Project
+Run current file
+Open folder
+1
+EXPLORER
+ignored
+Projects & solutions
+SessionXAndroid
+Android · static metadata
+Properties & limitations
+:app
+application · com.sessionx.app
+Select module in Android tools
+Properties & limitations
+Main · main
+Properties & limitations
+Resources
+app/src/main/res/values/strings.xml
+Open project build tools
+
+Declared project metadata; browsing does not run build scripts or restore packages.
+
+app
+gradle
+lib
+build.gradle.kts
+settings.gradle.kts
+MainActivity.kt
+Helper.java
+strings.xml
+sxclaw-x-project-OEYXEU
+app
+src
+main
+res
+values
+strings.xml
+75 B
+·
+2 lines
+·
+xml
+·
+20b7938e
+Save
+1
+2
+<resources><string name="app_name">Session X resource</string></resources>
+Terminal
+Problems
+Tasks
+Tests
+Build
+Output
+PowerShell 7
+
+No terminals
+
+A real shell with full keyboard support. Commands run on this machine with your permissions.
+
+New terminal
+Spaces: 2
+xml
+Ln 1, Col 1
+Changed on disk
+×11
+app/src/main/res
+Local
+Online
+Code
+EN
+Dark
+Downloads

@@ -1,0 +1,21 @@
+{
+  "source": "https://dl.google.com/android/repository/sys-img/android/x86_64-35_r02.zip",
+  "metadata": "https://dl.google.com/android/repository/sys-img/android/sys-img2-1.xml",
+  "bytes": 782404023,
+  "publisherSha1": "2D857D170C0D1B827149565DA34B3383E5306F7F",
+  "archiveSha256": "6DD7DE33E63EF105CF2FABEA6BADDA1DBE7665C96D8908E5F6E1407E63FF4556",
+  "avd": "SXCLAW_AOSP_RC85",
+  "path": "D:/NEWAP/.local/qualification-tools/SXCLAW_AOSP_RC85.avd",
+  "settings": {
+    "hw.cpu.ncore": "2",
+    "hw.ramSize": "2048",
+    "hw.lcd.width": "720",
+    "hw.lcd.height": "1280",
+    "hw.lcd.density": "320",
+    "hw.gpu.enabled": "yes",
+    "hw.gpu.mode": "host",
+    "fastboot.forceColdBoot": "yes",
+    "fastboot.forceFastBoot": "no",
+    "showDeviceFrame": "no"
+  }
+}

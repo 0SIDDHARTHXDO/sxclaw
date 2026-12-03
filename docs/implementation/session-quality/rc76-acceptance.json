@@ -1,0 +1,439 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc76-acceptance-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc76-acceptance.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "designer.spec.ts",
+      "file": "designer.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "HTML designer: real tree, visual selection, text/style edits, undo/redo and source save",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19754,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:04:27.483Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d905bbcf0c658e36a11-ab90aa85beafc8923c96",
+          "file": "designer.spec.ts",
+          "line": 61,
+          "column": 1
+        },
+        {
+          "title": "designer save refuses an external edit and a dirty Monaco buffer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23087,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:04:47.265Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d905bbcf0c658e36a11-7b2ac525f3612b671eef",
+          "file": "designer.spec.ts",
+          "line": 155,
+          "column": 1
+        },
+        {
+          "title": "malformed HTML is preserved and enters read-only designer mode",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22120,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:05:10.366Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d905bbcf0c658e36a11-33b9976bebb41d65cb4f",
+          "file": "designer.spec.ts",
+          "line": 197,
+          "column": 1
+        },
+        {
+          "title": "two windows design independent documents on their own preview servers",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22064,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:05:32.501Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d905bbcf0c658e36a11-c4ad6dee7384bd743643",
+          "file": "designer.spec.ts",
+          "line": 222,
+          "column": 1
+        },
+        {
+          "title": "native window close Save All persists dirty designer source",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21614,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:05:54.578Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6d905bbcf0c658e36a11-7b3e8d6e9b14369865bb",
+          "file": "designer.spec.ts",
+          "line": 278,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "live-ai-qualification.spec.ts",
+      "file": "live-ai-qualification.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "configured Numes DeepSeek repairs a real project through reviewed patch and task execution",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 16686,
+                  "error": {
+                    "message": "Error: {\"code\":\"E-PROVIDER-VERIFY\",\"message\":\"The provider could not be reached.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: {\"code\":\"E-PROVIDER-VERIFY\",\"message\":\"The provider could not be reached.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts:56:92",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                      "column": 92,
+                      "line": 56
+                    },
+                    "snippet": "  54 |       return window.desktopApi.providers.setDefaultModel(selection)\n  55 |     }, selection)\n> 56 |     expect(verified.ok, JSON.stringify(verified.ok ? { verified: true } : verified.error)).toBe(true)\n     |                                                                                            ^\n  57 |     await enterCode(page); await openFolder(page, workspace); await declineWorkspaceSetup(page)\n  58 |     const trust = page.locator('.trust-bar-state')\n  59 |     if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                        "column": 92,
+                        "line": 56
+                      },
+                      "message": "Error: {\"code\":\"E-PROVIDER-VERIFY\",\"message\":\"The provider could not be reached.\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  54 |       return window.desktopApi.providers.setDefaultModel(selection)\n  55 |     }, selection)\n> 56 |     expect(verified.ok, JSON.stringify(verified.ok ? { verified: true } : verified.error)).toBe(true)\n     |                                                                                            ^\n  57 |     await enterCode(page); await openFolder(page, workspace); await declineWorkspaceSetup(page)\n  58 |     const trust = page.locator('.trust-bar-state')\n  59 |     if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()\n    at D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts:56:92"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:06:16.446Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc76-acceptance-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\test-failed-1.png"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc76-acceptance-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\test-failed-2.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc76-acceptance-results\\live-ai-qualification-conf-84fc0-ed-patch-and-task-execution\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\live-ai-qualification.spec.ts",
+                    "column": 92,
+                    "line": 56
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "643e03311beb14d92485-ff72dbb030f9c38db876",
+          "file": "live-ai-qualification.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "motion-preference.spec.ts",
+      "file": "motion-preference.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "saved full motion overrides OS reduction, advances real streaming graphics, and reduced motion stops them",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 24555,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T18:06:34.756Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-motion",
+                      "contentType": "application/json",
+                      "body": "ewogICJiZWZvcmUiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogMjgzLjM1NTk5OTk5OTk5OTk0LAogICAgICAidGFyZ2V0IjogImJyYW5kLW1hcmsiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJtcy1iYWNrZ3JvdW5kLWRyaWZ0IiwKICAgICAgInRpbWUiOiAyNjYuNjk1OTk5OTk3MTAzNywKICAgICAgInRhcmdldCI6ICJhY3Rpdml0eS1hdG1vc3BoZXJlLWFjY2VudCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWNoYXQtc3RyZWFtIiwKICAgICAgInRpbWUiOiAyNjYuNjk1OTk5OTk3MTAzNywKICAgICAgInRhcmdldCI6ICJtZXNzYWdlLXJvdyBzcGluZS1yb3ciCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJydW5uaW5nLWFyYy1zcGluIiwKICAgICAgInRpbWUiOiAyNjYuNjk1OTk5OTk3MTAzNywKICAgICAgInRhcmdldCI6ICJbb2JqZWN0IFNWR0FuaW1hdGVkU3RyaW5nXSIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogImJ1YmJsZS1jYXJldC1ibGluayIsCiAgICAgICJ0aW1lIjogMCwKICAgICAgInRhcmdldCI6ICJidWJibGUtY2FyZXQiCiAgICB9LAogICAgewogICAgICAibmFtZSI6ICJzdGF0ZS1icmVhdGhlIiwKICAgICAgInRpbWUiOiA2MzMuMzU5OTk5OTk4MTQxMiwKICAgICAgInRhcmdldCI6ICJzdGF0dXMtaXRlbSBzdGF0dXMtbG9jYWwiCiAgICB9CiAgXSwKICAiYWZ0ZXIiOiBbCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWxvZ28tYnJlYXRoZSIsCiAgICAgICJ0aW1lIjogNDAwLjAzMTk5OTk5OTk5OTksCiAgICAgICJ0YXJnZXQiOiAiYnJhbmQtbWFyayIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWJhY2tncm91bmQtZHJpZnQiLAogICAgICAidGltZSI6IDM4My4zNzE5OTk5OTcxMDM2NywKICAgICAgInRhcmdldCI6ICJhY3Rpdml0eS1hdG1vc3BoZXJlLWFjY2VudCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogIm1zLWNoYXQtc3RyZWFtIiwKICAgICAgInRpbWUiOiAzODMuMzcxOTk5OTk3MTAzNjcsCiAgICAgICJ0YXJnZXQiOiAibWVzc2FnZS1yb3cgc3BpbmUtcm93IgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAicnVubmluZy1hcmMtc3BpbiIsCiAgICAgICJ0aW1lIjogMzgzLjM3MTk5OTk5NzEwMzY3LAogICAgICAidGFyZ2V0IjogIltvYmplY3QgU1ZHQW5pbWF0ZWRTdHJpbmddIgogICAgfSwKICAgIHsKICAgICAgIm5hbWUiOiAiYnViYmxlLWNhcmV0LWJsaW5rIiwKICAgICAgInRpbWUiOiAwLAogICAgICAidGFyZ2V0IjogImJ1YmJsZS1jYXJldCIKICAgIH0sCiAgICB7CiAgICAgICJuYW1lIjogInN0YXRlLWJyZWF0aGUiLAogICAgICAidGltZSI6IDc1MC4wMzU5OTk5OTgxNDEyLAogICAgICAidGFyZ2V0IjogInN0YXR1cy1pdGVtIHN0YXR1cy1sb2NhbCIKICAgIH0KICBdCn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d7fc41159e154938658a-f23695c42a43aa6ae7e9",
+          "file": "motion-preference.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-27T18:04:25.414Z",
+    "duration": 153951.279,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

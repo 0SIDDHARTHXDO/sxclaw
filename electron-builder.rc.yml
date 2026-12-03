@@ -1,0 +1,43 @@
+# Unsigned, local-only candidate. Existing installed identity and user-data names
+# are preserved; no signing credentials or update publication are used here.
+extends: ./electron-builder.yml
+electronDist: build/electron-package-runtime
+afterSign: scripts/check-packaged-runtime.cjs
+directories:
+  output: release/rc120-workspace
+extraMetadata:
+  version: 0.1.0-rc.manual.120
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+  - '!**/*.test.*'
+  - '!**/*.spec.*'
+  - '!**/node_modules/**/{test,tests,__tests__}/**/*'
+  - '!**/node_modules/better-sqlite3/prebuilds/{darwin-*,linux-*,linuxmusl-*,win32-arm64}.node'
+  - '!**/node_modules/node-pty/prebuilds/{darwin-arm64,darwin-x64,win32-arm64}/**/*'
+  - '!**/node_modules/node-pty/third_party/conpty/*/win10-arm64/**/*'
+  - '!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**/*'
+  - '!**/node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**/*'
+asarUnpack:
+  - '**/*.node'
+  - '**/node_modules/node-pty/**'
+  - '**/node_modules/@vscode/ripgrep-*/bin/**'
+  - '**/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/**'
+artifactName: SXCLAW-${version}-${arch}-unsigned.${ext}
+win:
+  signExecutable: false
+nsis:
+  allowElevation: false
+  runAfterFinish: false
+detectUpdateChannel: false
+publish:
+  provider: generic
+  url: https://sxclawai.com/updates/windows/
+  channel: latest
+
+
+
+
+
+

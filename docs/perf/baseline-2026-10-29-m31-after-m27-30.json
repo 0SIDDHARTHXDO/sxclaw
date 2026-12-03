@@ -1,0 +1,150 @@
+{
+  "environment": {
+    "measuredAt": "2026-10-29T12:23:09.353Z",
+    "label": "m31-after-m27-30",
+    "platform": "win32",
+    "arch": "x64",
+    "os": "Windows 10 Pro (10.0.19045)",
+    "cpu": "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz × 4",
+    "memoryGb": 23.4,
+    "node": "v24.20.0",
+    "electron": "44.1.1",
+    "build": "electron-vite build (out/), unpacked dev Electron binary — not the NSIS installer",
+    "isolation": "isolated --user-data-dir per profile, OPENASSIST_E2E=1 (offline, no provider)",
+    "samplesPerCondition": 5,
+    "warmupPerCondition": 1,
+    "startupJsonlAppReadyToRendererMs": [
+      441,
+      535,
+      438,
+      422,
+      440
+    ]
+  },
+  "scenarios": {
+    "A-cold-startup": {
+      "definition": "process spawn → auth gate is interactive (\"Continue offline\" actionable); separate: that click → .app-shell visible",
+      "firstSurfaceMs": {
+        "samples": [
+          1047.2,
+          1051.4,
+          1080,
+          1262.9,
+          1208
+        ],
+        "count": 5,
+        "min": 1047.2,
+        "max": 1262.9,
+        "median": 1080,
+        "mean": 1129.9,
+        "mad": 32.8,
+        "spreadPct": 20
+      },
+      "clickToShellMs": {
+        "samples": [
+          173.4,
+          227.9,
+          194.6,
+          206.6,
+          247.8
+        ],
+        "count": 5,
+        "min": 173.4,
+        "max": 247.8,
+        "median": 206.6,
+        "mean": 210,
+        "mad": 21.3,
+        "spreadPct": 36
+      }
+    },
+    "A-warm-startup": {
+      "definition": "same definitions, reusing a profile that has been launched once (database + Chromium cache present)",
+      "firstSurfaceMs": {
+        "samples": [
+          932.5,
+          1070.7,
+          909.7,
+          912.3,
+          896.4
+        ],
+        "count": 5,
+        "min": 896.4,
+        "max": 1070.7,
+        "median": 912.3,
+        "mean": 944.3,
+        "mad": 15.9,
+        "spreadPct": 19.1
+      },
+      "clickToShellMs": {
+        "samples": [
+          179.8,
+          216.2,
+          178.8,
+          215,
+          189.9
+        ],
+        "count": 5,
+        "min": 178.8,
+        "max": 216.2,
+        "median": 189.9,
+        "mean": 195.9,
+        "mad": 11,
+        "spreadPct": 19.7
+      }
+    },
+    "B-code-readiness": {
+      "definition": "CODE nav click → opened src/main.js source rendered in Monaco .view-lines",
+      "firstOpenMs": {
+        "samples": [
+          1095.3,
+          957.8,
+          964.7,
+          842.3,
+          1136.5
+        ],
+        "count": 5,
+        "min": 842.3,
+        "max": 1136.5,
+        "median": 964.7,
+        "mean": 999.3,
+        "mad": 122.4,
+        "spreadPct": 30.5
+      },
+      "reopenMs": {
+        "samples": [
+          281.5,
+          255.7,
+          249.4,
+          265.3,
+          302.6
+        ],
+        "count": 5,
+        "min": 249.4,
+        "max": 302.6,
+        "median": 265.3,
+        "mean": 270.9,
+        "mad": 15.9,
+        "spreadPct": 20.1
+      }
+    },
+    "B-code-late": {
+      "definition": "same as B, but the CODE click happens after a 5 s pause on the Agent screen (timer starts at the click)",
+      "firstOpenMs": {
+        "samples": [
+          326.8,
+          243.6,
+          280.5,
+          273.6,
+          249
+        ],
+        "count": 5,
+        "min": 243.6,
+        "max": 326.8,
+        "median": 273.6,
+        "mean": 274.7,
+        "mad": 24.6,
+        "spreadPct": 30.4
+      }
+    }
+  }
+}

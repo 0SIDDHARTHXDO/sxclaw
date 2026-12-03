@@ -1,0 +1,17 @@
+{
+  "expected": [
+    {
+      "ecosystem": "node",
+      "runtimeConstraint": ">=20",
+      "constraintSource": "package.json:engines.node",
+      "pkgManager": "pnpm",
+      "depsState": {
+        "installed": true,
+        "missing": [],
+        "stale": false,
+        "lockfile": "pnpm-lock.yaml",
+        "manifest": "package.json"
+      }
+    }
+  ]
+}

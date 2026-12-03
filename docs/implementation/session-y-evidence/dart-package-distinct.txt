@@ -1,0 +1,68 @@
+SX
+SXCLAW
+Skip to content
+sxclaw-y-dart-gVuk6r
+Idle
+Trusted for writes
+SX
+sxclaw-y-dart-gVuk6r
+C:\Users\SIDHU\AppData\Local\Temp\sxclaw-y-dart-gVuk6r
+DART
+dart
+Project setup
+Custom
+Project
+Run current file
+Open folder
+2
+EXPLORER
+ignored
+Projects & solutions
+session_y_dart
+dart console package · static
+Properties & limitations
+Tests
+test/cli_test.dart
+Open project build tools
+
+Declared project metadata; browsing does not run build scripts or restore packages.
+
+bin
+test
+pubspec.yaml
+cli.dart
+cli_test.dart
+sxclaw-y-dart-gVuk6r
+test
+cli_test.dart
+19 B
+·
+2 lines
+·
+dart
+·
+a3d44159
+Save
+1
+2
+test metadata only
+Terminal
+Problems
+Output
+PowerShell 7
+
+No terminals
+
+A real shell with full keyboard support. Commands run on this machine with your permissions.
+
+New terminal
+Spaces: 2
+dart
+Ln 1, Col 1
+Changed on disk
+Local
+Online
+Code
+EN
+Dark
+Downloads

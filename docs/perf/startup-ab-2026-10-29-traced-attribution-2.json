@@ -1,0 +1,987 @@
+{
+  "environment": {
+    "measuredAt": "2026-10-29T13:23:21.389Z",
+    "label": "traced-attribution-2",
+    "trace": true,
+    "protocol": "balanced ABBA, 1 warm-up per build, alternating order per sample",
+    "platform": "win32",
+    "arch": "x64",
+    "os": "Windows 10 Pro (10.0.19045)",
+    "cpu": "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz × 4",
+    "memoryGb": 23.4,
+    "electron": "44.1.1",
+    "isolation": "isolated --user-data-dir per run, OPENASSIST_E2E=1, same Electron binary for both builds",
+    "buildA": {
+      "root": "C:\\Users\\SIDHU\\Documents\\NEWAP",
+      "entry": "index-BF98WHBq.js",
+      "bytes": 2042135,
+      "sha256": "0f968c29dbdc9e12",
+      "totalAssetsBytes": 31378185
+    },
+    "buildB": {
+      "root": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-variant-pre-m29",
+      "entry": "index-BF98WHBq.js",
+      "bytes": 2042135,
+      "sha256": "0f968c29dbdc9e12",
+      "totalAssetsBytes": 31378185
+    }
+  },
+  "summary": {
+    "calibration": {
+      "samples": [
+        8.9,
+        8.7,
+        8.8,
+        8.8,
+        8.6,
+        8.7,
+        8.9,
+        8.5,
+        8.8,
+        8.7,
+        8.7,
+        8.8
+      ],
+      "count": 12,
+      "median": 8.8,
+      "min": 8.5,
+      "max": 8.9,
+      "mean": 8.7,
+      "spreadPct": 4.6
+    },
+    "firstSurface": {
+      "A": {
+        "samples": [
+          1540,
+          951.9,
+          960.6,
+          966.1,
+          928.9,
+          963
+        ],
+        "count": 6,
+        "median": 961.8,
+        "min": 928.9,
+        "max": 1540,
+        "mean": 1051.8,
+        "spreadPct": 63.5
+      },
+      "B": {
+        "samples": [
+          2098.6,
+          1081,
+          955.6,
+          934.3,
+          944.9,
+          963.3
+        ],
+        "count": 6,
+        "median": 959.5,
+        "min": 934.3,
+        "max": 2098.6,
+        "mean": 1163,
+        "spreadPct": 121.4
+      }
+    },
+    "clickToShell": {
+      "A": {
+        "samples": [
+          182.1,
+          160.2,
+          173.9,
+          178.3,
+          181.9,
+          176.9
+        ],
+        "count": 6,
+        "median": 177.6,
+        "min": 160.2,
+        "max": 182.1,
+        "mean": 175.5,
+        "spreadPct": 12.3
+      },
+      "B": {
+        "samples": [
+          173.2,
+          173,
+          187.3,
+          157.6,
+          185.7,
+          194.6
+        ],
+        "count": 6,
+        "median": 179.5,
+        "min": 157.6,
+        "max": 194.6,
+        "mean": 178.6,
+        "spreadPct": 20.6
+      }
+    },
+    "internal": {
+      "spawnToAppReadyMs": {
+        "A": {
+          "samples": [
+            290,
+            295,
+            287,
+            298,
+            287,
+            289
+          ],
+          "count": 6,
+          "median": 289.5,
+          "min": 287,
+          "max": 298,
+          "mean": 291,
+          "spreadPct": 3.8
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "appReadyToWindowCreatingMs": {
+        "A": {
+          "samples": [
+            691,
+            135,
+            134,
+            132,
+            135,
+            141
+          ],
+          "count": 6,
+          "median": 135,
+          "min": 132,
+          "max": 691,
+          "mean": 228,
+          "spreadPct": 414.1
+        },
+        "B": {
+          "samples": [
+            1267,
+            243,
+            115,
+            125,
+            119,
+            118
+          ],
+          "count": 6,
+          "median": 122,
+          "min": 115,
+          "max": 1267,
+          "mean": 331.2,
+          "spreadPct": 944.3
+        }
+      },
+      "windowCreatingToRendererLoadedMs": {
+        "A": {
+          "samples": [
+            366,
+            364,
+            376,
+            372,
+            350,
+            363
+          ],
+          "count": 6,
+          "median": 365,
+          "min": 350,
+          "max": 376,
+          "mean": 365.2,
+          "spreadPct": 7.1
+        },
+        "B": {
+          "samples": [
+            387,
+            378,
+            382,
+            374,
+            383,
+            377
+          ],
+          "count": 6,
+          "median": 380,
+          "min": 374,
+          "max": 387,
+          "mean": 380.2,
+          "spreadPct": 3.4
+        }
+      },
+      "rendererLoadedToReadyToShowMs": {
+        "A": {
+          "samples": [
+            71,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          "count": 6,
+          "median": 0.5,
+          "min": 0,
+          "max": 71,
+          "mean": 12.2,
+          "spreadPct": 14200
+        },
+        "B": {
+          "samples": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "count": 6,
+          "median": 1,
+          "min": 1,
+          "max": 2,
+          "mean": 1.2,
+          "spreadPct": 100
+        }
+      },
+      "appReadyToReadyToShowMs": {
+        "A": {
+          "samples": [
+            1128,
+            499,
+            510,
+            505,
+            485,
+            505
+          ],
+          "count": 6,
+          "median": 505,
+          "min": 485,
+          "max": 1128,
+          "mean": 605.3,
+          "spreadPct": 127.3
+        },
+        "B": {
+          "samples": [
+            1655,
+            622,
+            499,
+            500,
+            503,
+            496
+          ],
+          "count": 6,
+          "median": 501.5,
+          "min": 496,
+          "max": 1655,
+          "mean": 712.5,
+          "spreadPct": 231.1
+        }
+      }
+    },
+    "rendererMarks": {
+      "trace-start": {
+        "A": {
+          "samples": [
+            348.8,
+            346.7,
+            358.1,
+            353.7,
+            332.5,
+            345.2
+          ],
+          "count": 6,
+          "median": 347.8,
+          "min": 332.5,
+          "max": 358.1,
+          "mean": 347.5,
+          "spreadPct": 7.4
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "module-eval-done": {
+        "A": {
+          "samples": [
+            349,
+            346.9,
+            358.2,
+            353.7,
+            332.5,
+            345.3
+          ],
+          "count": 6,
+          "median": 348,
+          "min": 332.5,
+          "max": 358.2,
+          "mean": 347.6,
+          "spreadPct": 7.4
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "render-called": {
+        "A": {
+          "samples": [
+            349.9,
+            348,
+            359.3,
+            354.9,
+            333.7,
+            346.5
+          ],
+          "count": 6,
+          "median": 349,
+          "min": 333.7,
+          "max": 359.3,
+          "mean": 348.7,
+          "spreadPct": 7.3
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "first-frame": {
+        "A": {
+          "samples": [
+            350.9,
+            348.9,
+            360.2,
+            355.9,
+            334.5,
+            347.4
+          ],
+          "count": 6,
+          "median": 349.9,
+          "min": 334.5,
+          "max": 360.2,
+          "mean": 349.6,
+          "spreadPct": 7.3
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "auth-splash": {
+        "A": {
+          "samples": [
+            353.9,
+            356.4,
+            366.1,
+            363.1,
+            341.5,
+            354.4
+          ],
+          "count": 6,
+          "median": 355.4,
+          "min": 341.5,
+          "max": 366.1,
+          "mean": 355.9,
+          "spreadPct": 6.9
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "second-frame": {
+        "A": {
+          "samples": [
+            393.5,
+            416.5,
+            423.1,
+            423.4,
+            400.4,
+            413.7
+          ],
+          "count": 6,
+          "median": 415.1,
+          "min": 393.5,
+          "max": 423.4,
+          "mean": 411.8,
+          "spreadPct": 7.2
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      },
+      "auth-gate-interactive": {
+        "A": {
+          "samples": [
+            447.8,
+            423.7,
+            430.3,
+            430.7,
+            408.2,
+            421.1
+          ],
+          "count": 6,
+          "median": 427,
+          "min": 408.2,
+          "max": 447.8,
+          "mean": 427,
+          "spreadPct": 9.3
+        },
+        "B": {
+          "samples": [],
+          "count": 0,
+          "median": null,
+          "min": null,
+          "max": null,
+          "mean": null,
+          "spreadPct": null
+        }
+      }
+    },
+    "longTaskCount": {
+      "A": 12,
+      "B": 0
+    }
+  },
+  "runs": [
+    {
+      "build": "A",
+      "index": 0,
+      "order": "A>B",
+      "at": "2026-10-29T13:23:32.748Z",
+      "calibrationMs": 8.9,
+      "firstSurfaceMs": 1540,
+      "shellMs": 182.1,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 290,
+        "appReadyToWindowCreatingMs": 691,
+        "windowCreatingToRendererLoadedMs": 366,
+        "rendererLoadedToReadyToShowMs": 71,
+        "appReadyToReadyToShowMs": 1128,
+        "rendererTimeline": {
+          "timeOrigin": 1793280213786.4,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 348.8
+            },
+            {
+              "name": "module-eval-done",
+              "at": 349
+            },
+            {
+              "name": "render-called",
+              "at": 349.9
+            },
+            {
+              "name": "first-frame",
+              "at": 350.9
+            },
+            {
+              "name": "auth-splash",
+              "at": 353.9
+            },
+            {
+              "name": "second-frame",
+              "at": 393.5
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 447.8
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 241.7,
+              "duration": 109,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 549.2,
+              "duration": 105,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 214,
+          "windowMs": 2007.7
+        }
+      }
+    },
+    {
+      "build": "B",
+      "index": 0,
+      "order": "A>B",
+      "at": "2026-10-29T13:23:37.519Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 2098.6,
+      "shellMs": 173.2,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 1267,
+        "windowCreatingToRendererLoadedMs": 387,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 1655,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 1,
+      "order": "B>A",
+      "at": "2026-10-29T13:23:45.098Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1081,
+      "shellMs": 173,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 243,
+        "windowCreatingToRendererLoadedMs": 378,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 622,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 1,
+      "order": "B>A",
+      "at": "2026-10-29T13:23:51.592Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 951.9,
+      "shellMs": 160.2,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 295,
+        "appReadyToWindowCreatingMs": 135,
+        "windowCreatingToRendererLoadedMs": 364,
+        "rendererLoadedToReadyToShowMs": 0,
+        "appReadyToReadyToShowMs": 499,
+        "rendererTimeline": {
+          "timeOrigin": 1793280232079.5,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 346.7
+            },
+            {
+              "name": "module-eval-done",
+              "at": 346.9
+            },
+            {
+              "name": "render-called",
+              "at": 348
+            },
+            {
+              "name": "first-frame",
+              "at": 348.9
+            },
+            {
+              "name": "auth-splash",
+              "at": 356.4
+            },
+            {
+              "name": "second-frame",
+              "at": 416.5
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 423.7
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 239.4,
+              "duration": 109,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 496.9,
+              "duration": 98,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 207,
+          "windowMs": 2003.9
+        }
+      }
+    },
+    {
+      "build": "A",
+      "index": 2,
+      "order": "A>B",
+      "at": "2026-10-29T13:23:54.977Z",
+      "calibrationMs": 8.6,
+      "firstSurfaceMs": 960.6,
+      "shellMs": 173.9,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 287,
+        "appReadyToWindowCreatingMs": 134,
+        "windowCreatingToRendererLoadedMs": 376,
+        "rendererLoadedToReadyToShowMs": 0,
+        "appReadyToReadyToShowMs": 510,
+        "rendererTimeline": {
+          "timeOrigin": 1793280235455.3,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 358.1
+            },
+            {
+              "name": "module-eval-done",
+              "at": 358.2
+            },
+            {
+              "name": "render-called",
+              "at": 359.3
+            },
+            {
+              "name": "first-frame",
+              "at": 360.2
+            },
+            {
+              "name": "auth-splash",
+              "at": 366.1
+            },
+            {
+              "name": "second-frame",
+              "at": 423.1
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 430.3
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 248.2,
+              "duration": 112,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 527.8,
+              "duration": 99,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 211,
+          "windowMs": 2006.4
+        }
+      }
+    },
+    {
+      "build": "B",
+      "index": 2,
+      "order": "A>B",
+      "at": "2026-10-29T13:23:58.367Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 955.6,
+      "shellMs": 187.3,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 115,
+        "windowCreatingToRendererLoadedMs": 382,
+        "rendererLoadedToReadyToShowMs": 2,
+        "appReadyToReadyToShowMs": 499,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 3,
+      "order": "B>A",
+      "at": "2026-10-29T13:24:04.762Z",
+      "calibrationMs": 8.9,
+      "firstSurfaceMs": 934.3,
+      "shellMs": 157.6,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 125,
+        "windowCreatingToRendererLoadedMs": 374,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 500,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 3,
+      "order": "B>A",
+      "at": "2026-10-29T13:24:11.235Z",
+      "calibrationMs": 8.5,
+      "firstSurfaceMs": 966.1,
+      "shellMs": 178.3,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 298,
+        "appReadyToWindowCreatingMs": 132,
+        "windowCreatingToRendererLoadedMs": 372,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 505,
+        "rendererTimeline": {
+          "timeOrigin": 1793280251726,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 353.7
+            },
+            {
+              "name": "module-eval-done",
+              "at": 353.7
+            },
+            {
+              "name": "render-called",
+              "at": 354.9
+            },
+            {
+              "name": "first-frame",
+              "at": 355.9
+            },
+            {
+              "name": "auth-splash",
+              "at": 363.1
+            },
+            {
+              "name": "second-frame",
+              "at": 423.4
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 430.7
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 246.8,
+              "duration": 108,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 524.9,
+              "duration": 100,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 208,
+          "windowMs": 2000.5
+        }
+      }
+    },
+    {
+      "build": "A",
+      "index": 4,
+      "order": "A>B",
+      "at": "2026-10-29T13:24:14.637Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 928.9,
+      "shellMs": 181.9,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 287,
+        "appReadyToWindowCreatingMs": 135,
+        "windowCreatingToRendererLoadedMs": 350,
+        "rendererLoadedToReadyToShowMs": 0,
+        "appReadyToReadyToShowMs": 485,
+        "rendererTimeline": {
+          "timeOrigin": 1793280255117.7,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 332.5
+            },
+            {
+              "name": "module-eval-done",
+              "at": 332.5
+            },
+            {
+              "name": "render-called",
+              "at": 333.7
+            },
+            {
+              "name": "first-frame",
+              "at": 334.5
+            },
+            {
+              "name": "auth-splash",
+              "at": 341.5
+            },
+            {
+              "name": "second-frame",
+              "at": 400.4
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 408.2
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 224.3,
+              "duration": 110,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 500.2,
+              "duration": 102,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 212,
+          "windowMs": 2004.3
+        }
+      }
+    },
+    {
+      "build": "B",
+      "index": 4,
+      "order": "A>B",
+      "at": "2026-10-29T13:24:18.060Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 944.9,
+      "shellMs": 185.7,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 119,
+        "windowCreatingToRendererLoadedMs": 383,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 503,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 5,
+      "order": "B>A",
+      "at": "2026-10-29T13:24:24.417Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 963.3,
+      "shellMs": 194.6,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": null,
+        "appReadyToWindowCreatingMs": 118,
+        "windowCreatingToRendererLoadedMs": 377,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 496,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 5,
+      "order": "B>A",
+      "at": "2026-10-29T13:24:30.822Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 963,
+      "shellMs": 176.9,
+      "ok": true,
+      "internals": {
+        "spawnToAppReadyMs": 289,
+        "appReadyToWindowCreatingMs": 141,
+        "windowCreatingToRendererLoadedMs": 363,
+        "rendererLoadedToReadyToShowMs": 1,
+        "appReadyToReadyToShowMs": 505,
+        "rendererTimeline": {
+          "timeOrigin": 1793280271313.7,
+          "marks": [
+            {
+              "name": "trace-start",
+              "at": 345.2
+            },
+            {
+              "name": "module-eval-done",
+              "at": 345.3
+            },
+            {
+              "name": "render-called",
+              "at": 346.5
+            },
+            {
+              "name": "first-frame",
+              "at": 347.4
+            },
+            {
+              "name": "auth-splash",
+              "at": 354.4
+            },
+            {
+              "name": "second-frame",
+              "at": 413.7
+            },
+            {
+              "name": "auth-gate-interactive",
+              "at": 421.1
+            }
+          ],
+          "longTasks": [
+            {
+              "startTime": 239.2,
+              "duration": 108,
+              "name": "self",
+              "containerType": "unknown"
+            },
+            {
+              "startTime": 520.5,
+              "duration": 101,
+              "name": "self",
+              "containerType": "unknown"
+            }
+          ],
+          "longTaskTotalMs": 209,
+          "windowMs": 2004.3
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+/*
+ * Motion suite — implements every entry in ./surfaces.ts.
+ *
+ * Contract (enforced by surfaces.test.ts):
+ *  - every registry id appears here exactly once as the marker `ms-<id with dots as dashes>`
+ *    (shared elements combine markers on one rule, e.g. `/* ms-a ms-b *\/`);
+ *  - every `animation:` rule is gated under `html:not([data-motion="reduced"])`;
+ *  - only transform / opacity / filter / box-shadow keyframe; transitions may also
+ *    shift paint-only colors (background/border/color) — never layout (width/height);
+ *  - editor text, terminal scrollback and streaming tokens are never keyframe targets;
+ *    Monaco-internal widgets are only addressed by their public runtime classes.
+ */
+
+/* ── A. Startup ─────────────────────────────────────────────────────────── */
+html:not([data-motion="reduced"]) .app-shell { animation: ms-shell-materialize 620ms cubic-bezier(.05,.7,.1,1) both; transition: background-color 3.6s ease-in-out, filter 320ms cubic-bezier(.2,0,0,1); } /* ms-startup-shell-materialize ms-startup-window-maximize ms-startup-window-restore ms-ambient-gradient-shift */
+html:not([data-motion="reduced"]) .brand-mark { animation: ms-logo-reveal 480ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-logo-reveal */
+html:not([data-motion="reduced"]) .brand-mark::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 rgba(138,179,200,0); animation: ms-logo-breathe 3.6s ease-in-out 1.2s infinite; pointer-events: none; } /* ms-startup-logo-breathe */
+html:not([data-motion="reduced"]) .app-shell > * { animation: ms-layer-materialize 520ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-layered-materialize */
+html:not([data-motion="reduced"]) .activity-atmosphere { animation: ms-ambient-light 900ms ease-in-out both; opacity: .88; transition: opacity 1.2s ease-in-out; } /* ms-startup-ambient-light ms-ambient-idle-ease */
+html:not([data-motion="reduced"]) .activity-atmosphere[data-active="true"] { opacity: 1; transition: opacity 4s ease-in-out; } /* ms-agent-background-activity */
+html:not([data-motion="reduced"]) .navigator { animation: ms-sidebar-entrance 420ms cubic-bezier(.05,.7,.1,1) both; transition: opacity 300ms cubic-bezier(.2,0,0,1), transform 240ms cubic-bezier(.3,0,.8,.15); } /* ms-startup-sidebar-entrance ms-navigation-sidebar-expand ms-navigation-sidebar-collapse */
+html:not([data-motion="reduced"]) .code-ide { animation: ms-workspace-reveal 560ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-workspace-reveal */
+html:not([data-motion="reduced"]) .icon-rail .rail-button { animation: ms-staggered-chrome 380ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-staggered-chrome */
+html:not([data-motion="reduced"]) .icon-rail .rail-button:nth-child(2) { animation-delay: 40ms; }
+html:not([data-motion="reduced"]) .icon-rail .rail-button:nth-child(3) { animation-delay: 80ms; }
+html:not([data-motion="reduced"]) .icon-rail .rail-button:nth-child(n+4) { animation-delay: 120ms; }
+html:not([data-motion="reduced"]) .code-boot { animation: ms-boot-skeleton 460ms cubic-bezier(.2,0,0,1) infinite alternate, ms-boot-ready 460ms cubic-bezier(.2,0,0,1) both; } /* ms-editor-editor-skeleton ms-startup-loading-to-ready */
+html:not([data-motion="reduced"]) .starter-grid { animation: ms-dashboard-reveal 500ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-dashboard-reveal */
+html:not([data-motion="reduced"]) .code-ide[data-switching="true"] { animation: ms-workspace-switch 380ms cubic-bezier(.2,0,0,1); } /* ms-startup-workspace-switch */
+html:not([data-motion="reduced"]) .panel-tabs button[role="tab"] { animation: ms-nav-entrance 360ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-nav-entrance */
+html:not([data-motion="reduced"]) .model-setup-dialog { animation: ms-modal-introduce 340ms cubic-bezier(.2,0,0,1) both; } /* ms-startup-modal-introduce */
+html:not([data-motion="reduced"]) .command-overlay .code-palette { animation: ms-command-reveal 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-command-center-reveal */
+html:not([data-motion="reduced"]) .auth-screen { animation: ms-welcome 640ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-welcome-transition */
+html:not([data-motion="reduced"]) .code-landing { animation: ms-first-project 540ms cubic-bezier(.05,.7,.1,1) both; } /* ms-startup-first-project-reveal */
+html:not([data-motion="reduced"]) .status-strip { animation: ms-startup-complete 420ms cubic-bezier(.2,0,0,1); } /* ms-startup-startup-complete */
+
+@keyframes ms-shell-materialize { from { opacity: 0; transform: scale(.995); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-logo-reveal { from { opacity: 0; transform: scale(.9) translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-logo-breathe { 0%,100% { box-shadow: 0 0 0 rgba(138,179,200,0); } 50% { box-shadow: 0 0 10px rgba(138,179,200,.14); } }
+@keyframes ms-layer-materialize { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-ambient-light { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-sidebar-entrance { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes ms-workspace-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes ms-staggered-chrome { from { opacity: 0; transform: translateX(-3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-workspace-switch { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-boot-skeleton { from { opacity: .45; } to { opacity: .85; } }
+@keyframes ms-boot-ready { from { filter: brightness(.92); } to { filter: brightness(1); } }
+@keyframes ms-dashboard-reveal { from { opacity: 0; transform: scale(.99) translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes ms-nav-entrance { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-modal-introduce { from { opacity: 0; transform: scale(.985) translateY(4px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-command-reveal { from { opacity: 0; transform: translateY(-6px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes ms-welcome { from { opacity: 0; transform: translateY(7px); filter: blur(5px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-first-project { from { opacity: 0; transform: scale(.99) translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes ms-startup-complete { from { opacity: .3; } to { opacity: 1; } }
+
+/* ── B. Sidebar & navigation ────────────────────────────────────────────── */
+html:not([data-motion="reduced"]) .rail-button { transition: background-color 140ms cubic-bezier(.2,0,0,1), color 140ms cubic-bezier(.2,0,0,1), transform 140ms cubic-bezier(.2,0,0,1), box-shadow 220ms cubic-bezier(.2,0,0,1), outline-color 120ms cubic-bezier(.2,0,0,1); } /* ms-navigation-nav-item-hover ms-navigation-nav-active-indicator ms-navigation-nav-focus-ring */
+html:not([data-motion="reduced"]) .rail-button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(138,179,200,.35); }
+html:not([data-motion="reduced"]) .rail-button:focus-visible { outline-color: rgba(138,179,200,.6); }
+html:not([data-motion="reduced"]) .rail-button:hover svg { transform: translateY(-1px) scale(1.05); transition: transform 180ms cubic-bezier(.2,0,0,1); } /* ms-navigation-icon-morph */
+html:not([data-motion="reduced"]) .code-project-row { transition: background-color 150ms cubic-bezier(.2,0,0,1), border-color 150ms cubic-bezier(.2,0,0,1); } /* ms-navigation-workspace-switch-row */
+html:not([data-motion="reduced"]) .code-project-node > summary { transition: color 240ms cubic-bezier(.2,0,0,1), box-shadow 240ms cubic-bezier(.2,0,0,1); } /* ms-navigation-nested-menu-expand ms-files-folder-expand ms-files-folder-collapse */
+html:not([data-motion="reduced"]) .code-project-node[open] > summary { box-shadow: inset 2px 0 0 rgba(138,179,200,.45); }
+html:not([data-motion="reduced"]) .ap-tooltip { opacity: 0; transition: opacity 100ms cubic-bezier(.3,0,.8,.15), visibility 0s linear 100ms; } /* ms-navigation-tooltip-exit */
+html:not([data-motion="reduced"]) .ap-tooltip[data-visible="true"] { opacity: 1; transition: opacity 130ms cubic-bezier(.05,.7,.1,1), visibility 0s; } /* ms-navigation-tooltip-entrance */
+html:not([data-motion="reduced"]) .code-sidebar { transition: transform 280ms cubic-bezier(.2,0,0,1), opacity 260ms cubic-bezier(.2,0,0,1), box-shadow 260ms cubic-bezier(.2,0,0,1); } /* ms-navigation-panel-transition ms-navigation-sidebar-resize-settle */
+html:not([data-motion="reduced"]) .code-tab { transition: background-color 200ms cubic-bezier(.2,0,0,1), border-color 200ms cubic-bezier(.2,0,0,1), transform 200ms cubic-bezier(.2,0,0,1); } /* ms-navigation-tab-switch */
+html:not([data-motion="reduced"]) .code-crumb { animation: ms-breadcrumb-shift 180ms cubic-bezier(.05,.7,.1,1) both; } /* ms-navigation-breadcrumb-shift */
+html:not([data-motion="reduced"]) .ap-dropdown-surface { animation: ms-context-menu 170ms cubic-bezier(.05,.7,.1,1) both; } /* ms-navigation-context-menu-appear */
+html:not([data-motion="reduced"]) .code-tab:active { transform: scale(.985); transition: transform 140ms cubic-bezier(.2,0,0,1); } /* ms-navigation-drag-reorder-hint */
+html:not([data-motion="reduced"]) .ap-rail-badge { animation: ms-notification-pip 300ms cubic-bezier(.2,0,0,1) both; } /* ms-navigation-notification-pip */
+html:not([data-motion="reduced"]) .code-search { animation: ms-search-open 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-navigation-search-panel-open */
+html:not([data-motion="reduced"]) .command-entry { transition: transform 150ms cubic-bezier(.2,0,0,1); } /* ms-navigation-quick-nav-flash */
+html:not([data-motion="reduced"]) .command-entry:active { transform: scale(.99); }
+html:not([data-motion="reduced"]) .right-panel { transition: transform 320ms cubic-bezier(.2,0,0,1), opacity 320ms cubic-bezier(.2,0,0,1), box-shadow 280ms cubic-bezier(.2,0,0,1); } /* ms-navigation-panel-dock-slide ms-ambient-panel-depth ms-ambient-depth-shadow */
+html:not([data-motion="reduced"]) .right-panel:hover { box-shadow: 0 6px 22px rgba(0,0,0,.28); }
+
+@keyframes ms-breadcrumb-shift { from { opacity: 0; transform: translateX(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-context-menu { from { opacity: 0; transform: scale(.99) translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-notification-pip { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25); } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-search-open { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* ── C. Code editor ─────────────────────────────────────────────────────── */
+html:not([data-motion="reduced"]) .code-tab { animation: ms-tab-open 200ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-tab-open */
+html:not([data-motion="reduced"]) .code-tab[data-active="false"] { opacity: .78; transition: opacity 150ms cubic-bezier(.3,0,.8,.15); } /* ms-editor-tab-inactive-fade */
+html:not([data-motion="reduced"]) .code-tab[data-active="true"] { transition: box-shadow 200ms cubic-bezier(.2,0,0,1); } /* ms-editor-tab-active-indicator */
+html:not([data-motion="reduced"]) .code-project-hierarchy > summary { transition: color 220ms cubic-bezier(.2,0,0,1), box-shadow 220ms cubic-bezier(.2,0,0,1); } /* ms-editor-explorer-expand */
+html:not([data-motion="reduced"]) .code-project-hierarchy[open] > summary { box-shadow: inset 2px 0 0 rgba(138,179,200,.45); }
+html:not([data-motion="reduced"]) .code-project-file-row { animation: ms-file-row-in 240ms cubic-bezier(.05,.7,.1,1) both, ms-file-row-pop 240ms cubic-bezier(.2,0,0,1) both; } /* ms-editor-file-create ms-files-file-create-in */
+html:not([data-motion="reduced"]) .code-danger-button { transition: transform 160ms cubic-bezier(.2,0,0,1), box-shadow 160ms cubic-bezier(.2,0,0,1); } /* ms-editor-file-delete-confirm */
+html:not([data-motion="reduced"]) .code-danger-button:active { transform: scale(.96); }
+html:not([data-motion="reduced"]) .code-project-hierarchy-body { animation: ms-tree-settle 180ms cubic-bezier(.2,0,0,1) both; } /* ms-editor-tree-filter-settle */
+html:not([data-motion="reduced"]) .monaco-minimap { opacity: .55; transition: opacity 200ms cubic-bezier(.2,0,0,1); } /* ms-editor-minimap-fade */
+html:not([data-motion="reduced"]) .code-monaco-host:hover .monaco-minimap { opacity: 1; }
+html:not([data-motion="reduced"]) .code-monaco-host { transition: box-shadow 180ms cubic-bezier(.2,0,0,1), opacity 260ms cubic-bezier(.2,0,0,1); } /* ms-editor-cursor-focus-frame ms-files-project-switch-fade */
+html:not([data-motion="reduced"]) .code-monaco-host:focus-within { box-shadow: inset 0 0 0 1px rgba(138,179,200,.25); }
+html:not([data-motion="reduced"]) .code-ide[data-switching="true"] .code-monaco-host { opacity: .92; }
+html:not([data-motion="reduced"]) .code-status-bar { transition: box-shadow 160ms cubic-bezier(.2,0,0,1), opacity 160ms cubic-bezier(.2,0,0,1); } /* ms-editor-selection-count-chip */
+html:not([data-motion="reduced"]) .monaco-editor .find-widget.visible { animation: ms-panel-slide 220ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-find-panel-slide */
+html:not([data-motion="reduced"]) .code-search-hit { animation: ms-highlight-in 180ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-search-highlight-in */
+html:not([data-motion="reduced"]) .monaco-editor .suggest-widget.visible { animation: ms-suggest-in 140ms cubic-bezier(.05,.7,.1,1); } /* ms-editor-autocomplete-in */
+html:not([data-motion="reduced"]) .monaco-editor .editor-hover { transition: opacity 160ms cubic-bezier(.2,0,0,1), transform 160ms cubic-bezier(.2,0,0,1); } /* ms-editor-intellisense-transition */
+html:not([data-motion="reduced"]) .code-inline-edit { animation: ms-code-action 200ms cubic-bezier(.2,0,0,1) both; } /* ms-editor-code-action-menu */
+html:not([data-motion="reduced"]) .monaco-editor .markdown-hover { transition: opacity 160ms cubic-bezier(.2,0,0,1); } /* ms-editor-hover-doc-reveal */
+html:not([data-motion="reduced"]) .code-problems-row[data-severity="error"] { animation: ms-diagnostic-error 200ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-error-indicator-in */
+html:not([data-motion="reduced"]) .code-problems-row[data-severity="warning"] { animation: ms-diagnostic-warning 200ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-warning-indicator-in */
+html:not([data-motion="reduced"]) .code-problems-row { transition: border-color 220ms cubic-bezier(.2,0,0,1); } /* ms-editor-diagnostic-underline */
+html:not([data-motion="reduced"]) .monaco-editor .margin-view-overlays .folding { transition: opacity 140ms cubic-bezier(.2,0,0,1); } /* ms-editor-code-fold-settle */
+html:not([data-motion="reduced"]) .code-split-pane { transition: transform 320ms cubic-bezier(.2,0,0,1), opacity 320ms cubic-bezier(.2,0,0,1); } /* ms-editor-split-editor-slide */
+html:not([data-motion="reduced"]) .code-editor-surface { transition: box-shadow 240ms cubic-bezier(.2,0,0,1); } /* ms-editor-editor-resize-settle */
+html:not([data-motion="reduced"]) .code-crumb[data-file="true"] { animation: ms-crumb-appear 180ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-breadcrumb-appear */
+html:not([data-motion="reduced"]) .code-ai-activity-row { transition: opacity 200ms cubic-bezier(.2,0,0,1), transform 200ms cubic-bezier(.2,0,0,1); } /* ms-editor-symbol-nav-jump */
+html:not([data-motion="reduced"]) .code-bottom-panel { transition: transform 300ms cubic-bezier(.2,0,0,1), opacity 300ms cubic-bezier(.2,0,0,1); } /* ms-editor-terminal-reveal ms-terminal-terminal-expand */
+html:not([data-motion="reduced"]) .code-palette { animation: ms-palette-in 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-editor-palette-in */
+html:not([data-motion="reduced"]) .code-save-button { transition: transform 140ms cubic-bezier(.2,0,0,1), box-shadow 140ms cubic-bezier(.2,0,0,1); } /* ms-editor-save-confirm */
+html:not([data-motion="reduced"]) .code-save-button:active { transform: scale(.95); box-shadow: 0 0 10px rgba(46,160,67,.3); }
+html:not([data-motion="reduced"]) .code-tab .code-tab-dirty { animation: ms-dot-in 220ms cubic-bezier(.2,0,0,1) both; } /* ms-editor-unsaved-dot */
+html:not([data-motion="reduced"]) .code-git-row { animation: ms-git-in 220ms cubic-bezier(.05,.7,.1,1) both; } /* ms-editor-git-change-in */
+
+@keyframes ms-tab-open { from { opacity: 0; transform: translateY(2px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes ms-file-row-in { from { opacity: 0; transform: translateX(-3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-file-row-pop { from { transform: scale(.97); } to { transform: scale(1); } }
+@keyframes ms-tree-settle { from { opacity: .4; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-panel-slide { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+@keyframes ms-highlight-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-suggest-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-code-action { from { opacity: 0; transform: translateY(2px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes ms-diagnostic-error { from { opacity: 0; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-diagnostic-warning { from { opacity: 0; transform: translateX(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-crumb-appear { from { opacity: 0; transform: translateX(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-palette-in { from { opacity: 0; transform: translateY(-7px) scale(.995); } to { opacity: 1; transform: none; } }
+@keyframes ms-dot-in { from { transform: scale(0); } 65% { transform: scale(1.3); } to { transform: scale(1); } }
+@keyframes ms-git-in { from { opacity: 0; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+
+/* ── D. AI agent & computer automation ──────────────────────────────────── */
+html:not([data-motion="reduced"]) .code-agent-panel[data-active="true"] { animation: ms-agent-activate 380ms cubic-bezier(.2,0,0,1) both; } /* ms-agent-activation-sequence */
+html:not([data-motion="reduced"]) .code-agent-status { transition: opacity 240ms cubic-bezier(.2,0,0,1), transform 240ms cubic-bezier(.2,0,0,1); } /* ms-agent-status-transition */
+html:not([data-motion="reduced"]) .code-agent-status[data-state="running"] { animation: ms-agent-thinking 900ms ease-in-out infinite alternate; } /* ms-agent-thinking-visual */
+html:not([data-motion="reduced"]) .code-agent-status[data-state="paused"] { opacity: .82; transition: opacity 260ms cubic-bezier(.2,0,0,1); } /* ms-agent-pause-settle */
+html:not([data-motion="reduced"]) .code-agent-stream { animation: ms-stream-visual 700ms ease-in-out infinite alternate; } /* ms-agent-stream-indicator */
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="tool"] { animation: ms-agent-row 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-tool-execution */
+html:not([data-motion="reduced"]) .code-agent-plan-item[data-status="running"] { animation: ms-plan-progress 420ms ease-in-out infinite alternate; } /* ms-agent-task-progression */
+html:not([data-motion="reduced"]) .code-agent-plan-item[data-status="done"] { animation: ms-plan-done 320ms cubic-bezier(.2,0,0,1) both; } /* ms-agent-task-completion */
+html:not([data-motion="reduced"]) .code-ai-dock[data-agent-active="true"] { animation: ms-agent-pip 340ms cubic-bezier(.2,0,0,1) both; } /* ms-agent-multi-agent-pip */
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="approval"] { animation: ms-agent-link 300ms ease-in-out infinite alternate; } /* ms-agent-agent-link-visual */
+html:not([data-motion="reduced"]) .code-agent-plan { animation: ms-planning 320ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-planning-phase */
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="file"] { animation: ms-execution 280ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-execution-phase */
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="verify"] { animation: ms-verify 300ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-verification-phase */
+html:not([data-motion="reduced"]) .code-agent-panel[data-state="stopped"] { animation: ms-agent-dissolve 280ms cubic-bezier(.3,0,.8,.15) both; } /* ms-agent-cancel-dissolve */
+html:not([data-motion="reduced"]) .computer-nav-item { transition: box-shadow 320ms cubic-bezier(.2,0,0,1), background-color 320ms cubic-bezier(.2,0,0,1); } /* ms-agent-computer-use-live */
+html:not([data-motion="reduced"]) .computer-nav-item[aria-current="true"] { box-shadow: inset 0 0 0 1px rgba(138,179,200,.4); }
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="search"] { animation: ms-browser-progress 600ms ease-in-out infinite alternate; } /* ms-agent-browser-progress */
+html:not([data-motion="reduced"]) .code-android-shot img { animation: ms-shot-flash 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-screenshot-flash */
+html:not([data-motion="reduced"]) .computer-engine[data-online="true"] { animation: ms-engine-live 500ms ease-in-out infinite alternate; } /* ms-agent-engine-live */
+html:not([data-motion="reduced"]) .code-agent-activity-row[data-kind="thinking"] { animation: ms-decision 340ms ease-in-out infinite alternate; } /* ms-agent-decision-visual */
+html:not([data-motion="reduced"]) .code-tools-row { transition: opacity 200ms cubic-bezier(.2,0,0,1), transform 200ms cubic-bezier(.2,0,0,1); } /* ms-agent-tool-call-expand */
+html:not([data-motion="reduced"]) .code-ai-action-card { animation: ms-result-reveal 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-tool-result-reveal */
+html:not([data-motion="reduced"]) .code-agent-summary { animation: ms-agent-message 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-message-entrance */
+html:not([data-motion="reduced"]) .code-agent-activity-icon { transition: transform 300ms cubic-bezier(.2,0,0,1); } /* ms-agent-reasoning-stage-pip */
+html:not([data-motion="reduced"]) .code-task-run-row[data-state="queued"] { animation: ms-queue-shift 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-agent-queue-shift */
+html:not([data-motion="reduced"]) .code-agent-panel[data-state="completed"] { animation: ms-execution-confirm 360ms cubic-bezier(.2,0,0,1) both; } /* ms-agent-execution-confirm */
+
+@keyframes ms-agent-activate { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-agent-thinking { from { opacity: .55; } to { opacity: 1; } }
+@keyframes ms-stream-visual { from { opacity: .7; } to { opacity: 1; } }
+@keyframes ms-agent-row { from { opacity: 0; transform: translateX(-3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-plan-progress { from { opacity: .6; } to { opacity: 1; } }
+@keyframes ms-plan-done { from { transform: scale(1.04); } to { transform: scale(1); } }
+@keyframes ms-agent-pip { from { transform: scale(.96); opacity: .6; } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-agent-link { from { opacity: .5; } to { opacity: 1; } }
+@keyframes ms-planning { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-execution { from { opacity: 0; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-verify { from { opacity: 0; transform: translateX(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-agent-dissolve { from { opacity: 1; } to { opacity: .45; transform: scale(.995); } }
+@keyframes ms-browser-progress { from { opacity: .55; } to { opacity: 1; } }
+@keyframes ms-shot-flash { from { opacity: 0; filter: brightness(1.4); } to { opacity: 1; filter: brightness(1); } }
+@keyframes ms-engine-live { from { opacity: .7; } to { opacity: 1; } }
+@keyframes ms-decision { from { opacity: .6; transform: scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ms-result-reveal { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-agent-message { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-queue-shift { from { opacity: 0; transform: translateX(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-execution-confirm { 0% { box-shadow: 0 0 0 rgba(46,160,67,0); } 45% { box-shadow: 0 0 14px rgba(46,160,67,.3); } 100% { box-shadow: 0 0 0 rgba(46,160,67,0); } }
+
+/* ── E. Terminal & developer tools ──────────────────────────────────────── */
+html:not([data-motion="reduced"]) .code-term-instance { animation: ms-term-init 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-terminal-terminal-init */
+html:not([data-motion="reduced"]) .code-term-tab { transition: background-color 180ms cubic-bezier(.2,0,0,1), color 180ms cubic-bezier(.2,0,0,1); } /* ms-terminal-terminal-tab-switch */
+html:not([data-motion="reduced"]) .code-bottom-panel[data-collapsed="true"] { transform: translateY(4px); opacity: .94; transition: transform 240ms cubic-bezier(.3,0,.8,.15), opacity 240ms cubic-bezier(.3,0,.8,.15); } /* ms-terminal-terminal-collapse */
+html:not([data-motion="reduced"]) .code-term-exited-dot { animation: ms-exit-dot 200ms cubic-bezier(.2,0,0,1) both; } /* ms-terminal-command-feedback */
+html:not([data-motion="reduced"]) .code-task-run-row[data-state="running"] { animation: ms-process-running 700ms ease-in-out infinite alternate; } /* ms-terminal-process-running */
+html:not([data-motion="reduced"]) .code-task-run-row[data-state="passed"] { animation: ms-process-complete 300ms cubic-bezier(.2,0,0,1) both; } /* ms-terminal-process-complete */
+html:not([data-motion="reduced"]) .code-task-run-row[data-state="failed"] { animation: ms-error-highlight 260ms cubic-bezier(.2,0,0,1) both; } /* ms-terminal-error-output-highlight */
+html:not([data-motion="reduced"]) .code-term-find { animation: ms-term-search 200ms cubic-bezier(.05,.7,.1,1) both; } /* ms-terminal-terminal-search-in */
+html:not([data-motion="reduced"]) .code-term-tabs .code-term-tab { animation: ms-split-in 280ms cubic-bezier(.05,.7,.1,1) both; } /* ms-terminal-split-terminal-in */
+html:not([data-motion="reduced"]) .code-term-host { transition: opacity 240ms cubic-bezier(.2,0,0,1), box-shadow 240ms cubic-bezier(.2,0,0,1); } /* ms-terminal-terminal-resize-settle */
+html:not([data-motion="reduced"]) .code-debug-panel[data-active="true"] { animation: ms-debug-activate 320ms cubic-bezier(.2,0,0,1) both; } /* ms-terminal-debugger-activate */
+html:not([data-motion="reduced"]) .code-debug-bp-row { animation: ms-breakpoint 220ms cubic-bezier(.2,0,0,1) both; } /* ms-terminal-breakpoint-activate */
+html:not([data-motion="reduced"]) .code-debug-session[data-state="stopped"] { animation: ms-debug-paused 280ms cubic-bezier(.05,.7,.1,1) both; } /* ms-terminal-debugger-paused */
+html:not([data-motion="reduced"]) .code-debug-session[data-state="running"] { opacity: .94; transition: opacity 240ms cubic-bezier(.3,0,.8,.15); } /* ms-terminal-debugger-resumed */
+
+@keyframes ms-term-init { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-exit-dot { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-process-running { from { opacity: .6; } to { opacity: 1; } }
+@keyframes ms-process-complete { from { box-shadow: 0 0 0 rgba(46,160,67,0); } 50% { box-shadow: 0 0 10px rgba(46,160,67,.3); } to { box-shadow: 0 0 0 rgba(46,160,67,0); } }
+@keyframes ms-error-highlight { from { opacity: .4; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-term-search { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-split-in { from { opacity: 0; transform: translateX(4px); } to { opacity: 1; transform: none; } }
+@keyframes ms-debug-activate { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+@keyframes ms-breakpoint { from { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.15); } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-debug-paused { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+/* ── F. AI chat & response ──────────────────────────────────────────────── */
+html:not([data-motion="reduced"]) .message-row { animation: ms-chat-message 260ms cubic-bezier(.05,.7,.1,1) both; transition: box-shadow 300ms cubic-bezier(.2,0,0,1); } /* ms-chat-message-entrance ms-chat-response-complete */
+html:not([data-motion="reduced"]) .message-row[data-streaming] { animation: ms-chat-stream 700ms ease-in-out infinite alternate; box-shadow: inset 2px 0 0 rgba(138,179,200,.35); } /* ms-chat-stream-visual */
+html:not([data-motion="reduced"]) .bubble-working { animation: ms-chat-thinking 800ms ease-in-out infinite alternate; } /* ms-chat-thinking-indicator */
+html:not([data-motion="reduced"]) .code-block { animation: ms-code-block 220ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-code-block-reveal */
+html:not([data-motion="reduced"]) .code-copy { transition: transform 120ms cubic-bezier(.2,0,0,1), box-shadow 320ms cubic-bezier(.2,0,0,1); } /* ms-chat-copy-confirm ms-micro-copy-flash */
+html:not([data-motion="reduced"]) .code-copy:active { transform: scale(.94); }
+html:not([data-motion="reduced"]) .code-copy:has(.glyph-success) { box-shadow: 0 0 10px rgba(138,179,200,.4); }
+html:not([data-motion="reduced"]) .session-switcher { transition: opacity 200ms cubic-bezier(.2,0,0,1), transform 220ms cubic-bezier(.2,0,0,1); } /* ms-chat-section-expand ms-chat-chat-switch */
+html:not([data-motion="reduced"]) .message-time { animation: ms-citation 200ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-citation-in */
+html:not([data-motion="reduced"]) .message-status { animation: ms-tool-call 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-tool-call-visual */
+html:not([data-motion="reduced"]) .composer-chip { animation: ms-attachment 220ms cubic-bezier(.2,0,0,1) both; } /* ms-chat-attachment-upload */
+html:not([data-motion="reduced"]) .attachment-chips { animation: ms-image-in 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-image-preview-in */
+html:not([data-motion="reduced"]) .message-actions { opacity: 0; transform: translateY(1px); transition: opacity 150ms cubic-bezier(.2,0,0,1), transform 150ms cubic-bezier(.2,0,0,1); } /* ms-chat-action-toolbar-in */
+html:not([data-motion="reduced"]) .message-row:hover .message-actions, html:not([data-motion="reduced"]) .message-row:focus-within .message-actions { opacity: 1; transform: none; }
+html:not([data-motion="reduced"]) .message-actions button:active { transform: scale(.94); transition: transform 120ms cubic-bezier(.2,0,0,1); } /* ms-chat-actions-press */
+html:not([data-motion="reduced"]) .composer { animation: ms-new-conversation 280ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-new-conversation */
+html:not([data-motion="reduced"]) .message-edit textarea { transition: border-color 160ms cubic-bezier(.2,0,0,1), box-shadow 160ms cubic-bezier(.2,0,0,1); } /* ms-chat-message-edit-focus */
+html:not([data-motion="reduced"]) .markdown-body { animation: ms-markdown-settle 220ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-markdown-settle */
+html:not([data-motion="reduced"]) .code-ai-review { animation: ms-diff-appear 240ms cubic-bezier(.05,.7,.1,1) both; } /* ms-chat-diff-appear */
+html:not([data-motion="reduced"]) .ap-error-details-wrap { opacity: .92; transition: opacity 220ms cubic-bezier(.2,0,0,1); } /* ms-chat-collapsible-open */
+html:not([data-motion="reduced"]) .ap-error-details-wrap[open] { opacity: 1; }
+html:not([data-motion="reduced"]) .jump-latest { transition: opacity 200ms cubic-bezier(.2,0,0,1), transform 200ms cubic-bezier(.2,0,0,1); } /* ms-chat-scroll-to-latest */
+html:not([data-motion="reduced"]) .jump-latest:active { transform: scale(.96); }
+
+@keyframes ms-chat-message { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-chat-stream { from { opacity: .78; } to { opacity: 1; } }
+@keyframes ms-chat-thinking { from { opacity: .5; } to { opacity: 1; } }
+@keyframes ms-code-block { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-citation { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-tool-call { from { opacity: 0; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-attachment { from { opacity: 0; transform: scale(.92); } 65% { transform: scale(1.05); } to { opacity: 1; transform: scale(1); } }
+@keyframes ms-image-in { from { opacity: 0; transform: scale(.97); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-new-conversation { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-markdown-settle { from { opacity: .6; transform: translateY(1px); } to { opacity: 1; transform: none; } }
+@keyframes ms-diff-appear { from { opacity: 0; transform: translateX(-2px); } to { opacity: 1; transform: none; } }
+
+/* ── G. Buttons, cards & micro-interactions ─────────────────────────────── */
+html:not([data-motion="reduced"]) .code-primary-button:not(:disabled) { transition: background-color 140ms cubic-bezier(.2,0,0,1), box-shadow 140ms cubic-bezier(.2,0,0,1), transform 90ms cubic-bezier(.2,0,0,1); } /* ms-micro-button-hover ms-micro-button-press */
+html:not([data-motion="reduced"]) .code-primary-button:not(:disabled):hover { box-shadow: 0 2px 10px rgba(138,179,200,.16); }
+html:not([data-motion="reduced"]) .code-primary-button:not(:disabled):active { transform: scale(.97); }
+html:not([data-motion="reduced"]) .code-primary-button:disabled { opacity: .55; transition: opacity 160ms cubic-bezier(.2,0,0,1); } /* ms-micro-disabled-settle */
+html:not([data-motion="reduced"]) .code-android-primary { transition: transform 160ms cubic-bezier(.2,0,0,1); } /* ms-micro-magnetic-attract */
+html:not([data-motion="reduced"]) .code-android-primary:hover { transform: translateY(-1px) scale(1.01); }
+html:not([data-motion="reduced"]) .code-icon-button svg { transition: transform 130ms cubic-bezier(.2,0,0,1); } /* ms-micro-icon-transition */
+html:not([data-motion="reduced"]) .code-icon-button:hover svg { transform: scale(1.08); }
+html:not([data-motion="reduced"]) .lang-card { transition: transform 180ms cubic-bezier(.2,0,0,1), box-shadow 180ms cubic-bezier(.2,0,0,1); } /* ms-micro-card-elevate */
+html:not([data-motion="reduced"]) .lang-card:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+html:not([data-motion="reduced"]) .code-ext-card { transition: border-color 200ms cubic-bezier(.2,0,0,1), box-shadow 200ms cubic-bezier(.2,0,0,1); } /* ms-micro-card-hover-light */
+html:not([data-motion="reduced"]) .code-ext-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,.2); }
+html:not([data-motion="reduced"]) .toggle-row input[type="checkbox"] { transition: background-color 180ms cubic-bezier(.2,0,0,1); } /* ms-micro-toggle-switch */
+html:not([data-motion="reduced"]) input[type="checkbox"]:checked + span { transition: transform 160ms cubic-bezier(.2,0,0,1); } /* ms-micro-checkbox-check */
+html:not([data-motion="reduced"]) .ap-radio-box { transition: border-color 160ms cubic-bezier(.2,0,0,1), box-shadow 160ms cubic-bezier(.2,0,0,1); } /* ms-micro-radio-select */
+html:not([data-motion="reduced"]) .ap-radio-box.is-checked { box-shadow: 0 0 0 2px rgba(138,179,200,.25); }
+html:not([data-motion="reduced"]) .ap-select-pop { animation: ms-dropdown 160ms cubic-bezier(.05,.7,.1,1) both; } /* ms-micro-dropdown-appear */
+html:not([data-motion="reduced"]) .ap-select-trigger { transition: border-color 140ms cubic-bezier(.2,0,0,1), background-color 140ms cubic-bezier(.2,0,0,1); } /* ms-micro-select-menu-transition */
+html:not([data-motion="reduced"]) .code-inline-input { transition: border-color 150ms cubic-bezier(.2,0,0,1), box-shadow 150ms cubic-bezier(.2,0,0,1); } /* ms-micro-input-focus */
+html:not([data-motion="reduced"]) .code-project-search { transition: border-color 180ms cubic-bezier(.2,0,0,1), box-shadow 180ms cubic-bezier(.2,0,0,1); } /* ms-micro-search-expand */
+html:not([data-motion="reduced"]) .ap-tooltip-kbd { animation: ms-tooltip-kbd 120ms cubic-bezier(.05,.7,.1,1) both; } /* ms-micro-tooltip-kbd-in */
+html:not([data-motion="reduced"]) .code-git-badge-untracked { animation: ms-badge-pop 200ms cubic-bezier(.2,0,0,1) both; } /* ms-micro-badge-pop */
+html:not([data-motion="reduced"]) .code-notif { animation: ms-notification-in 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-micro-notification-in */
+html:not([data-motion="reduced"]) .toast { animation: ms-toast-in 280ms cubic-bezier(.2,0,0,1) both; } /* ms-micro-toast-in */
+html:not([data-motion="reduced"]) .lang-progress-bar > span { transition: transform 400ms cubic-bezier(.2,0,0,1); } /* ms-micro-progress-fill */
+html:not([data-motion="reduced"]) input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); transition: transform 120ms cubic-bezier(.2,0,0,1); } /* ms-micro-slider-thumb */
+html:not([data-motion="reduced"]) .toolchain-selections[aria-busy="true"] { animation: ms-selection-busy 700ms ease-in-out infinite alternate; } /* ms-micro-selections-busy */
+html:not([data-motion="reduced"]) .code-tasks-empty { animation: ms-empty-in 300ms cubic-bezier(.05,.7,.1,1) both; } /* ms-micro-empty-state-in */
+html:not([data-motion="reduced"]) .code-run-config-confirm { transition: box-shadow 240ms cubic-bezier(.2,0,0,1); } /* ms-micro-confirmation-pulse */
+html:not([data-motion="reduced"]) .code-run-config-confirm:active { animation: ms-confirm-pulse 240ms cubic-bezier(.2,0,0,1); }
+html:not([data-motion="reduced"]) .code-palette-kbd { transition: transform 110ms cubic-bezier(.2,0,0,1); } /* ms-micro-kbd-feedback */
+html:not([data-motion="reduced"]) .code-palette-kbd:active { transform: translateY(1px); }
+html:not([data-motion="reduced"]) .code-text-button:focus-visible { transition: box-shadow 150ms cubic-bezier(.2,0,0,1); box-shadow: 0 0 0 2px rgba(138,179,200,.3); } /* ms-micro-focus-glow */
+
+@keyframes ms-dropdown { from { opacity: 0; transform: scale(.99) translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-tooltip-kbd { from { opacity: 0; transform: translateY(1px); } to { opacity: 1; transform: none; } }
+@keyframes ms-badge-pop { from { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.12); } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-notification-in { from { opacity: 0; transform: translateX(4px); } to { opacity: 1; transform: none; } }
+@keyframes ms-toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-selection-busy { from { opacity: .65; } to { opacity: 1; } }
+@keyframes ms-empty-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-confirm-pulse { 0% { box-shadow: 0 0 0 rgba(138,179,200,0); } 50% { box-shadow: 0 0 9px rgba(138,179,200,.35); } 100% { box-shadow: 0 0 0 rgba(138,179,200,0); } }
+
+/* ── H. Project management & files ──────────────────────────────────────── */
+html:not([data-motion="reduced"]) .code-workspace-path { animation: ms-project-open 320ms cubic-bezier(.05,.7,.1,1) both; } /* ms-files-project-open */
+html:not([data-motion="reduced"]) .code-new-project { animation: ms-project-create 340ms cubic-bezier(.2,0,0,1) both; } /* ms-files-project-create */
+html:not([data-motion="reduced"]) .code-recent-row { transition: background-color 160ms cubic-bezier(.2,0,0,1), border-color 160ms cubic-bezier(.2,0,0,1); } /* ms-files-project-card-hover */
+html:not([data-motion="reduced"]) .code-project-solution > summary { transition: color 240ms cubic-bezier(.2,0,0,1), box-shadow 240ms cubic-bezier(.2,0,0,1); } /* ms-files-solution-expand */
+html:not([data-motion="reduced"]) .code-project-solution[open] > summary { box-shadow: inset 2px 0 0 rgba(138,179,200,.45); }
+html:not([data-motion="reduced"]) .code-project-file { transition: background-color 150ms cubic-bezier(.2,0,0,1), box-shadow 150ms cubic-bezier(.2,0,0,1); } /* ms-files-tree-row-select */
+html:not([data-motion="reduced"]) .code-project-file[aria-current="true"] { box-shadow: inset 0 0 0 1px rgba(138,179,200,.3); }
+html:not([data-motion="reduced"]) .code-project-hierarchy input { transition: border-color 180ms cubic-bezier(.2,0,0,1), box-shadow 180ms cubic-bezier(.2,0,0,1); } /* ms-files-tree-search-focus */
+html:not([data-motion="reduced"]) .attachment-chip { animation: ms-upload-in 240ms cubic-bezier(.2,0,0,1) both; } /* ms-files-file-upload-in */
+html:not([data-motion="reduced"]) .code-android-output-pre { transition: opacity 300ms cubic-bezier(.2,0,0,1); } /* ms-files-download-feedback */
+html:not([data-motion="reduced"]) .code-task-run-row[data-state="running"] .code-task-run-label { animation: ms-init-progress 800ms ease-in-out infinite alternate; } /* ms-files-project-init-progress */
+html:not([data-motion="reduced"]) .code-project-readiness[data-level="configuring"] { animation: ms-build-progress 600ms ease-in-out infinite alternate; } /* ms-files-build-progress */
+html:not([data-motion="reduced"]) .code-project-readiness[data-level="ready"] { animation: ms-build-complete 340ms cubic-bezier(.2,0,0,1) both; } /* ms-files-build-complete */
+html:not([data-motion="reduced"]) .code-project-list { animation: ms-library-refresh 260ms cubic-bezier(.05,.7,.1,1) both; } /* ms-files-library-refresh */
+
+@keyframes ms-project-open { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-project-create { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ms-upload-in { from { opacity: 0; transform: scale(.94); } 65% { transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
+@keyframes ms-init-progress { from { opacity: .65; } to { opacity: 1; } }
+@keyframes ms-build-progress { from { opacity: .6; } to { opacity: 1; } }
+@keyframes ms-build-complete { from { box-shadow: 0 0 0 rgba(46,160,67,0); } 50% { box-shadow: 0 0 12px rgba(46,160,67,.28); } to { box-shadow: 0 0 0 rgba(46,160,67,0); } }
+@keyframes ms-library-refresh { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+/* ── I. Settings, modals & preferences ──────────────────────────────────── */
+html:not([data-motion="reduced"]) .ap-settings-body { animation: ms-settings-in 300ms cubic-bezier(.05,.7,.1,1) both; } /* ms-settings-panel-entrance */
+html:not([data-motion="reduced"]) .ap-set-section { animation: ms-section-in 220ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-section-reveal */
+html:not([data-motion="reduced"]) .trustflow-dialog { animation: ms-modal-in 300ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-modal-entrance */
+html:not([data-motion="reduced"]) .trustflow-backdrop { animation: ms-backdrop-in 200ms cubic-bezier(.3,0,.8,.15) both; transition: opacity 200ms cubic-bezier(.3,0,.8,.15); } /* ms-settings-modal-exit */
+html:not([data-motion="reduced"]) .code-dialog { animation: ms-dialog-in 260ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-dialog-transition */
+html:not([data-motion="reduced"]) :root[data-theme] body { transition: background-color 280ms cubic-bezier(.2,0,0,1), color 280ms cubic-bezier(.2,0,0,1); } /* ms-settings-theme-switch */
+html:not([data-motion="reduced"]) .settings-field input[type="checkbox"] { transition: background-color 170ms cubic-bezier(.2,0,0,1); } /* ms-settings-preference-toggle */
+html:not([data-motion="reduced"]) .provider-preview-status { animation: ms-api-saved 320ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-api-config-feedback */
+html:not([data-motion="reduced"]) .auth-screen[data-mode] { transition: opacity 320ms cubic-bezier(.2,0,0,1); } /* ms-settings-auth-transition */
+html:not([data-motion="reduced"]) .code-topbar-profile { animation: ms-profile-in 220ms cubic-bezier(.05,.7,.1,1) both; } /* ms-settings-profile-menu-in */
+html:not([data-motion="reduced"]) .auth-tabs button { transition: background-color 200ms cubic-bezier(.2,0,0,1), color 200ms cubic-bezier(.2,0,0,1); } /* ms-settings-account-switch */
+html:not([data-motion="reduced"]) .auth-tabs button[data-active="true"] { color: var(--text, #e6e6e6); }
+html:not([data-motion="reduced"]) .schedule-dialog { animation: ms-confirm-in 260ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-confirmation-dialog */
+html:not([data-motion="reduced"]) .shortcut-sheet { animation: ms-shortcut-in 280ms cubic-bezier(.05,.7,.1,1) both; } /* ms-settings-shortcut-panel-in */
+html:not([data-motion="reduced"]) .env-raw-notes { transition: opacity 220ms cubic-bezier(.2,0,0,1); } /* ms-settings-advanced-expand */
+html:not([data-motion="reduced"]) .env-raw-notes[open] { opacity: 1; }
+html:not([data-motion="reduced"]) .code-settings-save-state { animation: ms-save-settings 360ms cubic-bezier(.2,0,0,1) both; } /* ms-settings-save-confirmation */
+
+@keyframes ms-settings-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-section-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes ms-modal-in { from { opacity: 0; transform: scale(.985) translateY(4px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ms-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-dialog-in { from { opacity: 0; transform: scale(.99) translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ms-api-saved { 0% { opacity: 0; transform: translateY(-2px); } 60% { opacity: 1; transform: none; } 100% { opacity: 1; transform: none; } }
+@keyframes ms-profile-in { from { opacity: 0; transform: translateY(-2px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes ms-confirm-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ms-shortcut-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes ms-save-settings { 0% { box-shadow: 0 0 0 rgba(138,179,200,0); } 45% { box-shadow: 0 0 10px rgba(138,179,200,.3); } 100% { box-shadow: 0 0 0 rgba(138,179,200,0); } }
+
+/* ── J. Ambient & premium details ───────────────────────────────────────── */
+html:not([data-motion="reduced"]) .activity-atmosphere-accent { animation: ms-background-drift 4s ease-in-out infinite alternate, ms-ai-init 900ms ease-in-out both; transition: filter 900ms ease-in-out; } /* ms-ambient-background-drift ms-startup-ai-init-visual ms-ambient-atmosphere-transition */
+html:not([data-motion="reduced"]) .activity-atmosphere[data-variant="1"] .activity-atmosphere-accent { filter: hue-rotate(10deg); }
+html:not([data-motion="reduced"]) .activity-atmosphere[data-variant="2"] .activity-atmosphere-accent { filter: hue-rotate(-8deg) saturate(1.05); }
+html:not([data-motion="reduced"]) .activity-atmosphere[data-variant="3"] .activity-atmosphere-accent { filter: saturate(.92); }
+html:not([data-motion="reduced"]) .code-activity-bar { transition: box-shadow 300ms cubic-bezier(.2,0,0,1); } /* ms-ambient-workspace-indicator */
+html:not([data-motion="reduced"]) .code-activity-bar[data-workspace-kind="android"] { box-shadow: inset 0 -2px 0 rgba(61,220,151,.4); }
+html:not([data-motion="reduced"]) .code-activity-bar[data-workspace-kind="flutter"] { box-shadow: inset 0 -2px 0 rgba(138,179,200,.4); }
+html:not([data-motion="reduced"]) .status-strip[data-online="true"] { animation: ms-status-activity 900ms ease-in-out infinite alternate; } /* ms-ambient-status-activity */
+html:not([data-motion="reduced"]) .status-env-chip { transition: box-shadow 260ms cubic-bezier(.2,0,0,1), color 260ms cubic-bezier(.2,0,0,1), opacity 500ms ease-in-out; } /* ms-ambient-connection-transition ms-ambient-network-feedback */
+html:not([data-motion="reduced"]) .status-env-chip[data-tone="success"] { box-shadow: 0 0 0 1px rgba(46,160,67,.35); }
+html:not([data-motion="reduced"]) .status-env-chip[data-tone="warning"] { box-shadow: 0 0 0 1px rgba(210,153,34,.35); }
+html:not([data-motion="reduced"]) .status-env-chip[data-tone="info"] { box-shadow: 0 0 0 1px rgba(138,179,200,.3); }
+html:not([data-motion="reduced"]) .status-env-chip[data-tone="danger"] { box-shadow: 0 0 0 1px rgba(248,81,73,.35); }
+html:not([data-motion="reduced"]) .ap-shell { transition: filter 340ms cubic-bezier(.2,0,0,1); } /* ms-ambient-focus-mode */
+html:not([data-motion="reduced"]) .ap-shell[data-focus="true"] { filter: saturate(1.04) brightness(1.01); }
+html:not([data-motion="reduced"]) .code-section-label { animation: ms-separator-breathe 3.2s ease-in-out infinite alternate; } /* ms-ambient-separator-breathe */
+html:not([data-motion="reduced"]) .code-palette-overlay { transition: opacity 240ms cubic-bezier(.2,0,0,1), backdrop-filter 240ms cubic-bezier(.2,0,0,1); } /* ms-ambient-blur-transition */
+html:not([data-motion="reduced"]) .code-window-count { animation: ms-floating-indicator 280ms cubic-bezier(.2,0,0,1) both; } /* ms-ambient-floating-indicator */
+html:not([data-motion="reduced"]) .code-agent-btn-stop { animation: ms-stop-in 320ms cubic-bezier(.2,0,0,1) both; } /* ms-ambient-active-task-indicator */
+html:not([data-motion="reduced"]) .code-ai-cursor { animation: ms-live-coding 800ms ease-in-out infinite alternate; } /* ms-ambient-live-coding-status */
+
+@keyframes ms-background-drift { from { transform: translateX(-1.5%) scaleX(1); opacity: .5; } to { transform: translateX(1.5%) scaleX(1.04); opacity: .9; } }
+@keyframes ms-ai-init { from { opacity: 0; transform: scaleX(.4); } to { opacity: 1; transform: none; } }
+@keyframes ms-status-activity { from { opacity: .7; } to { opacity: 1; } }
+@keyframes ms-separator-breathe { from { opacity: .8; } to { opacity: 1; } }
+@keyframes ms-floating-indicator { from { transform: scale(.8); opacity: 0; } 60% { transform: scale(1.18); } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-stop-in { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ms-live-coding { from { opacity: .25; } to { opacity: 1; } }
+
+/* ── Reduced motion: declared per-surface fallback ──────────────────────── */
+[data-motion="reduced"] .app-shell, [data-motion="reduced"] .brand-mark, [data-motion="reduced"] .brand-mark::after,
+[data-motion="reduced"] .navigator, [data-motion="reduced"] .code-ide, [data-motion="reduced"] .icon-rail .rail-button,
+[data-motion="reduced"] .code-boot, [data-motion="reduced"] .starter-grid, [data-motion="reduced"] .panel-tabs button[role="tab"],
+[data-motion="reduced"] .model-setup-dialog, [data-motion="reduced"] .command-overlay .code-palette, [data-motion="reduced"] .auth-screen,
+[data-motion="reduced"] .code-landing, [data-motion="reduced"] .status-strip, [data-motion="reduced"] .toast,
+[data-motion="reduced"] .code-tab, [data-motion="reduced"] .trustflow-dialog, [data-motion="reduced"] .trustflow-backdrop,
+[data-motion="reduced"] .code-palette, [data-motion="reduced"] .code-palette-overlay, [data-motion="reduced"] .code-window-count,
+[data-motion="reduced"] .code-agent-summary, [data-motion="reduced"] .code-ai-action-card, [data-motion="reduced"] .code-block,
+[data-motion="reduced"] .composer, [data-motion="reduced"] .composer-chip, [data-motion="reduced"] .attachment-chips,
+[data-motion="reduced"] .attachment-chip, [data-motion="reduced"] .message-time, [data-motion="reduced"] .message-status,
+[data-motion="reduced"] .markdown-body, [data-motion="reduced"] .code-ai-review, [data-motion="reduced"] .ap-tooltip,
+[data-motion="reduced"] .ap-tooltip-kbd, [data-motion="reduced"] .ap-select-pop, [data-motion="reduced"] .code-git-badge-untracked,
+[data-motion="reduced"] .code-notif, [data-motion="reduced"] .code-tasks-empty, [data-motion="reduced"] .code-project-file-row,
+[data-motion="reduced"] .code-project-hierarchy-body, [data-motion="reduced"] .code-crumb, [data-motion="reduced"] .ap-dropdown-surface,
+[data-motion="reduced"] .code-inline-edit, [data-motion="reduced"] .code-problems-row, [data-motion="reduced"] .code-search-hit,
+[data-motion="reduced"] .code-term-instance, [data-motion="reduced"] .code-term-find, [data-motion="reduced"] .code-term-tabs .code-term-tab,
+[data-motion="reduced"] .code-term-exited-dot, [data-motion="reduced"] .code-debug-panel, [data-motion="reduced"] .code-debug-bp-row,
+[data-motion="reduced"] .code-debug-session, [data-motion="reduced"] .code-task-run-row, [data-motion="reduced"] .code-agent-panel,
+[data-motion="reduced"] .code-agent-status, [data-motion="reduced"] .code-agent-stream, [data-motion="reduced"] .code-agent-plan,
+[data-motion="reduced"] .code-agent-plan-item, [data-motion="reduced"] .code-agent-activity-row, [data-motion="reduced"] .code-ai-dock,
+[data-motion="reduced"] .code-android-shot img, [data-motion="reduced"] .computer-engine, [data-motion="reduced"] .code-agent-btn-stop,
+[data-motion="reduced"] .ap-settings-body, [data-motion="reduced"] .ap-set-section, [data-motion="reduced"] .schedule-dialog,
+[data-motion="reduced"] .shortcut-sheet, [data-motion="reduced"] .code-topbar-profile, [data-motion="reduced"] .provider-preview-status,
+[data-motion="reduced"] .code-settings-save-state, [data-motion="reduced"] .code-workspace-path, [data-motion="reduced"] .code-new-project,
+[data-motion="reduced"] .code-project-list, [data-motion="reduced"] .code-workspace-kind, [data-motion="reduced"] .activity-atmosphere,
+[data-motion="reduced"] .activity-atmosphere-accent, [data-motion="reduced"] .code-section-label,
+[data-motion="reduced"] .toolchain-selections, [data-motion="reduced"] .status-env-chip, [data-motion="reduced"] .ap-shell {
+  animation: none !important; transition: none !important;
+}
+[data-motion="reduced"] .code-agent-stream, [data-motion="reduced"] .code-agent-status[data-state="running"],
+[data-motion="reduced"] .message-row[data-streaming], [data-motion="reduced"] .bubble-working,
+[data-motion="reduced"] .code-task-run-row[data-state="running"], [data-motion="reduced"] .code-task-run-row[data-state="running"] .code-task-run-label,
+[data-motion="reduced"] .code-project-readiness[data-level="configuring"], [data-motion="reduced"] .status-strip[data-online="true"],
+[data-motion="reduced"] .computer-engine[data-online="true"], [data-motion="reduced"] .code-ai-cursor,
+[data-motion="reduced"] .activity-atmosphere, [data-motion="reduced"] .message-row,
+[data-motion="reduced"] .message-actions, [data-motion="reduced"] .ap-error-details-wrap,
+[data-motion="reduced"] .monaco-minimap, [data-motion="reduced"] .code-tab[data-active="false"],
+[data-motion="reduced"] .code-bottom-panel[data-collapsed="true"], [data-motion="reduced"] .code-debug-session[data-state="running"],
+[data-motion="reduced"] .code-agent-status[data-state="paused"], [data-motion="reduced"] .code-primary-button:disabled {
+  opacity: 1 !important; transform: none !important; animation: none !important;
+}
+[data-motion="reduced"] .code-monaco-host, [data-motion="reduced"] .code-project-node > summary,
+[data-motion="reduced"] .code-project-hierarchy > summary, [data-motion="reduced"] .code-project-solution > summary,
+[data-motion="reduced"] .code-activity-bar, [data-motion="reduced"] .status-env-chip[data-tone],
+[data-motion="reduced"] .ap-shell[data-focus="true"], [data-motion="reduced"] .activity-atmosphere[data-variant] .activity-atmosphere-accent {
+  box-shadow: none !important; filter: none !important;
+}

@@ -1,0 +1,262 @@
+{
+  "session": "Z",
+  "date": "2026-11-06",
+  "status": "complete-independent-scope-external-runtimes-blocked",
+  "finalSourceChangedAfterRun": false,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line,json; npm run visual:compare; npm run redaction-gate; npm run calibration; npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "gateSequence": {
+    "typecheckUnitBuildElectron": {
+      "log": "final-chain.log",
+      "result": "exit 0; Electron 173/0/8"
+    },
+    "visualInitial": {
+      "log": "final-visual-attempt.log",
+      "result": "exit 1; 18/23 passed; five intentional Marketplace UI changes"
+    },
+    "baselineApproval": {
+      "log": "visual-approval.log",
+      "result": "explicit --approve with documented reason"
+    },
+    "visualFinal": {
+      "log": "final-visual.log",
+      "result": "exit 0; 23/23"
+    },
+    "redactionCalibrationPrd": {
+      "log": "final-post-visual.log",
+      "result": "all exit 0"
+    }
+  },
+  "rawLogs": {
+    "chain": "final-chain.log",
+    "typecheck": "final-typecheck.log",
+    "unit": "final-unit.log",
+    "build": "final-build.log",
+    "electron": "final-electron.log",
+    "electronJson": "final-electron.json",
+    "visual": "final-visual.log",
+    "visualAttempt": "final-visual-attempt.log",
+    "visualApproval": "visual-approval.log",
+    "redaction": "final-redaction.log",
+    "calibration": "final-calibration.log",
+    "prd": "final-prd.log",
+    "postVisual": "final-post-visual.log"
+  },
+  "typecheck": {
+    "exitCode": 0
+  },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 457,
+    "filesSkipped": 4,
+    "filesTotal": 461,
+    "testsPassed": 5802,
+    "testsSkipped": 6,
+    "testsTotal": 5808,
+    "durationSeconds": 179.86,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2868822,
+    "preloadBytes": 598905,
+    "rendererEntryBytes": 2362830,
+    "codeWorkspaceBytes": 1531556,
+    "monacoBytes": 7666972,
+    "warnings": []
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 173,
+    "failed": 0,
+    "skipped": 8,
+    "total": 181,
+    "flaky": 0,
+    "retries": 0,
+    "durationSeconds": 1295.2,
+    "sessionZJourneys": [
+      {
+        "title": "marketplace searches with pagination, opens real details and installs a verified package",
+        "status": "passed"
+      },
+      {
+        "title": "extension discovery requires review; direct registry installation is refused",
+        "status": "passed"
+      }
+    ],
+    "skippedTests": [
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 179,
+        "title": "Android real acceptance: build, install, launch and logcat on a real device",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. A wrapper and a connected device are also required; SXCLAW does not download them."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 222,
+        "title": "Virtual Android Phone acceptance: create, boot, screenshot, stop and delete",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. SXCLAW does not download SDK packages, images, emulators or accept licences."
+        ]
+      },
+      {
+        "file": "e2e/android.spec.ts",
+        "line": 284,
+        "title": "Flutter acceptance on the managed emulator: run, hot reload, hot restart, stop",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set; no flutter on PATH. Flutter hot reload has NOT been verified."
+        ]
+      },
+      {
+        "file": "e2e/diagnostics-ownership.spec.ts",
+        "line": 30,
+        "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+        "reasons": [
+          "ESLint fixture missing (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run: npm install eslint@9 --no-save there"
+        ]
+      },
+      {
+        "file": "e2e/dotnet-debug.spec.ts",
+        "line": 123,
+        "title": "real .NET debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no .NET SDK (dotnet --list-sdks is empty); netcoredbg is not on PATH"
+        ]
+      },
+      {
+        "file": "e2e/flutter-debug.spec.ts",
+        "line": 98,
+        "title": "Flutter REAL debug acceptance on the managed emulator",
+        "reasons": [
+          "Blocked on this machine: no java on PATH; no adb on PATH; no flutter on PATH; ANDROID_HOME/ANDROID_SDK_ROOT is not set. This journey is NOT replaced by the scripted protocol harness."
+        ]
+      },
+      {
+        "file": "e2e/lint.spec.ts",
+        "line": 22,
+        "title": "real ESLint: UI lint shows a diagnostic in Problems, navigates, re-lint clears it",
+        "reasons": [
+          "ESLint fixture not provisioned (C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-eslint-real); run npm install eslint@9 there"
+        ]
+      },
+      {
+        "file": "e2e/native-debug.spec.ts",
+        "line": 112,
+        "title": "real C/C++ debugging through the UI: build, breakpoint stop, variables, continue, stop",
+        "reasons": [
+          "no C/C++ compiler on PATH; cmake is not on PATH; no lldb-dap and no GDB 14+"
+        ]
+      }
+    ],
+    "failures": []
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0,
+    "approvedBaselineChanged": true,
+    "approvalReason": "Session Z: approved Marketplace views after inspection; review-first discovery replaced the direct Install button and the detail panel added separate publisher/verification/checksum/compatibility/permission/activation trust facts. Non-Marketplace views remain unchanged.",
+    "report": "final-visual-report.json",
+    "approvedAt": "2026-11-05T21:22:36.050Z"
+  },
+  "redaction": {
+    "exitCode": 0,
+    "files": 108,
+    "bytes": 36390181,
+    "canariesPassed": 4,
+    "credentialMatches": 0
+  },
+  "calibration": {
+    "exitCode": 0,
+    "verdict": "INSUFFICIENT-EVIDENCE",
+    "cases": 19,
+    "requiredCases": 60,
+    "gatesEarned": false
+  },
+  "prdStructure": {
+    "exitCode": 0,
+    "groups": 115,
+    "backlogAreas": 30,
+    "isFeatureAcceptance": false
+  },
+  "source": {
+    "hashReceipt": "final-source-hashes.json",
+    "filesHashed": 1472,
+    "capturedBeforeGateAt": "2026-11-05T20:51:12.266Z",
+    "unchangedDuringGate": true
+  },
+  "priorFinalAttempts": {
+    "attempt1": {
+      "outcome": "169 passed / 4 failed / 8 skipped",
+      "durationSeconds": 1410.81,
+      "failures": [
+        "extensions.spec.ts/textmate.spec.ts/tier1-host.spec.ts: old journeys still used the removed direct Install bypass",
+        "session-v-ctest.spec.ts: load-sensitive CTest cancellation state; identical test passed standalone and in clean rerun"
+      ],
+      "rawLog": "final-electron-attempt1.log",
+      "rawJson": "final-electron-attempt1.json",
+      "failureRecord": "final-attempt1-failure-record.md",
+      "targetedRetries": [
+        "extension-review-repair-part1.log: 2/3 passed after review-route repairs",
+        "extension-review-repair-part2.log: remaining declarative journey 1/1",
+        "ctest-cancellation-standalone-retry.log: 1/1"
+      ]
+    }
+  },
+  "liveMarketplace": {
+    "status": "metadata-read-only",
+    "search": {
+      "httpStatus": 200,
+      "totalSize": 926,
+      "firstHits": [
+        "ms-python.python@2026.4.0",
+        "ms-python.vscode-python-envs@1.42.0",
+        "ms-python.debugpy@2026.6.0"
+      ]
+    },
+    "detail": {
+      "httpStatus": 200,
+      "namespace": "ms-python",
+      "name": "python",
+      "version": "2026.4.0",
+      "verificationField": null
+    },
+    "evidence": [
+      "live-openvsx-search.json",
+      "live-openvsx-detail.json",
+      "live-openvsx-fuzzy-empty-query.json",
+      "live-openvsx-readme.md"
+    ],
+    "packageDownloadedOrInstalled": false,
+    "publisherVerificationClaimed": false
+  },
+  "hostedAiLive": {
+    "status": "blocked",
+    "credentialsConfigured": false
+  },
+  "mobileNativeDotnetRuntimes": {
+    "status": "blocked"
+  },
+  "m10VavdM5M11FlutterM12Complete": false,
+  "repository": {
+    "gitMaintenance": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false,
+    "installed": false,
+    "licensesAccepted": false,
+    "signedPublishedDeployed": false,
+    "backupCreated": false
+  }
+}

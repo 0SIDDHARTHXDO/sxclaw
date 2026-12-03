@@ -1,0 +1,42 @@
+{
+  "host": "win32",
+  "before": {
+    "rss": 402853888,
+    "processes": 5
+  },
+  "taskRunMs": [
+    1256,
+    2011,
+    945
+  ],
+  "taskStopMs": [
+    347,
+    243,
+    242,
+    152,
+    268
+  ],
+  "mid": {
+    "rss": 415350784,
+    "processes": 5
+  },
+  "projectSwitchMs": [
+    560,
+    653,
+    191,
+    76
+  ],
+  "debuggerMs": [
+    2477,
+    2481,
+    2452
+  ],
+  "after": {
+    "rss": 169222144,
+    "processes": 5
+  },
+  "taskState": {
+    "runs": 8,
+    "running": 0
+  }
+}

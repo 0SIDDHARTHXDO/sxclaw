@@ -1,0 +1,32 @@
+[
+  {
+    "package": "emulator",
+    "archive": "emulator-37.3.10.zip",
+    "sha1": "7599293267e61ce67423f87848ff8219da09258b"
+  },
+  {
+    "package": "system-images/android-35/default/x86_64",
+    "archive": "aosp-x86_64-35-r02.zip",
+    "sha1": "2d857d170c0d1b827149565da34b3383e5306f7f"
+  },
+  {
+    "package": "platform-tools",
+    "archive": "platform-tools_r37.0.3-win.zip",
+    "sha1": "7fea85bc18d0480bc81d3603952d666f49496e5a"
+  },
+  {
+    "package": "platforms/android-36",
+    "archive": "platform-36_r02.zip",
+    "sha1": "2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576"
+  },
+  {
+    "package": "build-tools/36.0.0",
+    "archive": "build-tools_r36_windows.zip",
+    "sha1": "f16ccffd34de8790dede813a6c7d8e2c11a27b50"
+  },
+  {
+    "package": "ndk/28.2.13676358",
+    "archive": "android-ndk-r28c-windows.zip",
+    "sha1": "086bba43ff2f5eb0e387b15c8278bb4e0d89ba1d"
+  }
+]

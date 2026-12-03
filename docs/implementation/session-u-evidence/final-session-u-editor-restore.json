@@ -1,0 +1,19 @@
+{
+  "host": "win32",
+  "openTabs": 30,
+  "activeReadyMs": 1168,
+  "harnessTiming": true,
+  "domScrollTop": 0,
+  "viewportAtLastLine": true,
+  "sampledTabs": [
+    0,
+    8,
+    16,
+    24,
+    29
+  ],
+  "pinnedRestored": true,
+  "cursorRestored": true,
+  "selectionRestored": true,
+  "restoredFileEditedAndSaved": true
+}

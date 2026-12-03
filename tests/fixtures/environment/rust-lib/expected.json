@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "rust",
+      "runtimeConstraint": "1.80.0",
+      "constraintSource": "rust-toolchain.toml:2",
+      "pkgManager": "cargo",
+      "depsState": null
+    }
+  ]
+}

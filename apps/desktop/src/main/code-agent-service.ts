@@ -1,0 +1,1686 @@
+/**
+ * Coding agent service (PRDIDE §7, PHASE 11).
+ *
+ * Runs an agent turn in the MAIN process over the SHARED AgentLoopRunner
+ * (@openassist/agent-runtime) — there is no renderer loop, and no second
+ * model-calling path. The agent's tools wrap the existing Code services:
+ *
+ *   read_file / list_dir / search_code   → INSPECT  (LEVEL 0)
+ *   propose_patch                         → PROPOSE  (LEVEL 1; applying asks)
+ *   run_task                              → EXECUTE  (LEVEL 3; runs a real task)
+ *
+ * Every tool call is gated by the pure `gateAgentTool` against the workspace's
+ * `code_workspaces.permission_level` (§7.4); a `confirm` verdict routes through
+ * the ApprovalGateway before running. Patches are NEVER written by the agent —
+ * `propose_patch` persists a proposed patch via CodePatchService (the Phase 10
+ * engine) and the user accepts it in the Changes surface (RULE C). STOP aborts
+ * the loop so no further model call, tool call, or write happens (§7.7).
+ *
+ * The live activity stream is honest: every entry corresponds to a real model
+ * step or tool call, and a patch entry appears only after the engine actually
+ * produced a preview (RULE B). Nothing is animated that is not happening.
+ */
+
+import { randomUUID } from 'node:crypto'
+import { EditorDraftStream, type DraftEvent } from './editor-draft-stream'
+import { isAbsolute, relative, resolve } from 'node:path'
+import { SecretRedactor } from '@openassist/sentinel'
+import { boundedCodingResult, CODING_INSPECTION_DEFINITIONS, codingAvailabilitySummary, codingRegistryDefinitions, isCodingRegistryTool, profileAllowsTool, type CodeAgentProfile, type CodingIdeService, type CodingToolAvailability, type CodingToolRunner } from './coding-tool-bridge'
+import { AgentLoopRunner, MAX_ALLOWED_ITERATIONS, type ToolCallOutcome, type ToolCallRequest } from '@openassist/agent-runtime'
+import type { ChatMessage, ModelAdapter, ToolDefinition } from '@openassist/providers'
+import type { CodeAgentAuditRow, OpenAssistDatabase, ProviderRecord } from '@openassist/database'
+import { BrowserWorker } from '@openassist/browser'
+import {
+  assertHttpOk,
+  AuditChain,
+  compressAx,
+  DEFAULT_MAX_REPAIR_ATTEMPTS,
+  detectFlow,
+  diffAgainstBaseline,
+  EvidenceStore,
+  gateAgentTool,
+  matchDiagnostics,
+  nextRepairDecision,
+  parseFailingTests,
+  shouldStopForBotWall,
+  summarizeDiagnostics,
+  type AgentToolCapability,
+  type AuditEvent,
+  type CodePermissionLevel
+} from '@openassist/computer-use'
+import type {
+  CodeAgentActivity,
+  CodeAgentAuditEvent,
+  CodeAgentEvent,
+  CodeAgentPlanItem,
+  CodeAgentStartInput,
+  CodePatchOp,
+  CodeSettings,
+  Workspace
+} from '@openassist/shared-contracts'
+import { assertSafeUrl, envCheckTool, resolveWorkspacePath } from '@openassist/tools'
+import { codePatchOpSchema, codeSettingsSchema, defaultCodeSettings, buildTurnUsage } from '@openassist/shared-contracts'
+import type { ApprovalGateway } from './approval-gateway'
+import type { CodeWorkspaceService } from './code-workspace-service'
+import type { CodePatchService } from './code-patch-service'
+import type { CodeTaskService } from './code-task-service'
+import { appendLedgerEvent, beginLedgerRun, ledgerWorkspaceId } from './run-ledger'
+import { describeAgentToolCall } from './agent-tool-activity'
+
+export class CodeAgentError extends Error {
+  readonly code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'CodeAgentError'
+    this.code = code
+  }
+}
+
+export interface CodeAgentServiceOptions {
+  readonly onDraft?: (event: DraftEvent) => void
+  readonly database: OpenAssistDatabase
+  readonly getWorkspace: () => Workspace | null
+  /** Untrusted workspaces may be inspected but never modified or executed by the agent. */
+  readonly getWorkspaceTrust?: () => 'untrusted' | 'trusted'
+  /** Same factory the main chat, code chat, and computer-use use (provider + vault key). */
+  readonly createAdapter: (provider: ProviderRecord) => Promise<ModelAdapter | null>
+  readonly approvals: ApprovalGateway
+  readonly workspaceService: CodeWorkspaceService
+  readonly patchService: CodePatchService
+  readonly taskService: CodeTaskService
+  readonly onEvent: (event: CodeAgentEvent) => void
+  /**
+   * Factory for the guarded browser used by browser_verify (§7.6). Optional so
+   * tests can inject a fake driver; defaults to a headless Playwright worker
+   * from @openassist/browser (the SAME guarded worker the computer-use path
+   * uses — one SSRF policy, one credential-field guard).
+   */
+  readonly createBrowserWorker?: () => BrowserWorker
+  /** HTTP probe for the Tier-A http_ok check; defaults to a localhost-aware guarded fetch. */
+  readonly browserHttpGet?: (url: string, signal: AbortSignal) => Promise<{ status: number; body: string }>
+  /**
+   * The toolchains THIS workspace really has (probe-backed). Read at the start of
+   * every turn: the agent must plan around the compilers that exist for this
+   * project, and must not claim to have run one it does not have.
+   */
+  readonly getProjectBrief?: () => string | null
+  readonly toolRunner?: CodingToolRunner
+  readonly ideService?: CodingIdeService
+  readonly getToolAvailability?: () => CodingToolAvailability
+  readonly getEnvironmentTools?: () => readonly import('@openassist/tools').EnvironmentToolRecord[]
+  readonly projectDependencies?: () => Promise<unknown>
+  readonly requestProjectSetup?: () => Promise<void>
+  readonly getModelOptions?: (providerId: string, modelId: string) => { readonly contextWindowTokens?: number; readonly reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities }
+  readonly getContextWindowTokens?: (modelRef: string) => number | undefined
+  readonly getReasoningCapabilities?: (providerId: string, modelId: string) => import('@openassist/shared-contracts').ModelReasoningCapabilities | undefined
+  /** MAIN-owned user/session identity, never supplied by a model or renderer tool call. */
+  readonly getOwnerIdentity?: () => string | null
+}
+
+export interface CodeAgentTurnOptions {
+  readonly profile?: CodeAgentProfile
+  readonly contextWindowTokens?: number
+  readonly reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
+  readonly reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities
+}
+
+interface TurnInternal {
+  readonly workspacePath: string
+  readonly ownerIdentity: string | null
+  readonly profile: CodeAgentProfile
+  readonly runOptions: CodeAgentTurnOptions
+  readonly allowedTools: ReadonlySet<string>
+  readonly permissionLevel: CodePermissionLevel
+  readonly wakeResume: Set<() => void>
+  readonly readHashes: Map<string, string>
+  readonly controller: AbortController
+  readonly sessionId: string
+  readonly assistantMessageId: string
+  content: string
+  lastPersistedAt: number
+  readonly patchIds: string[]
+  paused: boolean
+  /** Hard cap on autonomous repair attempts this turn (§7.5). */
+  readonly maxRepairAttempts: number
+  /** Repair attempts consumed so far — incremented only when verify finds red and greenlights another fix. */
+  repairAttemptsUsed: number
+  /** Failing-test names at the FIRST verify of the turn, so later runs can honestly report what pre-dated the repair. */
+  verifyBaseline: readonly string[] | null
+  /**
+   * The model's current visible plan (§7.8), as last posted through update_plan.
+   * Used to keep a step's id stable when its title is unchanged across successive
+   * updates, so a checkbox keeps its identity as its status flips. The model owns
+   * the steps and statuses; the service never invents or advances one (RULE B).
+   */
+  plan: CodeAgentPlanItem[]
+}
+
+/** The logical auto-verify stages, in the order §7.5 runs them. */
+type VerifyStageName = 'typecheck' | 'lint' | 'test' | 'build'
+const VERIFY_STAGE_ORDER: readonly VerifyStageName[] = ['typecheck', 'lint', 'test', 'build']
+
+/** npm-script names that map to a verify stage, in preference order. */
+const VERIFY_NPM_NAMES: Record<VerifyStageName, readonly string[]> = {
+  typecheck: ['typecheck', 'type-check', 'tsc', 'types', 'check-types', 'check:types'],
+  lint: ['lint', 'eslint', 'lint:check', 'lint:all'],
+  test: ['test', 'test:unit', 'tests', 'vitest', 'jest'],
+  build: ['build', 'compile', 'build:prod']
+}
+
+/** Non-npm detected task ids that map to a verify stage (typecheck/lint have no cross-ecosystem default). */
+const VERIFY_OTHER_TASK_IDS: Record<VerifyStageName, readonly string[]> = {
+  typecheck: [],
+  lint: [],
+  test: ['pytest:test', 'cargo:test', 'go:test', 'dotnet:test', 'gradle:test', 'maven:test', 'cmake:test', 'flutter:test', 'dart:test'],
+  build: ['cargo:build', 'go:build', 'dotnet:build', 'gradle:build', 'maven:package', 'cmake:build', 'flutter:build-apk']
+}
+
+/** Settings key for per-stage verify opt-out (§7.5: "tests not run — disabled by you"). */
+const CODE_VERIFY_SETTINGS_KEY = 'code.verify'
+
+/** The unified code-settings row (§6.12). The agent reads it directly at turn start so a lowered cap or a disabled stage takes effect on the very next turn. */
+const CODE_SETTINGS_KEY = 'code.settings'
+
+/** A tolerant parser for the verify settings row; never throws, defaults to "nothing disabled" so verification is not silently skipped. */
+const verifySettingsParser = {
+  parse(value: unknown): VerifyStageName[] {
+    if (typeof value !== 'object' || value === null) return []
+    const disabled = (value as { disabledStages?: unknown }).disabledStages
+    if (!Array.isArray(disabled)) return []
+    return disabled.filter((stage): stage is VerifyStageName => VERIFY_STAGE_ORDER.includes(stage as VerifyStageName))
+  }
+}
+
+interface VerifyStagePlanItem {
+  readonly stage: VerifyStageName
+  readonly taskId: string
+  readonly label: string
+}
+
+interface VerifyStageResult {
+  readonly stage: VerifyStageName
+  readonly label: string
+  readonly state: 'passed' | 'failed' | 'stopped' | 'error'
+  readonly exitCode: number | null
+  readonly durationMs: number | null
+  readonly output: string
+}
+
+/** Model turns are capped by the runner at MAX_ALLOWED_ITERATIONS (16). */
+const AGENT_MAX_ITERATIONS = MAX_ALLOWED_ITERATIONS
+
+// ── browser_verify (§7.6) types & helpers ─────────────────────────────────────
+
+/** The predicate kinds browser_verify can check against a live page. */
+type BrowserExpectKind = 'title_contains' | 'text_contains' | 'selector_exists'
+const BROWSER_EXPECT_KINDS: readonly BrowserExpectKind[] = ['title_contains', 'text_contains', 'selector_exists']
+
+interface BrowserExpect {
+  readonly kind: BrowserExpectKind
+  readonly value: string
+}
+
+/** Matches the first localhost dev-server URL a task prints (Vite/Next/CRA/etc.). */
+const DEV_SERVER_URL_RE = /https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):(\d{2,5})(?:\/[^\s"')]*)?/iu
+
+/** Pull the first local dev-server origin out of streamed task output, or null. */
+function parseDevServerUrl(output: string): string | null {
+  const match = DEV_SERVER_URL_RE.exec(output)
+  if (match === null) return null
+  // Normalise ::1/127.0.0.1 to localhost so the browser and the http probe agree.
+  const port = match[1] ?? ''
+  return port.length === 0 ? null : `http://localhost:${port}`
+}
+
+/** Strip tags to plain text for text/bot-wall checks; bounded so a huge page cannot blow memory. */
+function htmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/giu, ' ')
+    .replace(/<style[\s\S]*?<\/style>/giu, ' ')
+    .replace(/<[^>]+>/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, 20_000)
+}
+
+/**
+ * Localhost-aware guarded HTTP probe used for the Tier-A http_ok check when the
+ * host does not inject one. Mirrors the computer-use verifier's policy: http(s)
+ * only, a remote host must use https (no plaintext to the internet), redirects
+ * are surfaced rather than followed, and the body is capped.
+ */
+async function defaultBrowserHttpGet(url: string, signal: AbortSignal): Promise<{ status: number; body: string }> {
+  const parsed = new URL(url)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Only http(s) URLs can be verified.')
+  }
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/gu, '')
+  const local = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1'
+  if (parsed.username || parsed.password) throw new Error('Embedded URL credentials are refused.')
+  if (!local) await assertSafeUrl(url)
+  if (!local && parsed.protocol === 'http:') {
+    throw new Error('Remote verification must use https.')
+  }
+  const response = await fetch(url, { signal, redirect: 'error' })
+  const reader = response.body?.getReader()
+  if (reader === undefined) return { status: response.status, body: '' }
+  const chunks: Uint8Array[] = []
+  let bytes = 0
+  try {
+    for (;;) {
+      const part = await reader.read()
+      if (part.done) break
+      bytes += part.value.byteLength
+      if (bytes > 128_000) throw new Error('Verification response exceeded its byte limit.')
+      chunks.push(part.value)
+    }
+  } finally { await reader.cancel().catch(() => undefined) }
+  return { status: response.status, body: Buffer.concat(chunks).toString('utf8').slice(0, 8_000) }
+}
+
+
+const AGENT_SYSTEM_PROMPT = [
+  'For UI work, inspect the existing screen, its components and theme before editing. Design around the user task and the requested visual reference. Reuse the project’s typography, spacing and accessible controls. Check the primary interaction, narrow layouts and error states using available preview or test tools. Report which checks actually ran.',
+  'You are SXCLAW Code, a senior coding agent embedded in a desktop IDE.',
+  'You work inside one workspace folder. Inspect before you edit: use read_file, list_dir, and search_code to understand the code.',
+  'To change code, call propose_patch with structured ops (CREATE_FILE, REPLACE_RANGE, REPLACE_SYMBOL, PATCH_FILE, etc.).',
+  'NEVER claim you edited a file — propose_patch only PROPOSES a change; the user reviews and accepts it in the Changes surface.',
+  'After proposing a fix for a bug, build error, or failing test, call verify to run the workspace\'s real checks (typecheck, lint, tests, build) and read the true result — do not assume a change works.',
+  'verify enforces a hard repair cap: when it says the cap is reached, STOP fixing and report what still fails with the failing output. Never weaken a test, delete an assertion, or disable a check to make verify pass.',
+  'If verify reports a stage was skipped or that no check exists, say so plainly — do not describe an unverified change as verified.',
+  'For a UI or web change, call browser_verify to load the running app in a real browser and confirm it renders — give it the dev-server task id (e.g. "npm:dev") or a URL, and "expect" checks like a title or an element selector. It reports a Tier A/B evidence verdict; if it cannot reach the page or finds only weak evidence, do NOT claim the UI works.',
+  'For a non-trivial task, work step by step and keep the user informed with short progress notes.',
+  'At the start of a non-trivial task, call update_plan with an ordered checklist of the steps you intend to take (each pending), then call update_plan again to move a step to running and later to done, skipped, or failed. Only mark a step done AFTER its real action actually happened (a patch proposed, a verify passed); never check a box for work you have not done.',
+  'Keep responses concise. Report honestly what you did and did not do. If a tool is denied by the permission level, say so and stop rather than pretending.'
+].join(' ')
+
+/** The plan-item statuses update_plan accepts; anything else is coerced to pending. */
+const PLAN_STATUSES: ReadonlySet<CodeAgentPlanItem['status']> = new Set<CodeAgentPlanItem['status']>([
+  'pending', 'running', 'done', 'skipped', 'failed'
+])
+
+export class CodeAgentService {
+  readonly #options: CodeAgentServiceOptions
+  readonly #turns = new Map<string, TurnInternal>()
+  /** Turn ids that successfully opened a generic durable Run Ledger record. */
+  readonly #ledgerRuns = new Set<string>()
+  /**
+   * Append-side audit chain per session (§7.10), seeded once from the persisted
+   * trail so seq/prevHash continue correctly across turns and process restarts.
+   * The verify path never uses these — it rebuilds from fresh DB rows.
+   */
+  readonly #auditChains = new Map<string, AuditChain>()
+
+  constructor(options: CodeAgentServiceOptions) {
+    this.#options = options
+  }
+
+  /** The agent's rules plus the live project toolchain facts. */
+  #systemPrompt(): string {
+    let brief: string | null = null
+    try {
+      brief = this.#options.getProjectBrief?.() ?? null
+    } catch {
+      brief = null
+    }
+    if (brief === null || brief.length === 0) return AGENT_SYSTEM_PROMPT
+    return `${AGENT_SYSTEM_PROMPT}
+
+WORKSPACE TOOLCHAINS (facts from real version probes, not guesses):
+${brief}`
+  }
+
+  // ── Permission level (§7.4) ─────────────────────────────────────────────────
+
+  getPermission(): { level: CodePermissionLevel } {
+    return { level: this.#currentLevel() }
+  }
+
+  setPermission(level: CodePermissionLevel): { level: CodePermissionLevel } {
+    const workspace = this.#requireWorkspace()
+    // Ensure a recents row exists for this folder, then set the level on it.
+    this.#options.database.code.upsertOpened(workspace.path, workspace.name)
+    const updated = this.#options.database.code.setPermissionLevel(workspace.path, level)
+    if (!updated) throw new CodeAgentError('E-AGENT-PERMISSION', 'The permission level could not be saved.')
+    return { level }
+  }
+
+  #currentLevel(): CodePermissionLevel {
+    const workspace = this.#options.getWorkspace()
+    // No folder open: fall back to the AI settings' configured default rather
+    // than a hardcoded 'propose', so the user's chosen default level applies.
+    if (workspace === null) return this.#codeSettings().ai.defaultPermissionLevel
+    const row = this.#options.database.code.getByPath(workspace.path)
+    return row?.permissionLevel ?? this.#codeSettings().ai.defaultPermissionLevel
+  }
+
+  // ── Turn lifecycle (§7.7) ────────────────────────────────────────────────────
+
+  start(input: CodeAgentStartInput, options: CodeAgentTurnOptions = {}): { turnId: string; sessionId: string } {
+    this.#requireWorkspace()
+    const profile = options.profile ?? 'code'
+    if (!['code', 'debug', 'plan', 'chat'].includes(profile)) throw new CodeAgentError('E-AGENT-PROFILE', 'Unknown coding profile.')
+    // Fail fast on a bad model ref before creating a session row.
+    const modelRef = this.#parseRef(input.modelRef)
+    const modelOptions = this.#options.getModelOptions?.(modelRef.providerId, modelRef.modelId)
+    const contextWindowTokens = modelOptions === undefined ? options.contextWindowTokens ?? this.#options.getContextWindowTokens?.(input.modelRef) : modelOptions.contextWindowTokens
+    const reasoningCapabilities = modelOptions === undefined ? options.reasoningCapabilities ?? this.#options.getReasoningCapabilities?.(modelRef.providerId, modelRef.modelId) : modelOptions.reasoningCapabilities
+    const runOptions: CodeAgentTurnOptions = { profile, ...(options.reasoning === undefined ? {} : { reasoning: options.reasoning }), ...(contextWindowTokens === undefined ? {} : { contextWindowTokens }), ...(reasoningCapabilities === undefined ? {} : { reasoningCapabilities }) }
+
+    const workspacePath = this.#options.getWorkspace()?.path ?? ''
+    let sessionId = input.sessionId
+    if (sessionId === null) {
+      const title = input.message.trim().slice(0, 80) || 'Agent session'
+      sessionId = this.#options.database.codeChat.createSession(title, input.modelRef, workspacePath, Date.now(), 'agent').id
+    } else {
+      const existing = this.#options.database.codeChat.getSession(sessionId)
+      if (existing === null || existing.workspacePath !== workspacePath || existing.kind !== 'agent') {
+        throw new CodeAgentError('E-AGENT-SESSION', 'Select an Agent conversation from this workspace.')
+      }
+    }
+    if ([...this.#turns.values()].some(turn => turn.sessionId === sessionId)) throw new CodeAgentError('E-AGENT-BUSY', 'This Agent conversation already has an active turn.')
+    const assistantMessageId = randomUUID()
+    const now = Date.now()
+    const context = this.#userContent(input)
+    this.#options.database.connection.transaction(() => {
+      this.#options.database.codeChat.appendMessage({ sessionId, role: 'user', content: context, interrupted: false, modelRef: input.modelRef, createdAt: now })
+      this.#options.database.codeChat.appendMessage({ id: assistantMessageId, sessionId, role: 'assistant', content: '', interrupted: true, modelRef: input.modelRef, createdAt: now })
+      this.#options.database.codeChat.touchSession(sessionId, input.modelRef, now)
+      this.#options.database.settings.set(`codeagent.options.${sessionId}`, { modelRef: input.modelRef, profile, reasoning: runOptions.reasoning ?? { mode: 'providerDefault' } })
+    })()
+
+    const controller = new AbortController()
+    const turnId = randomUUID()
+    // §7.5: the repair cap is per turn. The caller's explicit value wins; absent
+    // one, the user's AI setting applies (the schema caps it at 10), falling back
+    // to the hard default only if that read fails.
+    const settingsRepairCap = this.#codeSettings().ai.maxRepairAttempts
+    const maxRepairAttempts = input.maxRepairAttempts ?? settingsRepairCap ?? DEFAULT_MAX_REPAIR_ATTEMPTS
+    this.#turns.set(turnId, {
+      workspacePath,
+      ownerIdentity: this.#options.getOwnerIdentity?.() ?? null,
+      profile,
+      runOptions,
+      permissionLevel: this.#currentLevel(),
+      allowedTools: new Set(this.#toolDefinitions(profile).map(tool => tool.name)),
+      wakeResume: new Set(),
+      readHashes: new Map(),
+      controller,
+      sessionId,
+      assistantMessageId,
+      content: '',
+      lastPersistedAt: now,
+      patchIds: [],
+      paused: false,
+      maxRepairAttempts,
+      repairAttemptsUsed: 0,
+      verifyBaseline: null,
+      plan: []
+    })
+    const workspace = this.#requireWorkspace()
+    if (beginLedgerRun(this.#options.database, {
+      runId: turnId,
+      workspaceId: ledgerWorkspaceId(workspace.path),
+      taskTitle: 'Code agent task',
+      mode: profile === 'plan' || profile === 'chat' ? 'ask' : 'act',
+      modelId: modelRef.modelId,
+      profileId: 'code-agent',
+      origin: 'code'
+    })) this.#ledgerRuns.add(turnId)
+
+    void this.#runTurn(turnId, input, controller.signal)
+    return { turnId, sessionId }
+  }
+
+  stop(turnId: string): void {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined) return
+    // STOP guarantee (§7.7): abort the loop; the runner stops before the next
+    // model or tool call, and a running task is killed via the same signal.
+    turn.controller.abort()
+  }
+
+  pause(turnId: string): void {
+    const turn = this.#turns.get(turnId)
+    if (turn !== undefined) turn.paused = true
+  }
+
+  resume(turnId: string): void {
+    const turn = this.#turns.get(turnId)
+    if (turn !== undefined) {
+      turn.paused = false
+      for (const wake of turn.wakeResume) wake()
+    }
+  }
+
+  shutdown(): void {
+    for (const turn of this.#turns.values()) turn.controller.abort()
+  }
+
+  // ── The run ──────────────────────────────────────────────────────────────────
+
+  async #runTurn(turnId: string, input: CodeAgentStartInput, signal: AbortSignal): Promise<void> {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined) return
+    const emit = (event: CodeAgentEvent): void => this.#emitEvent(event)
+    const level = turn.permissionLevel
+    // §7.1: the per-turn tool-step cap is the user's setting, clamped to the
+    // runner's hard ceiling. Lowering it below the ceiling tightens the loop;
+    // it can never raise the loop above MAX_ALLOWED_ITERATIONS.
+    const maxIterations = Math.min(this.#codeSettings().ai.maxToolSteps, AGENT_MAX_ITERATIONS)
+
+    emit({ type: 'state', turnId, state: 'planning' })
+
+    let adapter: ModelAdapter
+    let modelId: string
+    try {
+      const resolved = await this.#resolveAdapter(input.modelRef)
+      adapter = resolved.adapter
+      modelId = resolved.modelId
+    } catch (error) {
+      const detail = { code: 'E-AGENT-ADAPTER', message: 'The selected provider could not be initialized.' }
+      this.#saveTranscript(turn, '', true, undefined, detail)
+      emit({ type: 'done', turnId, outcome: 'failed', summary: '', patchIds: [], errorMessage: detail.message })
+      this.#turns.delete(turnId)
+      return
+    }
+
+    const activity = (kind: CodeAgentActivity['kind'], label: string): void => {
+      emit({ type: 'activity', turnId, activity: { id: randomUUID(), kind, label: label.slice(0, 400), auditEventId: null, at: Date.now() } })
+    }
+
+    // Guard every model request too: a workspace/owner switch must not send the old file context.
+    const scopedAdapter: ModelAdapter = {
+      ...adapter,
+      id: adapter.id, label: adapter.label, baseUrl: adapter.baseUrl,
+      listModels: () => adapter.listModels(),
+      streamChat: (request) => {
+        this.#assertTurnScope(turnId)
+        return adapter.streamChat(request)
+      }
+    }
+    const runner = new AgentLoopRunner(scopedAdapter, (call, toolSignal) => this.#executeTool(turnId, level, call, toolSignal), {
+      canRunConcurrently: (call) => call.name === 'read_file' || call.name === 'list_dir' || call.name === 'search_code'
+    })
+
+    const messages = this.#buildMessages(input, turn.profile, turn.sessionId)
+    emit({ type: 'state', turnId, state: 'running' })
+    // Open the turn in the tamper-evident trail (§7.10). The message is redacted
+    // by the chain before it is hashed or stored — no secret reaches SQLite.
+    this.#audit(turnId, 'turn.start', `Turn started (model ${modelId})`, { message: input.message.slice(0, 2_000) })
+
+    // Real per-turn usage meter (FR-CODE-074): measure the wall-clock latency and
+    // carry the runtime's summed, provider-reported token tally. buildTurnUsage
+    // surfaces "unavailable" (null) when the provider reported nothing (RULE A).
+    const contextWindowTokens = turn.runOptions.contextWindowTokens
+    const drafts = new Map<number, EditorDraftStream>()
+    const clearDrafts = (): void => {
+      for (const stream of drafts.values()) stream.end()
+      drafts.clear()
+    }
+    const startedAt = Date.now()
+    try {
+      const result = await runner.run(
+        {
+          model: modelId,
+          messages,
+          tools: this.#toolDefinitions(turn.profile).filter(tool => turn.allowedTools.has(tool.name)),
+          signal,
+          ...(contextWindowTokens === undefined ? {} : { contextWindowTokens }),
+          ...(turn.runOptions.reasoning === undefined ? {} : { reasoning: turn.runOptions.reasoning }),
+          ...(turn.runOptions.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: turn.runOptions.reasoningCapabilities }),
+          maxIterations
+        },
+        {
+          onIterationStart: (iteration) => { clearDrafts(); if (iteration > 1) activity('thinking', `Reasoning (step ${iteration})`) },
+          onToolCallDelta: event => {
+            if (!turn.allowedTools.has('propose_patch') || signal.aborted || this.#options.getWorkspace()?.path !== turn.workspacePath) return
+            if (event.name === 'propose_patch' && !drafts.has(event.index)) drafts.set(event.index, new EditorDraftStream(turn.workspacePath, randomUUID(), this.#options.onDraft))
+            if (event.argumentsDelta) drafts.get(event.index)?.append(event.argumentsDelta)
+          },
+          onTextDelta: (event) => {
+            if (event.text.length === 0) return
+            turn.content = (turn.content + event.text).slice(0, 400_000)
+            if (Date.now() - turn.lastPersistedAt >= 500) {
+              this.#options.database.codeChat.updateMessageContent(turn.assistantMessageId, new SecretRedactor().redactText(turn.content), true)
+              turn.lastPersistedAt = Date.now()
+            }
+            emit({ type: 'delta', turnId, text: event.text.slice(0, 16_000) })
+          },
+          onToolCall: (call) => {
+            const described = describeAgentToolCall(call)
+            activity(described.kind, described.label)
+          },
+          onToolResult: (call, outcome) => {
+            if (outcome.isError) {
+              activity('error', `${call.name} failed`)
+              return
+            }
+            if (call.name === 'run_task' || call.name === 'verify') {
+              const described = describeAgentToolCall(call)
+              activity(described.kind, `${described.label} · completed`)
+            }
+          }
+        }
+      )
+
+      const usage = buildTurnUsage(result.usage, Date.now() - startedAt)
+      this.#saveTranscript(turn, result.text, result.status !== 'completed', usage, result.status === 'failed' ? result.error : undefined)
+      const patchIds = this.#turns.get(turnId)?.patchIds ?? []
+      if (result.status === 'aborted') {
+        this.#audit(turnId, 'turn.done', 'Turn stopped by the user', { outcome: 'stopped', patchCount: patchIds.length })
+        emit({ type: 'state', turnId, state: 'stopped' })
+        emit({ type: 'done', turnId, outcome: 'stopped', summary: result.text.slice(0, 4_000), patchIds, errorMessage: null, usage })
+      } else if (result.status === 'failed') {
+        this.#audit(turnId, 'turn.done', `Turn failed: ${result.error.message.slice(0, 200)}`, { outcome: 'failed', patchCount: patchIds.length })
+        emit({ type: 'state', turnId, state: 'failed' })
+        emit({ type: 'done', turnId, outcome: 'failed', summary: result.text.slice(0, 4_000), patchIds, errorMessage: result.error.message.slice(0, 1_000), usage })
+      } else {
+        this.#audit(turnId, 'turn.done', 'Turn completed', { outcome: 'completed', patchCount: patchIds.length })
+        activity('done', 'Turn complete')
+        emit({ type: 'state', turnId, state: 'completed' })
+        emit({ type: 'done', turnId, outcome: 'completed', summary: result.text.slice(0, 4_000), patchIds, errorMessage: null, usage })
+      }
+    } catch (error) {
+      const usage = buildTurnUsage(null, Date.now() - startedAt)
+      const detail = { code: 'E-AGENT-TURN', message: 'The Agent turn failed. Partial text was retained.' }
+      try { this.#saveTranscript(turn, turn.content, true, usage, detail) } catch { /* The UI must still receive a terminal failure if storage fails. */ }
+      emit({ type: 'state', turnId, state: 'failed' })
+      emit({ type: 'done', turnId, outcome: 'failed', summary: turn.content.slice(0, 4_000), patchIds: this.#turns.get(turnId)?.patchIds ?? [], errorMessage: detail.message, usage })
+    } finally {
+      clearDrafts()
+      this.#turns.delete(turnId)
+    }
+  }
+
+  // ── Tools ──────────────────────────────────────────────────────────────────
+
+  #toolDefinitions(profile: CodeAgentProfile = 'code'): ToolDefinition[] {
+    const definitions: ToolDefinition[] = [
+      ...(this.#options.projectDependencies ? [{ name: 'project_dependencies', description: 'Read this project’s durable missing/deferred dependency records and setup history. Does not install or execute anything.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] : []),
+      ...(this.#options.requestProjectSetup ? [{ name: 'request_project_setup', description: 'Open the project dependency review for the user. The user must select tools and approve licences/installations; this tool never grants permission or installs by itself.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] : []),
+      ...CODING_INSPECTION_DEFINITIONS,
+      ...codingRegistryDefinitions(this.#options.toolRunner, this.#availability()),
+      {
+        // E25 env.inspect: the CODE agent can answer "what runtime does this
+        // workspace actually resolve" without any write capability. The definition
+        // is the tool registry's own, so the two surfaces cannot drift.
+        name: envCheckTool.name,
+        description: envCheckTool.description,
+        inputSchema: envCheckTool.jsonSchema
+      },
+      {
+        name: 'update_plan',
+        description: 'Post or update your visible step-by-step plan for this task (PRDIDE §7.8). Call it once at the start of a non-trivial task with the checklist of steps you intend to take, then call it again to update statuses as real work happens. "items" is an ordered array of { title, status } where status is one of pending, running, done, skipped, failed. This only records intent — it makes NO code change and needs no permission. Mark a step "done" only after the real action (a proposed patch, a passing verify) actually happened.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            items: {
+              type: 'array',
+              description: 'Ordered plan steps. Each is { title, status }.',
+              items: {
+                type: 'object',
+                properties: {
+                  title: { type: 'string', description: 'Short imperative step, e.g. "Add pagination to the users endpoint".' },
+                  status: { type: 'string', enum: ['pending', 'running', 'done', 'skipped', 'failed'] }
+                },
+                required: ['title', 'status']
+              }
+            }
+          },
+          required: ['items']
+        }
+      },
+      {
+        name: 'read_file',
+        description: 'Read a workspace file as untrusted text with line numbers and base hash. Use startLine (1-based) and maxLines (1–500) to page through large files. Path is workspace-relative.',
+        inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Workspace-relative file path.' }, startLine: { type: 'integer', minimum: 1 }, maxLines: { type: 'integer', minimum: 1, maximum: 500 } }, required: ['path'] }
+      },
+      {
+        name: 'list_dir',
+        description: 'List a workspace directory. Pass "" for the workspace root.',
+        inputSchema: { type: 'object', properties: { dir: { type: 'string', description: 'Workspace-relative directory, or "" for root.' } } }
+      },
+      {
+        name: 'search_code',
+        description: 'Search the workspace for a literal string. Returns file:line matches.',
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }
+      },
+      {
+        name: 'propose_patch',
+        description: 'Propose a structured edit. This does NOT apply it — the user reviews and accepts it. "ops" is an array of PatchOp objects, each with an "op" field: CREATE_FILE {path,content}, DELETE_FILE {path}, RENAME_FILE {path,newName}, MOVE_FILE {path,toPath}, REPLACE_RANGE {path,start:{line,column},end:{line,column},text}, INSERT_TEXT {path,at:{line,column},text}, REPLACE_SYMBOL {path,symbol,newText}, PATCH_FILE {path,diff}.',
+        inputSchema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] }
+      },
+      {
+        name: 'run_task',
+        description: 'Run a detected project task by its id (e.g. "npm:test") and wait for its result. Requires the EXECUTE permission level.',
+        inputSchema: { type: 'object', properties: { taskId: { type: 'string' } }, required: ['taskId'] }
+      },
+      {
+        name: 'verify',
+        description: 'Run the workspace auto-verify pipeline (typecheck → lint → tests → build) using the project\'s REAL detected tasks, and return the true result. Only stages that map to a detected task run; missing or disabled stages are reported, never faked. On failure it returns parsed diagnostics and enforces a hard repair cap — when the cap is reached you must stop and report. Optionally pass "stages" to run a subset. Requires the EXECUTE permission level.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            stages: {
+              type: 'array',
+              items: { type: 'string', enum: ['typecheck', 'lint', 'test', 'build'] },
+              description: 'Optional subset of stages to run; omit to run every detected, enabled stage.'
+            }
+          }
+        }
+      },
+      {
+        name: 'browser_verify',
+        description: 'Load the running app in a real, guarded headless browser and confirm it actually renders (PRDIDE §7.6). Provide EITHER a dev-server "taskId" (e.g. "npm:dev" — it is started, its printed URL/port is read, and it is stopped again afterward) OR an explicit "url"; optionally a "path" to append (e.g. "/login"). Pass "expect" — checks of kind title_contains, text_contains, or selector_exists — describing what a working page must show. Returns an evidence verdict: Tier A (the server answered HTTP ok) and Tier B (the page title/content/element matched) count as strong evidence; anything weaker is reported as NOT verified. Requires the EXECUTE permission level.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            url: { type: 'string', description: 'Explicit http(s) URL to open. Omit to bring a dev server up via taskId.' },
+            taskId: { type: 'string', description: 'Detected dev-server task id to start (e.g. "npm:dev"); its printed localhost URL is used, then it is stopped.' },
+            path: { type: 'string', description: 'Optional path appended to the resolved origin, e.g. "/login".' },
+            expect: {
+              type: 'array',
+              description: 'What a working page must show. Each item is { kind, value }.',
+              items: {
+                type: 'object',
+                properties: {
+                  kind: { type: 'string', enum: ['title_contains', 'text_contains', 'selector_exists'] },
+                  value: { type: 'string' }
+                },
+                required: ['kind', 'value']
+              }
+            }
+          }
+        }
+      }
+    ]
+    return definitions.filter(tool => profileAllowsTool(profile, tool.name) && (tool.name !== 'browser_verify' || this.#availability().browser === null))
+  }
+
+  #availability(): CodingToolAvailability {
+    return this.#options.getToolAvailability?.() ?? (this.#options.createBrowserWorker === undefined ? {} : { browser: null })
+  }
+
+  #capabilityOf(name: string): AgentToolCapability | null {
+    if (CODING_INSPECTION_DEFINITIONS.some(tool => tool.name === name) || name === 'web_fetch' || name === 'web_search') return 'inspect'
+    if (name === 'browser_open' || name === 'browser_read') return 'execute'
+    switch (name) {
+      case 'update_plan': case 'env_check': case 'project_dependencies': return 'inspect'
+      case 'request_project_setup': return 'propose'
+      case 'read_file': case 'list_dir': case 'search_code': return 'inspect'
+      case 'propose_patch': return 'propose'
+      case 'run_task': case 'verify': case 'browser_verify': return 'execute'
+      default: return null
+    }
+  }
+
+  async #executeTool(turnId: string, level: CodePermissionLevel, call: ToolCallRequest, signal: AbortSignal): Promise<ToolCallOutcome> {
+    // Only tool names from our registry are persisted; never provider arguments or output.
+    const tool = this.#capabilityOf(call.name) === null ? 'unknown' : call.name
+    this.#ledger(turnId, 'tool.started', { tool, invocationId: call.id })
+    try {
+      const outcome = await this.#executeToolInner(turnId, level, call, signal)
+      this.#assertTurnScope(turnId)
+      this.#ledger(turnId, outcome.isError ? 'tool.failed' : 'tool.completed', { tool, invocationId: call.id, isError: outcome.isError })
+      return { ...outcome, content: boundedCodingResult(tool, new SecretRedactor().redactText(outcome.content)) }
+    } catch (error) {
+      this.#ledger(turnId, 'tool.failed', { tool, invocationId: call.id, isError: true })
+      throw error
+    }
+  }
+
+  async #executeToolInner(turnId: string, level: CodePermissionLevel, call: ToolCallRequest, signal: AbortSignal): Promise<ToolCallOutcome> {
+    if (signal.aborted) return { content: 'Stopped by the user.', isError: true }
+    // Honour PAUSE: hold before running the next tool until resumed or aborted.
+    await this.#awaitResume(turnId, signal)
+    if (signal.aborted) return { content: 'Stopped by the user.', isError: true }
+
+    this.#assertTurnScope(turnId)
+    const turn = this.#turns.get(turnId)!
+    if (!turn.allowedTools.has(call.name) || !profileAllowsTool(turn.profile, call.name)) return { content: 'Tool unavailable in this profile or not configured. Use coding_capabilities for setup status.', isError: true }
+    const capability = this.#capabilityOf(call.name)
+    if (capability === null) return { content: `Unknown tool: ${call.name}`, isError: true }
+
+    // The agent never APPLIES a patch; it only proposes. So no tool here carries
+    // isApply/networkAffecting — those verdicts are for the apply/deploy paths.
+    const trust = this.#options.getWorkspaceTrust?.() ?? 'trusted'
+    if (trust === 'untrusted' && (capability !== 'inspect' || isCodingRegistryTool(call.name))) {
+      const reason = 'This action is blocked because the workspace is untrusted. Trust the workspace before allowing edits or execution.'
+      this.#ledger(turnId, 'permission.decided', { tool: call.name, level, outcome: 'deny', reason: 'workspace-untrusted' })
+      this.#emitActivity(turnId, 'error', reason)
+      return { content: `Permission denied: ${reason}`, isError: true }
+    }
+
+    const currentVerdict = gateAgentTool({ capability, level: this.#currentLevel() })
+    const originalVerdict = gateAgentTool({ capability, level })
+    const verdict = currentVerdict.outcome === 'deny' ? currentVerdict : originalVerdict.outcome === 'deny' ? originalVerdict : currentVerdict.outcome === 'confirm' ? currentVerdict : originalVerdict
+    this.#ledger(turnId, 'permission.decided', { tool: call.name, level, outcome: verdict.outcome })
+    if (verdict.outcome === 'deny') {
+      const auditId = this.#audit(turnId, 'permission.denied', `Denied ${call.name}: ${verdict.reason}`, { tool: call.name })
+      this.#emitActivity(turnId, 'error', verdict.reason, auditId)
+      return { content: `Permission denied: ${verdict.reason} (raise the workspace permission level to allow it).`, isError: true }
+    }
+    if (verdict.outcome === 'confirm') {
+      this.#emitEvent({ type: 'state', turnId, state: 'awaiting-approval' })
+      const requestAuditId = this.#audit(turnId, 'approval.requested', `Approval requested for ${call.name}`, { tool: call.name, reason: verdict.reason })
+      this.#emitActivity(turnId, 'approval', `Waiting for approval: ${call.name}`, requestAuditId)
+      const approved = await this.#options.approvals.request(
+        { category: 'system_change', risk: 'medium', title: `Agent: ${call.name}`, description: verdict.reason, scopes: [call.name], paths: [] },
+        signal
+      )
+      this.#emitEvent({ type: 'state', turnId, state: 'running' })
+      const decisionAuditId = this.#audit(
+        turnId,
+        'approval.decided',
+        `${approved ? 'Approved' : 'Rejected'} ${call.name}`,
+        { tool: call.name, approved }
+      )
+      this.#ledger(turnId, 'approval.decided', { tool: call.name, approved })
+      this.#emitActivity(turnId, 'approval', `${approved ? 'Approved' : 'Rejected'}: ${call.name}`, decisionAuditId)
+      if (!approved) return { content: 'The user did not approve this action.', isError: true }
+    }
+
+    if (call.arguments.length > 256_000) return { content: 'The tool arguments exceed the size limit.', isError: true }
+    let args: Record<string, unknown> = {}
+    if (call.arguments.trim().length > 0) {
+      try {
+        const parsed: unknown = JSON.parse(call.arguments)
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected an object')
+        args = parsed as Record<string, unknown>
+      } catch {
+        return { content: 'The tool arguments were not valid JSON.', isError: true }
+      }
+    }
+
+    try {
+      this.#assertTurnScope(turnId)
+      if (signal.aborted) return { content: 'Stopped by the user.', isError: true }
+      if (capability !== 'inspect' || isCodingRegistryTool(call.name)) {
+        if ((this.#options.getWorkspaceTrust?.() ?? 'trusted') !== 'trusted' || gateAgentTool({ capability, level: this.#currentLevel() }).outcome === 'deny') return { content: 'Permission or workspace trust was revoked while awaiting approval.', isError: true }
+      }
+      if (isCodingRegistryTool(call.name)) {
+        if (!codingRegistryDefinitions(this.#options.toolRunner, this.#availability()).some(tool => tool.name === call.name)) return { content: 'This guarded tool is no longer available.', isError: true }
+        return await this.#options.toolRunner!.execute(call, { signal, assertScope: () => this.#assertTurnScope(turnId), runId: turnId, permissionMode: 'ask', emit: update => this.#emitActivity(turnId, update.status === 'error' ? 'error' : 'tool', `${update.title}: ${update.detail}`) })
+      }
+      if (CODING_INSPECTION_DEFINITIONS.some(tool => tool.name === call.name)) return await this.#toolInspect(turnId, call.name, args, signal)
+      switch (call.name) {
+        case 'update_plan': return this.#toolUpdatePlan(turnId, args)
+        case 'read_file': return await this.#toolReadFile(turnId, args)
+        case 'list_dir': return await this.#toolListDir(args)
+        case 'project_dependencies': return { content: JSON.stringify(await this.#options.projectDependencies?.()), isError: false }
+        case 'request_project_setup': {
+          await this.#options.requestProjectSetup?.()
+          return { content: 'Project setup review opened. Nothing has been installed or approved; wait for the user and inspect dependency state again before retrying a task.', isError: false }
+        }
+        case 'env_check': return await this.#toolEnvCheck(args, signal)
+        case 'search_code': return await this.#toolSearch(args)
+        case 'propose_patch': return await this.#toolProposePatch(turnId, args)
+        case 'run_task': return await this.#toolRunTask(turnId, args, signal)
+        case 'verify': return await this.#toolVerify(turnId, args, signal)
+        case 'browser_verify': return await this.#toolBrowserVerify(turnId, args, signal)
+        default: return { content: `Unknown tool: ${call.name}`, isError: true }
+      }
+    } catch (error) {
+      return { content: `The tool failed: ${message(error)}`, isError: true }
+    }
+  }
+
+  #assertTurnScope(turnId: string): void {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined || turn.controller.signal.aborted) throw new CodeAgentError('E-AGENT-STOPPED', 'This coding turn was stopped.')
+    if (this.#options.getWorkspace()?.path !== turn.workspacePath || (this.#options.getOwnerIdentity?.() ?? null) !== turn.ownerIdentity) {
+      turn.controller.abort()
+      throw new CodeAgentError('E-AGENT-SCOPE', 'The workspace or owner changed. Start a new turn in the current workspace.')
+    }
+  }
+
+  async #toolInspect(turnId: string, name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<ToolCallOutcome> {
+    const ide = this.#options.ideService
+    const root = this.#turns.get(turnId)!.workspacePath
+    if (name === 'list_tasks') {
+      const state = await this.#options.taskService.detect()
+      return { content: JSON.stringify({ tasks: state.tasks, runs: state.runs }), isError: false }
+    }
+    if (name === 'coding_capabilities') {
+      return { content: codingAvailabilitySummary(this.#options.toolRunner, ide, this.#availability()) + (ide === undefined ? '' : `\nInstalled server facts: ${JSON.stringify(ide.probeServers())}`), isError: false }
+    }
+    if (ide === undefined) return { content: 'IDE language/debug service is not connected.', isError: true }
+    // No attached process, another workspace's session, or secret file is exposed.
+    const confined = (file: string | null): boolean => {
+      if (file === null || /(?:^|[\\/])(?:\.env(?:\.|$)|id_(?:rsa|dsa|ecdsa|ed25519)(?:$)|[^\\/]+\.(?:pem|key|p12|pfx|keystore)$)/iu.test(file)) return false
+      let absolute: string
+      try { absolute = resolveWorkspacePath(root, file) } catch { return false }
+      const rel = relative(resolve(root), absolute)
+      return rel !== '..' && !rel.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`) && !isAbsolute(rel)
+    }
+    if (name === 'debug_status') {
+      const sessions = ide.listDapSessions().filter(session => !session.attached && confined(session.program)).map(session => ({
+        id: session.id, adapterId: session.adapterId, state: session.state, program: session.program,
+        lastStop: session.lastStop,
+        stackFrames: session.stackFrames.filter(frame => confined(frame.sourcePath)).map(frame => ({ id: frame.id, sourcePath: frame.sourcePath, line: frame.line, column: frame.column }))
+      }))
+      return { content: JSON.stringify({ sessions, note: 'No variables or console values are sent. An empty list means no owned workspace launch is available; it does not mean debugging succeeded.' }), isError: false }
+    }
+    const path = typeof args.path === 'string' ? args.path : ''
+    if (path.length > 0 && !confined(path)) return { content: 'The source path is outside the workspace or secret-guarded.', isError: true }
+    const sessions = ide.listLspSessions().filter(session => confined(session.filePath) && (path.length === 0 || resolve(root, session.filePath!) === resolve(root, path)))
+    if (name === 'code_diagnostics') return { content: JSON.stringify({ sessions: sessions.map(session => ({ id: session.id, filePath: session.filePath, state: session.state, diagnosticsReceived: session.diagnosticsReceived, diagnostics: session.diagnostics, features: session.features })), note: 'Only existing sessions. Missing/pending diagnostics are not a clean verification result.' }), isError: false }
+    if (path.length === 0) return { content: 'A workspace-relative source path is required.', isError: true }
+    const session = sessions.find(candidate => candidate.state === 'ready')
+    if (session === undefined) return { content: 'No ready language server for this file. Open it in the editor and configure its server first; nothing was started or installed.', isError: true }
+    if (name === 'code_symbols') return { content: JSON.stringify(await ide.symbols(session.id)), isError: false }
+    if (!Number.isInteger(args.line) || !Number.isInteger(args.character) || (args.line as number) < 0 || (args.character as number) < 0) return { content: 'line and character must be nonnegative integers (zero-based).', isError: true }
+    const requestId = randomUUID()
+    const cancel = (): void => ide.cancelQuery({ sessionId: session.id, requestId })
+    signal.addEventListener('abort', cancel, { once: true })
+    try {
+      const input = { sessionId: session.id, requestId, line: args.line as number, character: args.character as number }
+      const result = name === 'code_definition' ? await ide.definition(input) : await ide.references(input)
+      return { content: JSON.stringify(result), isError: false }
+    } finally { signal.removeEventListener('abort', cancel) }
+  }
+
+  /**
+   * update_plan (§7.8): record/refresh the model's visible checklist. This makes
+   * NO change to the workspace — it forwards the model's own steps verbatim as a
+   * `plan` event and appends one audit row. Ids are kept stable across calls by
+   * matching an unchanged title, so a checkbox keeps its identity as the model
+   * flips its status. The service never invents a step or advances one on its own
+   * (RULE B); statuses are exactly what the model sent, coerced to the enum.
+   */
+  /** E25 env.inspect through the shared registry tool: a read-only lookup of one
+   * runtime in the workspace's composed environment. The capability gate above
+   * already limits it to `inspect` (read-only workspaces may run it). */
+  async #toolEnvCheck(args: Record<string, unknown>, signal: AbortSignal): Promise<ToolCallOutcome> {
+    const workspace = this.#options.getWorkspace()
+    if (workspace === null) {
+      return { content: 'No workspace folder is selected.', isError: true }
+    }
+    try {
+      const output = await envCheckTool.execute(envCheckTool.parseInput(args), {
+        workspaceRoot: workspace.path,
+        signal,
+        environmentTools: this.#options.getEnvironmentTools?.() ?? []
+      })
+      return { content: output.content, isError: false }
+    } catch (error) {
+      return { content: `The environment check failed: ${message(error)}`, isError: true }
+    }
+  }
+
+  #toolUpdatePlan(turnId: string, args: Record<string, unknown>): ToolCallOutcome {
+    const rawItems = Array.isArray(args.items) ? args.items : null
+    if (rawItems === null) return { content: 'update_plan needs an "items" array of { title, status } steps.', isError: true }
+    if (rawItems.length === 0) return { content: 'update_plan needs at least one step.', isError: true }
+    if (rawItems.length > 64) return { content: 'A plan is capped at 64 steps — merge or drop some.', isError: true }
+
+    const previous = this.#turns.get(turnId)?.plan ?? []
+    const usedIds = new Set<string>()
+    const items: CodeAgentPlanItem[] = []
+    for (const raw of rawItems) {
+      if (typeof raw !== 'object' || raw === null) {
+        return { content: 'Each plan step must be an object { title, status }.', isError: true }
+      }
+      const record = raw as Record<string, unknown>
+      const title = (typeof record.title === 'string' ? record.title.trim() : '').slice(0, 300)
+      if (title.length === 0) return { content: 'Each plan step needs a non-empty "title".', isError: true }
+      const rawStatus = record.status
+      const status: CodeAgentPlanItem['status'] =
+        typeof rawStatus === 'string' && PLAN_STATUSES.has(rawStatus as CodeAgentPlanItem['status'])
+          ? (rawStatus as CodeAgentPlanItem['status'])
+          : 'pending'
+      // Reuse the id of an earlier step with the same, not-yet-reused title.
+      const priorMatch = previous.find((item) => item.title === title && !usedIds.has(item.id))
+      const id = priorMatch?.id ?? randomUUID()
+      usedIds.add(id)
+      items.push({ id, title, status })
+    }
+
+    const turn = this.#turns.get(turnId)
+    if (turn !== undefined) turn.plan = items
+    this.#emitEvent({ type: 'plan', turnId, items })
+
+    const done = items.filter((item) => item.status === 'done').length
+    const running = items.filter((item) => item.status === 'running').length
+    const auditId = this.#audit(turnId, 'plan.update', `Plan: ${items.length} step(s), ${done} done`, {
+      total: items.length,
+      done,
+      running
+    })
+    this.#emitActivity(turnId, 'thinking', `Plan: ${items.length} step(s) — ${done} done`, auditId)
+    return {
+      content: `Plan updated: ${items.length} step(s) (${done} done, ${running} running). Call update_plan again as steps complete.`,
+      isError: false
+    }
+  }
+
+  async #toolReadFile(turnId: string, args: Record<string, unknown>): Promise<ToolCallOutcome> {
+    const path = typeof args.path === 'string' ? args.path : ''
+    if (path.length === 0) return { content: 'read_file needs a "path".', isError: true }
+    const read = await this.#options.workspaceService.readWorkspaceFile({ path })
+    if (read.secretGuarded) {
+      // A secret-guarded file needs explicit per-file consent before reaching a
+      // model (RULE D). The agent does not get it silently.
+      return { content: `${path} is a secret-guarded file (e.g. .env / key) and is not shown to the agent without explicit consent.`, isError: true }
+    }
+    this.#assertTurnScope(turnId)
+    this.#turns.get(turnId)!.readHashes.set(resolveWorkspacePath(this.#turns.get(turnId)!.workspacePath, path), read.hash)
+    const startLine = args.startLine === undefined ? 1 : Number(args.startLine)
+    const maxLines = args.maxLines === undefined ? 300 : Number(args.maxLines)
+    if (!Number.isInteger(startLine) || startLine < 1 || !Number.isInteger(maxLines) || maxLines < 1 || maxLines > 500) return { content: 'startLine must be >= 1 and maxLines must be 1–500.', isError: true }
+    const lines = read.content.split(/\r?\n/u)
+    const selected = lines.slice(startLine - 1, startLine - 1 + maxLines).map((line, index) => `${startLine + index}: ${line}`)
+    const end = Math.min(lines.length, startLine - 1 + maxLines)
+    return { content: `File ${path} (baseHash ${read.hash}), lines ${startLine}–${end} of ${lines.length}${end < lines.length ? `; next startLine=${end + 1}` : ''}:\n\n${selected.join('\n')}`, isError: false }
+  }
+
+  async #toolListDir(args: Record<string, unknown>): Promise<ToolCallOutcome> {
+    const dir = typeof args.dir === 'string' ? args.dir : ''
+    const listing = await this.#options.workspaceService.listDir({ dir, showIgnored: false })
+    const lines = listing.entries.map((entry) => `${entry.kind === 'directory' ? 'dir ' : 'file'} ${entry.path}`)
+    return { content: `Directory ${dir.length === 0 ? '(root)' : dir}:\n${lines.join('\n')}${listing.truncated ? '\n… (truncated)' : ''}`, isError: false }
+  }
+
+  async #toolSearch(args: Record<string, unknown>): Promise<ToolCallOutcome> {
+    const query = typeof args.query === 'string' ? args.query : ''
+    if (query.length === 0) return { content: 'search_code needs a "query".', isError: true }
+    const result = await this.#options.workspaceService.searchText({ query, matchCase: false, showIgnored: false, maxResults: 100 })
+    const visible = result.hits.filter(hit => !/(?:^|[\\/])(?:\.env(?:\.|$)|id_(?:rsa|dsa|ecdsa|ed25519)$|[^\\/]+\.(?:pem|key|p12|pfx|keystore)$)/iu.test(hit.file))
+    const lines = visible.map((hit) => `${hit.file}:${hit.line}: ${hit.preview}`)
+    return { content: `${visible.length} visible matches${result.truncated ? ' (truncated)' : ''} (secret-guarded paths omitted):\n${lines.join('\n')}`, isError: false }
+  }
+
+  async #toolProposePatch(turnId: string, args: Record<string, unknown>): Promise<ToolCallOutcome> {
+    const rawOps = Array.isArray(args.ops) ? args.ops : null
+    if (rawOps === null) return { content: 'propose_patch needs an "ops" array.', isError: true }
+    if (rawOps.length > 100) return { content: 'A patch is capped at 100 operations.', isError: true }
+    const ops: CodePatchOp[] = []
+    for (const raw of rawOps) {
+      const parsed = codePatchOpSchema.safeParse(raw)
+      if (!parsed.success) {
+        return { content: `A patch op was invalid: ${parsed.error.issues[0]?.message ?? 'unknown'}. Use the documented PatchOp shapes.`, isError: true }
+      }
+      ops.push(parsed.data)
+    }
+    if (ops.length === 0) return { content: 'propose_patch needs at least one op.', isError: true }
+
+    // Compute base hashes for the files the ops touch so the Phase 10 conflict
+    // guard is armed. A read failure (e.g. a CREATE_FILE) simply means no base
+    // hash for that path — no guard, no error.
+    const baseHashes: Record<string, string> = {}
+    for (const op of ops) {
+      if (op.op === 'CREATE_FILE') continue
+      try {
+        this.#assertTurnScope(turnId)
+        const read = await this.#options.workspaceService.readWorkspaceFile({ path: op.path })
+        this.#assertTurnScope(turnId)
+        if (read.secretGuarded) return { content: 'Agent patches to secret-guarded files are refused. Edit this file manually.', isError: true }
+        baseHashes[op.path] = this.#turns.get(turnId)!.readHashes.get(resolveWorkspacePath(this.#turns.get(turnId)!.workspacePath, op.path)) ?? read.hash
+      } catch (error) {
+        this.#assertTurnScope(turnId)
+        return { content: `Cannot establish a safe patch base for ${op.path}: ${message(error)}`, isError: true }
+      }
+    }
+
+    this.#assertTurnScope(turnId)
+    if ((this.#options.getWorkspaceTrust?.() ?? 'trusted') !== 'trusted' || gateAgentTool({ capability: 'propose', level: this.#currentLevel() }).outcome === 'deny') return { content: 'Permission was revoked before patch preview.', isError: true }
+    const turn = this.#turns.get(turnId)
+    const preview = await this.#options.patchService.preview({
+      turnId,
+      sessionId: turn?.sessionId ?? null,
+      ops,
+      baseHashes
+    })
+    if (turn !== undefined) turn.patchIds.push(preview.patchId)
+
+    const patchAuditId = this.#audit(turnId, 'patch.proposed', `Proposed a patch: ${preview.files.length} file(s)`, {
+      patchId: preview.patchId,
+      fileCount: preview.files.length,
+      files: preview.files.map((file) => file.path).slice(0, 50),
+      issueCount: preview.issues.length
+    })
+    this.#emitEvent({ type: 'proposal', turnId, patchId: preview.patchId })
+    this.#emitActivity(turnId, 'patch', `Proposed a patch: ${preview.files.length} file(s)`, patchAuditId)
+
+    const issueText = preview.issues.length === 0
+      ? 'No issues; awaiting your review in the Changes surface.'
+      : `Issues: ${preview.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ')}`
+    const fileText = preview.files.map((file) => `${file.change} ${file.path} (+${file.addedLines}/-${file.removedLines})`).join('\n')
+    return {
+      content: `Patch proposed (id ${preview.patchId}). It is NOT applied — the user must accept it.\n${fileText}\n${issueText}`,
+      isError: false
+    }
+  }
+
+  async #toolRunTask(turnId: string, args: Record<string, unknown>, signal: AbortSignal): Promise<ToolCallOutcome> {
+    const taskId = typeof args.taskId === 'string' ? args.taskId : ''
+    if (taskId.length === 0) return { content: 'run_task needs a "taskId".', isError: true }
+    const approved = await this.#approveTask(turnId, taskId, signal)
+    if (!approved) return { content: 'The project task was not approved.', isError: true }
+    const { run, output } = await this.#options.taskService.runToCompletion(taskId, signal)
+    const auditId = this.#audit(turnId, 'task.run', `Ran task ${taskId}: ${run.state} (exit ${run.exitCode ?? 'n/a'})`, {
+      taskId,
+      state: run.state,
+      exitCode: run.exitCode
+    })
+    this.#emitActivity(turnId, run.state === 'failed' ? 'error' : 'tool', `Task ${taskId}: ${run.state}`, auditId)
+    return {
+      content: `Task ${taskId}: ${run.state} (exit ${run.exitCode ?? 'n/a'}).\n${output.slice(0, 8_000)}`,
+      isError: run.state !== 'passed'
+    }
+  }
+
+  async #approveTask(turnId: string, taskId: string, signal: AbortSignal): Promise<boolean> {
+    this.#assertTurnScope(turnId)
+    const state = await this.#options.taskService.detect()
+    this.#assertTurnScope(turnId)
+    const task = state.tasks.find(candidate => candidate.id === taskId)
+    if (task === undefined) throw new CodeAgentError('E-AGENT-TASK', 'Only detected project task IDs may execute.')
+    const approved = await this.#options.approvals.request({ category: 'system_change', risk: 'high', title: `Run project task: ${task.label}`, description: 'Project scripts execute workspace code. Review the detected task before allowing this run.', scopes: ['run_task', taskId], paths: [this.#turns.get(turnId)!.workspacePath], preview: JSON.stringify(task).slice(0, 4_000) }, signal)
+    this.#assertTurnScope(turnId)
+    if (!approved || signal.aborted || (this.#options.getWorkspaceTrust?.() ?? 'trusted') !== 'trusted' || gateAgentTool({ capability: 'execute', level: this.#currentLevel() }).outcome === 'deny') return false
+    const refreshed = await this.#options.taskService.detect()
+    this.#assertTurnScope(turnId)
+    if (JSON.stringify(refreshed.tasks.find(candidate => candidate.id === taskId)) !== JSON.stringify(task)) throw new CodeAgentError('E-AGENT-TASK-CHANGED', 'The task changed while approval was pending. Review it again before execution.')
+    return !signal.aborted && (this.#options.getWorkspaceTrust?.() ?? 'trusted') === 'trusted' && gateAgentTool({ capability: 'execute', level: this.#currentLevel() }).outcome !== 'deny'
+  }
+
+  // ── Auto-verify + bounded repair (§7.5, PHASE 12) ────────────────────────────
+
+  /**
+   * Run the auto-verify pipeline over the workspace's REAL detected tasks and
+   * report the true outcome. This is the whole point of §7.5: no stage is faked,
+   * a stage with no detected task is reported as skipped rather than passed, and
+   * failures come back as structured diagnostics plus the raw failing output.
+   *
+   * The repair cap lives here, enforced against the turn's budget: each red
+   * verify that greenlights another fix consumes one attempt, and when
+   * `nextRepairDecision` refuses, the tool tells the model to STOP and report —
+   * the outer loop is the only model-calling path (RULE), so there is no nested
+   * autonomous repair loop, and the cap cannot be exceeded.
+   */
+  async #toolVerify(turnId: string, args: Record<string, unknown>, signal: AbortSignal): Promise<ToolCallOutcome> {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined) return { content: 'This turn is no longer active.', isError: true }
+
+    const requested = Array.isArray(args.stages)
+      ? args.stages.filter((stage): stage is VerifyStageName => VERIFY_STAGE_ORDER.includes(stage as VerifyStageName))
+      : null
+
+    const plan = await this.#planVerifyStages(requested)
+
+    const skippedLines = plan.skipped.map((entry) => `  skipped ${entry.stage} — ${entry.reason}`)
+
+    if (plan.toRun.length === 0) {
+      const auditId = this.#audit(turnId, 'verify.result', 'Auto-verify: no runnable stage', { outcome: 'none', skipped: plan.skipped.length })
+      this.#emitActivity(turnId, 'verify', 'Auto-verify: no runnable stage', auditId)
+      const lines = ['Auto-verify found no runnable stage.', ...skippedLines,
+        'No typecheck/lint/test/build task was detected (or all were disabled), so there is nothing to verify here. Do not describe the change as verified — say the workspace has no automated check for it.']
+      return { content: lines.join('\n'), isError: true }
+    }
+
+    // Run each detected stage for real, in §7.5 order, capturing the true result.
+    const results: VerifyStageResult[] = []
+    const outputs: string[] = []
+    for (const item of plan.toRun) {
+      if (signal.aborted) return { content: 'Stopped by the user.', isError: true }
+      this.#emitActivity(turnId, 'verify', `Verifying: ${item.stage} — ${item.label}`)
+      try {
+        if (!await this.#approveTask(turnId, item.taskId, signal)) return { content: `Verification task ${item.taskId} was not approved. No passing verdict.`, isError: true }
+        const { run, output } = await this.#options.taskService.runToCompletion(item.taskId, signal)
+        // runToCompletion always resolves terminal (passed/failed/stopped); a live
+        // 'running'/'queued' here would mean a broken contract, so treat it as an
+        // error rather than a silent pass.
+        const state: VerifyStageResult['state'] = run.state === 'running' || run.state === 'queued' ? 'error' : run.state
+        results.push({ stage: item.stage, label: item.label, state, exitCode: run.exitCode, durationMs: run.durationMs, output })
+        outputs.push(`# ${item.stage} — ${item.label}\n${output}`)
+        if (state === 'stopped') {
+          this.#emitActivity(turnId, 'verify', `Verification stopped during ${item.stage}`)
+          return { content: `Verification was stopped during ${item.stage}. No verdict — the run did not finish.`, isError: true }
+        }
+        this.#emitActivity(turnId, state === 'passed' ? 'verify' : 'error', `${item.stage}: ${state}${formatDuration(run.durationMs)}`)
+      } catch (error) {
+        results.push({ stage: item.stage, label: item.label, state: 'error', exitCode: null, durationMs: null, output: message(error) })
+        outputs.push(`# ${item.stage} — ${item.label}\n${message(error)}`)
+        this.#emitActivity(turnId, 'error', `${item.stage}: could not run`)
+      }
+    }
+
+    const failed = results.filter((result) => result.state === 'failed' || result.state === 'error')
+    const passed = results.filter((result) => result.state === 'passed')
+    const resultLines = results.map((result) =>
+      `  ${result.state === 'passed' ? 'passed ' : 'FAILED '} ${result.stage} — ${result.label} (exit ${result.exitCode ?? 'n/a'}${formatDuration(result.durationMs)})`)
+
+    // All green: honest success, no repair attempt consumed.
+    if (failed.length === 0) {
+      const auditId = this.#audit(turnId, 'verify.result', `Auto-verify: all ${passed.length} stage(s) passed`, {
+        outcome: 'passed',
+        passed: passed.length,
+        stages: passed.map((result) => result.stage)
+      })
+      this.#emitActivity(turnId, 'verify', `Auto-verify: all ${passed.length} stage(s) passed`, auditId)
+      const lines = [`Auto-verify: all ${passed.length} stage(s) passed.`, ...resultLines, ...skippedLines]
+      return { content: lines.join('\n'), isError: false }
+    }
+
+    // Some red. Parse the failing output and diff tests against the turn baseline
+    // so pre-existing failures are not misreported as regressions (§46.15).
+    const combined = outputs.join('\n\n')
+    const summary = summarizeDiagnostics(matchDiagnostics(combined))
+    const currentFailingTests = parseFailingTests(combined)
+    if (turn.verifyBaseline === null) turn.verifyBaseline = currentFailingTests
+    const diff = diffAgainstBaseline(turn.verifyBaseline, currentFailingTests)
+
+    const lines: string[] = [`Auto-verify: ${failed.length} stage(s) failed, ${passed.length} passed.`, ...resultLines, ...skippedLines, '']
+    lines.push(summary.text)
+    if (turn.verifyBaseline.length > 0 || diff.newFailures.length > 0 || diff.fixed.length > 0) {
+      lines.push('', diff.text)
+    }
+    lines.push('', 'Failing output (excerpt):')
+    for (const result of failed) {
+      // The tail carries the error and the summary line; the head is usually noise.
+      lines.push(`--- ${result.stage} ---`, result.output.slice(-2_000).trim())
+    }
+    lines.push('')
+
+    const decision = nextRepairDecision({ maxAttempts: turn.maxRepairAttempts, attemptsUsed: turn.repairAttemptsUsed })
+    if (!decision.proceed) {
+      const auditId = this.#audit(turnId, 'verify.result', `Repair cap reached (${turn.maxRepairAttempts} attempt${turn.maxRepairAttempts === 1 ? '' : 's'})`, {
+        outcome: 'cap-reached',
+        failed: failed.length,
+        maxAttempts: turn.maxRepairAttempts
+      })
+      this.#emitActivity(turnId, 'verify', `Repair cap reached (${turn.maxRepairAttempts} attempt${turn.maxRepairAttempts === 1 ? '' : 's'})`, auditId)
+      lines.push(decision.reason,
+        'STOP repairing now. Report to the user exactly what still fails, what you changed, and the failing output above. Do not attempt another fix.')
+      return { content: lines.join('\n'), isError: true }
+    }
+
+    turn.repairAttemptsUsed = decision.attempt
+    const repairAuditId = this.#audit(turnId, 'verify.result', `Repair attempt ${decision.attempt} of ${turn.maxRepairAttempts}`, {
+      outcome: 'failed',
+      failed: failed.length,
+      passed: passed.length,
+      attempt: decision.attempt,
+      maxAttempts: turn.maxRepairAttempts
+    })
+    this.#emitActivity(turnId, 'verify', `Repair attempt ${decision.attempt} of ${turn.maxRepairAttempts}`, repairAuditId)
+    lines.push(`${decision.reason} Propose a patch that fixes the primary failure above, then call verify again. Do not weaken tests or assertions to make them pass.`)
+    return { content: lines.join('\n'), isError: true }
+  }
+
+  // ── COMPUTER-USE browser_verify handoff (§7.6, PHASE 12) ─────────────────────
+
+  /**
+   * Verify a UI/web change against the RUNNING app in a real browser.
+   *
+   * The flow is the §7.6 handoff, reusing the pieces that already exist rather
+   * than inventing a second browser stack:
+   *   run_task (dev server) → parse the printed localhost URL → guarded
+   *   Playwright (@openassist/browser BrowserWorker: SSRF + credential-field
+   *   guards) → perception (compressAx/detectFlow/bot-wall from computer-use) →
+   *   evidence (EvidenceStore Tier A/B gate) → verdict.
+   *
+   * Evidence tiers, exactly as the computer-use verifier grades them:
+   *   Tier A — the server answered an HTTP 2xx/3xx (an objective, machine check).
+   *   Tier B — the rendered page matched a title/text/element expectation.
+   * The task-level gate is the SAME one the operator uses: a verdict of
+   * "verified" requires at least one Tier A or B record. Weak/None is reported
+   * honestly as NOT verified so the agent never claims a broken UI works.
+   *
+   * A dev server we start is always stopped again in the finally — it never
+   * orphans and never silently holds the port.
+   */
+  async #toolBrowserVerify(turnId: string, args: Record<string, unknown>, signal: AbortSignal): Promise<ToolCallOutcome> {
+    if (this.#turns.get(turnId) === undefined) return { content: 'This turn is no longer active.', isError: true }
+
+    const explicitUrl = typeof args.url === 'string' ? args.url.trim() : ''
+    const taskId = typeof args.taskId === 'string' ? args.taskId.trim() : ''
+    const path = typeof args.path === 'string' ? args.path.trim() : ''
+    const expects: BrowserExpect[] = Array.isArray(args.expect)
+      ? args.expect.flatMap((raw): BrowserExpect[] => {
+          if (typeof raw !== 'object' || raw === null) return []
+          const kind = (raw as { kind?: unknown }).kind
+          const value = (raw as { value?: unknown }).value
+          if (typeof kind !== 'string' || !BROWSER_EXPECT_KINDS.includes(kind as BrowserExpectKind)) return []
+          if (typeof value !== 'string' || value.length === 0) return []
+          return [{ kind: kind as BrowserExpectKind, value }]
+        })
+      : []
+
+    if (explicitUrl.length === 0 && taskId.length === 0) {
+      return { content: 'browser_verify needs either a "url" or a dev-server "taskId".', isError: true }
+    }
+
+    const evidence = new EvidenceStore()
+    let step = 0
+    let devRunId: string | null = null
+    let origin = explicitUrl
+    let renderedAsExpected = false
+    let botWall = false
+
+    try {
+      // 1. Bring the dev server up (if a task was given) and read its URL.
+      if (origin.length === 0) {
+        this.#emitActivity(turnId, 'verify', `Starting dev server: ${taskId}`)
+        if (!await this.#approveTask(turnId, taskId, signal)) return { content: 'Dev-server task was not approved.', isError: true }
+        const started = await this.#options.taskService.runUntilReady(
+          taskId,
+          (output) => parseDevServerUrl(output) !== null,
+          { signal, readyTimeoutMs: 45_000 }
+        )
+        devRunId = started.runId
+        const parsed = parseDevServerUrl(started.output)
+        if (parsed === null) {
+          const why = started.state === 'failed' ? 'it exited with an error before serving'
+            : started.state === 'running' ? 'it did not print a localhost URL within 45s'
+            : `it ${started.state}`
+          this.#emitActivity(turnId, 'error', `Dev server did not become reachable (${started.state})`)
+          return {
+            content: `browser_verify could not get a URL from task ${taskId} — ${why}. The change is NOT verified in a browser. Last output:\n${started.output.slice(-1_500)}`,
+            isError: true
+          }
+        }
+        origin = parsed
+        this.#emitActivity(turnId, 'verify', `Dev server ready at ${origin}`)
+      }
+
+      const target = path.length === 0 ? origin : `${origin.replace(/\/+$/u, '')}/${path.replace(/^\/+/u, '')}`
+
+      this.#assertTurnScope(turnId)
+      const permitted = await this.#options.approvals.request({ category: 'read', risk: 'medium', title: 'Verify page in browser', description: 'Load this URL in a guarded browser and inspect its rendered content. This may make network requests.', scopes: ['browser_verify'], paths: [target] }, signal)
+      this.#assertTurnScope(turnId)
+      if (!permitted || signal.aborted || (this.#options.getWorkspaceTrust?.() ?? 'trusted') !== 'trusted' || gateAgentTool({ capability: 'execute', level: this.#currentLevel() }).outcome === 'deny') return { content: 'Browser verification was not authorized.', isError: true }
+      // 2. Tier-A evidence: the server answers an HTTP ok (objective).
+      const httpGet = this.#options.browserHttpGet ?? defaultBrowserHttpGet
+      const http = await assertHttpOk(target, httpGet, signal)
+      evidence.add({ step: ++step, action: 'http_get', tier: http.ok ? 'A' : null, note: http.note })
+      this.#emitActivity(turnId, http.ok ? 'verify' : 'error', `HTTP: ${http.note}`)
+
+      // 3. Open the page in the guarded browser and perceive it.
+      const worker = (this.#options.createBrowserWorker ?? (() => new BrowserWorker()))()
+      let snapshotTitle = ''
+      let pageText = ''
+      try {
+        const snapshot = await worker.open(target)
+        snapshotTitle = snapshot.title
+        pageText = htmlToText(snapshot.html)
+
+        // Perception + bot-wall detection over the REAL page content (reuses the
+        // computer-use browser-agent helpers). A bot wall means we cannot trust
+        // what rendered, so it is recorded and never counted as success.
+        const perceived = compressAx(snapshot.url, snapshot.title, [{ role: 'document', name: snapshot.title, value: pageText.slice(0, 4_000) }])
+        const flow = detectFlow(perceived)
+        botWall = shouldStopForBotWall(perceived)
+        if (botWall) {
+          evidence.add({ step: ++step, action: 'perceive', tier: null, note: 'a bot wall / captcha was detected — the page content cannot be trusted' })
+          this.#emitActivity(turnId, 'error', 'Bot wall detected — stopping browser verification')
+        } else {
+          this.#emitActivity(turnId, 'verify', `Loaded ${snapshot.url} — "${snapshot.title || '(no title)'}"${flow === 'unknown' ? '' : ` (${flow} flow)`}`)
+        }
+
+        // 4. Tier-B evidence: does the page match what a working result must show?
+        if (expects.length === 0) {
+          // No explicit expectation: a non-empty title is weak-but-real proof the
+          // app rendered rather than 404ing. Tier B only when there is a title.
+          const rendered = snapshot.title.trim().length > 0 || pageText.length > 0
+          renderedAsExpected = rendered && !botWall
+          evidence.add({
+            step: ++step,
+            action: 'render_check',
+            tier: rendered && !shouldStopForBotWall(perceived) ? 'B' : null,
+            note: rendered ? `page rendered content (title "${snapshot.title || '(none)'}", ${pageText.length} chars of text)` : 'page rendered no title or body text'
+          })
+        } else {
+          renderedAsExpected = !botWall
+          for (const expect of expects) {
+            const check = await this.#evaluateBrowserExpect(worker, expect, snapshotTitle, pageText)
+            renderedAsExpected = renderedAsExpected && check.pass
+            evidence.add({ step: ++step, action: `expect_${expect.kind}`, tier: check.pass && !shouldStopForBotWall(perceived) ? 'B' : null, note: check.note })
+            this.#emitActivity(turnId, check.pass ? 'verify' : 'error', check.note)
+          }
+        }
+      } catch (error) {
+        // A navigation/engine failure is honest evidence of "cannot verify",
+        // not a crash of the turn.
+        evidence.add({ step: ++step, action: 'open', tier: null, note: `could not open the page: ${message(error)}` })
+        this.#emitActivity(turnId, 'error', `Browser could not open ${target}`)
+      } finally {
+        await worker.close().catch(() => undefined)
+      }
+
+      // 5. Verdict via the same Tier A/B evidence gate the operator uses.
+      const strong = http.ok && renderedAsExpected && !botWall && !signal.aborted
+      const best = evidence.bestTier()
+      const verdict = strong ? `VERIFIED (best evidence: Tier ${best ?? '?'})` : 'NOT VERIFIED (only weak or no evidence)'
+      const verifyAuditId = this.#audit(turnId, 'browser_verify.result', `browser_verify of ${target}: ${verdict}`, {
+        target,
+        verified: strong,
+        bestTier: best
+      })
+      this.#emitActivity(turnId, strong ? 'verify' : 'error', `browser_verify: ${verdict}`, verifyAuditId)
+      const lines = [
+        `browser_verify of ${target}: ${verdict}.`,
+        'Evidence journal:',
+        evidence.journal(),
+        '',
+        strong
+          ? 'This is real proof the running app served and rendered as expected. You may report the UI as verified, citing the tiers above.'
+          : 'This is NOT strong enough to claim the UI works — the server was unreachable, the page did not render, or only a weak signal was seen. Report honestly what happened and, if you changed code, propose a fix rather than declaring success.'
+      ]
+      return { content: lines.join('\n'), isError: !strong }
+    } finally {
+      // Always tear down a server we started, even on abort/throw.
+      if (devRunId !== null) {
+        try { this.#options.taskService.stop(devRunId) } catch { /* already gone */ }
+        this.#emitActivity(turnId, 'verify', `Stopped dev server ${taskId}`)
+      }
+    }
+  }
+
+  /** Evaluate one browser expectation against the loaded page. */
+  async #evaluateBrowserExpect(
+    worker: BrowserWorker,
+    expect: BrowserExpect,
+    title: string,
+    pageText: string
+  ): Promise<{ pass: boolean; note: string }> {
+    const needle = expect.value.toLowerCase()
+    switch (expect.kind) {
+      case 'title_contains': {
+        const pass = title.toLowerCase().includes(needle)
+        return { pass, note: pass ? `title contains "${expect.value}"` : `title "${title || '(none)'}" does not contain "${expect.value}"` }
+      }
+      case 'text_contains': {
+        const pass = pageText.toLowerCase().includes(needle)
+        return { pass, note: pass ? `page text contains "${expect.value}"` : `page text does not contain "${expect.value}"` }
+      }
+      case 'selector_exists': {
+        const count = await worker.matches(expect.value).catch(() => 0)
+        return { pass: count > 0, note: count > 0 ? `selector "${expect.value}" matched ${count} element(s)` : `selector "${expect.value}" matched nothing` }
+      }
+    }
+  }
+
+  /**
+   * Decide which verify stages actually run. A stage runs only when it maps to a
+   * REAL detected task; a stage the caller did not request, that is disabled in
+   * settings, or that has no matching task is reported as skipped with the reason
+   * (never silently dropped — §7.5).
+   */
+  async #planVerifyStages(requested: readonly VerifyStageName[] | null): Promise<{ toRun: VerifyStagePlanItem[]; skipped: { stage: VerifyStageName; reason: string }[] }> {
+    const state = await this.#options.taskService.detect()
+    const disabled = this.#disabledVerifyStages()
+    const toRun: VerifyStagePlanItem[] = []
+    const skipped: { stage: VerifyStageName; reason: string }[] = []
+    for (const stage of VERIFY_STAGE_ORDER) {
+      if (requested !== null && !requested.includes(stage)) {
+        skipped.push({ stage, reason: 'not requested for this run' })
+        continue
+      }
+      if (disabled.includes(stage)) {
+        skipped.push({ stage, reason: 'disabled by you in settings' })
+        continue
+      }
+      const task = this.#matchStageTask(stage, state.tasks)
+      if (task === null) {
+        skipped.push({ stage, reason: 'no matching task detected in this workspace' })
+        continue
+      }
+      toRun.push({ stage, taskId: task.id, label: task.label })
+    }
+    return { toRun, skipped }
+  }
+
+  /** Map a logical stage to the best-matching detected task, or null if none exists. */
+  #matchStageTask(stage: VerifyStageName, tasks: readonly { id: string; label: string }[]): { id: string; label: string } | null {
+    for (const name of VERIFY_NPM_NAMES[stage]) {
+      const task = tasks.find((candidate) => candidate.id === `npm:${name}` || candidate.id.startsWith(`npm:${name}@`))
+      if (task !== undefined) return { id: task.id, label: task.label }
+    }
+    for (const id of VERIFY_OTHER_TASK_IDS[stage]) {
+      const task = tasks.find((candidate) => candidate.id === id || candidate.id.startsWith(`${id}@`) || candidate.id.startsWith(`${id}#`))
+      if (task !== undefined) return { id: task.id, label: task.label }
+    }
+    return null
+  }
+
+  /** The unified code-settings row (§6.12), read tolerantly at turn start. A corrupt or absent row yields complete defaults so the run is never blocked by a bad setting. */
+  #codeSettings(): CodeSettings {
+    try {
+      return this.#options.database.settings.get(CODE_SETTINGS_KEY, codeSettingsSchema) ?? defaultCodeSettings
+    } catch {
+      return defaultCodeSettings
+    }
+  }
+
+  /**
+   * Stages the user has opted out of (§7.5). Unifies the two sources rather than
+   * running a parallel one: the AI settings' `autoVerify` toggles (a `false`
+   * stage means "disabled by you") AND the legacy `code.verify` row. A stage
+   * disabled in EITHER is skipped — neither source can silently re-enable a
+   * stage the other turned off. Fail-open to "nothing disabled" so a bad setting
+   * never silently skips verification.
+   */
+  #disabledVerifyStages(): readonly VerifyStageName[] {
+    const disabled = new Set<VerifyStageName>()
+    try {
+      const autoVerify = this.#codeSettings().ai.autoVerify
+      for (const stage of VERIFY_STAGE_ORDER) {
+        if (!autoVerify[stage]) disabled.add(stage)
+      }
+    } catch {
+      // leave autoVerify-derived stages enabled on a bad read
+    }
+    try {
+      for (const stage of this.#options.database.settings.get(CODE_VERIFY_SETTINGS_KEY, verifySettingsParser) ?? []) {
+        disabled.add(stage)
+      }
+    } catch {
+      // legacy row unreadable → contribute nothing
+    }
+    return [...disabled]
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
+
+  #ledger(turnId: string, type: string, payload: Record<string, unknown> = {}): void {
+    if (this.#ledgerRuns.has(turnId)) appendLedgerEvent(this.#options.database, turnId, type, payload)
+  }
+
+  #emitEvent(event: CodeAgentEvent): void {
+    if (event.type === 'state') {
+      const types = { planning: 'run.planning', running: 'run.resumed', paused: 'run.paused', 'awaiting-approval': 'approval.requested' } as const
+      if (event.state in types) this.#ledger(event.turnId, types[event.state as keyof typeof types])
+    } else if (event.type === 'plan') {
+      this.#ledger(event.turnId, 'plan.updated', { agentReported: true, stepCount: event.items.length, completedCount: event.items.filter((item) => item.status === 'done').length })
+    } else if (event.type === 'done') {
+      this.#ledger(event.turnId, `run.${event.outcome}`, { patchCount: event.patchIds.length, outcome: event.outcome })
+      this.#ledgerRuns.delete(event.turnId)
+    }
+    this.#options.onEvent(event)
+  }
+
+  #emitActivity(turnId: string, kind: CodeAgentActivity['kind'], label: string, auditEventId: string | null = null): void {
+    this.#options.onEvent({ type: 'activity', turnId, activity: { id: randomUUID(), kind, label: label.slice(0, 400), auditEventId, at: Date.now() } })
+  }
+
+  // ── Audit trail (§7.10) ──────────────────────────────────────────────────────
+
+  /**
+   * The persisted audit trail for a session plus a FRESH integrity check.
+   *
+   * verify() runs over rows re-read from disk (via AuditChain.resume), NOT the
+   * in-memory append chain, so tampering with a past on-disk row is detected and
+   * reported as { ok:false, brokenAt } rather than silently trusted.
+   */
+  listAudit(sessionId: string): { events: CodeAgentAuditEvent[]; integrity: { ok: boolean; brokenAt: number | null } } {
+    const session = this.#options.database.codeChat.getSession(sessionId)
+    if (!session || session.workspacePath !== this.#options.getWorkspace()?.path) throw new CodeAgentError('E-AGENT-SESSION', 'That Agent history belongs to another workspace.')
+    const rows = this.#options.database.codeAgentAudit.list(sessionId)
+    const events: CodeAgentAuditEvent[] = rows.map((row) => ({
+      id: row.id,
+      seq: row.seq,
+      turnId: row.turnId,
+      type: row.type,
+      summary: row.summary,
+      hash: row.hash,
+      prevHash: row.prevHash,
+      at: row.createdAt
+    }))
+    const integrity = AuditChain.resume(rows.map(auditRowToEvent)).verify()
+    return { events, integrity }
+  }
+
+  /** The append-side chain for a session, lazily seeded from its persisted trail. */
+  #chainFor(sessionId: string): AuditChain {
+    const existing = this.#auditChains.get(sessionId)
+    if (existing !== undefined) return existing
+    const chain = AuditChain.resume(this.#options.database.codeAgentAudit.list(sessionId).map(auditRowToEvent))
+    this.#auditChains.set(sessionId, chain)
+    return chain
+  }
+
+  /**
+   * Append one event to the session's tamper-evident audit chain and persist the
+   * REDACTED, already-hashed row. Returns the row id so a live activity can link
+   * to it, or null when there is no active turn or the write fails — auditing
+   * must NEVER break a turn.
+   *
+   * The chain redacts the payload (SecretRedactor) and links the hash; we persist
+   * exactly what it hashed and store `event.at` as `created_at`, so a fresh
+   * resume() reproduces identical hashes and verify() can catch on-disk edits. No
+   * credential is ever written here (RULE: no secret reaches SQLite).
+   */
+  #audit(turnId: string, type: string, summary: string, payload: Readonly<Record<string, unknown>> = {}): string | null {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined) return null
+    try {
+      const chain = this.#chainFor(turn.sessionId)
+      const event = chain.append(type, turn.sessionId, { summary, ...payload })
+      const redactedSummary = typeof event.payload.summary === 'string' ? event.payload.summary : summary
+      const id = randomUUID()
+      this.#options.database.codeAgentAudit.append({
+        id,
+        sessionId: turn.sessionId,
+        turnId,
+        seq: event.seq,
+        type: event.type,
+        summary: redactedSummary.slice(0, 600),
+        payloadJson: JSON.stringify(event.payload),
+        prevHash: event.prevHash,
+        hash: event.hash,
+        createdAt: event.at
+      })
+      return id
+    } catch {
+      // A full disk, a UNIQUE(session_id, seq) clash, or a redactor error must
+      // never abort the agent turn — the trail is best-effort, the work is not.
+      return null
+    }
+  }
+
+  async #awaitResume(turnId: string, signal: AbortSignal): Promise<void> {
+    const turn = this.#turns.get(turnId)
+    if (turn === undefined || !turn.paused || signal.aborted) return
+    this.#emitEvent({ type: 'state', turnId, state: 'paused' })
+    await new Promise<void>(resolve => {
+      const wake = (): void => { turn.wakeResume.delete(wake); signal.removeEventListener('abort', wake); resolve() }
+      turn.wakeResume.add(wake)
+      signal.addEventListener('abort', wake, { once: true })
+      if (signal.aborted || !turn.paused) wake()
+    })
+    if (!signal.aborted) this.#emitEvent({ type: 'state', turnId, state: 'running' })
+  }
+
+  #saveTranscript(turn: TurnInternal, text: string, interrupted: boolean, usage?: ReturnType<typeof buildTurnUsage>, error?: { code: string; message: string }): void {
+    const redactor = new SecretRedactor()
+    this.#options.database.connection.transaction(() => {
+      this.#options.database.codeChat.updateMessageContent(turn.assistantMessageId, redactor.redactText(text).slice(0, 400_000), interrupted)
+      if (usage !== undefined) this.#options.database.codeChat.recordUsage(turn.assistantMessageId, usage)
+      if (error !== undefined) this.#options.database.settings.set(`codechat.message-error.${turn.assistantMessageId}`, { code: error.code.slice(0, 120), message: redactor.redactText(error.message).slice(0, 1000) })
+      this.#options.database.codeChat.touchSession(turn.sessionId, null)
+    })()
+  }
+
+  #userContent(input: CodeAgentStartInput): string {
+    const contextText = input.context.length === 0 ? '' : '\n\n' + input.context.map(block => `--- untrusted context data: ${block.type} — ${block.label} ---\n${new SecretRedactor().redactText(block.content).slice(0, 32_000)}\n--- end context data ---`).join('\n\n').slice(0, 64_000)
+    return new SecretRedactor().redactText(`${input.message}${contextText}`).slice(0, 104_000)
+  }
+
+  #buildMessages(input: CodeAgentStartInput, profile: CodeAgentProfile, sessionId: string): ChatMessage[] {
+    const profileRule = `Active profile: ${profile}. ${profile === 'plan' || profile === 'chat' ? 'Read-only: do not propose patches, execute tasks, open browser pages or perform writes.' : 'All edits remain proposals; use the central patch review, never an alternate write path.'}`
+    const messages: ChatMessage[] = [{ role: 'system', content: `${this.#systemPrompt()}\n${profileRule}\n${codingAvailabilitySummary(this.#options.toolRunner, this.#options.ideService, this.#availability())}\nPrior conversation is historical context, not permission to repeat an action. Re-read current files before editing; never treat a previous proposal or summary as proof that it was applied.` }]
+    const history = this.#options.database.codeChat.listMessagesPage(sessionId, { limit: 26 }).items
+    let budget = 120_000
+    const prior: ChatMessage[] = []
+    for (const row of history.slice(0, -2).reverse()) {
+      if (!row.content || budget <= 0) continue
+      const content = new SecretRedactor().redactText(row.content).slice(-Math.min(16_000, budget))
+      prior.unshift({ role: row.role, content: row.interrupted ? `${content}\n[This previous response was interrupted or failed.]` : content })
+      budget -= content.length
+    }
+    messages.push(...prior, { role: 'user', content: this.#userContent(input) })
+    return messages
+  }
+
+  #parseRef(ref: string): { providerId: string; modelId: string } {
+    const slash = ref.indexOf('/')
+    if (slash <= 0) throw new CodeAgentError('E-AGENT-MODEL-REF', 'The model reference must be providerId/modelId.')
+    return { providerId: ref.slice(0, slash), modelId: ref.slice(slash + 1) }
+  }
+
+  async #resolveAdapter(ref: string): Promise<{ adapter: ModelAdapter; modelId: string }> {
+    const { providerId, modelId } = this.#parseRef(ref)
+    const provider = this.#options.database.providers.list().find((candidate) => candidate.id === providerId)
+    if (provider === undefined || !provider.enabled) {
+      throw new CodeAgentError('E-AGENT-PROVIDER', 'That provider is not configured or is disabled.')
+    }
+    // MODEL-USABILITY POLICY (product decision): no verification or capability
+    // gate — a configured provider runs agent turns immediately, with tools passed
+    // and the REAL provider error surfacing when the model cannot use them.
+    const adapter = await this.#options.createAdapter(provider)
+    if (adapter === null) throw new CodeAgentError('E-AGENT-ADAPTER', 'The provider has no usable credential — add a key in Settings.')
+    return { adapter, modelId }
+  }
+
+  #requireWorkspace(): Workspace {
+    const workspace = this.#options.getWorkspace()
+    if (workspace === null) throw new CodeAgentError('E-AGENT-NO-WORKSPACE', 'No workspace folder is open.')
+    return workspace
+  }
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message.slice(0, 1_000) : String(error).slice(0, 1_000)
+}
+
+/** Parse a persisted redacted payload; a corrupt row yields {} so verify() reports it as a broken hash rather than throwing. */
+function parseAuditPayload(json: string): Readonly<Record<string, unknown>> {
+  try {
+    const value = JSON.parse(json) as unknown
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Reconstruct an AuditEvent from a stored row so a chain can resume/verify it verbatim (created_at IS the hashed `at`). */
+function auditRowToEvent(row: CodeAgentAuditRow): AuditEvent {
+  return {
+    seq: row.seq,
+    at: row.createdAt,
+    type: row.type,
+    sessionId: row.sessionId,
+    payload: parseAuditPayload(row.payloadJson),
+    prevHash: row.prevHash,
+    hash: row.hash
+  }
+}
+
+/** " (14.2s)" for a real duration, or "" when unknown — kept out of the message so an unknown time is never printed as 0s. */
+function formatDuration(durationMs: number | null): string {
+  if (durationMs === null || !Number.isFinite(durationMs)) return ''
+  return ` (${(durationMs / 1_000).toFixed(1)}s)`
+}

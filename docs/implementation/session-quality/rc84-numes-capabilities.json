@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "model": "deepseek/deepseek-v4.1-flash:free",
+  "keys": [
+    "data"
+  ],
+  "dataKeys": [
+    "architecture",
+    "created",
+    "description",
+    "endpoints",
+    "id",
+    "name"
+  ],
+  "endpoints": [
+    {
+      "name": "amazee.ai: token-factory",
+      "providerName": "amazee.ai",
+      "reasoning": {
+        "default_effort": "high",
+        "mandatory": false,
+        "supported_efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "supports_max_tokens": false
+      },
+      "supportedParameters": [
+        "max_tokens",
+        "parallel_tool_calls",
+        "reasoning",
+        "response_format",
+        "seed",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_p"
+      ],
+      "contextLength": 1048576,
+      "maxCompletionTokens": 65536
+    }
+  ]
+}

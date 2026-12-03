@@ -1,0 +1,52 @@
+[
+  {
+    "name": "freeze",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\source.json"
+    ],
+    "startedAt": "2026-11-07T17:51:49.539Z",
+    "finishedAt": "2026-11-07T17:51:50.051Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\ah-final\\unit.json"
+    ],
+    "startedAt": "2026-11-07T17:51:50.052Z",
+    "finishedAt": "2026-11-07T17:55:42.945Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "build",
+    "args": [
+      "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-07T17:55:42.946Z",
+    "finishedAt": "2026-11-07T17:57:32.663Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "package-rc4",
+    "args": [
+      "docs/implementation/session-ah-titan-evidence/package-ah-04.mjs"
+    ],
+    "startedAt": "2026-11-07T17:57:33.038Z",
+    "finishedAt": "2026-11-07T17:57:33.184Z",
+    "exit": 1,
+    "signal": null,
+    "error": null
+  }
+]

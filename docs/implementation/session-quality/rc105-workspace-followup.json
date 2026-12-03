@@ -1,0 +1,364 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc105-build-13e7377348/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc105-workspace-followup-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc105-build-13e7377348/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "warehouse-project.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc105-workspace-followup.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "checkpoint-review.spec.ts",
+      "file": "checkpoint-review.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Runs checkpoint: external conflict preserves bytes, fresh selected review restores exactly",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 34763,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:13:29.815Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "1569e65bc66688bfdac9-d141356cb88b673b12e8",
+          "file": "checkpoint-review.spec.ts",
+          "line": 14,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "editorconfig.spec.ts",
+      "file": "editorconfig.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a root .editorconfig overrides indentation per file in the real editor",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 55180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:14:04.658Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "afaa31427a38a24ab810-9fd419e98a16017b016b",
+          "file": "editorconfig.spec.ts",
+          "line": 15,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "live-extension-registry.spec.ts",
+      "file": "live-extension-registry.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "live Open VSX marketplace shows documentation and downloads a checksum-reviewed theme",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 62914,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:14:59.901Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "live-registry",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpZXdUZXh0IjogIkluc3RhbGxhdGlvbiByZXZpZXdcbmRyYWN1bGEtdGhlbWUudGhlbWUtZHJhY3VsYUAyLjI1LjFcbm9wZW4tdnN4XG5jb21wYXRpYmxlXG5TSEEtMjU2IHByb3ZpZGVkIGJ5IHRoZSByZWdpc3RyeTsgdmVyaWZpZWQgZHVyaW5nIGluc3RhbGxhdGlvbi5cbkRFQ0xBUkVEIFBFUk1JU1NJT05TXG5cblRoaXMgcGFja2FnZSBkZWNsYXJlcyBubyBjb2RlIHBlcm1pc3Npb25zLlxuXG5ERUNMQVJFRCBDT05UUklCVVRJT05TXG5cbuKAlFxuXG5DYW5jZWxcbkNvbmZpcm0gaW5zdGFsbCIsCiAgInB5dGhvbiI6IHsKICAgICJvayI6IHRydWUsCiAgICAiZGF0YSI6IHsKICAgICAgInRva2VuIjogImZjYTVkMTA2LTcwMzgtNDIzMi05Mzk2LWM5MzA0YmM1MTM5NSIsCiAgICAgICJuYW1lc3BhY2UiOiAibXMtcHl0aG9uIiwKICAgICAgIm5hbWUiOiAicHl0aG9uIiwKICAgICAgInZlcnNpb24iOiAiMjAyNi4xMC4wIiwKICAgICAgImRpc3BsYXlOYW1lIjogIlB5dGhvbiIsCiAgICAgICJkZXNjcmlwdGlvbiI6ICJQeXRob24gbGFuZ3VhZ2Ugc3VwcG9ydCB3aXRoIGV4dGVuc2lvbiBhY2Nlc3MgcG9pbnRzIGZvciBJbnRlbGxpU2Vuc2UgKFB5bGFuY2UpLCBEZWJ1Z2dpbmcgKFB5dGhvbiBEZWJ1Z2dlciksIGxpbnRpbmcsIGZvcm1hdHRpbmcsIHJlZmFjdG9yaW5nLCB1bml0IHRlc3RzLCBhbmQgbW9yZS4iLAogICAgICAic291cmNlIjogIm9wZW4tdnN4IiwKICAgICAgInNoYTI1NiI6ICJkMDk2NDEzNTIxNzNkY2MwYjJjZWE4ZGZhNmYzY2MwNzIzMmI5ZjQ2YTVmOTAwNmFmZjc5ZGMxZGY3YTc5MTY4IiwKICAgICAgInBlcm1pc3Npb25zIjogW10sCiAgICAgICJ0aWVyIjogInJ1bnRpbWUiLAogICAgICAiY29tcGF0aWJpbGl0eSI6ICJwYXJ0aWFsIiwKICAgICAgImNvbnRyaWJ1dGlvbnMiOiB7CiAgICAgICAgInZpZXdzQ29udGFpbmVycyI6IFtdLAogICAgICAgICJ2aWV3cyI6IFtdLAogICAgICAgICJjb21tYW5kcyI6IFtdLAogICAgICAgICJtZW51cyI6IHsKICAgICAgICAgICJ2aWV3VGl0bGUiOiBbXSwKICAgICAgICAgICJ2aWV3SXRlbUNvbnRleHQiOiBbXSwKICAgICAgICAgICJjb21tYW5kUGFsZXR0ZSI6IFtdCiAgICAgICAgfSwKICAgICAgICAiY29uZmlndXJhdGlvbiI6IFtdLAogICAgICAgICJrZXliaW5kaW5ncyI6IFtdLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzIjogW10KICAgICAgfSwKICAgICAgInVuc3VwcG9ydGVkIjogWwogICAgICAgICJwcm9ibGVtTWF0Y2hlcnMiLAogICAgICAgICJ3YWxrdGhyb3VnaHMiLAogICAgICAgICJicmVha3BvaW50cyIsCiAgICAgICAgImRlYnVnZ2VycyIsCiAgICAgICAgImpzb25WYWxpZGF0aW9uIiwKICAgICAgICAic3VibWVudXMiLAogICAgICAgICJ2aWV3c1dlbGNvbWUiLAogICAgICAgICJ5YW1sVmFsaWRhdGlvbiIsCiAgICAgICAgImxhbmd1YWdlTW9kZWxUb29scyIsCiAgICAgICAgIm1lbnVzLmlzc3VlL3JlcG9ydGVyIiwKICAgICAgICAibWVudXMudGVzdGluZy9pdGVtL2NvbnRleHQiLAogICAgICAgICJtZW51cy50ZXN0aW5nL2l0ZW0vZ3V0dGVyIiwKICAgICAgICAibWVudXMuZWRpdG9yL2NvbnRlbnQiLAogICAgICAgICJtZW51cy5lZGl0b3IvY29udGV4dCIsCiAgICAgICAgIm1lbnVzLnB5dGhvbi5ydW5GaWxlSW50ZXJhY3RpdmUiLAogICAgICAgICJtZW51cy5weXRob24ucnVuIiwKICAgICAgICAibWVudXMuZWRpdG9yL3RpdGxlL3J1biIsCiAgICAgICAgIm1lbnVzLmV4cGxvcmVyL2NvbnRleHQiLAogICAgICAgICJtZW51cy5maWxlL25ld0ZpbGUiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLm9uRGVidWdJbml0aWFsQ29uZmlndXJhdGlvbnMiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLm9uTGFuZ3VhZ2U6cHl0aG9uIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkRlYnVnUmVzb2x2ZTpweXRob24iLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOm1zcHl0aG9uY29uZmlnLmpzb24iLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOnB5cHJvamVjdC50b21sIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczpQaXBmaWxlIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczpzZXR1cC5weSIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6cmVxdWlyZW1lbnRzLnR4dCIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6cHlsb2NrLnRvbWwiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOioqL3B5bG9jay4qLnRvbWwiLAogICAgICAgICJhY3RpdmF0aW9uRXZlbnRzLndvcmtzcGFjZUNvbnRhaW5zOm1hbmFnZS5weSIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6YXBwLnB5IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy53b3Jrc3BhY2VDb250YWluczoudmVudiIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMud29ya3NwYWNlQ29udGFpbnM6LmNvbmRhIiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkxhbmd1YWdlTW9kZWxUb29sOmdldF9weXRob25fZW52aXJvbm1lbnRfZGV0YWlscyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDpnZXRfcHl0aG9uX2V4ZWN1dGFibGVfZGV0YWlscyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDppbnN0YWxsX3B5dGhvbl9wYWNrYWdlcyIsCiAgICAgICAgImFjdGl2YXRpb25FdmVudHMub25MYW5ndWFnZU1vZGVsVG9vbDpjb25maWd1cmVfcHl0aG9uX2Vudmlyb25tZW50IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vbkxhbmd1YWdlTW9kZWxUb29sOmNyZWF0ZV92aXJ0dWFsX2Vudmlyb25tZW50IiwKICAgICAgICAiYWN0aXZhdGlvbkV2ZW50cy5vblRlcm1pbmFsU2hlbGxJbnRlZ3JhdGlvbjpweXRob24iLAogICAgICAgICJ2aWV3cy9jb21tYW5kcy9jb25maWcgKG5lZWQgVGllciAxIGNvZGUpIgogICAgICBdCiAgICB9CiAgfQp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "da4792647fdc7809ca34-4e2e7d40e383c28af0c7",
+          "file": "live-extension-registry.spec.ts",
+          "line": 4,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "marketplace-scale.spec.ts",
+      "file": "marketplace-scale.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a 18,000-record catalog stays virtualized and search-responsive",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 67775,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:16:02.869Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c1496c2746938cc185dc-38de919b1b40dc5b082b",
+          "file": "marketplace-scale.spec.ts",
+          "line": 12,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "permissions-access.spec.ts",
+      "file": "permissions-access.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Permissions: reachable from the mounted Settings tab, list/revoke round-trip through real IPC",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 38026,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T10:17:10.691Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "80d4446a664ac4114cd6-7f34eb3fc8b08cc45d28",
+          "file": "permissions-access.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-01T10:13:23.202Z",
+    "duration": 265555.45300000004,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "build/code-workbench/node.exe",
+    "archive": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+    "current": "F56524423299ACA06D50F405E41E35A091C266E75EEC39D165CC97AD9B8E61EF",
+    "matches": false
+  },
+  {
+    "file": "release/rc103-workspace/win-unpacked/resources/code-workbench/node.exe",
+    "archive": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+    "current": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+    "matches": true
+  },
+  {
+    "file": "release/rc104-workspace/win-unpacked/resources/code-workbench/node.exe",
+    "archive": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+    "current": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+    "matches": true
+  }
+]

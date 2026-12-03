@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-11-07T22:59:12.135Z",
+  "finishedAt": "2026-11-07T23:00:55.361Z",
+  "command": "C:\\Program Files\\nodejs\\node.exe",
+  "args": [
+    "node_modules/electron-builder/cli.js",
+    "--config",
+    "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\package-06\\electron-builder.ah.json",
+    "--win",
+    "--x64",
+    "--publish",
+    "never"
+  ],
+  "exit": 0,
+  "signal": null,
+  "error": null,
+  "output": "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ah-rc6",
+  "bundleOfflineChecked": true,
+  "scope": "Installer BUILT and hashed only; never executed on this machine; no signing; no publication",
+  "iconSource": "build/icon.ico (user SX monogram), receipt session-ah-titan-evidence/icon-receipt.json",
+  "configSha256": "76a9c311035611ca9f1dd0d423fd8d11ec0b6fb9e82f4ae3880d4b3eae98fd91"
+}

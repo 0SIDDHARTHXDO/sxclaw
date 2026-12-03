@@ -1,0 +1,124 @@
+/* OBSIDIAN CHARCOAL — shared colour authority for the shell, components and portals.
+   Legacy variable names remain aliases so existing component APIs stay unchanged. */
+:root {
+  color-scheme: dark;
+  --bg-canvas:#191919; --bg-stage:#242424; --bg-panel:#202020;
+  --bg-raised:#2b2b2b; --bg-overlay:#212121;
+  --surface-input:#292929; --surface-hover:#343434; --surface-active:#404040;
+  --border:#393939; --border-subtle:#303030;
+  --border-strong:#494949;
+
+  --primary:#CCCCCC; --primary-hover:#E0E0E0; --primary-subtle:#2D2D30;
+  --success:#8BB49A; --success-soft:#25312B;
+  --warning:#C5AE83; --warning-soft:#33302A;
+  --danger:#D09296; --danger-hover:#DDA7AA; --danger-soft:#352527;
+  --info:#B5BBC3; --info-soft:#282D33;
+  --special:#D4D8DE; --special-soft:#30363D;
+  --text-primary:#E8EAED; --text-secondary:#B5BBC3;
+  --text-tertiary:#858D98; --text-disabled:#646B74;
+  --text-on-accent:#181818; --text-on-danger:#181818;
+  --focus-ring:rgba(204,204,204,.4); --focus-color:var(--primary);
+
+  /* Existing profile accent choices override --user, not operational semantics. */
+  --user:var(--primary); --user-2:var(--primary-hover); --user-soft:var(--primary-subtle);
+  --agent:var(--special); --agent-2:var(--special); --agent-soft:var(--special-soft); --agent-edge:var(--special);
+  --accent:var(--user); --accent-2:var(--user-2); --accent-soft:var(--user-soft);
+  --accent-contrast:var(--text-on-accent); --accent-glow:var(--focus-ring);
+  --text:var(--text-primary); --muted:var(--text-secondary); --text-link:var(--text-primary);
+  --danger-text:var(--danger); --warning-text:var(--warning); --green:var(--success); --amber:var(--warning);
+
+  /* Aperture ramps and legacy shell aliases all resolve through the same palette. */
+  --ink-0:var(--bg-canvas); --ink-25:var(--bg-canvas); --ink-50:var(--bg-panel); --ink-75:var(--bg-stage);
+  --ink-100:var(--bg-raised); --ink-150:var(--bg-overlay); --ink-200:var(--bg-overlay); --ink-300:var(--surface-active);
+  --neutral-100:var(--text-primary); --neutral-300:var(--text-secondary);
+  --neutral-400:var(--text-tertiary); --neutral-600:var(--text-disabled);
+  --volt-200:#F0F0F0; --volt-300:#E0E0E0; --volt-400:#CCCCCC;
+  --volt-500:#CCCCCC; --volt-600:#CCCCCC; --volt-700:#E0E0E0;
+  --iris-300:var(--special); --iris-400:var(--special); --iris-500:var(--special);
+  --signal-300:var(--info); --signal-400:var(--info); --signal-500:var(--info);
+  --amber-300:var(--warning); --amber-400:var(--warning); --amber-500:var(--warning);
+  --seal-300:var(--success); --seal-400:var(--success); --seal-500:var(--success);
+  --red-300:var(--danger-hover); --red-400:var(--danger); --red-500:var(--danger); --red-600:var(--danger);
+
+  --state-idle:var(--text-tertiary); --state-ready:var(--success); --state-completed:var(--success);
+  --state-thinking:var(--special); --state-executing:var(--primary); --state-running:var(--special);
+  --state-waiting:var(--warning); --state-needs:var(--warning); --state-error:var(--danger);
+  --state-verified:var(--success); --state-paused:var(--text-secondary);
+  --residency-local:var(--info); --residency-cloud:var(--special); --residency-offline:var(--text-tertiary);
+  --custody-agent:var(--special); --custody-user:var(--text-primary);
+
+  --surface-base:var(--bg-canvas); --surface-chrome:var(--bg-canvas);
+  --surface-rail:var(--bg-panel); --surface-inspector:var(--bg-panel); --surface-stage:var(--bg-stage);
+  --surface-raised:var(--bg-raised); --surface-elevated:var(--bg-overlay); --surface-overlay:var(--bg-overlay);
+  --surface-card:var(--bg-raised); --surface-sunken:var(--surface-input); --surface-1:var(--bg-raised);
+  --surface-glass:color-mix(in srgb, var(--bg-overlay) 97%, transparent);
+  --surface-pressed:var(--surface-active); --surface-selected:var(--surface-hover);
+  --surface-selected-strong:var(--surface-active);
+  --surface-accent-subtle:var(--surface-hover); --surface-waiting-subtle:var(--warning-soft);
+  --surface-error-subtle:var(--danger-soft); --surface-completed-subtle:var(--success-soft);
+  --surface-info-subtle:var(--info-soft); --surface-special-subtle:var(--special-soft);
+  --bg:var(--bg-canvas); --rail:var(--bg-canvas); --sidebar:var(--bg-panel); --panel:var(--bg-panel);
+  --surface:var(--bg-stage); --surface-2:var(--bg-raised); --surface-3:var(--bg-overlay);
+  --line-subtle:var(--border-subtle); --line-default:var(--border); --line-strong:var(--border-strong);
+  --line-highlight:rgba(255,255,255,.045); --scrim:rgba(8,9,11,.62);
+  --action-primary-bg:#3E3E42; --action-primary-bg-hover:#4B4B50; --action-primary-bg-pressed:#333336;
+  --text-on-primary:#F0F0F0; --action-danger-bg:var(--danger);
+  --gradient-accent:var(--user); --gradient-surface:linear-gradient(0deg, transparent, transparent);
+  --ring:0 0 0 2px var(--focus-ring);
+
+  /* Geometry and typography are preserved; this pass changes colours, not layout. */
+  --font-sans:"IBM Plex Sans","Segoe UI Variable","SF Pro Text",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Mono","SF Mono",ui-monospace,monospace;
+  --space-0:0px; --space-px:1px; --space-0_5:2px; --space-1:4px; --space-1_5:6px;
+  --space-2:8px; --space-2_5:10px; --space-3:12px; --space-4:16px; --space-5:20px;
+  --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px; --space-16:64px; --space-20:80px;
+  --control-xs:20px; --control-s:24px; --control-m:28px; --control-l:32px; --control-xl:40px;
+  --chrome-h:44px; --spine-h:28px; --rail-w:232px; --rail-w-collapsed:56px;
+  --inspector-w:360px; --composer-max-w:760px; --reading-max-w:720px;
+  --radius-0:0px; --radius-xs:3px; --radius-s:5px; --radius-m:7px;
+  --radius-l:10px; --radius-xl:14px; --radius-full:999px;
+  --shadow-e1:inset 0 1px 0 var(--line-highlight),0 1px 2px rgba(0,0,0,.18);
+  --shadow-e2:inset 0 1px 0 var(--line-highlight),0 6px 16px -6px rgba(0,0,0,.35);
+  --shadow-e3:inset 0 1px 0 var(--line-highlight),0 16px 36px -10px rgba(0,0,0,.45);
+  --shadow-e4:inset 0 1px 0 var(--line-highlight),0 32px 72px -16px rgba(0,0,0,.55);
+  --shadow-overlay:var(--shadow-e3); --shadow-modal:var(--shadow-e4);
+  --shadow-1:var(--shadow-e1); --shadow-2:var(--shadow-e3); --shadow-3:var(--shadow-e4);
+  --glow-volt:0 0 0 1px var(--focus-ring); --glow-amber:0 0 0 1px var(--warning);
+  --blur-s:blur(10px) saturate(130%); --blur-m:blur(18px) saturate(140%); --blur-l:blur(32px) saturate(150%);
+  --z-base:0; --z-state-light:1; --z-lattice:2; --z-content:10; --z-sticky:100;
+  --z-rail:200; --z-inspector:210; --z-rail-peek:300; --z-dropdown:1000; --z-popover:1100;
+  --z-toast:1200; --z-scrim:1300; --z-modal:1310; --z-palette:1400; --z-custody:1500; --z-tooltip:1600;
+  --row-nav:30px; --row-1:32px; --row-2:52px; --row-action:30px; --row-table:32px;
+  --tint-slate:var(--text-secondary); --tint-volt:var(--text-primary); --tint-iris:var(--special); --tint-signal:var(--info);
+  --tint-seal:var(--success); --tint-amber:var(--warning); --tint-coral:var(--danger); --tint-rose:var(--text-tertiary);
+  --workspace-tint:var(--tint-slate);
+}
+
+/* Light mode retains the same semantic roles with contrast-safe ink on paper. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas:#e8edec; --bg-stage:#fafbf9; --bg-panel:#f1f4f2; --bg-raised:#e8eeeb; --bg-overlay:#ffffff;
+  --surface-input:#FFFFFF; --surface-hover:#E4E8EF; --surface-active:#D8DEEA;
+  --border:#CED4DE; --border-subtle:#E0E4EB;
+  --primary:#3A3A3A; --primary-hover:#2A2A2A; --primary-subtle:#ECECEC;
+  --success:#176C4C; --success-soft:#E5F4EB;
+  --warning:#85601F; --warning-soft:#FFF3D9;
+  --danger:#BB3F49; --danger-hover:#A52F39; --danger-soft:#FBE8EA;
+  --info:#5A5A5A; --info-soft:#ECEFF3; --special:#484C52; --special-soft:#ECEFF3;
+  --text-primary:#242424; --text-secondary:#5A5A5A; --text-tertiary:#6E6E6E; --text-disabled:#ABABAB;
+  --text-on-accent:#FFFFFF; --text-on-danger:#FFFFFF;
+  --focus-ring:rgba(0,0,0,.35); --line-highlight:rgba(255,255,255,.8); --scrim:rgba(17,18,20,.32);
+  --action-primary-bg:#3A3A3A; --action-primary-bg-hover:#2A2A2A; --action-primary-bg-pressed:#333333;
+  --text-on-primary:#FFFFFF;
+}
+[data-density="compact"] { --row-nav:28px; --row-1:28px; --row-2:44px; --row-action:26px; --row-table:28px; }
+[data-density="comfortable"] { --row-nav:34px; --row-1:40px; --row-2:60px; --row-action:36px; --row-table:40px; }
+[data-tier="B"], [data-tier="C"] { --surface-glass:var(--bg-overlay); --blur-s:none; --blur-m:none; --blur-l:none; }
+[data-workspace-tint="slate"] { --workspace-tint:var(--tint-slate); }
+[data-workspace-tint="volt"] { --workspace-tint:var(--tint-volt); }
+[data-workspace-tint="iris"] { --workspace-tint:var(--tint-iris); }
+[data-workspace-tint="signal"] { --workspace-tint:var(--tint-signal); }
+[data-workspace-tint="seal"] { --workspace-tint:var(--tint-seal); }
+[data-workspace-tint="amber"] { --workspace-tint:var(--tint-amber); }
+[data-workspace-tint="coral"] { --workspace-tint:var(--tint-coral); }
+[data-workspace-tint="rose"] { --workspace-tint:var(--tint-rose); }

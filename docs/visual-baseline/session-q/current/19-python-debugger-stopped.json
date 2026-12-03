@@ -1,0 +1,15 @@
+{
+  "view": "Python debugger stopped",
+  "theme": "dark",
+  "fixture": "python-debugpy-launch",
+  "expected": [
+    "real breakpoint",
+    "variables",
+    "call stack"
+  ],
+  "file": "19-python-debugger-stopped.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 106970,
+  "sha256": "eba96d136fac01e3d00bf04a6d83729c35f9b71c95d8716ea43c7dd3edfa48ed"
+}

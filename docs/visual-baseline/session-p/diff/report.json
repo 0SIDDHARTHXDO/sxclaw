@@ -1,0 +1,198 @@
+{
+  "tool": "scripts/visual-compare.mjs",
+  "baseline": "docs/visual-baseline/session-p/baseline",
+  "current": "docs/visual-baseline/session-p/current",
+  "tolerance": 0.01,
+  "channelTolerance": 12,
+  "approved": false,
+  "reason": null,
+  "failed": 0,
+  "total": 10,
+  "results": [
+    {
+      "file": "01-smart-entry-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 0,
+      "changedRatio": 0,
+      "maxChannelDelta": 0,
+      "meanChannelDelta": 0,
+      "bounds": null,
+      "diff": "01-smart-entry-1600.diff.png",
+      "baselineSha256": "fb6e2c117aa8737f87619fa723529c52dd5f4af021746a350016f45d9d5b0819",
+      "currentSha256": "fb6e2c117aa8737f87619fa723529c52dd5f4af021746a350016f45d9d5b0819"
+    },
+    {
+      "file": "02-node-dark-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1387,
+      "changedRatio": 0.001017,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.045,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 263,
+        "height": 12
+      },
+      "diff": "02-node-dark-1600.diff.png",
+      "baselineSha256": "ff13facfafdc86a80d91ea8d39ac1f1d0a1dd877f03a856901738593e366f26d",
+      "currentSha256": "4144378cf15c306c240090faf966da48eb28a49a3dd016d0acb75355ee68f05c"
+    },
+    {
+      "file": "03-node-dark-1366.png",
+      "status": "pass",
+      "width": 1350,
+      "height": 729,
+      "changedPixels": 1897,
+      "changedRatio": 0.001928,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.075,
+      "bounds": {
+        "x": 232,
+        "y": 51,
+        "width": 479,
+        "height": 12
+      },
+      "diff": "03-node-dark-1366.diff.png",
+      "baselineSha256": "a54f65451584c5836ab454acb67bc8672413647afe24d59cb592297b9a0d83e5",
+      "currentSha256": "b8eac9e965d1d927183db15104f69ee89a1a232042265d74986ef4a161e80f2a"
+    },
+    {
+      "file": "04-node-dark-1920.png",
+      "status": "pass",
+      "width": 1904,
+      "height": 1041,
+      "changedPixels": 1387,
+      "changedRatio": 0.0007,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.031,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 263,
+        "height": 12
+      },
+      "diff": "04-node-dark-1920.diff.png",
+      "baselineSha256": "c0790653b84d6367a68d020244d41bc5ea6bba2f410447525b8a5fe5addafbe7",
+      "currentSha256": "84020dfc3ed38841363006da5ee634f85691b36a2a9dd91b24200cdf15407faa"
+    },
+    {
+      "file": "05-task-execution-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1676,
+      "changedRatio": 0.001229,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.053,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 1039,
+        "height": 563
+      },
+      "diff": "05-task-execution-1600.diff.png",
+      "baselineSha256": "660acd8009215a884745e6270b9d972ac6c3e0a56145822845b46e270f2f95ba",
+      "currentSha256": "7e99caa66558116deb56321fe96e7a666d1ea416d98d0cba6b1116f4242f2052"
+    },
+    {
+      "file": "06-readiness-node-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1387,
+      "changedRatio": 0.001017,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.045,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 263,
+        "height": 12
+      },
+      "diff": "06-readiness-node-1600.diff.png",
+      "baselineSha256": "8e81647c2f16534a7f0549b6a502913ed050bc32618d931aa6fd4dd69d5b0912",
+      "currentSha256": "e92e790b6391fd6ebc2d088e0fe049a6fdc64bb9f8f2e907a07684668f4dba05"
+    },
+    {
+      "file": "07-ai-chat-activity-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1476,
+      "changedRatio": 0.001082,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.048,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 957,
+        "height": 630
+      },
+      "diff": "07-ai-chat-activity-1600.diff.png",
+      "baselineSha256": "e2f46de18df19dd9e641a1a5ffbda24be33f7aa536268340f9a0a51869cacd79",
+      "currentSha256": "7345b0c583c8dfe016cc3e8a0989d419a3c914d4d34f75f81610d357664c26fe"
+    },
+    {
+      "file": "08-debugger-stopped-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1476,
+      "changedRatio": 0.001082,
+      "maxChannelDelta": 133,
+      "meanChannelDelta": 0.048,
+      "bounds": {
+        "x": 526,
+        "y": 51,
+        "width": 957,
+        "height": 630
+      },
+      "diff": "08-debugger-stopped-1600.diff.png",
+      "baselineSha256": "18f322b6da3c816e36a201da8eb9b93485cf2239326489bfbb0786157dcb467b",
+      "currentSha256": "6ceb2f8d53fce43e8a91a6d4d1a80b38c92922b1d37ca068148d33e5926cd9cc"
+    },
+    {
+      "file": "09-node-light-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1380,
+      "changedRatio": 0.001012,
+      "maxChannelDelta": 197,
+      "meanChannelDelta": 0.05,
+      "bounds": {
+        "x": 527,
+        "y": 51,
+        "width": 956,
+        "height": 672
+      },
+      "diff": "09-node-light-1600.diff.png",
+      "baselineSha256": "344d2363e26e90ad9cffd1590b4122ff96336caec033bfbeaa43699982017a22",
+      "currentSha256": "5f01ab175ef830078825f99a92ede8e389d17172d3e48244dc4e584910e5197d"
+    },
+    {
+      "file": "10-multilanguage-readiness-1600.png",
+      "status": "pass",
+      "width": 1584,
+      "height": 861,
+      "changedPixels": 1778,
+      "changedRatio": 0.001304,
+      "maxChannelDelta": 167,
+      "meanChannelDelta": 0.083,
+      "bounds": {
+        "x": 553,
+        "y": 49,
+        "width": 297,
+        "height": 15
+      },
+      "diff": "10-multilanguage-readiness-1600.diff.png",
+      "baselineSha256": "c8b268a49d2a8b4b95d513d3060070e9a09787fbb70476eb9d97497c0e389cf6",
+      "currentSha256": "b2d205c38f6e0fd861100747f2d0e8c3877ac1dbb172d391717500c0716ea1c5"
+    }
+  ]
+}

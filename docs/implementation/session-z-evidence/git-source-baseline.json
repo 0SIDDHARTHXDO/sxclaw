@@ -1,0 +1,24 @@
+{
+  "session": "Z",
+  "date": "2026-11-06",
+  "repository": "C:/Users/SIDHU/Documents/NEWAP",
+  "git": {
+    "headVerifyExit": 128,
+    "refs": 0,
+    "trackedFiles": 0,
+    "stagedFiles": 0,
+    "indexBytes": 32,
+    "indexLockPresent": false,
+    "method": "GIT_OPTIONAL_LOCKS=0; gc.auto=0; maintenance.auto=false"
+  },
+  "disk": {
+    "availableBytes": 27288494080,
+    "totalBytes": 255388270594
+  },
+  "sessionYSourceHashes": {
+    "receipt": "../session-y-evidence/final-source-hashes.json",
+    "files": 1472,
+    "mismatches": 0
+  },
+  "note": "Current observation only; not authorization to install, copy, clean or provision."
+}

@@ -1,0 +1,68 @@
+{
+  "productName": "SXCLAW",
+  "version": "0.1.0-rc.ab.5",
+  "channel": "unsigned-internal-candidate (local only)",
+  "platform": "win32-x64",
+  "windowsTarget": "Windows 10/11 x64",
+  "sourceIdentity": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea",
+  "configSha256": "e7eb14be17b1db6a971f86cd3abe15b2e3b4c99556af3a7c026fcbca56327960",
+  "generatedAt": "2026-11-07T07:10:07.093Z",
+  "toolVersions": {
+    "electron": "44.1.1",
+    "electronBuilder": "26.15.3",
+    "electronVite": "5.0.0",
+    "node": "v24.20.0",
+    "msvc": "14.44.35207 (compiler 19.44) where real builds ran"
+  },
+  "signing": {
+    "status": "NotSigned",
+    "method": "Windows Authenticode receipt; win.signExecutable: false; no certificate exists"
+  },
+  "artifacts": [
+    {
+      "type": "executable",
+      "path": "release/session-ab-rc5/win-unpacked/SXCLAW.exe",
+      "bytes": 245289984,
+      "sha256": "449eac96930f2d6c3e131d762cef74b4ef3446a643ad0b45fa7b954c52ae4706",
+      "note": "whole win-unpacked directory required"
+    },
+    {
+      "type": "installer",
+      "path": "release/session-ab-rc5/SXCLAW-0.1.0-rc.ab.5-x64-unsigned.exe",
+      "bytes": 209881763,
+      "sha256": "10a767dda55a957723d16ae10f77d1db1347d14c9b1fa30d0d02e78938c124f5",
+      "note": "generated locally, NEVER executed"
+    },
+    {
+      "type": "application-archive",
+      "path": "release/session-ab-rc5/win-unpacked/resources/app.asar",
+      "bytes": 190132929,
+      "sha256": "a00614bc83a8b1ceb887fae08ed2d673078dfaa237adf6709ad72c1bce1bf6c1",
+      "note": "114 bundles byte-match rebuilt output"
+    },
+    {
+      "type": "process-owner",
+      "path": "release/session-ab-rc5/win-unpacked/resources/task-job.exe",
+      "bytes": 8704,
+      "sha256": "c52f82f5be8f38a5d87f3418c1d38bafd33d7fc2f1ed64cfddb5c0252083f351",
+      "note": "provenance receipt shipped alongside (source+compiler+binary)"
+    }
+  ],
+  "validation": {
+    "packagedTests": "93 passed / 0 failed / 0 skipped / 0 flaky (21.6 min)",
+    "sourceElectron": "176 passed / 9 skipped / 0 failed / 0 flaky",
+    "unit": "5,812 passed + 6 skipped (460 files + 4 skipped)",
+    "visual": "23/23 zero approvals",
+    "calibration": "PASS - gates earned (62 declared-oracle cases, precision 1.000, false-completion 0.00%)",
+    "sourceFreeze": "a841ca24d1b5d90d4c995cfc62dffb91e5731d3338149ab8f126ada18c2cf0ea (1,544 inputs, verified unchanged)",
+    "bundleIntegrity": "114 ASAR bundles byte-match rebuilt output; zero mismatches"
+  },
+  "limitations": [
+    "unsigned - no publisher identity or SmartScreen reputation",
+    "installer never executed; clean-machine/upgrade/uninstall acceptance BLOCKED",
+    "no auto-update channel configured",
+    "ONNX license text + full binary/transitive advisory review OPEN",
+    "no live hosted-AI or real device acceptance",
+    "blockmap present but no update feed configured"
+  ]
+}

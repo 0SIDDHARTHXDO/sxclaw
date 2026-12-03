@@ -1,0 +1,24 @@
+{
+  "session": "Y",
+  "date": "2026-11-05",
+  "repository": "C:/Users/SIDHU/Documents/NEWAP",
+  "git": {
+    "headVerifyExit": 128,
+    "refs": 0,
+    "trackedFiles": 0,
+    "stagedFiles": 0,
+    "indexBytes": 32,
+    "indexLockPresent": false,
+    "method": "GIT_OPTIONAL_LOCKS=0; gc.auto=0; maintenance.auto=false"
+  },
+  "disk": {
+    "availableBytes": 28431478784,
+    "totalBytes": 255388270594
+  },
+  "sessionXSourceHashes": {
+    "receipt": "../session-x-evidence/final-source-hashes.json",
+    "files": 1466,
+    "mismatches": 0
+  },
+  "note": "Available capacity is a current observation, not authorization to install or copy. Session X recorded 36,715,974,656 bytes / 34.19 GiB at its earlier audit."
+}

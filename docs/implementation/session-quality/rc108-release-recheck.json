@@ -1,0 +1,19 @@
+{
+  "checkedUTC": "2026-12-02T13:23:31.514210+00:00",
+  "installerSha256": "2568bdc6e2862651b452a2ec707c331838daedc0dca6da0cb8f2435ddfda8366",
+  "installerMatches": true,
+  "runtimeMatches": {
+    "SXCLAW.exe": true,
+    "resources/app.asar": true,
+    "resources/code-workbench/node.exe": true,
+    "resources/task-job.exe": true,
+    "resources/bundled/node-v24.22.1-win-x64.zip": true
+  },
+  "windowsSandbox": false,
+  "hyperVManager": false,
+  "virtualBox": true,
+  "vmware": false,
+  "configuredGitRemote": false,
+  "adbMatchesArchive": true,
+  "authorizedNonEmulatorAdbTargets": 0
+}

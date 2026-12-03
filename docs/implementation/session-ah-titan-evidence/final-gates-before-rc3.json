@@ -1,0 +1,84 @@
+{
+  "recordedAt": "2026-11-07T14:24:04.843Z",
+  "status": "PARTIALLY COMPLETE",
+  "releaseVerdict": "NO-GO full three-pillar/public release",
+  "source": {
+    "count": 1555,
+    "identity": "7bc15b65adf801790b72fea3097002d37dca610dbe6b0066289f6d231588bd96",
+    "receipt": "regression-03/source.json"
+  },
+  "unit": {
+    "passed": 5888,
+    "failed": 0,
+    "skipped": 6,
+    "receipt": "regression-03/unit.json"
+  },
+  "sourceElectron": {
+    "startTime": "2026-11-07T13:19:36.937Z",
+    "duration": 1377113.2780000002,
+    "expected": 185,
+    "skipped": 9,
+    "unexpected": 0,
+    "flaky": 0,
+    "receipt": "full-source-01.json"
+  },
+  "packaged": {
+    "startTime": "2026-11-07T13:45:32.829Z",
+    "duration": 2268271.9519999996,
+    "expected": 104,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0,
+    "receipt": "package-01/full.json",
+    "version": "0.1.0-rc.ah.1",
+    "executable": "release/session-ah-rc1/win-unpacked/SXCLAW.exe"
+  },
+  "packageIdentity": {
+    "comparedBundles": 114,
+    "mismatches": [],
+    "files": 324,
+    "sourceMatch": true,
+    "binaryMatch": true,
+    "actualConfigReceipt": "package-01/receipt.json"
+  },
+  "packageStaticScan": {
+    "status": "PASS",
+    "files": 5906,
+    "matches": 0,
+    "readErrors": 0,
+    "limitation": "Value-shaped static scan; no claim of exhaustive secret detection or security certification. Matches contain only paths and detector IDs, never values."
+  },
+  "calibration": {
+    "cases": 62,
+    "truePass": 28,
+    "trueFail": 34,
+    "falsePass": 0,
+    "falseFail": 0,
+    "precisionLowerBound": 0.879,
+    "scope": "Existing synthetic corpus, no real-world accuracy certification",
+    "receipt": "calibration-01.log"
+  },
+  "prd": {
+    "result": "Structure only",
+    "sectionGroups": 115,
+    "backlogAreas": 30,
+    "receipt": "prd-01.log"
+  },
+  "realAdapters": {
+    "browser": "browser-runtime-01.json",
+    "windowsUia": "desktop-runtime-01/result.json",
+    "scope": "Owned fixtures; not full model/permission task E2E"
+  },
+  "incomplete": [
+    "Account-data partition/migration",
+    "Browser pre-request network policy",
+    "Windows host scope/elevation/display privacy",
+    "Physical STT/TTS/multilingual duplex voice",
+    "Spoken cross-pillar tasks",
+    "Full integrated model-driven desktop workflow",
+    "Installer/upgrade/uninstall/rollback",
+    "Signing/update trust",
+    "Native notices/advisories",
+    "Manual screen-reader and long mixed-pillar soak"
+  ]
+}

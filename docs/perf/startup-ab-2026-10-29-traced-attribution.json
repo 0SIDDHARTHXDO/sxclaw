@@ -1,0 +1,424 @@
+{
+  "environment": {
+    "measuredAt": "2026-10-29T13:20:09.783Z",
+    "label": "traced-attribution",
+    "trace": true,
+    "protocol": "balanced ABBA, 1 warm-up per build, alternating order per sample",
+    "platform": "win32",
+    "arch": "x64",
+    "os": "Windows 10 Pro (10.0.19045)",
+    "cpu": "Intel(R) Core(TM) i5-7500 CPU @ 3.40GHz × 4",
+    "memoryGb": 23.4,
+    "electron": "44.1.1",
+    "isolation": "isolated --user-data-dir per run, OPENASSIST_E2E=1, same Electron binary for both builds",
+    "buildA": {
+      "root": "C:\\Users\\SIDHU\\Documents\\NEWAP",
+      "entry": "index-BF98WHBq.js",
+      "bytes": 2042135,
+      "sha256": "0f968c29dbdc9e12",
+      "totalAssetsBytes": 31378185
+    },
+    "buildB": {
+      "root": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-variant-pre-m29",
+      "entry": "index-BF98WHBq.js",
+      "bytes": 2042135,
+      "sha256": "0f968c29dbdc9e12",
+      "totalAssetsBytes": 31378185
+    }
+  },
+  "summary": {
+    "calibration": {
+      "samples": [
+        9.2,
+        8.8,
+        8.8,
+        8.7,
+        9.2,
+        8.8,
+        8.7,
+        9.1,
+        8.8,
+        8.8,
+        9.9,
+        9.2
+      ],
+      "count": 12,
+      "median": 8.8,
+      "min": 8.7,
+      "max": 9.9,
+      "mean": 9,
+      "spreadPct": 13.6
+    },
+    "firstSurface": {
+      "A": {
+        "samples": [
+          1203.4,
+          1088.4,
+          1208.8,
+          1197.6,
+          1077.4,
+          1249.7
+        ],
+        "count": 6,
+        "median": 1200.5,
+        "min": 1077.4,
+        "max": 1249.7,
+        "mean": 1170.9,
+        "spreadPct": 14.4
+      },
+      "B": {
+        "samples": [
+          1105.6,
+          1150.1,
+          1257.9,
+          1192.3,
+          1312,
+          1149.8
+        ],
+        "count": 6,
+        "median": 1171.2,
+        "min": 1105.6,
+        "max": 1312,
+        "mean": 1194.6,
+        "spreadPct": 17.6
+      }
+    },
+    "clickToShell": {
+      "A": {
+        "samples": [
+          260.7,
+          200.7,
+          243.6,
+          195.6,
+          204.8,
+          226.2
+        ],
+        "count": 6,
+        "median": 215.5,
+        "min": 195.6,
+        "max": 260.7,
+        "mean": 221.9,
+        "spreadPct": 30.2
+      },
+      "B": {
+        "samples": [
+          192.4,
+          192.6,
+          203.9,
+          202.4,
+          203.3,
+          217.1
+        ],
+        "count": 6,
+        "median": 202.9,
+        "min": 192.4,
+        "max": 217.1,
+        "mean": 201.9,
+        "spreadPct": 12.2
+      }
+    },
+    "internal": {
+      "appReadyToWindowMs": {
+        "A": {
+          "samples": [
+            630,
+            608,
+            633,
+            650,
+            571,
+            669
+          ],
+          "count": 6,
+          "median": 631.5,
+          "min": 571,
+          "max": 669,
+          "mean": 626.8,
+          "spreadPct": 15.5
+        },
+        "B": {
+          "samples": [
+            581,
+            571,
+            647,
+            652,
+            835,
+            640
+          ],
+          "count": 6,
+          "median": 643.5,
+          "min": 571,
+          "max": 835,
+          "mean": 654.3,
+          "spreadPct": 41
+        }
+      },
+      "windowToRendererLoadedMs": {
+        "A": {
+          "samples": [
+            -1,
+            -1,
+            0,
+            0,
+            -1,
+            -1
+          ],
+          "count": 6,
+          "median": -1,
+          "min": -1,
+          "max": 0,
+          "mean": -0.7,
+          "spreadPct": -100
+        },
+        "B": {
+          "samples": [
+            -1,
+            0,
+            0,
+            0,
+            0,
+            -1
+          ],
+          "count": 6,
+          "median": 0,
+          "min": -1,
+          "max": 0,
+          "mean": -0.3,
+          "spreadPct": null
+        }
+      },
+      "appReadyToRendererLoadedMs": {
+        "A": {
+          "samples": [
+            629,
+            607,
+            633,
+            650,
+            570,
+            668
+          ],
+          "count": 6,
+          "median": 631,
+          "min": 570,
+          "max": 668,
+          "mean": 626.2,
+          "spreadPct": 15.5
+        },
+        "B": {
+          "samples": [
+            580,
+            571,
+            647,
+            652,
+            835,
+            639
+          ],
+          "count": 6,
+          "median": 643,
+          "min": 571,
+          "max": 835,
+          "mean": 654,
+          "spreadPct": 41.1
+        }
+      }
+    },
+    "rendererMarks": {},
+    "longTaskCount": {
+      "A": 0,
+      "B": 0
+    }
+  },
+  "runs": [
+    {
+      "build": "A",
+      "index": 0,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:13.764Z",
+      "calibrationMs": 9.2,
+      "firstSurfaceMs": 1203.4,
+      "shellMs": 260.7,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 630,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 629,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 0,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:16.165Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1105.6,
+      "shellMs": 192.4,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 581,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 580,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 1,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:18.219Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1150.1,
+      "shellMs": 192.6,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 571,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 571,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 1,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:20.109Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 1088.4,
+      "shellMs": 200.7,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 608,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 607,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 2,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:22.023Z",
+      "calibrationMs": 9.2,
+      "firstSurfaceMs": 1208.8,
+      "shellMs": 243.6,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 633,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 633,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 2,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:24.184Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1257.9,
+      "shellMs": 203.9,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 647,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 647,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 3,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:26.483Z",
+      "calibrationMs": 8.7,
+      "firstSurfaceMs": 1192.3,
+      "shellMs": 202.4,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 652,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 652,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 3,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:28.583Z",
+      "calibrationMs": 9.1,
+      "firstSurfaceMs": 1197.6,
+      "shellMs": 195.6,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 650,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 650,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 4,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:30.566Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1077.4,
+      "shellMs": 204.8,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 571,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 570,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 4,
+      "order": "A>B",
+      "at": "2026-10-29T13:20:32.552Z",
+      "calibrationMs": 8.8,
+      "firstSurfaceMs": 1312,
+      "shellMs": 203.3,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 835,
+        "windowToRendererLoadedMs": 0,
+        "appReadyToRendererLoadedMs": 835,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "B",
+      "index": 5,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:34.859Z",
+      "calibrationMs": 9.9,
+      "firstSurfaceMs": 1149.8,
+      "shellMs": 217.1,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 640,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 639,
+        "rendererTimeline": null
+      }
+    },
+    {
+      "build": "A",
+      "index": 5,
+      "order": "B>A",
+      "at": "2026-10-29T13:20:37.020Z",
+      "calibrationMs": 9.2,
+      "firstSurfaceMs": 1249.7,
+      "shellMs": 226.2,
+      "ok": true,
+      "internals": {
+        "appReadyToWindowMs": 669,
+        "windowToRendererLoadedMs": -1,
+        "appReadyToRendererLoadedMs": 668,
+        "rendererTimeline": null
+      }
+    }
+  ]
+}

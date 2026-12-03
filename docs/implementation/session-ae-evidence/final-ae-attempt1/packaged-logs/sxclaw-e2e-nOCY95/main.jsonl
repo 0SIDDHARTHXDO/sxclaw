@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-06T22:52:41.170Z","level":"info","event":"app_ready","details":{"version":"0.1.0-rc.ab.5","platform":"win32","arch":"x64"}}
+{"timestamp":"2026-11-06T22:52:49.954Z","level":"warn","event":"preview_renderer_gone","details":{"windowId":"9eeeb167-9b66-4bfe-97ff-fa1dc2ab5bc1","reason":"crashed","exitCode":2}}

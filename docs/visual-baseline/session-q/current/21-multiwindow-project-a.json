@@ -1,0 +1,15 @@
+{
+  "view": "Multi-window project A",
+  "theme": "dark",
+  "fixture": "persist-a",
+  "expected": [
+    "project A title",
+    "only-a.ts",
+    "Review layout"
+  ],
+  "file": "21-multiwindow-project-a.png",
+  "width": 1440,
+  "height": 812,
+  "bytes": 83435,
+  "sha256": "1335b1eaa2318beba6b396090bc8b233e7628dbc90b122a0a44e72cb4414c00e"
+}

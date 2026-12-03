@@ -1,0 +1,10 @@
+# The release job supplies the publisher credential through electron-builder's
+# standard Windows signing configuration. Abort if it cannot sign.
+extends: ./electron-builder.rc.yml
+forceCodeSigning: true
+directories:
+  output: release/windows-signed
+artifactName: SXCLAW-${version}-${arch}.${ext}
+win:
+  signExecutable: true
+  forceCodeSigning: true

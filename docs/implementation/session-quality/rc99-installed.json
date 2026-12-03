@@ -1,0 +1,18 @@
+{
+  "version": "0.1.0-rc.manual.99",
+  "executable": "C:\\Users\\SIDHU\\AppData\\Local\\Programs\\SXCLAW\\SXCLAW.exe",
+  "userData": "C:\\Users\\SIDHU\\AppData\\Roaming\\openassist-desktop",
+  "packaged": true,
+  "motion": "full",
+  "modelRef": "54deec6f-c763-43cb-b9c9-6f46f862ac3b/deepseek/deepseek-v4.1-flash:free",
+  "reasoning": "Off",
+  "geometry": {
+    "composerBottom": 898.0767364501953,
+    "footerTop": 918.068603515625,
+    "viewport": [
+      1752,
+      942
+    ]
+  },
+  "checkedAt": "2026-11-29T14:49:51.967Z"
+}

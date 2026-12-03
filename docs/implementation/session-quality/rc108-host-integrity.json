@@ -1,0 +1,33 @@
+{
+  "packagedRuntime": {
+    "SXCLAW.exe": true,
+    "resources/app.asar": true,
+    "resources/code-workbench/node.exe": true,
+    "resources/task-job.exe": true,
+    "resources/bundled/node-v24.22.1-win-x64.zip": true
+  },
+  "windowsSandboxPresent": false,
+  "freeGiB": 699,
+  "emulatorMismatch": [
+    "crashpad_handler.exe",
+    "crashreport.exe",
+    "emulator-check.exe",
+    "emulator.exe",
+    "mksdcard.exe",
+    "netsimd.exe",
+    "nimble_bridge.exe",
+    "qemu-img.exe",
+    "qsn.exe",
+    "lib64/qt/bin/QtWebEngineProcess.exe",
+    "lib64/vulkan/glslangValidator.exe",
+    "qemu/windows-x86_64/qemu-system-aarch64-headless.exe",
+    "qemu/windows-x86_64/qemu-system-aarch64.exe",
+    "qemu/windows-x86_64/qemu-system-armel-headless.exe",
+    "qemu/windows-x86_64/qemu-system-armel.exe",
+    "qemu/windows-x86_64/qemu-system-i386-headless.exe",
+    "qemu/windows-x86_64/qemu-system-i386.exe",
+    "qemu/windows-x86_64/qemu-system-x86_64-headless.exe",
+    "qemu/windows-x86_64/qemu-system-x86_64.exe"
+  ],
+  "electronExecutableSectionsMatchPreparedDistribution": true
+}

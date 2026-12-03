@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0-rc.manual.70",
+  "installer": "release/manual-engineering-rc70-final/SXCLAW-0.1.0-rc.manual.70-x64-unsigned.exe",
+  "bytes": 211196018,
+  "sha256": "1507bbb92de0b77ceacd51e30b6ed1b5a41701f98d39f945b5ed5fabdf860d33",
+  "asarSha256": "4af6c5bbfd9d2108ee3dd4b627f3bc40db9bc965b0b16ba3443b8fb3d9a1249f",
+  "extensionHostSha256": "c73252e3f00896478bf61042a78bcd53140fa540bac0567d2dd62484bb44031f",
+  "runtime": {
+    "version": "44.1.1",
+    "file": "electron-v44.1.1-win32-x64.zip",
+    "sha256": "c574a22981889b74212c90a9391adcca116cd9d74e32b660ab21d0130ab50cc2",
+    "executableSha256": "11246b242f4fb967283b6d50d5800fa30e7c3f43d47353a6d20fc8d6ac07b87f",
+    "source": "https://github.com/electron/electron/releases/tag/v44.1.1"
+  },
+  "sources": {
+    "apps/desktop/src/main/extension-package-modules.ts": "e475e2c766024bd4b0d01109e1601d0c614154d5ca862dbb419d6898e59bae28",
+    "apps/desktop/src/main/extension-sandbox.ts": "cbe5843b77ab638fa949db48002467f0dbe6d13914c20c95b2d6461754b1c445",
+    "apps/desktop/src/main/extension-host-entry.ts": "4bbb17c8dfea4ed2fe26bd2c27c3f797d0cfada7686d3c7ec0483c95c6863f54",
+    "scripts/prepare-electron-package-runtime.mjs": "5bd07a0e6c9a24a70b524574eff1c21bf48bed4d11432355976c2725bfb39b53"
+  }
+}

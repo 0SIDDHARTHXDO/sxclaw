@@ -1,0 +1,35 @@
+{
+  "capabilities": {
+    "protocol": "openai",
+    "modes": [
+      "disabled",
+      "effort"
+    ],
+    "efforts": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "outputTokenParameter": "max_tokens",
+    "temperature": "allowed"
+  },
+  "source": "rc84-numes-capabilities.json",
+  "receipts": [
+    {
+      "version": "0.1.0-rc.manual.84",
+      "profile": "C:\\Users\\SIDHU\\AppData\\Roaming\\openassist-desktop",
+      "restarted": false,
+      "reasoning": "Reasoning: Off",
+      "model": "numes ai · deepseek/deepseek-v4.1-flash:free",
+      "checkedAt": "2026-11-28T12:28:53.031Z"
+    },
+    {
+      "version": "0.1.0-rc.manual.84",
+      "profile": "C:\\Users\\SIDHU\\AppData\\Roaming\\openassist-desktop",
+      "restarted": true,
+      "reasoning": "Reasoning: Off",
+      "model": "numes ai · deepseek/deepseek-v4.1-flash:free",
+      "checkedAt": "2026-11-28T12:28:56.538Z"
+    }
+  ]
+}

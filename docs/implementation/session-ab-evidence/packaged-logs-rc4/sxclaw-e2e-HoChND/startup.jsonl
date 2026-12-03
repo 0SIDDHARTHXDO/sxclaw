@@ -1,0 +1,27 @@
+{"timestamp":"2026-11-06T10:52:08.560Z","level":"info","event":"app_ready","details":{"version":"0.1.0-rc.ab.4","platform":"win32","arch":"x64","uptimeMs":359}}
+{"timestamp":"2026-11-06T10:52:10.154Z","level":"info","event":"database_opened","details":{"healthy":true,"quickCheck":"ok","migrationVersion":35,"fts5Available":true}}
+{"timestamp":"2026-11-06T10:52:10.155Z","level":"info","event":"secure_storage_initialized","details":{"encryptionAvailable":true}}
+{"timestamp":"2026-11-06T10:52:10.283Z","level":"info","event":"memory_initialized","details":{}}
+{"timestamp":"2026-11-06T10:52:10.289Z","level":"info","event":"skills_seeded","details":{"count":4}}
+{"timestamp":"2026-11-06T10:52:10.289Z","level":"info","event":"skills_initialized","details":{}}
+{"timestamp":"2026-11-06T10:52:10.579Z","level":"warn","event":"supabase_not_configured","details":{"hint":"Set MAIN_VITE_SUPABASE_URL and MAIN_VITE_SUPABASE_PUBLISHABLE_KEY in .env — sign-in is disabled until then."}}
+{"timestamp":"2026-11-06T10:52:10.580Z","level":"info","event":"auth_restored","details":{}}
+{"timestamp":"2026-11-06T10:52:10.582Z","level":"info","event":"telegram_restored","details":{}}
+{"timestamp":"2026-11-06T10:52:10.584Z","level":"info","event":"gateway_health","details":{"state":"starting","authenticated":false,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:10.585Z","level":"info","event":"gateway_start_requested","details":{}}
+{"timestamp":"2026-11-06T10:52:10.598Z","level":"info","event":"ipc_registered","details":{}}
+{"timestamp":"2026-11-06T10:52:11.128Z","level":"info","event":"window_creating","details":{"windowId":"1bcdd769-24e7-4bb4-ae7e-642c3d0d6598","restored":false}}
+{"timestamp":"2026-11-06T10:52:12.049Z","level":"info","event":"gateway_health","details":{"state":"running","authenticated":true,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:12.224Z","level":"info","event":"gateway_health","details":{"state":"running","authenticated":true,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:12.225Z","level":"info","event":"gateway_health","details":{"state":"running","authenticated":true,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:12.287Z","level":"info","event":"renderer_loaded","details":{}}
+{"timestamp":"2026-11-06T10:52:12.288Z","level":"info","event":"window_ready_to_show","details":{"recoveryMode":false}}
+{"timestamp":"2026-11-06T10:52:16.966Z","level":"info","event":"bundled_runtimes_hydrated","details":{"jobs":1}}
+{"timestamp":"2026-11-06T10:52:20.049Z","level":"info","event":"window_creating","details":{"windowId":"ee0eb798-1a21-4706-b984-c998f14cce6f","restored":false}}
+{"timestamp":"2026-11-06T10:52:20.490Z","level":"info","event":"renderer_loaded","details":{}}
+{"timestamp":"2026-11-06T10:52:20.546Z","level":"info","event":"window_ready_to_show","details":{"recoveryMode":false}}
+{"timestamp":"2026-11-06T10:52:33.477Z","level":"info","event":"shutdown_requested","details":{}}
+{"timestamp":"2026-11-06T10:52:33.480Z","level":"info","event":"shutdown_started","details":{}}
+{"timestamp":"2026-11-06T10:52:33.839Z","level":"info","event":"gateway_health","details":{"state":"draining","authenticated":true,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:33.843Z","level":"info","event":"gateway_health","details":{"state":"stopped","authenticated":false,"crashCountWindow":0}}
+{"timestamp":"2026-11-06T10:52:33.859Z","level":"info","event":"shutdown_completed","details":{}}

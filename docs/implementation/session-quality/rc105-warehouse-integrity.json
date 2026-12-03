@@ -1,0 +1,63 @@
+{
+  "checkedUtc": "2026-12-01T10:15:29.8296662Z",
+  "installerSha256": "0BD6C8C9181AE4AF8BF8CC8F3D661D81E500CF40DE9C450456B0AA25384BEE06",
+  "expectedInstaller": "0bd6c8c9181ae4af8bf8cc8f3d661d81e500cf40de9c450456b0aa25384bee06",
+  "fileChecks": [
+    {
+      "file": "SXCLAW.exe",
+      "expected": "E6E552CBC66D3144D9754ED404E943107C904C03CFF2946CA1E00C11000DB120",
+      "priorExtraction": "CC10D5F16C32D05ABE0AFB7D0505F59F9AD16270BE529077A0DF6FAB806B0219",
+      "newExtraction": "E6E552CBC66D3144D9754ED404E943107C904C03CFF2946CA1E00C11000DB120",
+      "expectedSize": 245385728,
+      "oldSize": 245455872,
+      "newSize": 245385728
+    },
+    {
+      "file": "resources/app.asar",
+      "expected": "536D0A77D6F4CC2E5F2A9AB0B544B70D4645BEF28699D0ACDBD064BFF638E283",
+      "priorExtraction": "536D0A77D6F4CC2E5F2A9AB0B544B70D4645BEF28699D0ACDBD064BFF638E283",
+      "newExtraction": "536D0A77D6F4CC2E5F2A9AB0B544B70D4645BEF28699D0ACDBD064BFF638E283",
+      "expectedSize": 191452527,
+      "oldSize": 191452527,
+      "newSize": 191452527
+    },
+    {
+      "file": "resources/code-workbench/node.exe",
+      "expected": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+      "priorExtraction": "D7F5CCBC61E317AA9AFE09F226D04CB5BA8927C322362D8B23BC61A63BA6046F",
+      "newExtraction": "D702DAA815EABBFF763C7D3808E235CF031CF2CA70211B56847BC72F51E240E5",
+      "expectedSize": 93915464,
+      "oldSize": 93985792,
+      "newSize": 93915464
+    },
+    {
+      "file": "resources/task-job.exe",
+      "expected": "B1C53C87BC8752422636CF8256024AE93634FEEC02FDAB6D83F7A0506AF5E8C7",
+      "priorExtraction": "B1C53C87BC8752422636CF8256024AE93634FEEC02FDAB6D83F7A0506AF5E8C7",
+      "newExtraction": "B1C53C87BC8752422636CF8256024AE93634FEEC02FDAB6D83F7A0506AF5E8C7",
+      "expectedSize": 9216,
+      "oldSize": 9216,
+      "newSize": 9216
+    },
+    {
+      "file": "resources/bundled/node-v24.22.1-win-x64.zip",
+      "expected": "D2046D28C2C3DCD211AC5145C0BF30E2047EF9DFB306693C8C6E2ECCD8B95FA5",
+      "priorExtraction": "D2046D28C2C3DCD211AC5145C0BF30E2047EF9DFB306693C8C6E2ECCD8B95FA5",
+      "newExtraction": "D2046D28C2C3DCD211AC5145C0BF30E2047EF9DFB306693C8C6E2ECCD8B95FA5",
+      "expectedSize": 37748064,
+      "oldSize": 37748064,
+      "newSize": 37748064
+    }
+  ],
+  "gitRemoteConfigured": false,
+  "publisherCertsInCurrentUserStore": 0,
+  "largeProject": {
+    "units": 654208,
+    "depots": 256,
+    "sqlReconciliation": "passed",
+    "nodeUnitTests": 4,
+    "packagedJourney": "rc105-warehouse.json",
+    "rows": 131072,
+    "events": 98304
+  }
+}

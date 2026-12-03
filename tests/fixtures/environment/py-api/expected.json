@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "python",
+      "runtimeConstraint": ">=3.12",
+      "constraintSource": "pyproject.toml:3",
+      "pkgManager": null,
+      "depsState": null
+    }
+  ]
+}

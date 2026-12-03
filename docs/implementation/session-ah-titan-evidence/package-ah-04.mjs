@@ -1,0 +1,42 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { parse } from 'yaml'
+
+const root = process.cwd()
+const evidence = path.join(root, 'docs/implementation/session-ah-titan-evidence/package-04')
+const output = path.join(root, 'release/session-ah-rc4')
+if (fs.existsSync(output) || fs.existsSync(evidence)) throw new Error('Candidate/evidence already exists; use a new immutable attempt.')
+const disk = fs.statfsSync(root)
+if (disk.bavail * disk.bsize < 6 * 1024 ** 3) throw new Error('Less than 6 GiB free. No cleanup performed.')
+fs.mkdirSync(evidence)
+const base = parse(fs.readFileSync('electron-builder.yml', 'utf8'))
+const rc = parse(fs.readFileSync('electron-builder.rc.yml', 'utf8'))
+const { extends: _extends, ...overrides } = rc
+const config = {
+  ...base, ...overrides,
+  directories: { ...base.directories, ...rc.directories, output },
+  extraMetadata: { version: '0.1.0-rc.ah.4' },
+  win: { ...base.win, ...rc.win },
+  nsis: { ...base.nsis, ...rc.nsis },
+  extraResources: [...base.extraResources, {
+    from: 'docs/implementation/session-ag-evidence/onnxruntime-v1.29.0-LICENSE.txt',
+    to: 'licenses/onnxruntime-v1.29.0-LICENSE.txt'
+  }],
+  publish: null
+}
+const configPath = path.join(evidence, 'electron-builder.ah.json')
+fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { flag: 'wx' })
+const license = fs.readFileSync('docs/implementation/session-ag-evidence/onnxruntime-v1.29.0-LICENSE.txt')
+if (crypto.createHash('sha256').update(license).digest('hex') !== '2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c') throw new Error('License receipt mismatch')
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(?:WIN_)?CSC_|^(?:AZURE_|APPLE_|GH_TOKEN$|GITHUB_TOKEN$)|^ELECTRON_RUN_AS_NODE$|^ELECTRON_RENDERER_URL$/.test(key)))
+Object.assign(env, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
+const log = fs.openSync(path.join(evidence, 'package.log'), 'wx')
+const args = ['node_modules/electron-builder/cli.js', '--config', configPath, '--win', '--x64', '--dir', '--publish', 'never']
+const startedAt = new Date().toISOString()
+const result = spawnSync(process.execPath, args, { cwd: root, env, windowsHide: true, stdio: ['ignore', log, log], timeout: 1_800_000 })
+fs.closeSync(log)
+fs.writeFileSync(path.join(evidence, 'receipt.json'), JSON.stringify({ startedAt, finishedAt: new Date().toISOString(), command: process.execPath, args, exit: result.status, signal: result.signal, error: result.error?.message ?? null, output, scope: 'Unsigned unpacked local candidate only; no installer execution/signing/publication', configSha256: crypto.createHash('sha256').update(fs.readFileSync(configPath)).digest('hex') }, null, 2) + '\n')
+console.log(JSON.stringify({ exit: result.status, output }))
+process.exitCode = result.status ?? 1

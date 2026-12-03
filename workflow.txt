@@ -1,0 +1,576 @@
+# SXCLAW — PRD-FIRST BUILD WORKFLOW
+
+**Source of truth:** `arreui.txt` (SXCLAW Product Requirements Document, Parts A–F).
+**This file replaces the previous workflow.** It is intentionally derived from the PRD rather than copied from an earlier session.
+**Repository:** `C:/Users/SIDHU/Documents/NEWAP`
+**Product:** SXCLAW desktop environment — Electron + React + TypeScript.
+
+---
+
+## 0. Operating contract
+
+The product is built around one promise from `arreui.txt` §1: **the agent acts, the user stays in control, and every action is visible, inspectable, and reversible where possible.**
+
+### Non-negotiable laws
+
+1. **Real or absent (§2/P1).** Never render a successful, running, connected, installed, saved, or verified state unless a real backend event or successful probe supports it. If a capability is unavailable, show the reason and a real setup path.
+2. **Every action is observable (§2/P2).** Agent reads, writes, commands, approvals, failures, retries, and results must have a ledger/event path. No silent side effects.
+3. **Color is semantic (§2/P3, §11).** Colors communicate user intent, agent activity/provenance, live work, permission, success, warning, and danger. Never use color alone.
+4. **Structure over containers (§2/P4).** Prefer alignment, typography, dividers, seams, and progressive disclosure. Cards are reserved for independently actionable objects.
+5. **Stable, dense layout (§2/P5–P6).** Use the PRD's 4px grid, fixed panel defaults, min/max sizes, reserved space, and no layout jumps.
+6. **Honest progress (§2/P7).** Use elapsed time, bytes, rows processed, live logs, or indeterminate progress. Never invent percentages or step counts.
+7. **Proportional permission (§2/P8, §30).** Reads are quiet; writes, execution, network, destructive actions, credential access, and computer control disclose scope, reason, effect, and reversibility.
+8. **Keyboard complete (§2/P9, §32).** Every real operation is keyboard reachable and discoverable through the command registry/palette. Never advertise an unwired shortcut.
+9. **Preserve before replace (§2/P10).** Existing working chat, meetings, CODE IDE, voice, auth, provider, terminal, and security features are migrated additively. No removal to make a screen easier.
+10. **Secrets never leak (§34, Part F §4).** API keys, refresh tokens, SMTP credentials, OAuth client secrets, private keys, raw credentials, and sensitive prompt content never enter logs, URLs, diagnostics, SQLite plaintext, screenshots, or renderer state.
+
+### Required behavior for this session
+
+- Work directly in the app, part by part; do not stop after planning.
+- Read the relevant PRD section and current source before each increment.
+- Use the existing architecture when it already provides the real behavior; do not create a second FS, Git, redaction, context, permission, auth, or notification system.
+- Do not touch secrets or change DNS/Supabase/OAuth settings by assumption.
+- Do not claim external authentication, signing, GPU, screen-reader, performance, or human QA as passed without running the corresponding real check.
+- Do not commit or push unless explicitly requested.
+
+---
+
+## 1. Fresh baseline and audit (Phase 0)
+
+**PRD:** §3, §36–§39, §40–§42, Part E §1, Part F §14.
+
+Before adding a feature, establish what the current app actually does. This is a living audit, not a marketing checklist.
+
+### 1.1 Repository map
+
+Record the real owner of each concern:
+
+- Renderer/UI: `apps/renderer/src` — React surfaces, Monaco, xterm, shell, settings, chat.
+- Electron main/preload: `apps/desktop/src/main`, `apps/desktop/src/preload` — lifecycle, IPC, auth, OS actions.
+- Typed contracts/services: `packages/*` — shared schemas, database, providers, agent runtime, computer use, tools.
+- Static auth bridge: `auth-site` — public Supabase callback/reset pages only.
+- Tests/evidence: `tests`, package tests, Playwright, redaction and packaging scripts.
+
+Confirm all of the following from source rather than assuming them:
+
+- Renderer has no direct Node/filesystem/process access.
+- Sensitive calls use typed IPC/preload boundaries.
+- Native modules load outside the renderer.
+- Existing provider, chat, CODE, terminal, Git, memory, skills, auth, redaction, and computer-use paths are real.
+- Current Electron security flags, IPC channels, deep-link handling, safe storage, and packaging behavior.
+
+### 1.2 Fake-detection sweep
+
+Search production code for:
+
+- hardcoded file/task/run/branch/model/extension/status arrays used as live state;
+- timers or random values pretending to be progress, typing, metrics, or completion;
+- controls whose handlers only toggle local state for a backend operation;
+- IPC channels with no receiving handler;
+- unconsumed settings;
+- dead buttons, dead keyboard hints, unreachable panels;
+- TODO/FIXME in user-facing feature paths;
+- generic “Something went wrong” errors;
+- raw enum labels or hardcoded user-facing strings that break locale parity;
+- renderer imports of Node/Electron APIs.
+
+Every hit gets classified: **working / partial / simulated / broken / dead / missing**, with a source path and evidence test. A visual resemblance is never enough.
+
+### 1.3 Baseline gates
+
+Run and save evidence before declaring a baseline:
+
+```text
+npm run typecheck
+npm test
+npm run build
+npm run redaction-gate
+```
+
+Run targeted real probes where applicable: provider connection, auth-site browser tests, PTY PID/interrupt, ripgrep search, SQLite persistence, packaged launch, and Playwright UI paths. Record failures honestly and keep the baseline log.
+
+**Exit condition:** an owner map, fake-detection register, failing/passing evidence table, and an ordered backlog exist. No feature is called complete merely because TypeScript compiles.
+
+---
+
+## 2. Contract and boundary foundation (Phase 1)
+
+**PRD:** §34–§36, Part F §2–§4, §7, §10.
+
+This phase makes fakery and privilege leaks difficult before expanding surfaces.
+
+### 2.1 Typed contracts
+
+- Keep schemas for every renderer/main/service boundary.
+- Use a common request/response/stream/cancel/error envelope where a new host boundary is needed (Part F §3.2).
+- Validate incoming data at the receiving side, not only at the sender.
+- Use stable error records with **What / Why / Tried / Next** fields (§31).
+- Version contracts and reject incompatible host handshakes.
+- Make long operations cancellable and define backpressure for streams.
+
+### 2.2 Ownership map
+
+- **Main:** lifecycle, windows, protocol/deep links, menus, OS dialogs/notifications, safe storage, updater, host supervision.
+- **Core:** SQLite writer, settings, memory, runs/events/ledger, grants, policy, notifications, command registry, tool router.
+- **Workspace:** FS/watch/index/search/Git/project analyzer.
+- **PTY/process:** xterm sessions, real process execution, process trees, stop/restart.
+- **Agent:** model streaming, context assembly, loop; no direct filesystem/exec/network tools.
+- **Environment:** toolchain detection/probes/catalog/provisioning/env composition.
+- **Language:** LSP/DAP lifecycle and capabilities.
+- **Renderer:** view state and presentation only; no authoritative persistence.
+
+Migrate existing behavior in place. A new service must have a contract, owner, cancellation behavior, persistence decision, and evidence test before its UI is built.
+
+### 2.3 Security gates
+
+Verify and preserve: `contextIsolation`, sandboxing, `nodeIntegration:false`, `webSecurity`, navigation/open-external allowlists, CSP, safe external URLs, deep-link schema validation, safeStorage, redacted diagnostics, and no generic IPC passthrough. Add boundary tests before adding privileged operations.
+
+**Exit condition:** new feature work can name its contract, owner process, policy decision, event/ledger record, persistence behavior, cancellation path, and test.
+
+---
+
+## 3. Design-token and shell foundation (Phase 2)
+
+**PRD:** §7–§14, §32, §42, Part F §6.
+
+### 3.1 Token source
+
+Create/maintain one token source for semantic colors, typography, spacing, radius, borders, shadows, motion, z-index, and density. Generate or consistently apply it to:
+
+- chrome and pages;
+- Monaco editor and diff;
+- xterm terminal;
+- status/ledger glyphs;
+- light, dark, and high-contrast variants.
+
+Required defaults come from §9–§12: opaque surfaces, no decorative glow/gradient/glass, 4px grid, restrained radius, semantic hue, 1.5px icon language, tabular numerals, and reduced-motion fallback.
+
+### 3.2 Shell layout
+
+Implement the stable shell from §7:
+
+- always-visible Trust Bar with workspace, branch/dirty state, agent state/current action/elapsed, permission mode, approvals, Stop, command entry;
+- activity rail;
+- collapsible/resizable navigator with per-workspace persistence;
+- flexible primary stage;
+- contextual inspector;
+- bottom dock for terminal/problems/output/run/debug;
+- status strip for branch/sync/problems/LSP/cursor/encoding/run state.
+
+Panel defaults/min/max/collapse keys and priority under low width must come from §7.3, not ad-hoc CSS. Resizing is keyboard accessible; double-click resets; state persists without animation on restore.
+
+### 3.3 Core primitives
+
+Harden shared Button/Input/Select/Tabs/Menu/Tooltip/Dialog/Drawer/Tree/Table/Badge/Status/Toast/Diff/Ledger primitives from §13. Every primitive needs anatomy, state matrix, keyboard behavior, accessible name/role/value, focus ring, loading/error/disabled behavior, and locale-safe copy.
+
+**Exit condition:** shell can navigate between existing real surfaces without dropping features; no dead controls; token and focus audits pass; reduced-motion and light/dark styling work.
+
+---
+
+## 4. Intent → task → run → ledger workflow (Phase 3)
+
+**PRD:** §15–§17, §26, §30–§31, §34–§35.
+
+### 4.1 Command Center/Home
+
+- Real composer with workspace/files/context/model/mode/permission selectors.
+- Real readiness states: workspace, provider, permission, offline/local model.
+- Recent tasks/workspaces from persistence; Git summary from Git service.
+- Quick actions call native/open-folder/clone/new-project/terminal operations.
+- Send creates durable Task + Run and navigates to the run; no timer-created fake progress.
+
+### 4.2 Task and Run model
+
+- Task is durable goal; Run is execution; Event is append-only activity.
+- Persist start/settings/model/mode/permission/status/parent links.
+- Restore interrupted runs after restart; no orphan processes.
+- Implement continue/retry/duplicate/archive/delete with exact semantics from §16.
+- Keep conversation and ledger interleaved; inspector exposes changes, approvals, context, plan.
+
+### 4.3 Ledger
+
+Every tool call produces requested → permission decision → execution/result events, with timestamp, reason, target, output, exit code, checkpoint link, and reversibility. Use the PRD timeline visual language. Virtualize large ledgers and provide filter/search/export.
+
+### 4.4 Controls and checkpoints
+
+Pause at a step boundary; Stop cancels model stream and terminates process groups (SIGTERM then SIGKILL within 3s); Resume continues from the next step; Revert restores content-addressed file checkpoints and clearly lists non-reversible command side effects.
+
+### 4.5 Modes
+
+Enforce Ask, Plan, Agent, Code, Debug, Review, and Automate through a tool allowlist and policy ceiling—not prompt wording. Blocked calls are logged as “Blocked by mode.” Mode switches happen at step boundaries and appear in the ledger.
+
+**Exit condition:** real task/run persistence, event ledger, stop/restart semantics, checkpoints, mode enforcement, and adversarial permission tests pass. UI is not allowed to claim a state without the runtime event.
+
+---
+
+## 5. Workspace, files, editor, search (Phase 4)
+
+**PRD:** §18–§21, Part E §7, §12–§14.
+
+### 5.1 Workspace/trust
+
+Open folder, clone, and new project through real native/backend operations. Persist workspace roots, trust, tabs, cursor/scroll, layout, terminals, policy, memory, and excluded paths. Untrusted workspaces default to read-only and block auto-execution, project-code language servers, and activation with side effects.
+
+### 5.2 Explorer and locations
+
+Use backend FS operations and a real watcher. Tree rows must support open/preview, rename, create, duplicate, move/copy, OS-trash delete + undo, context attachment, Git/agent/diagnostic decorations, hidden-file persistence, large-folder virtualization, and OS error states.
+
+### 5.3 Monaco/LSP
+
+Use Monaco rather than building an editor. Wire syntax/semantic highlighting, folding, multi-cursor, find/replace, tabs/splits, save/autosave/hot-exit, external-change conflict, encoding/EOL/indentation, large-file guardrails, and truthful intelligence levels. LSP capabilities (completion, hover, definition, references, rename, code actions, formatting, diagnostics) appear only when a real language server advertises them.
+
+### 5.4 AI changes
+
+Agent edits go through anchored change sets, policy, checkpoints, diff review, per-hunk/file accept/reject, syntax validation, and revert. Reject-all must leave files byte-identical. User edits arriving before application must queue/replan rather than overwrite silently.
+
+### 5.5 Search
+
+Backend ripgrep-class streaming search/replace with cancellation, limits, virtualized results, preview before replace-all, file/symbol quick-open, and honest truncation/loading/error states.
+
+**Exit condition:** external file changes appear within the specified window, editor evidence tests pass for reference languages/features, large-file/search budgets are measured, and no renderer direct FS path exists.
+
+---
+
+## 6. Terminal, runner, Git, and debug (Phase 5)
+
+**PRD:** §22–§24, Part E §9–§10/§14, Part F §5.
+
+### 6.1 Real terminals/processes
+
+Use xterm.js backed by PTY. Detect real shells; preserve cwd/scrollback; support split/new/kill/restart/clear/search/maximize, interactive TUIs, resize, Ctrl+C/D, shell integration, command boundaries, exit codes, file:line/URL links, and agent-dedicated sessions. User and agent sessions never share an input stream.
+
+### 6.2 Code runner
+
+Resolve real run configurations from workspace config/project detection/current-file fallback. Preflight runtime/dependency/cwd/env/permission. Show exact command, runtime, CWD, PID, environment diff with secrets masked, stdout/stderr, elapsed time, exit code, and a real stop/restart path. Missing runtimes enter Environment setup rather than “command not found” theatre.
+
+### 6.3 Git
+
+Backend uses machine-readable Git and a watcher. Build status, diff, stage/unstage file/hunk/line, commit/hooks, branches, ahead/behind, history, stash, remotes, fetch/pull/push, conflict three-way resolution, recovery for discards, and proportional confirmations. Git UI never derives state from hardcoded arrays.
+
+### 6.4 Debug/DAP
+
+Only expose debugger controls backed by a real DAP capability handshake. Persist breakpoints/configuration, show stack/variables/watch/evaluate/debug console, and display adapter errors/logs. A “Debug” button must not silently behave like Run.
+
+**Exit condition:** PTY PID and Ctrl+C evidence, real runner stderr/exit evidence, Git external verification, and DAP capability tests pass on the supported matrix.
+
+---
+
+## 7. Shared AI core, providers, and agent tools (Phase 6)
+
+**PRD:** Part F (AI integration section in `arreui.txt`), §17, §21, §24, §30, Part F §3.4.
+
+### 7.1 Provider abstraction
+
+One shared model router powers Agent, Code/IDE, chat, inline edits, Plan, Debug, Review, Automate, and tool-calling. A provider adapter declares streaming, tools, structured output, vision, context limit, auth, rate limit, and error capabilities. No feature gets a second provider implementation.
+
+### 7.2 Configuration and connection truth
+
+Provider setup stores secrets through OS-secure storage. Test Connection must perform a real lightweight request; model discovery must call the provider's real API; “Connected” and “Models loaded” appear only after successful responses. Handle invalid key, endpoint, unavailable model, rate limit, timeout, offline, and unsupported capability with What/Why/Tried/Next copy. Selected model must pass a real generation check before ready.
+
+Public auth-site configuration may contain only the Supabase URL and publishable key. Supabase secret/service-role, Google client secret, SMTP password, and private keys remain outside the app/site.
+
+### 7.3 Real streaming and cancellation
+
+Stream actual provider events: request start, first token, token batches, tool-call deltas, results, finish/usage, error, timeout, cancellation, and retry. Stop must abort the underlying request, not just hide the UI. Usage/cost is shown only when provider data supports it; estimates are labeled or omitted.
+
+### 7.4 Agent loop and tool router
+
+Model → plan → tool proposal → mode allowlist → policy → approval → ledger → executor → result → model. The Agent host cannot directly touch FS/process/network. Tool definitions/results are structured and provenance/permission decisions are persisted. Prompt-injected file/web/terminal content is marked untrusted; the policy engine remains the defense.
+
+### 7.5 AI edit/review
+
+Use the same context assembly and model routing for CODE AI, chat, inline edits, and review. Context chips show what will be sent; retrieved context is ledgered. Never show a thinking animation when no request is active.
+
+**Exit condition:** real provider request/stream/tool-call/cancel tests, secret-redaction tests, provider failure tests, and an end-to-end “create file → run → feed output back → report” test pass.
+
+---
+
+## 8. Permissions, ownership, memory, extensions (Phase 7)
+
+**PRD:** §25, §27, §30, §34–§35, Part F §3.4/§4.
+
+### 8.1 Permission engine
+
+Evaluation order: mode allowlist → hard denies → hard guards → workspace rules → grants → permission mode → prompt. Classify pipelines/chains by highest risk. Group same-step actions where safe. Every decision has category, tier, target, matched rule, actor, grant scope, and expiry.
+
+Approval dialog states must show reach, risk, why, affects, undo limits, and the exact action. Ask/deny/allow once/trust task/workspace all have real consequences. Read-only mode blocks writes/exec/network and logs the block.
+
+### 8.2 Provenance and ownership
+
+Agent-authored files/lines/ledger/Git changes carry the shared seam/dot/link motif. User/agent ownership, Takeover/handback, computer control, and emergency Stop exist only when the runtime has corresponding state. No decorative agent color.
+
+### 8.3 Memory
+
+Persist global/workspace/learned/source metadata in SQLite. Learned memory is proposed, not silently saved. Show why-used/run context; delete is hard delete with a real 10s undo window; disabled/deleted items cannot enter future assembled prompts. Export/import are actual JSON operations.
+
+### 8.4 Extensions
+
+Use Open VSX or declared native sources—not Microsoft Marketplace licensing assumptions. Validate manifest, checksum/signature, compatibility and permissions. Install/enable/disable/uninstall changes disk/contributions and survives restart. Tier 3 unsupported extensions are labelled before install.
+
+**Exit condition:** adversarial policy matrix, byte-identical reject/revert tests, memory prompt exclusion test, and extension lifecycle disk/contribution tests pass.
+
+---
+
+## 9. Environment and language infrastructure (Phase 8)
+
+**PRD:** Part E §1–§27, Part F §2/F5/F8.
+
+Implement only the level proven by real probes:
+
+- platform/toolchain discovery is Unverified until a catalog probe passes;
+- Git/Node/Python/JDK/Go/Rust/.NET/C++/PHP/Ruby probes use the exact commands in Part E §5;
+- project analyzer reads manifests/version files/lockfiles and computes dependencies without random installs;
+- provisioning is consent → download → integrity verify → extract/install → register → probe → dependent-service refresh;
+- no global PATH/registry/profile mutation without explicit disclosure and consent;
+- Env Composer supplies the same environment to terminals, runs, LSP, DAP, Git, and agent tools;
+- LSP/DAP are capability-driven and have crash backoff/logs;
+- missing dependency flow explains what was found, what is needed, size/source/verification, and offers a real action.
+
+**Exit condition:** fixture projects for Node/Python/Go/Rust/Java/.NET/C++ are analyzed correctly; integrity failure never runs an artifact; offline/admin/low-disk/untrusted-workspace paths are tested.
+
+---
+
+## 10. Settings, profile, notifications, diagnostics, recovery (Phase 9)
+
+**PRD:** §28–§31, §33–§35, Part F §2/F9/F12.
+
+- Settings have one editable home, user/workspace scope, live application, modified/reset state, searchable labels/IDs, and persistence across restart.
+- Profile reflects live values and provides real links to Settings; local-only profile is explicit.
+- Notification ladder: ambient live state → in-app toast → OS notification only when app is unfocused; master switch, per-kind settings, quiet hours, privacy, and coalescing must bite every notifier.
+- Diagnostics show host health/CPU/memory/uptime/logs without secrets and export a redacted bundle.
+- Restart/reconnect states say what stopped, what was tried, and what can be resumed. In-flight runs become Interrupted; PTYs reopen as historical/disconnected; hosts restart with backoff.
+- Updates show real bytes/status and never restart while active runs exist; signing/update metadata are verified before release.
+
+**Exit condition:** setting behavior tests, redacted bundle scan, crash/restart recovery, notification matrix, and updater/package smoke tests pass.
+
+---
+
+## 11. Accessibility, motion, responsive density, and visual QA (Phase 10)
+
+**PRD:** §9–§14, §32–§33, §41–§42, Part C, Part F §6/F12.
+
+Run four audits, not just a screenshot:
+
+1. **Keyboard:** Tab/roving trees/tables/tabs, F6 regions, command palette, every Stop/approval/destructive action, focus trap/restore, skip-to-content.
+2. **Screen reader/semantics:** name/role/value, status/alert politeness, no color-only state, labelled landmarks, combobox/menu/tab/tree patterns, reduced-motion announcement behavior.
+3. **Visual:** 100/110/125/150% scaling at 1280×800, 1440×900, 1920×1080, and minimum width; verify no clipping, dead space, layout shifts, overflow, or contrast failures.
+4. **Performance:** cold start ≤2.5s, first window ≤800ms target, panel switch one frame, quick open/search/ledger virtualization, renderer startup budget, PTY throughput, idle CPU/memory and main event-loop stall.
+
+Motion rules: only honest running/process/streaming loops; no fake thinking; reduced motion removes transforms/loops and keeps state visible through text/shape.
+
+**Exit condition:** automated checks plus real manual/hardware checks are separately labelled. Unrun human/GPU/OS-specific items remain pending, never silently pass.
+
+---
+
+## 12. Packaging, signing, release, and evidence (Phase 11)
+
+**PRD:** Part F §8–§14, §40, Part C.
+
+Before a release candidate:
+
+- build native modules for every target and run their smoke tests;
+- verify asar integrity/fuses/security flags;
+- package per-user Windows NSIS plus required platform targets;
+- sign the installer and bundled native/binary artifacts; verify Authenticode/Developer ID/notarization;
+- test update from N−1 with signed metadata and staged rollout behavior;
+- launch the packaged app, exercise auth, SQLite, ripgrep, PTY, provider configuration, run stop, deep links, and recovery;
+- run redaction/security scans against source, output, installer, logs, diagnostics, and auth-site build;
+- publish an evidence index that names command, environment, timestamp, output/log, and exact claim.
+
+No unsigned installer is called production-ready. No calibration/performance/accessibility result is called green without sufficient evidence.
+
+---
+
+## 13. Per-increment execution loop
+
+Every implementation increment follows this exact loop:
+
+1. Select one PRD requirement with a concrete user-visible or backend outcome.
+2. Read its PRD section and all current source collaborators.
+3. Confirm the existing behavior is absent/partial/broken and identify the real contract.
+4. Implement the smallest coherent vertical slice: contract/backend → IPC → state → UI → keyboard/a11y → locale → error/recovery.
+5. Preserve existing behavior; do not introduce a second implementation.
+6. Add focused tests for pure logic and integration/e2e tests for real boundaries. Tests must assert real effects, not snapshots of fake arrays.
+7. Run the required gates:
+
+```text
+npx tsc --noEmit -p apps/renderer/tsconfig.json
+npm run typecheck
+npx vitest run <relevant tests>
+npm test
+npm run build
+npm run redaction-gate
+```
+
+For UI behavior also run the relevant Playwright test. For packaging/auth/runtime claims, run the real probe and record limitations.
+
+8. Update this workflow tracker, `memory.txt`, and `RESUME_HERE.md` with: what changed, PRD references, files, tests, commands, evidence paths, honest limitations, and the next task.
+9. Only then mark the increment done. If a gate fails, leave it in-progress with the failure and fix it before moving on.
+
+---
+
+## 14. Current tracker (honest starting point)
+
+**Full-PRD traceability:** `docs/arreui-coverage.md` now covers all115 main/B/C/AI/API/
+Environment/Electron section groups and30 prioritized backlog areas. Run
+`npm run prd:coverage` to check structural completeness—not implemented-feature
+completion. Work across this complete backlog, not indefinitely on Run Ledger alone.
+
+The repository already contains substantial implementation from earlier work. That existing code is not assumed complete by this workflow; it must be revalidated through the audit/evidence process above.
+
+- [x] PRD `arreui.txt` read and this PRD-first workflow created.
+- [x] Existing app/repository structure inspected.
+- [x] Fresh baseline command run and recorded in `outputs/meridian/baseline.log` (typecheck 0, 263 files/3693 tests, build 0, redaction 0); the full §3.2 matrix is still pending.
+- [ ] Boundary/security audit reconciled against Part F §2–§4.
+- [x] Shared provider generation verification slice implemented and fully gated (typecheck, 264/3697 tests, build, redaction); live credentials remain user/environment gated.
+- [x] CODE model catalogue now carries verified truth and disables unverified model selection; fully gated in `outputs/meridian/code-model-truth-*`.
+- [ ] Run/task/ledger/permission/checkpoint evidence matrix complete (durable producer/checkpoint slice plus durable scoped permission grants + revocation + ordered decision trace now implemented, that decision trace is now surfaced in the Run Ledger UI, the seven-mode execution allowlist is now enforced as rule 1 in the ToolRunner before trust/policy/grants/approval, and the ledger run-detail header now DISPLAYS the resolved mode + ceiling + enforced-allowlist category chips; RESOLVED since 2026-10-02: the runs.execution_mode column (migration 23) + the seven-mode UI SELECTOR (live in ChatPane, threads through chat.send → run row → ToolRunner rule 1), the five-permission-mode router (rule 3 hard guards + rule 6 in PermissionService, 27 Oct) and the task-scope grant UI (ApprovalDialog offers task scope when the run is task-bound). STILL PENDING: batch approval, full-producer matrix (CODE/computer-use/scheduler threading the mode gate themselves), mode-switch-at-step-boundary events).
+- [ ] Workspace/editor/terminal/Git/runtime evidence matrix complete.
+- [ ] Shared AI provider/tool-router evidence complete across Agent and CODE.
+- [ ] Memory/extensions/settings/notifications/recovery evidence complete.
+- [ ] Accessibility/visual/performance/human QA evidence complete.
+- [ ] Signed release/update evidence complete.
+
+### Immediate implementation order after this file
+
+1. Run the fresh baseline and inspect its failures; do not blindly repeat old test-only work.
+2. Finish any real regression found by the baseline, prioritizing security, dead controls, persistence, and user-visible correctness.
+3. Continue one vertical slice at a time from the highest-value incomplete PRD requirement. Prefer real runtime wiring over cosmetic polish.
+4. Keep external auth/dashboard/signing tasks explicitly blocked when they require the owner or credentials; work on unblocked product slices rather than fabricating a pass.
+
+### Restart prompt for the next AI builder
+
+> Continue SXCLAW in `C:\Users\SIDHU\Documents\NEWAP`. Read `arreui.txt`, then `workflow.txt`, `memory.txt`, and `RESUME_HERE.md` before editing. `workflow.txt` is the PRD-first plan and replaces any older workflow. Work directly in the app, one coherent vertical slice at a time. First run the current baseline/evidence checks and inspect the real source; never trust a previous “done” claim without a current command or an explicit external limitation. Preserve working chat, meetings, CODE IDE, voice, auth, provider, terminal, Git, memory, skills, computer-use, and security behavior. Follow `arreui.txt` §2/P1–P10, §3.2 evidence tests, §15–§42, and Part E/F. No fake arrays, timers, random progress, dead buttons, or misleading status. Use typed contracts and the existing backend path; never create a second FS/Git/redaction/context/permission/auth system. Keep renderer privileged APIs behind typed preload/IPC. Maintain en+hi locale parity for all new UI copy, strict TypeScript, keyboard access, focus management, reduced motion, and color-not-alone semantics. After each increment run relevant tests plus `npm run typecheck`, `npm test`, `npm run build`, and `npm run redaction-gate`; run Playwright/package/probes when claiming those surfaces. Update `memory.txt` and `RESUME_HERE.md` after every increment and at least every 7–8 minutes with completed/pending work, PRD references, evidence logs, limitations, and this restart prompt. Do not commit/push or expose secrets. Continue working until the user says stop.
+
+---
+
+## 15. Evidence record format
+
+### [DONE 2026-09-29 16:31] Provider generation verification vertical slice — all gates green
+
+**PRD:** Part F AI requirements §§3, 4, 20–24; §30 secrets; §35 persistence; Part F §3.4 tool boundary.
+**Outcome:** Discovery now caches real model metadata but no longer claims readiness. A selected model is verified by a real streaming generation probe, safe verification metadata is persisted, and Agent/CODE/chat/schedules/computer-use reject unverified models. API keys remain vault-only. ProviderSettings has localized loaded/verification-required/verifying/verified/failure states and no longer auto-selects the first model.
+**Files:** shared provider contracts/index; database migration 16 + repository; provider verification helper/test; main IPC + preload; ProviderSettings/useChat/locales; ChatService/CodeChatService/CodeAgentService/schedule executor/computer-use gates.
+**Checks observed:** fresh baseline passed before edits (`outputs/meridian/baseline.log`); full typecheck 0; focused tests passed; build 0 (`outputs/meridian/provider-build.log`); redaction 0 (`outputs/meridian/provider-redaction.log`); final full `npm test` passed 264 files / 3697 tests (`outputs/meridian/provider-test-retry.log`). The earlier paletteScale timing ratio failure was a flaky first run; the final retry is the recorded full result.
+**Honest limitations:** no live provider credential was used; the generation helper is tested with deterministic adapters, not a claim that a user’s cloud key works. Tool-calling capability is not claimed by the generation probe.
+**Next:** the provider slice is complete. The next increment exposes verification truth in the CODE model catalogue so unverified fetched models are visible as disabled/not-ready rather than failing only after Send.
+
+### [DONE 2026-09-29 16:41] CODE model catalogue verification truth
+
+**PRD:** arreui Part F AI requirements §§3, 14, 20–24; §32 color/shape semantics; §35 shared persistence.
+**Outcome:** `CodeChatModel.verified` is now typed from the same persisted provider verification record. CODE keeps discovered unverified models visible for truthful availability, but the store only selects verified models; the model menu disables unverified choices and labels them with a warning icon plus localized “Verify in Settings before use”. `defaultRef` only points at a verified model. Main send/agent paths already reject unverified refs.
+**Files:** `packages/shared-contracts/src/code-chat.ts`, `apps/desktop/src/main/code-chat-service.ts`, `apps/renderer/src/code/ai-store.ts`, `apps/renderer/src/code/CodeAIDock.tsx`, `apps/renderer/src/styles.css`, `apps/renderer/src/locales/en.ts`, `apps/renderer/src/locales/hi.ts`.
+**Checks:** typecheck 0; focused code/provider contracts 13/13; build 0 (`outputs/meridian/code-model-truth-build.log`); full npm test 264 files/3697 tests (`outputs/meridian/code-model-truth-test.log`); redaction 0 (`outputs/meridian/code-model-truth-redaction.log`).
+**Honest limitation:** no live cloud key was used; this verifies state propagation and execution gates, not provider availability.
+**Next:** the catalogue truth slice is complete. Capability-aware tool gating is recorded below; then choose the next substantive arreui gap.
+
+### [DONE 2026-09-29 23:17] Durable producer coverage, replay invalidation, and checkpoint revert
+
+**PRD:** arreui §§16–17, §26, §34–§36; workflow §§4.2–4.4; Part F §3.2–§3.4.
+**Outcome:** Schedule execution, Code Agent, and Computer Use now create durable Run Ledger tasks/runs and append bounded lifecycle/tool/approval/step summaries. New producer origins are `automation`, `code`, and `computer-use`; migration 18 preserves v17 rows and accepts them. A main-only ledger helper publishes typed invalidations; IPC/preload exposes `runs:event`, and the renderer re-reads real SQLite detail rather than polling or inventing state. A content-addressed `CheckpointStore` snapshots pre-write bytes for production Code Patch applies and exposes a real revert IPC path; checkpoint creation/revert events are ledgered. Computer Use projects safe action summaries from its existing audit chain and keeps raw task text, screenshots, questions, coordinates, arguments, output, and credentials out of SQLite.
+**Files:** `apps/desktop/src/main/run-ledger.ts`, `checkpoint-store.ts`, producer services, `code-patch-service.ts`, main/preload/shared Run Ledger contracts, renderer Run Ledger panel/store, migration 18, producer/checkpoint/audit/database tests.
+**Checks:** full `npm test`, `npm run build`, `npm run redaction-gate`, and `npm run typecheck` green; focused producer/checkpoint/database tests green. Evidence: `outputs/meridian/ledger-producers-final-test.log`, `ledger-producers-final-build.log`, `ledger-producers-final-redaction.log`; E2E is running/recorded separately when complete.
+**Honest limitations:** no live cloud provider credential, Windows native Computer Use session, packaged clean-VM, human accessibility, signed release, or full checkpoint UI was claimed. The checkpoint revert backend is real, but Run detail still needs a user-facing revert dialog and file diff/recovery evidence. Scheduler retry/overlap remains in the separate schedule domain and is not yet correlated to the generic Run Ledger ID for provider-selection failures.
+**Next:** inspect the E2E result, then add Run detail event filters/export and a user-facing checkpoint/revert review only through the real IPC service; continue the workspace/runtime/Git/LSP evidence matrix without faking unrun capabilities.
+
+### [DONE 2026-09-29 16:53] Capability-aware Agent/tool execution
+
+**PRD:** arreui Part F AI requirements §§7, 14, 20–24; §30 permission/tool boundary; §34 observability.
+**Outcome:** provider verification now augments safe metadata with `tools` only when the real fetched model metadata advertises a tool capability. Interactive Chat only supplies tool definitions when that capability is verified; Code Agent and Computer Use reject verified-generation models that do not support tools. Existing schedules remain generation-only. Test fixtures explicitly declare tools where tool execution is expected.
+**Files:** `apps/desktop/src/main/index.ts`, `apps/desktop/src/main/chat-service.ts`, `apps/desktop/src/main/code-agent-service.ts`, plus provider/code tests.
+**Checks:** typecheck 0; focused 23/23; build 0 (`outputs/meridian/capability-gate-build-retry.log`); full npm test 264 files/3697 tests (`outputs/meridian/capability-gate-test.log`); redaction 0 (`outputs/meridian/capability-gate-redaction.log`).
+**Honest limitation:** capability truth depends on the provider's advertised model metadata; absence means no tools rather than a guess. No live provider credential was used.
+**Next:** select the next substantive arreui gap.
+
+### [DONE 2026-09-30 05:47] Chat Run actions, checkpoint filesystem/focus E2E, CODE task ledger
+
+**PRD:** arreui §§16–17,22,26,31–35; workflow §§4.2–4.4,6.2; Part F receiving-boundary contracts.
+**Outcome:** Migration20 stores ID-only Chat source mappings and safe Agent settings. Typed `runs:action` invokes real Retry/Continue/Duplicate through existing ChatService, with parent/kind/task/session linkage, workspace/provider/capability checks, busy exclusion and no guessed replay. Renderer uses backend availability, explicit confirmations, bounded continuation input, errors and abort. Real Electron checkpoint fixture proves external-conflict preservation, exact selected-file restore and persisted event. Stable portal fixes asynchronous Tab trap and successful focus return; file deselection/reselection and explicit re-review now work. Separate list/detail request generations prevent stale cache races. Terminal status/endedAt no longer drift after checkpoint events. TaskRunLedger projects actual CODE task lifecycle/exit/duration/byte-count metadata without command/output contents; real stderr+exit3 subprocess test passes.
+**Files:** ChatService/run-actions tests; main/preload/shared Run Ledger contracts; migration20/run-ledger repository/tests; CheckpointReviewDialog/RunLedgerPanel/store/model/locales/styles; TaskRunLedger/tests; tests/e2e checkpoint fixture/spec/harness/strict tsconfig.
+**Checks:** final build (including full typecheck) exit0; full Vitest273 files/3745 tests; redaction0/101 shipped files; full Playwright22/22 including conflict/restore/focus; strict E2E TypeScript0.
+**Evidence:** `outputs/meridian/run-actions-final-{build,test,redaction,e2e}.log`, `run-actions-e2e-typecheck.log`, `run-actions-focused.log`; detailed fixture scope in `tests/e2e/checkpoint-review.md`.
+**Honest limitations:** mapped Chat only (no historical/attachment/non-Chat replay), Retry regenerates selected conversation branch while keeping workspace changes, metadata review not text diff, no multi-file OS transactional rollback, no full provider-backed actions UI journey/live-cloud/clean-VM/signing/cross-platform/human QA claim. Runner observer is not a process supervisor; pre-spawn failure/timeout/process safety still needs work. Full PRD matrices remain unchecked.
+**Next:** runner launch-error/timeout/Stop safety and remaining producers; producer-owned replay contracts, task operations/virtualization, checkpoint diff/retention/every-write coverage, and remaining policy/workspace/environment/host evidence matrices.
+
+### [DONE 2026-10-02 09:42] Ledger-header mode + enforced-allowlist display (§30.3 rule 1 acceptance)
+
+**PRD:** arreui §17.1 (seven execution modes, each a tool allowlist + permission ceiling) and §30.3 rule 1 acceptance line: **"The Ledger header of every run shows the mode and its enforced allowlist."** Backlog #1; workflow §13. Builds directly on the 09:15 enforcement slice below.
+**Outcome:** Renderer-only (no migration, no new IPC): `RunDetail` already carries `run.mode` via `runs.get`, so this reads existing state and projects it onto the enforced allowlist. `runLedgerModel.ts` adds `runModeCapability(mode: RunLedgerMode)` → `{executionMode, ceiling, categories}`: it resolves the legacy ledger mode through the SAME `resolveExecutionMode` alias the ToolRunner uses (`act`/`autopilot`→`agent`) then reads `MODE_CAPABILITIES[executionMode]` — the SAME contract the runner enforces as rule 1 — so the header is a faithful projection of the mode's capability, never a per-run guess about what any individual action was allowed to do (that truth stays in the durable decision trace shown below it). `RunLedgerPanel.tsx` (production, mounted via the PanelContent Runs branch in App.tsx): after the facts `<dl>`, a new `<section class="run-ledger-allowlist">` headed "Mode allowlist" shows the resolved `executionMode` as machine-truth `<code>`, a localized ceiling chip (read-only tinted with `--state-verified` to mark the hard cap — the word carries the meaning, colour only reinforces), and the permitted `ActionCategory` set as `<code>` chips (aria-labelled by the hint). The pre-existing raw `selected.mode` fact and the run-list row `{run.mode}` text are deliberately LEFT UNCHANGED (machine-truth + list consistency). EN/HI gain 5 key-identical keys (`runsModeAllowlist`, `runsModeAllowlistHint`, `runsModeCeilingReadOnly/UserSelected/Recipe`); `styles.css` adds the `.run-ledger-allowlist` block with existing tokens only, no animation (reduced-motion safe). SEPARATE root-cause fix surfaced by the full gate run: `PermissionRepository.listDecisions` ordered `decided_at, id` and `id` is a `randomUUID`, so same-millisecond decisions tie-broke randomly (measured 2/5 failing in `permission-service.test.ts`); fixed to `decided_at, rowid` (insertion = chronological), which also makes the Run Ledger decision trace render in true chronological order.
+**Files:** apps/renderer/src/runs/runLedgerModel.ts(+test — `runModeCapability` + 1 case), RunLedgerPanel.tsx (ceilingLabel + modeCapability + allowlist section), apps/renderer/src/locales/en.ts/hi.ts (5 keys each), apps/renderer/src/styles.css; packages/database/src/permission-repository.ts (listDecisions ordering fix).
+**Checks:** build+full typecheck exit0 (electron-vite built ~56s); renderer tsc exit0; full Vitest 281 files/3853 tests (+1 case in runLedgerModel.test.ts, no new file); redaction0/101 shipped files/4 canaries; full Playwright 24/24; strict E2E TypeScript0; PRD structure 115/30 passed. Flake fix verified deterministic: permission-service.test.ts 10/10, permission-repository.test.ts 5/5.
+**Honest limitations:** This DISPLAYS the mode's enforced allowlist; it does NOT yet let the user SELECT a non-agent mode, so with the current `act`→`agent` alias the shown allowlist is always Agent's full eight-category set in production. It becomes a real restriction only once the seven-mode UI selector (still pending #1) threads Code/Plan/Debug/Review into runs. No `RunDetail`/`runs.get` shape change; no new producer. No live-cloud/signed-release/native-Computer-Use/clean-VM/human-QA claim.
+
+### [DONE 2026-10-02 09:15] Execution-mode allowlist enforced before policy (seven modes, rule 1)
+
+**PRD:** arreui §17.1 (seven execution modes, each a tool allowlist + permission ceiling) and §30.3 rule 1 (the mode allowlist is the FIRST decisive gate — the tool router rejects any call outside the active mode's allowlist, logged "Blocked by mode.", before hard denies/guards/workspace policy/grants/permission-mode default/prompt). Backlog #1; workflow §13.
+**Outcome:** Closes the gap that the ToolRunner ran ANY tool regardless of mode — there was no mode-allowlist layer. This adds a NEW distinct layer (not a second permission system) as the first decisive gate, fail-closed. `packages/shared-contracts/src/sentinel/modes.ts` (new): `executionModeSchema` enumerates the seven PRD modes `ask|plan|agent|code|debug|review|automate` and rejects the legacy `act`/`autopilot` vocabulary. `MODE_CAPABILITIES` maps each mode to `{ceiling, allowedCategories}`: ask/plan/review = read-only (`read`); code/debug = user-selected (`read,write,delete,system_change` — workspace file R/W + delete + in-workspace exec, with computer control and network excluded); agent = user-selected (all eight categories — the permission engine, not the mode, blocks model-driven credential and gates payment/destructive); automate = recipe ceiling, fail-closed to `read` without a manifest. `evaluateModeCapability(mode, category, {recipeCategories?})` returns `{allowed}` or `{allowed:false, reason:'blocked_by_mode'}`; Automate widens ONLY by manifest ∩ mode and never widens a read-only mode. `isReadOnlyMode` marks the hard read ceiling no grant can escalate. `resolveExecutionMode` aliases the legacy persisted ledger enum (`act`/`autopilot`→`agent`, `ask`/`plan` unchanged) so enforcement is live WITHOUT a breaking `run_ledger.mode` migration. `tool-runner.ts`: `ToolExecutionOptions.mode?` is optional (absent = no gate, preserving existing callers/tests); when present the gate runs right after the streaming report and before the untrusted-workspace check, and a category outside the allowlist is reported "Blocked by mode." with policy/grants/approval never consulted. `chat-service.ts`: `#runTurn` threads `mode = resolveExecutionMode(tools.length > 0 ? 'act' : 'ask')` into `toolRunner.execute` — `act`→`agent` admits all categories (defers to the existing policy → no behavior change today, confirmed by the still-green act-mode chat test); `ask`→read-only but tools are empty there so nothing executes.
+**Files:** packages/shared-contracts/src/sentinel/modes.ts(new)/modes.test.ts(new), run-ledger.ts (RunLedgerMode type exported), index.ts (export); apps/desktop/src/main/tool-runner.ts/tool-runner.test.ts (new "ToolRunner mode allowlist" describe), chat-service.ts.
+**Checks:** build+full typecheck exit0; renderer tsc exit0; full Vitest 281 files/3852 tests (+1 file modes.test.ts, +12 tests = 8 modes + 4 tool-runner); redaction0/101 shipped files/4 canaries; full Playwright 24/24; strict E2E TypeScript0; PRD structure 115/30 passed.
+**Honest limitations:** The gate is live and correct but, with the current `act`→`agent` alias, restricts NOTHING in production today — Agent admits every category; it begins restricting only once Code/Plan/Debug/Review are surfaced as user-selectable modes and threaded in. Still pending on this axis: the `run_ledger` mode-enum migration (`ask/plan/act/autopilot`→seven modes); the seven-mode UI selector + the ledger-header allowlist display ("The Ledger header of every run shows the mode and its enforced allowlist"); the five-permission-mode router (Read-only/Ask every time/Trust task/Trust workspace/Full access) unified with this gate; Automate recipe-manifest ∩ wiring; mode-switch-at-step-boundary logged events; batch approval; task-scope grant UI; and threading the gate into CODE/computer-use/scheduler and the other tool producers (chat is the only producer threading mode so far). No live-cloud/signed-release/native-Computer-Use/clean-VM/human-QA claim.
+
+### [DONE 2026-10-02 08:50] Permission decision trace surfaced in the Run Ledger
+
+**PRD:** arreui §34 observability (per-event permission decision, provenance). Builds on the durable grants/decisions slice below; workflow §13.
+**Outcome:** The `permission_decisions` trace was persisted end-to-end (`PermissionService.authorize` records a decision on every path; the tool runner threads its id onto `events.permission_decision_id`) but was write-only — never read in the renderer. This renderer-only slice (no migration, no new IPC) surfaces it truthfully. `runLedgerModel.ts` adds `permissionOutcomeTone` (allowed/granted/confirmed→success, denied/blocked→danger, timeout→warning) and `indexDecisions` (Map by id; a missing id renders nothing, never a fabricated decision). `runLedgerStore` gains a `decisions[]` slice: `selectRun` fetches `desktopApi.permissions.listDecisions({runId})` after a successful `runs.get`, in its own try/catch — non-fatal (a trace read failure never blanks a loaded run) and stale-guarded by `detailSerial`; `clearSelection` and every `detail:null` branch reset it; rows are set only from an acknowledged `ok` result. `RunLedgerPanel` (production, mounted via the PanelContent Runs branch in App.tsx) renders an inline toned outcome annotation (outcome + decidedBy) on each gated event and a new "Permission decisions" subsection: toned outcome, decidedBy label, tool key and `category · tier` as machine-truth `<code>`, a "Remembered: {scope}" + expiry line only when a grant was persisted (reusing the existing scope/expiry locale keys), and the decidedAt timestamp. Tone follows the `.run-ledger-status` map (never colour alone); CSS uses existing tokens with no animation (reduced-motion safe). The 13 EN/HI `runsPermission*` keys added last session are now consumed.
+**Files:** apps/renderer/src/runs/runLedgerModel.ts(+test), runLedgerStore.ts(+test), RunLedgerPanel.tsx; apps/renderer/src/styles.css.
+**Checks:** build+full typecheck exit0; renderer tsc exit0; full Vitest 280 files/3840 tests (+6); redaction0/101 shipped files/4 canaries; full Playwright 24/24; strict E2E TypeScript0; PRD structure115/30 passed.
+**Honest limitations:** This makes the already-persisted trace visible; it adds no new decision producers, no batch/mode UI, and no decision-specific filtering beyond the existing event filters. `RunDetail`/`runs.get` are unchanged — the trace is read via the separate `listDecisions` IPC.
+
+### [DONE 2026-10-02 08:20] Durable scoped permission grants + decision trace + Settings access panel
+
+**PRD:** arreui §30 (A30) permission/tool boundary; §§34–35 observability/data safety; workflow §§8.1, 13.
+**Outcome:** Migration 22 `add_permission_grants_and_decisions` (schema head now 22) adds durable `permission_grants` (scope task|workspace|global, category, tool_key, created_at, nullable expires_at, revoked_at) and a `permission_decisions` trace backing `events.permission_decision_id`, under the existing verified pre-migration VACUUM-INTO backup. `packages/shared-contracts/src/sentinel/grants.ts` adds `.strict()` grant/decision contracts with task>workspace>global specificity and exact tool-key matching (no wildcard). `PermissionService.authorize` mints a grant only on an approved model action with a chosen remembered scope; `listGrants`/`revokeGrant` return the true active set and `listDecisions` the ordered trace, over typed receiving-side IPC `permissions:listGrants/revokeGrant/listDecisions` and a preload `permissions` group — there is no public create IPC. Renderer: ApprovalDialog gains an Once/This-workspace/Everywhere remember-scope chooser; `useChat.respondToApproval(approved, grantScope)` forwards it; a new `PermissionsPanel` is mounted in the production RightPanel Settings tab (PanelContent, App.tsx — not a fixture) to list grants with localized scope/category(Reach)/tool-key/granted/expiry, revoke behind a two-step confirm, refresh, and show honest empty/loading/error states set only from acknowledged IPC results (busy lock via useRef, no optimistic success). EN/HI key-identical locale additions; reduced-motion-safe CSS using existing tokens; ChatPane's explicit inline `text` interface received the 5 new approval keys.
+**Files:** packages/database/src/migrations.ts(22)/database.test.ts/migration-backup.test.ts/permission-repository.ts; packages/shared-contracts/src/sentinel/grants.ts; apps/desktop/src/main/permission-service.ts/test.ts, index.ts(IPC), preload/index.ts; apps/renderer/src/useChat.ts, components/ApprovalDialog.tsx/PermissionsPanel.tsx/PanelContent.tsx/ChatPane.tsx, locales/en.ts/hi.ts, styles.css; tests/e2e/permissions-access.spec.ts.
+**Checks:** build+full typecheck exit0; full Vitest 280 files/3834 tests; redaction0/101 shipped files/4 canaries; full Playwright 24/24 (adds permissions-access); strict E2E TypeScript0; PRD structure115/30 passed.
+**Honest limitations:** This slice mints only workspace+global grants (UI offers Once/This-workspace/Everywhere; task_id stays null) and does NOT implement the seven-execution/five-permission unified mode router, batch approval, task-scope grant UI, or outer runtime coordination. The E2E does not mint a grant — grants require a provider-driven approval that offline E2E cannot produce and there is no create IPC; the authorize→grant matrix is covered by permission-service.test.ts. No live-cloud/signed-release/native-Computer-Use/clean-VM/human-QA claim.
+
+### [DONE 2026-09-30 09:36] Indefinite interactive approval default
+
+**Outcome:** `ApprovalGateway` no longer silently times out production interactive consent. With no injected timeout it keeps the request pending until explicit approval, denial, cancellation, or UI delivery failure; `timeoutMs` remains an explicit test/integration option. The far-future protocol expiry and EN/HI dialog copy are honest about the new behavior. Focused approval tests and complete typecheck pass.
+
+**Honest limitations:** This does not implement the complete mode/grant router, trust-task/workspace grants, batch approval, optional reminder, durable decision trace or unattended scheduler policy. Timeout remains available only when an integration explicitly supplies it.
+
+### [DONE 2026-09-30 09:24] Model-driven ToolRunner pre-write checkpoint integration
+
+**Outcome:** Added a typed `checkpointBeforeWrite` seam to `@openassist/tools` execution context and `ToolRunner`. Chat passes the real ledger turn ID; after trust/policy/approval and before a model-driven file mutation, production ToolRunner calls the existing content-addressed `CheckpointStore`. Snapshot failure is fail-closed and the tool does not execute. Workspace-relative file and exact-edit tools invoke the hook at their mutation boundary, and trust/workspace scope is rechecked after approval and before/after snapshot. Code task trust now covers `run`, `runToCompletion`, and `runUntilReady`, including revocation during async detection. A real integration test executes an approved write against SQLite/CheckpointStore and restores original bytes. Focused ToolRunner/CheckpointStore/task tests pass; typecheck passes.
+
+**Honest limitations:** This covers model-driven file-path mutations, not CodeWorkspace user-editor writes, directory tree snapshots for trash, full-run earliest-preimage restore, diff/retention/GC, shell/network/package side effects, or every producer. No transactional OS rollback claim. Final gates: typecheck/build/redaction/coverage exit 0; full Vitest 277 files / 3806 tests; focused checkpoint Electron E2E 1/1.
+
+### [DONE 2026-09-30 09:09] First unified workspace-trust enforcement slice
+
+**Outcome:** Added typed `workspace-trust` contracts and IPC/preload methods. Trust is persisted per workspace root in SettingsRepository, defaults to untrusted for a root with no explicit record, and the production Trust Bar exposes an EN/HI keyboard-accessible toggle with honest no-workspace disablement. Untrusted roots now fail closed for model-driven non-read ToolRunner actions, CODE Agent propose/execute capabilities, and direct CODE task runs; trusted behavior retains existing approval and CODE permission gates. Added focused ToolRunner and CodeTaskService adversarial tests; `npm run typecheck` and the focused 38-test suite pass. Coverage tracker now records the slice while keeping broad POLICY/WORKSPACE/A30 status partial.
+
+**Honest limitations:** This is not the complete PRD policy router: five permission modes, seven execution modes, grants/expiry/revocation, ordered trace, all producers (Computer Use/Git/environment/LSP/extensions/scheduler), indefinite approvals, and full multi-root trust lifecycle remain pending. No whole-PRD completion claim. Full Vitest/build/typecheck/redaction/coverage passed; the post-slice Playwright run was 22/23 because one existing checkpoint-review run intermittently saw zero checkboxes, then the isolated checkpoint test passed; the CODE journey had the same kind of one-off failure in the first run and its isolated retry passed.
+
+### [DONE 2026-09-30 06:21] Full PRD coverage, runner safety, explicit memory, migration backups
+
+**PRD:** all sections tracked; implementation A17.3/A22/A27/A35, E14, F5/F7; workflow §§1,6,8.3.
+**Outcome:** Added `docs/arreui-coverage.md` mapping115 section groups and30 prioritized backlog areas with actual owners/acceptance tests; `npm run prd:coverage` guards structural traceability only. Unified CODE runner launch/timeout/readiness/cancel/Stop ownership, real spawn-error handling, fresh workspace/manifest validation and awaitable shutdown before DB close; localized true outcome reasons. Migration21 adds explicit manual global/workspace memory items, independent policies, enabled state, hard delete+10s Undo, atomic JSON import/native-save export; existing MemoryService/Markdown/daily notes preserved. Actual ChatService assembled-request tests prove disabled/deleted memory exclusion, including after DB/service restart. Memory Electron journey verifies UI/IPC/SQLite/files/restart. Added verified WAL-consistent pre-migration VACUUM INTO backups and fail-closed upgrade behavior.
+**Files:** coverage doc/check script/package script; runner/process helpers/contracts/tests/TaskRunLedger/CodeTasksPanel/reason model; MemoryControlsService/MemoryItemsRepository/migration21/MemoryService/typed memory IPC/preload/MemoryItemsPanel/locales/styles; database backup logic/tests; memory-controls E2E.
+**Checks:** build+full typecheck0; Vitest276 files/3788 tests; redaction0/101 shipped files; full Playwright23/23; strict E2E TypeScript0; PRD structure115/30 passed.
+**Evidence:** `outputs/meridian/coverage-memory-runner-final-{build,test,redaction,e2e,e2e-typecheck}.log`, `arreui-coverage-structure.log`, `memory-controls-focused.log`, `migration-backup-focused.log`.
+**Honest limits:** whole sections remain partial. Runner Windows fixture PID exits do not prove universal100/100≤3s or crash/orphan/cross-platform safety. Memory is manual notes for Chat/scheduled Chat, not learned proposals/why-used/CODE parity. Backup is not corrupt-DB recovery/retention/six-release/performance evidence. No live cloud/signing/clean-VM/human QA claim. Fixture Shell is not production-mounted and must not count as completed IA.
+**Next:** prioritize coverage backlog#2 unified policy/workspace trust or#4 every-write checkpoints; retain all30 areas, including missing Environment/editor/Git/AI/extensions/production Meridian architecture. Keep memory/handoff current approximately every5minutes.
+
+For each completed increment append a short record here:
+
+```text
+[DONE YYYY-MM-DD HH:MM]
+PRD: §...
+Outcome: ...
+Files: ...
+Tests/gates: ...
+Evidence: ...
+Honest limitations: ...
+Next: ...
+```
+
+### [DONE 2026-10-27 05:00] Thirteen gated increments: E25 categories → E8 provisioning core → E10 → §30.3 completion → app-boot fix
+
+**PRD:** arreui E25, E8.1–E8.6, E4, E10, E9.1, §30.1–30.4, §26.2; workflow §0/§13/§14.
+**Outcome:** E25 permission categories persisted end-to-end (migration 26), `deps_install` + the raw-installer redirect, the E8 artifact pipeline (download/verify/extract, tar.gz + zip, magic-byte dispatch), the E4 Ed25519 signed-catalog verifier, the E8.1/E8.2 job queue + consent as a main-process service recorded in the Run Ledger (migration 27), §30.3 rule-3 hard guards + rule-6 Full access, the E9.1 "Install dependencies" detected task + panel action with the E10 script-skip choice, the E25 `env.inspect` agent tool — and the CRITICAL fix of a production black-screen on "Continue offline" (React #185 from an unstable zustand selector, found by the first Playwright run since 2 Oct).
+**Checks:** typecheck 0; Vitest **326 files / 4406 tests**; build 0; redaction 0; **Playwright 26/26** (incl. the new E9.1 install journey); prd:coverage `{working:0, partial:92, missing:10, unverified:12, external-blocked:1}`.
+**Honest limitations:** no production catalog (pinned key/URL) so provisioning stays dormant; no IPC/UI for the install queue; E25's `env.ensure` install half and Ledger env.* filter names pending; batch approval + producer-side mode threading pending; no live-cloud/signed-release/human-QA claims. Details per increment in `memory.txt` (INC 14–27) and `docs/arreui-coverage.md` (27 Oct evidence blocks).
+**Next:** continue Part E per `docs/arreui-coverage.md` §8; ALWAYS run the Playwright suite after renderer-touching sessions.
+
+This record is deliberately concise; `memory.txt` remains the detailed power-cut handoff.

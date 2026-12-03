@@ -1,0 +1,324 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc100-terminal-languages-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc100-terminal-languages.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "diagnostics-ownership.spec.ts",
+      "file": "diagnostics-ownership.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "ESLint and language-server diagnostics coexist in Problems and clear independently",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 234718,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T15:14:04.407Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a8fbbf3b33fd1a26ba77-9590ed17ef1d5b0ebb3d",
+          "file": "diagnostics-ownership.spec.ts",
+          "line": 30,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "lsp-features.spec.ts",
+      "file": "lsp-features.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real server: hover text, F12 to a cross-file declaration, references and outline",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 240175,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 240000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 240000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 240000ms exceeded.\u001b[39m"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "Bundled setup retry E-INSTALL-PROBE The executable probe timed out.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T15:17:59.303Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc100-terminal-languages-results\\lsp-features-real-server-h-204f1-tion-references-and-outline\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "59eaa768e760c548bf2d-0f0f730953c348483211",
+          "file": "lsp-features.spec.ts",
+          "line": 28,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "terminal.spec.ts",
+      "file": "terminal.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "opens a real terminal, executes a command, and shows its output",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 115553,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-term-host .xterm')\nExpected substring: \u001b[32m\"5635678\"\u001b[39m\nReceived string:    \u001b[31m\"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\\\Users\\\\SIDHU\\\\AppData\\\\Local\\\\Temp\\\\sxclaw-terminal-aBJlFB> node -p \\\"1234 * 4567                         \"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-term-host .xterm')\u001b[22m\n\u001b[2m    19 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m       - unexpected value \"                                 \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>PS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB>  \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> notepad \"$env:USERPROFILE\\.codex\\config.toml\"\"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"********************************llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 *                              \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"66666666666666666666666666666666llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 456                          \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 4567                         \"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-term-host .xterm')\nExpected substring: \u001b[32m\"5635678\"\u001b[39m\nReceived string:    \u001b[31m\"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\\\Users\\\\SIDHU\\\\AppData\\\\Local\\\\Temp\\\\sxclaw-terminal-aBJlFB> node -p \\\"1234 * 4567                         \"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-term-host .xterm')\u001b[22m\n\u001b[2m    19 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m       - unexpected value \"                                 \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>PS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB>  \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> notepad \"$env:USERPROFILE\\.codex\\config.toml\"\"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"********************************llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 *                              \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"66666666666666666666666666666666llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 456                          \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 4567                         \"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\terminal.spec.ts:50:28",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\terminal.spec.ts",
+                      "column": 28,
+                      "line": 50
+                    },
+                    "snippet": "  48 |\n  49 |     // The calculated answer cannot be satisfied by the terminal echoing our input.\n> 50 |     await expect(terminal).toContainText('5635678', { timeout: 30_000 })\n     |                            ^\n  51 |\n  52 |     // A second command proves the session is interactive, not a snapshot.\n  53 |     await page.keyboard.type('node -p \"1234 + 4567\"')"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\terminal.spec.ts",
+                        "column": 28,
+                        "line": 50
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.code-term-host .xterm')\nExpected substring: \u001b[32m\"5635678\"\u001b[39m\nReceived string:    \u001b[31m\"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\\\Users\\\\SIDHU\\\\AppData\\\\Local\\\\Temp\\\\sxclaw-terminal-aBJlFB> node -p \\\"1234 * 4567                         \"\u001b[39m\nTimeout: 30000ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-term-host .xterm')\u001b[22m\n\u001b[2m    19 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m       - unexpected value \"                                 \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>PS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB>  \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> notepad \"$env:USERPROFILE\\.codex\\config.toml\"\"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"********************************llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 *                              \"\u001b[22m\n\u001b[2m    - locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m    - unexpected value \"66666666666666666666666666666666llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 456                          \"\u001b[22m\n\u001b[2m    2 × locator resolved to <div dir=\"ltr\" class=\"terminal xterm xterm-dom-renderer-owner-1 focus\">…</div>\u001b[22m\n\u001b[2m      - unexpected value \"77777777777777777777777777777777llllllllllllllllllllllllllllllllPS C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-terminal-aBJlFB> node -p \"1234 * 4567                         \"\u001b[22m\n\n\n  48 |\n  49 |     // The calculated answer cannot be satisfied by the terminal echoing our input.\n> 50 |     await expect(terminal).toContainText('5635678', { timeout: 30_000 })\n     |                            ^\n  51 |\n  52 |     // A second command proves the session is interactive, not a snapshot.\n  53 |     await page.keyboard.type('node -p \"1234 + 4567\"')\n    at D:\\NEWAP\\tests\\e2e\\terminal.spec.ts:50:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T15:22:13.397Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc100-terminal-languages-results\\terminal-opens-a-real-term-bd542-ommand-and-shows-its-output\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\terminal.spec.ts",
+                    "column": 28,
+                    "line": 50
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "8f9206fb64e745a9d86f-5a164319e12ec760c921",
+          "file": "terminal.spec.ts",
+          "line": 16,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-29T15:13:55.373Z",
+    "duration": 613670.6109999999,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

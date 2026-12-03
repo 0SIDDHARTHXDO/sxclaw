@@ -1,0 +1,16 @@
+{
+  "session": "R",
+  "recordedAt": "2026-11-04",
+  "status": "partially-complete/environment-blocked",
+  "typecheck": { "exitCode": 0 },
+  "unit": { "exitCode": 0, "filesPassed": 432, "filesSkipped": 4, "testsPassed": 5158, "testsSkipped": 6, "durationSeconds": 163.59 },
+  "build": { "exitCode": 0, "mainBytes": 2423963, "preloadBytes": 573969, "entryBytes": 2327990, "codeBytes": 1407246, "monacoBytes": 7666972 },
+  "playwright": { "exitCode": 0, "passed": 150, "skipped": 6, "failed": 0, "total": 156, "durationMinutes": 18.8, "retries": 0 },
+  "visual": { "exitCode": 0, "passed": 23, "total": 23, "baselineChanged": false },
+  "redaction": { "exitCode": 0, "files": 108, "bytes": 35727879, "canariesPassed": 4 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60 },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "notAcceptanceEvidence": true },
+  "realNativeEvidence": ["MSVC 19.44.35228 x64 compile/run", "intentional real compiler failure", "CMake configure/build/run through CodeTaskService", "Electron UI configure/build/run with ui-native-answer=42", "two real window project/selection isolation"],
+  "blocked": [".NET SDK compilation and managed DAP", "native DAP debugging", "Android SDK/Gradle/APK/device", "official emulator/image/AVD boot", "Flutter run/debug/hot reload/test", "M10", "VAVD-M5", "Flutter M12"],
+  "repository": { "headUnborn": true, "stagedFiles": 0, "commit": false, "push": false, "externalInstallation": false }
+}

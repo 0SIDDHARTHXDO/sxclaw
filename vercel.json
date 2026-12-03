@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node website/scripts/build-static.mjs",
+  "outputDirectory": "dist/site",
+  "rewrites": [
+    { "source": "/release.json", "destination": "/api/release?kind=info" },
+    { "source": "/updates/windows/latest.yml", "destination": "/api/release?kind=feed" },
+    { "source": "/download/windows", "destination": "/api/release?kind=latest" },
+    { "source": "/updates/windows/:file", "destination": "/api/release?kind=asset&file=:file" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+      { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }
+    ] }
+  ]
+}

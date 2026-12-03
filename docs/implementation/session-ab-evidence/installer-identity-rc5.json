@@ -1,0 +1,10 @@
+﻿{
+    "Path":  "C:\\Users\\SIDHU\\Documents\\NEWAP\\release\\session-ab-rc5\\SXCLAW-0.1.0-rc.ab.5-x64-unsigned.exe",
+    "Version":  "0.1.0-rc.ab.5",
+    "Product":  "SXCLAW",
+    "SignatureStatus":  "NotSigned",
+    "SignerSubject":  null,
+    "Size":  209881763,
+    "SHA256":  "10A767DDA55A957723D16AE10F77D1DB1347D14C9B1FA30D0D02E78938C124F5",
+    "InstallerExecuted":  false
+}

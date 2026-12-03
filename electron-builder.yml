@@ -1,0 +1,141 @@
+# Packaging config for OpenAssist Desktop.
+#
+# This produces installers from the electron-vite output in out/. It is NOT run
+# in CI by default and has NOT been executed in this environment — a real signed
+# build needs (a) `npm install` so electron-builder is present, (b) app icons in
+# build/, and (c) YOUR code-signing materials supplied as environment variables
+# (never committed). The config is written; the signing identity is yours to add.
+appId: com.siddharth.sxclaw
+afterPack: scripts/package-code-workbench.cjs
+productName: SXCLAW
+copyright: Copyright © Siddharth
+
+directories:
+  output: release
+  buildResources: build
+
+# electron-vite emits main, preload and renderer into out/. Ship exactly that
+# plus the production node_modules electron-builder resolves from package.json.
+files:
+  - out/**/*
+  - package.json
+
+# BUNDLED RUNTIME (shipping): the default runtime ships INSIDE the installer so a
+# fresh install works offline with no hosted catalog. `scripts/prepare-bundled-runtime.mjs`
+# writes build/bundled/{bundled-runtimes.json, <artifact>} after verifying the
+# artifact against the upstream publisher's checksums at BUILD time; the app verifies
+# the manifest hash again before extracting anything, then probes/registers it.
+# The catalog stays available for optional/future toolchains.
+extraResources:
+  - from: build/bundled
+    to: bundled
+    filter:
+      - "**/*"
+
+# VISUAL C++ RUNTIME (shipping): onnxruntime-node is built with /MD and needs
+# msvcp140/vcruntime140/vcruntime140_1 at load time. A machine without the VC++
+# redistributable fails with "The specified module could not be found" the first
+# time the AI runtime loads. The DLLs must sit IN THE NATIVE MODULE'S DIRECTORY:
+# node loads the binding with LOAD_WITH_ALTERED_SEARCH_PATH, whose alternate
+# search order starts at the binding's own directory and SKIPS the application
+# (exe) directory — so exe-root copies are never consulted for this chain.
+# Shipping the five redistributable DLLs next to onnxruntime_binding.node makes
+# the AI runtime work on every machine — no admin, no separate redist installer.
+# Windows-only resources are declared under win, never copied into Unix packages.
+
+# The sign-in callback scheme (AUTH_PROTOCOL in main/index.ts). Supabase sends
+# the browser back to axiom://auth-callback after Google sign-in and after an
+# email confirmation link. Declaring it here makes the installer register it
+# (and remove it on uninstall) and puts it in the macOS Info.plist, where
+# app.setAsDefaultProtocolClient alone is not enough.
+protocols:
+  - name: SXCLAW sign-in
+    schemes:
+      - axiom
+
+# Native modules are NOT rebuilt from source. Every native dependency ships a
+# prebuilt N-API binary that loads unchanged in both Node and Electron 44:
+# better-sqlite3 13 (prebuilds/win32-x64.node), node-pty 1.1 (prebuilds/win32-x64
+# pty.node + conpty.node + the bundled conpty.dll/OpenConsole.exe), and
+# onnxruntime-node. A source rebuild of node-pty needs winpty's GetCommitHash.bat
+# via `cmd /c` and fails in shells that set NoDefaultCurrentDirectoryInExePath,
+# so rebuilding would only add a toolchain dependency for zero benefit.
+npmRebuild: false
+
+# Anything the OS loads or executes directly (native addons, DLLs, helper .exe
+# files, worker scripts) must live on the real filesystem, not inside app.asar:
+# node-pty's conpty.dll / OpenConsole.exe / conout worker, and ripgrep's rg.exe
+# that CODE search spawns.
+asarUnpack:
+  - "**/*.node"
+  - "**/node_modules/node-pty/**"
+  - "**/node_modules/@vscode/ripgrep-*/bin/**"
+
+win:
+  extraResources:
+    - from: build/windows/task-job.exe
+      to: task-job.exe
+    - from: build/windows/task-job-build.json
+      to: task-job-build.json
+  extraFiles:
+    - from: build/vc-runtime
+      to: .
+      filter:
+        - "*.dll"
+    - from: build/vc-runtime
+      to: resources/app.asar.unpacked/node_modules/onnxruntime-node/bin/napi-v6/win32/x64
+      filter:
+        - "*.dll"
+  target:
+    - nsis
+  # Signing: set WIN_CSC_LINK (path/base64 of your .pfx) and WIN_CSC_KEY_PASSWORD
+  # in the environment. Left unset here on purpose — no certificate is bundled.
+  icon: build/icon.ico
+
+# Full assisted wizard (not one-click): welcome page, license/components-style
+# flow, per-user or per-machine choice, custom install directory, desktop +
+# Start-Menu shortcuts, and a finish page that offers to launch SXCLAW.
+nsis:
+  include: build/installer.nsh
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SXCLAW
+  menuCategory: SXCLAW
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  # Installer wizard language. English only on purpose: the NSIS 3.0.4.1 build
+  # bundled in electron-builder's cache ships a malformed Hindi.nsh (unterminated
+  # string on line 128) that aborts the whole installer compile if hi_IN is
+  # requested. The APP still ships full en/hi UI — this governs only the
+  # installer's own wizard chrome. Re-add hi_IN once the upstream file is fixed.
+  installerLanguages:
+    - en_US
+  # These point at optional custom wizard art; electron-builder falls back to
+  # its stock wizard graphics when the files are absent, so the build still
+  # succeeds before you add branded art.
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+
+mac:
+  target:
+    - dmg
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  # Notarization needs APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID.
+  hardenedRuntime: true
+
+linux:
+  target:
+    - AppImage
+  category: Utility
+  icon: build/icon.png
+
+# Auto-update: wire an update feed (e.g. generic/S3/GitHub) here when a release
+# channel exists. Deliberately omitted until there is a signed release to serve,
+# because an unsigned or unverified update channel is a security regression.
+publish: null

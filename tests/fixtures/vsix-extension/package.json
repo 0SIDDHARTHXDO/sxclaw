@@ -1,0 +1,105 @@
+{
+  "name": "fixture-explorer",
+  "publisher": "sxclaw",
+  "version": "1.0.0",
+  "displayName": "SXCLAW Fixture Explorer",
+  "description": "A real VSIX fixture: contributed activity-bar container, async tree view, commands, menus, settings and a keybinding.",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onView:sxclawFixture.tree",
+    "onCommand:sxclawFixture.refresh"
+  ],
+  "sxclaw": {
+    "tier": 1,
+    "permissions": ["commands", "notifications", "views", "configuration"]
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sxclawFixture",
+          "title": "Fixture",
+          "icon": "media/fixture.svg"
+        }
+      ]
+    },
+    "views": {
+      "sxclawFixture": [
+        {
+          "id": "sxclawFixture.tree",
+          "name": "Sample Tree"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "sxclawFixture.refresh",
+        "title": "Refresh Fixture Tree",
+        "category": "Fixture",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "sxclawFixture.greet",
+        "title": "Greet Node",
+        "category": "Fixture",
+        "icon": "$(sparkles)"
+      },
+      {
+        "command": "sxclawFixture.palette",
+        "title": "Say Hello",
+        "category": "Fixture",
+        "icon": "$(rocket)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "sxclawFixture.refresh",
+          "when": "view == sxclawFixture.tree",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "sxclawFixture.greet",
+          "when": "view == sxclawFixture.tree && viewItem == sample-item",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "sxclawFixture.palette",
+          "when": "true"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Fixture Explorer",
+      "properties": {
+        "fixture-explorer.showDetails": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show node descriptions."
+        },
+        "fixture-explorer.mode": {
+          "type": "string",
+          "enum": ["alpha", "beta"],
+          "default": "alpha",
+          "description": "Tree mode."
+        },
+        "fixture-explorer.prefix": {
+          "type": "string",
+          "default": "Node",
+          "description": "Label prefix."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "sxclawFixture.refresh",
+        "key": "ctrl+alt+r",
+        "when": "view == sxclawFixture.tree"
+      }
+    ]
+  }
+}

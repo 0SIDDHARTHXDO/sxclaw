@@ -1,0 +1,11 @@
+{
+  "expected": [
+    {
+      "ecosystem": "dotnet",
+      "runtimeConstraint": ">=8.0.100 (rollForward latestFeature)",
+      "constraintSource": "global.json:sdk.version",
+      "pkgManager": "dotnet",
+      "depsState": null
+    }
+  ]
+}

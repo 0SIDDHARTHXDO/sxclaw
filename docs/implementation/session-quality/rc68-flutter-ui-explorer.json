@@ -1,0 +1,201 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc68-flutter-ui-explorer-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/session-quality/rc68-flutter-ui-explorer.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "flutter-desktop-debug.spec.ts",
+      "file": "flutter-desktop-debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Flutter desktop app: breakpoint, saved edit, hot reload and restart",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 480000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 115227,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('button', { name: 'Launch Flutter debugger' })\nExpected: enabled\nReceived: disabled\nTimeout:  90000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" with timeout 90000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Launch Flutter debugger' })\u001b[22m\n\u001b[2m    92 × locator resolved to <button disabled class=\"code-primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"disabled\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('button', { name: 'Launch Flutter debugger' })\nExpected: enabled\nReceived: disabled\nTimeout:  90000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" with timeout 90000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Launch Flutter debugger' })\u001b[22m\n\u001b[2m    92 × locator resolved to <button disabled class=\"code-primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"disabled\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts:40:26",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts",
+                      "column": 26,
+                      "line": 40
+                    },
+                    "snippet": "  38 |     await chooseCustomOption(page, page.locator('#code-debug-flutter-device'), device!)\n  39 |     const launch = page.getByRole('button', { name: 'Launch Flutter debugger' })\n> 40 |     await expect(launch).toBeEnabled({ timeout: 90_000 })\n     |                          ^\n  41 |     await launch.click()\n  42 |     const session = page.locator('.code-debug-session').first()\n  43 |     await expect(session.locator('.code-debug-frame').first()).toHaveAttribute('title', 'lib/main.dart:5', { timeout: 240_000 })"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts",
+                        "column": 26,
+                        "line": 40
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeEnabled\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('button', { name: 'Launch Flutter debugger' })\nExpected: enabled\nReceived: disabled\nTimeout:  90000ms\n\nCall log:\n\u001b[2m  - Expect \"toBeEnabled\" with timeout 90000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('button', { name: 'Launch Flutter debugger' })\u001b[22m\n\u001b[2m    92 × locator resolved to <button disabled class=\"code-primary-button\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"disabled\"\u001b[22m\n\n\n  38 |     await chooseCustomOption(page, page.locator('#code-debug-flutter-device'), device!)\n  39 |     const launch = page.getByRole('button', { name: 'Launch Flutter debugger' })\n> 40 |     await expect(launch).toBeEnabled({ timeout: 90_000 })\n     |                          ^\n  41 |     await launch.click()\n  42 |     const session = page.locator('.code-debug-session').first()\n  43 |     await expect(session.locator('.code-debug-frame').first()).toHaveAttribute('title', 'lib/main.dart:5', { timeout: 240_000 })\n    at D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts:40:26"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-23T19:00:25.961Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc68-flutter-ui-explorer-results\\flutter-desktop-debug-Flut-20eb0-edit-hot-reload-and-restart\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc68-flutter-ui-explorer-results\\flutter-desktop-debug-Flut-20eb0-edit-hot-reload-and-restart\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\flutter-desktop-debug.spec.ts",
+                    "column": 26,
+                    "line": 40
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fe3219df5a21155ee1fc-84ad74dd6b2aba3db3e2",
+          "file": "flutter-desktop-debug.spec.ts",
+          "line": 9,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-23T19:00:24.358Z",
+    "duration": 116900.202,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "host": "win32",
+  "coldOpenMs": {
+    "count": 8,
+    "median": 21.8,
+    "p95": 160.8,
+    "max": 160.8,
+    "min": 11
+  },
+  "openTabs": 30,
+  "warmSwitchMs": {
+    "count": 10,
+    "median": 7.3,
+    "p95": 12,
+    "max": 12,
+    "min": 6.7
+  },
+  "typing": {
+    "productMs": 56.8,
+    "harnessMs": 62
+  },
+  "perKeyTypingMs": {
+    "count": 8,
+    "median": 6.3,
+    "p95": 12.2,
+    "max": 12.2,
+    "min": 5.7
+  },
+  "warmBatchTyping": {
+    "productMs": 80.9,
+    "harnessMs": 77
+  },
+  "taskState": {
+    "tasks": 0,
+    "runs": 0
+  }
+}

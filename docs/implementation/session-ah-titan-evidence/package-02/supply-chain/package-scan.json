@@ -1,0 +1,15 @@
+{
+  "product": "openassist-desktop",
+  "version": "0.1.0-rc.ah.2",
+  "archiveSha256": "fee76f154d5dcb7cd2f2276661f528c0e9e6bf0e92bd6dff804c59e0caf29406",
+  "recordedAt": "2026-11-07T14:38:41.560Z",
+  "scannedFiles": 5906,
+  "scannedBytes": 168591641,
+  "canaries": 5,
+  "matches": [],
+  "absolutePaths": [],
+  "readErrors": [],
+  "unwanted": [],
+  "status": "PASS",
+  "limitations": "Value-shaped static scan; no claim of exhaustive secret detection or security certification. Matches contain only paths and detector IDs, never values."
+}

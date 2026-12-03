@@ -1,0 +1,136 @@
+{
+  "session": "V",
+  "date": "2026-11-05",
+  "status": "complete-independent-scope-native-runtime-blocked",
+  "finalSourceChangedAfterRun": false,
+  "applicationSourceFrozen": true,
+  "command": "npm run typecheck && npm test && npm run build && npx playwright test --reporter=line && npm run visual:compare && npm run redaction-gate && npm run calibration && npm run prd:coverage",
+  "overallExitCode": 0,
+  "log": "final-verification.log",
+  "typecheck": { "exitCode": 0 },
+  "unit": {
+    "exitCode": 0,
+    "filesPassed": 447,
+    "filesSkipped": 4,
+    "filesTotal": 451,
+    "testsPassed": 5594,
+    "testsSkipped": 6,
+    "testsTotal": 5600,
+    "durationSeconds": 152.96,
+    "skippedFiles": [
+      "apps/desktop/src/main/android-emulator.real.test.ts",
+      "apps/desktop/src/main/flutter.real.test.ts",
+      "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+      "apps/desktop/src/main/ide-service.real-native.test.ts"
+    ]
+  },
+  "build": {
+    "exitCode": 0,
+    "mainBytes": 2690484,
+    "preloadBytes": 589596,
+    "rendererEntryBytes": 2353497,
+    "codeWorkspaceBytes": 1474292,
+    "monacoBytes": 7666972,
+    "warnings": ["Existing dynamic/static import overlap", "Dependency pure-annotation placement", "Large renderer chunks"]
+  },
+  "electron": {
+    "exitCode": 0,
+    "passed": 166,
+    "failed": 0,
+    "skipped": 6,
+    "total": 172,
+    "reportedDuration": "18.9m",
+    "cleanCompleteRun": true,
+    "retries": 0,
+    "newSessionVJourneys": [
+      "real CTest JSON discovery with labels and disabled metadata",
+      "run-all real pass/fail plus per-test failure output",
+      "rerun-failed only the failed test",
+      "exact selected-test execution and not-run attribution",
+      "open recorded test source in Monaco",
+      "untrusted CMake workspace refuses CTest",
+      "real 30-second CTest cancellation via managed runner",
+      "second window keeps independent CTest state"
+    ],
+    "failedAttemptsRetained": [
+      "first-full-failed.log: environment-install E10 load flake; isolated pass",
+      "second-full-failed.log: palette Escape + environment ordering races; fixed with unit regressions and repeated E2E"
+    ],
+    "skippedMilestones": ["Real .NET debugger", "Real native C/C++ debugger", "Real Android build/device", "Real virtual Android device", "Real Flutter run on emulator", "Real Flutter debug on emulator"]
+  },
+  "ctest": {
+    "ctestVersion": "3.31.6-msvc6",
+    "discoveryFormat": "json-v1",
+    "resultFormat": "junit",
+    "unitTests": 15,
+    "e2eTests": 3,
+    "e2eStatus": "passed",
+    "realRunAll": true,
+    "realPass": true,
+    "realFail": true,
+    "disabledSkipped": true,
+    "rerunFailed": true,
+    "selectedExactNumber": true,
+    "perTestOutput": true,
+    "managedCancellation": true,
+    "untrustedRefusal": true,
+    "twoWindowIsolation": true,
+    "staleSnapshotRefusal": true,
+    "limitation": "CTest block-buffers piped stdout; managed run state is the reliable live process signal"
+  },
+  "cmake": {
+    "verifiedSchemaVersions": "1-6",
+    "realDebugPreset": true,
+    "realReleasePreset": true,
+    "ctestPreset": true,
+    "postConfigureCacheVerification": true,
+    "targetedCmakeCtestE2E": "7/7 passed in 49.2s"
+  },
+  "visual": {
+    "exitCode": 0,
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "tolerance": 0.01,
+    "maxChangedRatio": 0.005747,
+    "approvedBaselineChanged": false,
+    "baselineApprovalAdded": false,
+    "report": "docs/visual-baseline/session-q/diff/report.json"
+  },
+  "redaction": { "exitCode": 0, "files": 108, "bytes": 36126477, "canariesPassed": 4, "credentialMatches": 0 },
+  "calibration": { "exitCode": 0, "verdict": "INSUFFICIENT-EVIDENCE", "cases": 19, "requiredCases": 60, "gatesEarned": false },
+  "prdStructure": { "exitCode": 0, "groups": 115, "backlogAreas": 30, "isFeatureAcceptance": false },
+  "reliabilityFixes": {
+    "modalEscape": "Command palette closes on window-level Escape while open; accessibility E2E repeated",
+    "environmentSnapshotOrdering": "Monotonic request generations and workspace-scoped event filtering; 2 unit regressions + repeated environment E2E",
+    "ctestRunNotABuild": "Only build/rebuild actions seed latestDevelopmentBuild; CTest/configure/run/test cannot flip Debug readiness",
+    "legacyTestRunAll": "Generic Run All passes visible suite ids so hidden CTest tasks are not executed twice"
+  },
+  "nativeDebugging": {
+    "status": "blocked",
+    "lldbDap": "absent",
+    "lldb": "absent",
+    "gdb": "absent",
+    "runtimeAcceptance": false,
+    "approvalCandidate": "LLVM 20.1.8 win64 portable archive, 939541912 bytes, not downloaded"
+  },
+  "clangd": { "status": "blocked", "executable": "absent", "semanticAcceptance": false },
+  "otherToolchains": {
+    "dotnet": "runtime 9.0.7 only; no SDK",
+    "android": "SDK/adb/emulator absent",
+    "flutter": "Flutter/Dart absent"
+  },
+  "repository": {
+    "gitHead": "unborn master",
+    "trackedFiles": 0,
+    "stagedFiles": 0,
+    "commitsCreated": 0,
+    "dbMigrationHead": 35,
+    "installs": 0,
+    "downloads": 0,
+    "licensesAccepted": 0,
+    "pathChanges": 0,
+    "virtualizationChanges": 0,
+    "proprietaryDebuggerCopies": 0
+  }
+}

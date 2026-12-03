@@ -1,0 +1,31 @@
+import fs from 'node:fs'
+const base='docs/implementation/session-ah-titan-evidence/'
+const report=JSON.parse(fs.readFileSync(base+'package-01/full.json'))
+if(report.stats.unexpected||report.stats.flaky||report.stats.expected!==104) throw new Error('Full packaged acceptance must be inspected before closeout')
+function replace(file, old, value) {
+ const p='docs/implementation/'+file
+ const s=fs.readFileSync(p,'utf8')
+ if(!s.includes(old)) throw new Error('Missing expected text in '+file+': '+old.slice(0,70))
+ fs.writeFileSync(p,s.replace(old,value))
+}
+replace('SESSION_AH_TITAN_FINAL_REPORT.md','# Session AH — interim final engineering report','# Session AH — Project Titan engineering report')
+replace('SESSION_AH_TITAN_FINAL_REPORT.md','This report is being finalized while the full packaged suite runs. Any pending result remains pending until its actual receipt is available.','The full source and selected packaged regression suites have completed. Passing gates certify their tested scope, not every promised product capability.')
+replace('SESSION_AH_TITAN_FINAL_REPORT.md','- Actual AH package focused:10/10 (full104 still pending here).','- Actual AH packaged suite: **104 passed / 0 failed / 0 skipped / 0 flaky**; focused10/10 overlaps and is not added.')
+replace('SESSION_AH_PACKAGED_APP_ACCEPTANCE.md','## Pending\n\nFull packaged suite, physical audio, model-driven desktop/browser task, end-to-end spoken IDE work, live hosted auth, account isolation, full supply-chain review and installer/upgrade/uninstall.','## Full packaged regression\n\n**104 passed, 0 failed, 0 skipped, 0 flaky.** Receipt: `session-ah-titan-evidence/package-01/full.json`; actual launch identities: `package-01/launches.jsonl`. This extends the focused ten tests through the established IDE/AI/extension/toolchain/refusal/ownership/soak suite.\n\n## Pending\n\nPhysical audio, model-driven desktop/browser task, end-to-end spoken IDE work, live hosted auth, account isolation, full supply-chain review and installer/upgrade/uninstall.')
+replace('SESSION_AH_TITAN_ACCEPTANCE.md','Do not sum these overlapping runs into a unique total. Full source run `full-source-01` is in progress; no final count recorded yet.','Do not sum overlapping runs. Completed full source `full-source-01.json`: **185 pass / 0 fail / 9 skip / 0 flaky**. Completed actual AH package `package-01/full.json`: **104 pass / 0 fail / 0 skip / 0 flaky**. Source visual comparison: **23/23**, zero approvals.')
+replace('SESSION_AH_TITAN_ACCEPTANCE.md','- Visual: required extension screenshots restored and captured in focused tests; full 23-view comparison pending.','- Visual: required extension screenshots restored; full source comparator23/23, no approvals. Final post-package comparison recorded separately.')
+replace('SESSION_AH_TITAN_ACCEPTANCE.md','Full source/package suites and visual comparison; account-data isolation;','Account-data isolation;')
+replace('SESSION_AH_RELEASE_READINESS.md','- Complete full source/package/visual gate receipts and inspect any failures without suppression.','- Full source185/9skip, packaged104/104 and source visual23/23 have passed; continue acceptance for untested product requirements rather than treating these totals as universal proof.')
+replace('SESSION_AH_EXTENSION_ACCEPTANCE.md','- Full AH packaged extension acceptance is running; do not infer completion from source tests or the first 10 packaged safety tests.','- Compatible extension journeys passed in the completed104-test AH packaged suite. This does not certify arbitrary extensions.')
+replace('SESSION_AH_AI_CODING_ACCEPTANCE.md','Full packaged suite is still running at this checkpoint, so package-wide AI coding acceptance is not yet closed.','The selected104-test AH packaged suite also passed, including AI source review and real MSVC/CTest. Live/spoken coding remains unaccepted.')
+replace('SESSION_AH_IDE_CAPABILITY_AUDIT.md','Full source suite is separately running; package-01\'s first 10 focused tests concern safety/startup/audio/scheduling, not the full IDE acceptance set.','Full source completed185pass/9skip; the selected AH packaged suite completed104/104. All results are scoped to the actual tested journeys.')
+replace('SESSION_AH_LANGUAGE_TOOLCHAIN_MATRIX.md','AH packaged full-suite result is pending at this checkpoint.','AH selected packaged suite completed104/104; absent external toolchain acceptance remains excluded/refusal-tested, not runtime-certified.')
+replace('SXCLAW_RELEASE_NOTES.md','- Focused new AH packaged safety/startup: 10/10; full packaged run pending at this checkpoint.','- Full selected new AH packaged acceptance:104/104, no fail/skip/flaky; focused10 overlaps.')
+replace('SESSION_AH_ASTRA_CRITICAL_FINDINGS.md','- Full source run and full package suite not complete at this checkpoint.','- Full source185pass/9skip and actual AH package104/104 completed with zero fail/flaky; no full-product certification follows.')
+replace('SESSION_AH_CONTINUATION.md','Full packaged104 is still running; inspect final notification/receipt before writing a result.','Full selected packaged104/104 has completed with zero fail/skip/flaky; use package-01/full.json.')
+replace('SESSION_AH_CONTINUATION.md','1. Await `package-01/full.json` and full.log; do not run another GUI suite concurrently.','1. Read completed `package-01/full.json` and full.log; keep prior receipts immutable.')
+replace('SESSION_AH_CONTINUATION.md','2. Preserve packaged docs/perf output before it is overwritten; verify visual comparison and frozen source again.','2. Read final-gates.json, packaged performance and final visual/hash receipts. Do not reuse old counts for changed source.')
+replace('SESSION_AH_STAGE_STATUS.md','Focused10/10; full104 running; installer/sign/trust separate','Full104/104 passed; installer/sign/trust separate')
+replace('SESSION_AH_STAGE_STATUS.md','Full packaged receipt pending; manual/physical/external scope not replaced by tests','Full packaged104/104 passed; manual/physical/external scope not replaced by tests')
+replace('SESSION_AH_MASTER_SCORECARD.md','New actual AH candidate focused10/10; full104 running. Installer blocked.','New actual AH candidate full104/104; focused10 overlaps. Installer blocked.')
+console.log('Updated completed packaged results in canonical AH reports.')

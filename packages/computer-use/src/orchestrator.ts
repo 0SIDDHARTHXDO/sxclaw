@@ -1,0 +1,1679 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { SingleTurnChatRunner, type ModelAdapter } from '@openassist/agent-runtime'
+import type { ChatMessage, ContentPart } from '@openassist/providers'
+import { AppAccessControl } from './acl'
+import {
+  blenderRunScript,
+  defaultExecVector,
+  gimpRunScript,
+  vscodeOpenWorkspace,
+  type EdlSegment,
+  type ExecVector
+} from './adapters-real'
+import { discoverAdobeHosts } from './adobe-scripting'
+import {
+  afterEffectsAvailability,
+  renderAfterEffectsComp,
+  runAfterEffectsEdit,
+  type AfterEffectsOperation
+} from './after-effects'
+import { AuditChain } from './audit'
+import { CircuitBreaker } from './circuit-breaker'
+import { RepoIndex } from './coding-agent'
+import { frameFromScreenshot, mapScreenshotPoint } from './coordinates'
+import { bisectRegression } from './debug'
+import { buildDeckFromWorkbook, type DeckAudience } from './documents'
+import { filterToolsForEntitlement, toolRequiresByok, type Entitlement } from './entitlements'
+import { resolveElement } from './grounding'
+import { categorizeModelCall, EgressLedger, type EgressReport } from './egress'
+import { frameObservation, type InjectionScan } from './injection'
+import { ActuationLease } from './lease'
+import { LOOP_CAPS, type ActionRequest, type ActionResult, type AutonomyLevel, type DesktopHost, type EvidenceTier, type Observation, type Point, type ScreenFrame, type UiElement, type WindowInfo } from './types'
+import {
+  convertMedia,
+  extractAudio,
+  makeThumbnail,
+  mediaTooling,
+  probeMedia,
+  renderEdl,
+  type MediaConvertOptions
+} from './media'
+import { CapabilityProbeCache, CostLedger, routeOperatorModel } from './model-router'
+import { actionSignature, OPERATOR_TOOLS, parseActionRequest } from './operator-tools'
+import { detectOscillation } from './oscillation'
+import { inspectDeck } from './presentation'
+import { operatorSystemPrompt } from './prompt'
+import { classifyFailure, nextRecovery } from './recovery'
+import { runAdobeScript } from './adobe-run'
+import { detectRepeatedAction, inspectSafety } from './safety'
+import { collectFormulas, readWorkbook, renderColumnChartPng, writeWorkbook, type SheetInput, type WorkbookInspection } from './spreadsheet'
+import { canWrite, refusalFor } from './self-guard'
+import { settleAfterAction } from './settle'
+import { annotateSom } from './som'
+import { seedDesktopPlan, TaskGraph } from './task-graph'
+import { VerificationEngine } from './verification'
+import { WorldModel } from './world-model'
+
+export interface OperatorStatus {
+  readonly state: 'planning' | 'running' | 'paused' | 'awaiting_user' | 'recovering' | 'completed' | 'failed' | 'aborted'
+  readonly step: number
+  readonly currentAction: string | null
+  readonly summary: string | null
+  readonly error: string | null
+  readonly focusedApp: string | null
+  readonly focusedTitle: string | null
+  readonly evidence: string | null
+  readonly recovery: string | null
+  readonly tokensUsed: number
+  readonly visionAvailable: boolean
+}
+
+export interface OperatorLoopInput {
+  readonly sessionId: string
+  readonly task: string
+  readonly adapter: ModelAdapter
+  readonly model: string
+  readonly contextWindowTokens?: number
+  readonly reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
+  readonly reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities
+  readonly advertisedCapabilities?: readonly string[]
+  readonly host: DesktopHost
+  readonly lease: ActuationLease
+  readonly acl: AppAccessControl
+  readonly audit: AuditChain
+  readonly maxSteps: number
+  readonly maxDurationMs: number
+  readonly autonomyLevel: AutonomyLevel
+  /** 'all' lets the agent launch any app; 'ask' confirms every launch. Default 'all'. */
+  readonly appAccessMode?: 'all' | 'ask'
+  /** Trusted user guidance folded into the operator prompt (never a gate override). */
+  readonly standingNote?: string
+  /**
+   * Drains live mid-task guidance typed by the user. Called once per step
+   * boundary; each returned string becomes a plain user turn — guidance, never
+   * a permission grant or a gate override.
+   */
+  readonly takeGuidance?: () => readonly string[]
+  readonly signal: AbortSignal
+  readonly isPaused: () => boolean
+  /** Event-driven pause seam; aborted by the same hard task deadline as model/actions. */
+  readonly waitUntilResumed?: (signal: AbortSignal) => Promise<void>
+  readonly physical: { readonly width: number; readonly height: number }
+  /** MAIN checks that the capture/display coordinate scope is still the one consented to. */
+  readonly assertCaptureScope?: () => void
+  readonly onStatus: (status: OperatorStatus) => void
+  readonly askUser?: (question: string, signal: AbortSignal) => Promise<string | null>
+  readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
+  readonly recordFrame?: (step: number, kind: 'pre' | 'post', frame: ScreenFrame) => Promise<void>
+  readonly httpGet?: (url: string, signal: AbortSignal) => Promise<{ status: number; body: string }>
+  readonly downloadFile?: (url: string, signal: AbortSignal) => Promise<{ status: number; bytes: Uint8Array }>
+  readonly workspaceRoot?: string
+  /**
+   * The composed environment for the workspace, as plain data.
+   *
+   * E2's main rule names the agent's exec tools: the oracle the loop runs (the project's
+   * own check command, `git` for a bisect) has to execute against the workspace's
+   * RESOLVED runtime, not the host's PATH. It arrives as a plain record because this
+   * package does not depend on `@openassist/environment` and must not start to.
+   *
+   * Every exec vector already sanitises the environment, so omitting this changes which
+   * runtime is used, never whether credentials leak.
+   */
+  readonly childEnv?: Readonly<Record<string, string>>
+  /**
+   * How the loop runs external processes (PowerShell probes, restore points).
+   *
+   * Injectable so a test can drive the checkpoint path without touching the
+   * real machine's System Restore. Production leaves it unset and gets the
+   * argument-vector default.
+   */
+  readonly execVector?: ExecVector
+  /** Phase 10 skill capture: when present, executed actuator actions are recorded for skill synthesis. */
+  readonly skillCapture?: { recordAction: (input: { readonly name: string; readonly args: Record<string, unknown> }) => void }
+  /**
+   * What the selected model provider entitles the agent to reach.
+   *
+   * Applied as a filter over the tool list rather than a check inside the
+   * dispatch path, so an unentitled tool is never advertised and therefore
+   * cannot be called at all. Omitting it means "no gating", which is what the
+   * benchmark fixtures and existing tests want; the app always passes one.
+   */
+  readonly entitlement?: Entitlement
+  /**
+   * Look up procedures learned from this user's earlier sessions.
+   *
+   * Optional so the loop stays usable without a database — the benchmark
+   * fixtures and unit tests have no skill store, and a missing recall path
+   * must degrade to "work it out from the screen" rather than fail the run.
+   */
+  readonly recallSkills?: (query: {
+    readonly query: string
+    readonly app: string
+  }) => Promise<readonly {
+    readonly name: string
+    readonly app: string
+    readonly status: string
+    readonly confidence: number
+    readonly trialCount: number
+    readonly steps: readonly { readonly action: string; readonly args: Readonly<Record<string, unknown>> }[]
+  }[]>
+}
+
+export interface OperatorLoopResult {
+  readonly status: 'completed' | 'failed' | 'aborted'
+  readonly summary: string
+  readonly error: string | null
+  readonly evidenceTiers: readonly EvidenceTier[]
+  readonly graph: TaskGraph
+}
+
+const ALLOWED_KEYS = new Set([
+  'enter', 'tab', 'esc', 'escape', 'backspace', 'delete', 'space',
+  'up', 'down', 'left', 'right', 'home', 'end',
+  'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+x', 'ctrl+enter', 'alt+f4'
+])
+
+/**
+ * Consecutive replies that carry no validated action before the run is failed.
+ * The loop's own step cap cannot bound these, because `step` only advances
+ * when an action parses.
+ */
+const MAX_BARREN_TURNS = 3
+
+/** Action names routed to `#runScriptAction` rather than the GUI path. */
+const SCRIPT_ACTION_NAMES: ReadonlySet<string> = new Set([
+  'capability_report', 'adobe_discover', 'adobe_run_script',
+  'after_effects_edit', 'after_effects_render',
+  'media_probe', 'media_edit', 'media_convert',
+  'sheet_read', 'sheet_write', 'sheet_formula', 'sheet_chart',
+  'deck_build', 'deck_inspect',
+  'gimp_script', 'blender_script', 'vscode_open',
+  'debug_bisect', 'skill_recall'
+])
+
+/**
+ * Render a read workbook as text the model can reason over.
+ *
+ * Addresses are included on every cell because they are what makes a later
+ * claim checkable: a figure that cites `Q3!B7` can be re-read, while one quoted
+ * without a location cannot. The row cap is real and is stated in the output —
+ * silently truncating a sheet would let the model reason confidently about
+ * data it never saw.
+ */
+function describeWorkbook(inspection: WorkbookInspection, onlySheet: string, maxRows: number): string {
+  if (!inspection.ok && inspection.sheets.length === 0) {
+    return `The workbook could not be read:\n${inspection.problems.join('\n')}`
+  }
+  const sheets = onlySheet.length > 0
+    ? inspection.sheets.filter((sheet) => sheet.name.toLowerCase() === onlySheet.toLowerCase())
+    : inspection.sheets
+  if (sheets.length === 0) {
+    return `No sheet named "${onlySheet}". Available sheets: ${inspection.sheetNames.join(', ')}.`
+  }
+  const cap = Math.max(1, Math.min(500, Math.round(maxRows)))
+  const blocks = sheets.map((sheet) => {
+    const rows = sheet.rows.slice(0, cap)
+    const body = rows
+      .map((row) => row.map((cell) => `${cell.address}=${cell.text}`).join(' | '))
+      .join('\n')
+    const truncated = sheet.rowCount > rows.length ? `\n(Showing ${rows.length} of ${sheet.rowCount} rows.)` : ''
+    return `Sheet "${sheet.name}" (${sheet.rowCount}x${sheet.columnCount}):\n${body}${truncated}`
+  })
+  const problems = inspection.problems.length > 0 ? `\n\nProblems:\n${inspection.problems.join('\n')}` : ''
+  return `${blocks.join('\n\n')}${problems}`
+}
+
+/**
+ * What actually works on this machine, right now.
+ *
+ * The point of this tool is to stop the model promising an outcome it cannot
+ * deliver. Every heavy capability here depends on something that may be absent
+ * — a creative application, a media binary — and an agent that discovers that
+ * three steps into a plan has wasted the user's time. Reporting it up front
+ * turns a failure into a plan.
+ */
+async function describeCapabilities(signal: AbortSignal): Promise<string> {
+  void signal
+  const [tooling, afterEffects, hosts] = await Promise.all([
+    mediaTooling(),
+    afterEffectsAvailability(),
+    discoverAdobeHosts(defaultExecVector).catch(() => [])
+  ])
+  const hostList = hosts.length === 0
+    ? 'none detected'
+    : hosts.map((host) => `${host.app}${host.version ? ` ${host.version}` : ''}`).join(', ')
+  return [
+    'Capabilities on this machine:',
+    `- Media (ffmpeg/ffprobe): ${tooling.note}`,
+    `- Adobe hosts: ${hostList}`,
+    `- After Effects: ${afterEffects.note}`,
+    '- Office (.xlsx/.pptx): available — the readers and writers work on the file format directly and need no Office install.',
+    '- Coding: available — repository indexing, surgical patching, and the project test/typecheck oracle.',
+    '- GUI control: available — UI Automation plus mouse and keyboard, for applications with no scripting interface.'
+  ].join('\n')
+}
+
+/**
+ * Actions that inject text into whatever currently holds focus. Deliberately
+ * narrower than the ACL's `TYPING_ACTIONS`, which also covers clicks and
+ * drags: checking those against the focused field would refuse a harmless
+ * click whenever focus merely happened to be sitting in a credential field,
+ * and a guard that fires on innocent actions is one users learn to bypass.
+ */
+const TEXT_INJECTING_ACTIONS: ReadonlySet<string> = new Set(['type', 'key', 'clipboard_write'])
+
+const OBSERVE_ACTIONS = new Set([
+  'screenshot',
+  'list_windows',
+  'wait',
+  'read_text',
+  'clipboard_read',
+  'find_element',
+  'file_exists',
+  'read_file_head',
+  'list_processes',
+  'http_get',
+  'download_file',
+  'code_index',
+  'code_read',
+  'code_patch',
+  'code_run'
+])
+
+/**
+ * Actions that change nothing and may legitimately declare no postcondition.
+ *
+ * Verification is NOT enforced for these: a read that reports the world
+ * unchanged has not failed, and demanding a postcondition from `screenshot`
+ * would make every observation a fault. This is deliberately a subset of
+ * `OBSERVE_ACTIONS` rather than the same set — the script tools and the coding
+ * writes below are *also* dispatched through `#runObserve` (their
+ * implementations live there), but unlike a read they actuate, and each one
+ * declares a required `expected_state` in its own tool schema. Holding them to
+ * that declaration is the entire point: a `sheet_write` whose file never
+ * appeared must fail rather than report success.
+ */
+const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
+  'screenshot',
+  'list_windows',
+  'wait',
+  'read_text',
+  'clipboard_read',
+  'find_element',
+  'file_exists',
+  'read_file_head',
+  'list_processes',
+  'http_get',
+  'code_index',
+  'code_read'
+])
+
+/**
+ * Does `#execute` dispatch this action through `#runObserve`?
+ *
+ * The script-API tools are implemented in `#runScriptAction`, which is reached
+ * from inside `#runObserve` — so an action missing from this predicate has no
+ * dispatch path at all and dies at the `Unknown Computer Use action` fallback
+ * in the GUI branch, *after* being advertised to the model. They were absent
+ * from `OBSERVE_ACTIONS` and therefore unreachable: every Office, Adobe and
+ * media tool was advertised, refused, and never ran. Keeping the membership
+ * test in one named place is what stops that recurring for the next tool.
+ */
+function routesThroughObserve(name: string): boolean {
+  return OBSERVE_ACTIONS.has(name) || SCRIPT_ACTION_NAMES.has(name)
+}
+
+export class OperatorLoop {
+  /**
+   * What has left this machine across every run this loop has performed.
+   *
+   * Deliberately cumulative and on the INSTANCE rather than a per-run return
+   * value. The app holds one long-lived loop, and the question a user asks —
+   * "has this thing ever sent my screen somewhere" — is about the session, not
+   * about the last task. A per-run field would reset to "nothing sent" after a
+   * task that happened to send no images, which reads as a clean bill of health
+   * for a session that has been shipping screenshots all morning.
+   *
+   * It is also the one egress surface the renderer can read without the loop
+   * having to thread a summary through seventeen separate return statements.
+   */
+  readonly #egress = new EgressLedger()
+
+  /** A privacy summary of everything this loop has sent, for the UI. */
+  egressSummary(): { readonly summary: ReturnType<EgressLedger['summarize']>; readonly lines: readonly string[] } {
+    return { summary: this.#egress.summarize(), lines: this.#egress.describe() }
+  }
+
+  /**
+   * The same facts in the shape the renderer contract expects.
+   *
+   * Exists so the app never hand-rolls the mapping from ledger to wire shape:
+   * that mapping is where a `screenLeftMachine` could quietly become optional,
+   * and the renderer has no way to tell a softened summary from an honest one.
+   */
+  egressReport(): EgressReport {
+    return this.#egress.toReport()
+  }
+
+  async run(input: OperatorLoopInput): Promise<OperatorLoopResult> {
+    const deadline = AbortSignal.timeout(Math.max(1, Math.min(30 * 60_000, input.maxDurationMs)))
+    const combined = { ...input, signal: AbortSignal.any([input.signal, deadline]) }
+    const result = await this.#runBounded(combined)
+    if (deadline.aborted && !input.signal.aborted) {
+      const error = 'E-CU-007 The Computer Use time limit was reached.'
+      input.onStatus(statusOf({ state: 'failed', error, summary: error }))
+      return { ...result, status: 'failed', summary: error, error }
+    }
+    return result
+  }
+
+  async #runBounded(input: OperatorLoopInput): Promise<OperatorLoopResult> {
+    const probe = new CapabilityProbeCache()
+    const routed = routeOperatorModel({
+      configuredModel: input.model,
+      ...(input.advertisedCapabilities === undefined ? {} : { advertisedCapabilities: input.advertisedCapabilities }),
+      probe
+    })
+    if ('error' in routed) {
+      input.onStatus(statusOf({ state: 'failed', error: routed.error, visionAvailable: false }))
+      return { status: 'failed', summary: routed.error, error: routed.error, evidenceTiers: [], graph: seedDesktopPlan(input.task) }
+    }
+
+    const sleep = input.sleep ?? delay
+    const world = new WorldModel()
+    const verifier = new VerificationEngine(input.host, input.httpGet)
+    const ledger = new CostLedger()
+    const egress = this.#egress
+    const graph = seedDesktopPlan(input.task)
+    const runner = new SingleTurnChatRunner(input.adapter)
+    const breaker = new CircuitBreaker()
+    /**
+     * The tool list this run may use.
+     *
+     * Computed once, before the loop, so the gate is a property of the session
+     * rather than a per-turn decision. An unentitled tool is never sent to the
+     * model, which is what makes the gate structural: there is no name to
+     * guess and no dispatch branch to reach.
+     */
+    const tools = (input.entitlement === undefined
+      ? OPERATOR_TOOLS
+      : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool => !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name))
+    const startedAt = Date.now()
+    const evidenceTiers: EvidenceTier[] = []
+    const history: { name: string; signature: string; ok: boolean }[] = []
+    const found = new Map<string, UiElement>()
+    let lastAnchor = false
+    let noProgress = 0
+    let recoveryIndex = 0
+    let step = 0
+    let invalidResponses = 0
+    // Counts consecutive turns that produced no validated action. Bounds the
+    // non-acting paths so a prose-only model fails fast instead of running to
+    // the wall-clock cap.
+    let barrenTurns = 0
+    let currentAction: string | null = 'Starting'
+    let focused: WindowInfo | null = null
+    let summary: string | null = null
+    let error: string | null = null
+    let state: OperatorStatus['state'] = 'planning'
+    graph.mark('perceive', 'running')
+
+    const emit = (next: Partial<OperatorStatus> = {}): void => {
+      input.onStatus(statusOf({
+        state,
+        step,
+        currentAction,
+        summary,
+        error,
+        focusedApp: focused?.exe ?? null,
+        focusedTitle: focused?.title ?? null,
+        evidence: evidenceTiers.join(',') || null,
+        recovery: recoveryIndex > 0 ? `R${Math.min(recoveryIndex, 10)}` : null,
+        tokensUsed: ledger.totalTokens,
+        visionAvailable: true,
+        ...next
+      }))
+    }
+
+    const observe = async (): Promise<Observation> => {
+      if (await input.host.isWorkstationLocked()) {
+        throw Object.assign(new Error('E-CU-006 Screen locked'), { code: 'E-CU-006' })
+      }
+      const windows = (await input.host.listWindows()).map((window) => input.acl.applyToWindow(window))
+      const blocked = windows.filter((window) => window.tier === 'blocked').map((window) => window.rect)
+      const frame = await input.host.capturePrimary(blocked)
+      focused = windows.find((window) => window.visible && !window.cloaked) ?? null
+      const observation = world.commit({
+        frame,
+        windows,
+        focused,
+        step,
+        maxSteps: input.maxSteps,
+        elapsedMs: Date.now() - startedAt
+      })
+      await input.recordFrame?.(step, 'pre', frame)
+      return observation
+    }
+
+    try {
+      input.lease.assert(input.sessionId)
+      let observation = await observe()
+      graph.mark('perceive', 'verified', observation.stateText)
+      graph.mark('act', 'running')
+      const messages: ChatMessage[] = [
+        {
+          role: 'system',
+          content: operatorSystemPrompt({
+            os: 'Windows',
+            width: observation.frame.width,
+            height: observation.frame.height,
+            task: input.task,
+            autonomyLevel: input.autonomyLevel,
+            ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
+          })
+        }
+      ]
+
+      /**
+       * Push the current observation as a turn, auditing it if the screen
+       * content looks hostile.
+       *
+       * Every observation goes through here so the audit entry cannot be
+       * forgotten at one of the six call sites. The audit records the finding
+       * ids and score — never the matched excerpt, because that is attacker
+       * text and the audit chain is exactly the kind of durable store the
+       * project's no-secrets rule exists to protect. The redactor in
+       * AuditChain is a second line, not the first.
+       */
+      const pushObservation = (): void => {
+        const { message, scan } = screenshotMessage(input.task, observation)
+        messages.push(message)
+        if (scan.suspicious) {
+          input.audit.append('injection_suspected', input.sessionId, {
+            score: Number(scan.score.toFixed(3)),
+            worst: scan.worst,
+            findings: scan.findings.map((finding) => finding.id),
+            window: observation.focused?.title ?? null
+          })
+        }
+      }
+
+      pushObservation()
+
+      while (step < input.maxSteps) {
+        if (input.signal.aborted) {
+          state = 'aborted'
+          summary = 'Stopped by you.'
+          emit()
+          return { status: 'aborted', summary, error: null, evidenceTiers, graph }
+        }
+        if (Date.now() - startedAt > input.maxDurationMs) {
+          state = 'failed'
+          error = 'E-CU-007 The Computer Use time limit was reached.'
+          summary = error
+          emit()
+          return { status: 'failed', summary, error, evidenceTiers, graph }
+        }
+        if (input.isPaused() && !input.signal.aborted) { state = 'paused'; emit() }
+        while (input.isPaused() && !input.signal.aborted) {
+          if (input.waitUntilResumed !== undefined) await input.waitUntilResumed(input.signal)
+          else await sleep(500, input.signal)
+        }
+        if (input.signal.aborted) continue
+
+        for (const text of input.takeGuidance?.() ?? []) {
+          messages.push({ role: 'user', content: `Mid-task guidance from the user: ${text}` })
+        }
+
+        state = 'planning'
+        currentAction = 'Thinking'
+        emit()
+        pruneImages(messages)
+        if (!breaker.allow()) {
+          state = 'failed'
+          error = 'The operator model circuit breaker is open after repeated provider failures.'
+          summary = error
+          emit()
+          return { status: 'failed', summary, error, evidenceTiers, graph }
+        }
+        const turn = await runner.run({
+          model: input.model,
+          messages,
+          tools,
+          temperature: 0.2,
+          maxTokens: 1024,
+          ...(input.contextWindowTokens === undefined ? {} : { contextWindowTokens: input.contextWindowTokens }),
+          ...(input.reasoning === undefined ? {} : { reasoning: input.reasoning }),
+          ...(input.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: input.reasoningCapabilities }),
+          signal: input.signal
+        })
+        ledger.record({
+          modelId: input.model,
+          inputTokens: turn.usage.inputTokens,
+          outputTokens: turn.usage.outputTokens,
+          usdEstimate: 0
+        })
+        // Egress alongside cost. These answer different questions — "what did
+        // this cost" and "what left the machine" — and only the second one is a
+        // privacy claim, so it is recorded from the actual message content
+        // rather than from a flag a caller could set wrongly. A message with an
+        // image part means the screen went to a provider, which is the fact the
+        // user is entitled to see stated plainly.
+        egress.record({
+          destination: `model:${input.model}`,
+          direction: 'outbound',
+          ...categorizeModelCall(
+            messages.flatMap((message) => {
+              if (typeof message.content === 'string') {
+                return [{ kind: 'text', bytes: Buffer.byteLength(message.content, 'utf8') }]
+              }
+              return message.content.map((part) =>
+                part.type === 'image'
+                  ? { kind: 'image', bytes: Math.round((part.data.length * 3) / 4) }
+                  : { kind: 'text', bytes: Buffer.byteLength(part.text, 'utf8') }
+              )
+            })
+          ),
+          modelId: input.model,
+          note: `operator turn ${step}`
+        })
+        input.audit.append('model_turn', input.sessionId, {
+          status: turn.status,
+          toolCalls: turn.toolCalls.length,
+          tokens: turn.usage.totalTokens
+        })
+
+        if (turn.status === 'aborted') {
+          state = 'aborted'
+          summary = 'Stopped by you.'
+          emit()
+          return { status: 'aborted', summary, error: null, evidenceTiers, graph }
+        }
+        if (turn.status === 'failed') {
+          breaker.failure()
+          state = 'failed'
+          error = turn.error.message
+          summary = error
+          emit()
+          return { status: 'failed', summary, error, evidenceTiers, graph }
+        }
+        breaker.success()
+
+        if (turn.toolCalls.length === 0) {
+          // A reply with no tool call is not progress. It must be bounded:
+          // `step` only advances when an action parses, so without this
+          // counter a model that answers in prose would spin until the wall
+          // clock cap — a cap breach, not a failure, and silent for ten
+          // minutes. Three barren turns in a row is the model not acting.
+          barrenTurns += 1
+          if (barrenTurns > MAX_BARREN_TURNS) {
+            state = 'failed'
+            error = `The operator model produced ${MAX_BARREN_TURNS} consecutive replies with no action.`
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          messages.push({
+            role: 'user',
+            content: 'Respond with an action or a finish signal. Free-text-only replies are rejected.'
+          })
+          continue
+        }
+
+        const call = turn.toolCalls[0]
+        if (call === undefined || call.name === undefined) {
+          barrenTurns += 1
+          if (barrenTurns > MAX_BARREN_TURNS) {
+            state = 'failed'
+            error = `The operator model produced ${MAX_BARREN_TURNS} consecutive malformed tool calls.`
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          messages.push({ role: 'user', content: 'Malformed tool call. Send one valid action.' })
+          continue
+        }
+        const parsed = parseActionRequest(call.name, call.arguments)
+        if ('error' in parsed) {
+          barrenTurns += 1
+          if (barrenTurns > MAX_BARREN_TURNS) {
+            state = 'failed'
+            error = `The operator model produced ${MAX_BARREN_TURNS} consecutive actions that did not validate.`
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          messages.push({
+            role: 'assistant',
+            content: turn.text,
+            toolCalls: [{ id: call.id ?? 'missing', name: call.name, arguments: call.arguments }]
+          })
+          messages.push({ role: 'tool', content: parsed.error, toolCallId: call.id ?? 'missing' })
+          continue
+        }
+        /**
+         * Entitlement is enforced HERE, not only at the tool list.
+         *
+         * `tools` is filtered by entitlement so an unentitled tool is never
+         * advertised, and entitlements.ts argues that makes the gate
+         * structural — "there is no name to guess and no dispatch branch to
+         * reach". That argument is only sound if dispatch also refuses the
+         * name, and it did not: `parseActionRequest` validates shape, not
+         * membership, and `#execute` dispatches purely by name. A model that
+         * emitted a premium tool call anyway reached `#runScriptAction` and
+         * executed it. Measured, not theorised: with a basic-tier entitlement
+         * the loop wrote a real .xlsx to disk.
+         *
+         * Advertised capabilities can legitimately name tools outside the
+         * session's list — the vision gate documents exactly that — so the
+         * list cannot be treated as the sole gate. This check makes the
+         * documented claim true, and `toolRequiresByok` fails closed for any
+         * name nobody classified.
+         *
+         * Deliberately does NOT reset `barrenTurns`: an action that was refused
+         * for entitlement is not progress, and letting it reset the counter
+         * would let a model retry a locked tool until the wall-clock cap
+         * instead of failing fast — the liveness bug MAX_BARREN_TURNS exists
+         * to prevent.
+         */
+        if (input.entitlement !== undefined && !input.entitlement.unlocked && toolRequiresByok(parsed.name)) {
+          barrenTurns += 1
+          input.audit.append('safety_block', input.sessionId, {
+            action: parsed.name,
+            code: 'ENTITLEMENT',
+            message: input.entitlement.reason
+          })
+          messages.push({
+            role: 'assistant',
+            content: turn.text,
+            toolCalls: [{ id: call.id ?? 'missing', name: call.name, arguments: call.arguments }]
+          })
+          messages.push({
+            role: 'tool',
+            content: `${parsed.name} is not available in this session. ${input.entitlement.reason}`,
+            toolCallId: call.id ?? 'missing'
+          })
+          if (barrenTurns > MAX_BARREN_TURNS) {
+            state = 'failed'
+            error = `The operator model repeatedly called ${parsed.name}, which this session is not entitled to. ${input.entitlement.reason}`
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          continue
+        }
+        if (['code_patch', 'code_run', 'debug_bisect'].includes(parsed.name)) {
+          const error = 'Desktop direct code writes and shell execution are unavailable. Use Code mode with workspace trust, CodePermissionLevel, task approval and central patch review.'
+          input.audit.append('safety_block', input.sessionId, { action: parsed.name, code: 'CODING_REVIEW_REQUIRED' })
+          emit({ state: 'failed', error, summary: error })
+          return { status: 'failed', summary: error, error, evidenceTiers, graph }
+        }
+        // A validated action clears the counter: the model is acting again.
+        barrenTurns = 0
+
+        step += 1
+        currentAction = parsed.name
+        state = 'running'
+        emit()
+        if (!OBSERVE_ACTIONS.has(parsed.name) && parsed.name !== 'task_complete' && parsed.name !== 'task_failed' && parsed.name !== 'need_user') {
+          observation = await observe()
+          focused = observation.focused
+        }
+
+        const result = await this.#execute({
+          input,
+          parsed,
+          observation,
+          world,
+          verifier,
+          sleep,
+          found,
+          lastAnchor,
+          history,
+          step
+        })
+        lastAnchor = result.usedAccessibility || result.usedCoordinates
+        history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
+        if (detectOscillation(history)) {
+          appendToolTurn(messages, turn.text, call, `${result.note}\nOscillation detected. Use a different strategy or call need_user.`)
+          pushObservation()
+          continue
+        }
+        observation = result.observation
+        focused = observation.focused
+        if (result.evidenceTier !== null) evidenceTiers.push(result.evidenceTier)
+        input.audit.append('action', input.sessionId, {
+          name: parsed.name,
+          ok: result.ok,
+          note: result.note,
+          usedAccessibility: result.usedAccessibility,
+          usedCoordinates: result.usedCoordinates
+        })
+        await input.recordFrame?.(step, 'post', observation.frame)
+
+        if (parsed.name === 'task_complete') {
+          if (!verifier.taskHasStrongEvidence(evidenceTiers)) {
+            // Audited, not just messaged. A model claiming completion without
+            // Tier A/B evidence is the single most important thing an auditor
+            // wants to see, and until now the denial existed only as a tool
+            // turn in the conversation — invisible to the tamper-evident chain.
+            input.audit.append('completion_refused', input.sessionId, {
+              reason: 'no_tier_ab_evidence',
+              evidenceTiers: [...evidenceTiers],
+              claimedSummary: String(parsed.arguments.summary ?? '')
+            })
+            appendToolTurn(messages, turn.text, call, 'Task cannot complete without Tier A or B verification.')
+            pushObservation()
+            continue
+          }
+          graph.mark('act', 'verified')
+          graph.mark('verify', 'verified', result.evidence ?? 'verified')
+          graph.mark('report', 'verified')
+          graph.checkpoint('report', result.note, world.revision)
+          state = 'completed'
+          summary = result.note
+          emit()
+          return { status: 'completed', summary, error: null, evidenceTiers, graph }
+        }
+        if (parsed.name === 'task_failed') {
+          graph.mark('act', 'failed', result.note)
+          state = 'failed'
+          error = result.note
+          summary = result.note
+          emit()
+          return { status: 'failed', summary, error, evidenceTiers, graph }
+        }
+        if (parsed.name === 'need_user' || result.name === 'need_user') {
+          const answer = await this.#ask(input, result.note, emit)
+          appendToolTurn(messages, turn.text, call, answer ?? 'The user did not answer.')
+          pushObservation()
+          if (answer === null) {
+            state = 'failed'
+            error = 'The user did not answer in time.'
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          continue
+        }
+
+        if (!result.ok) {
+          noProgress += 1
+          recoveryIndex += 1
+          state = 'recovering'
+          const failure = classifyFailure({
+            verificationPassed: false,
+            failedPredicates: [result.note],
+            screenChangedPercent: observation.diff?.changedPercent ?? 0,
+            elevated: focused?.elevated === true,
+            permissionBlocked: /read-only|blocked|click-tier/iu.test(result.note),
+            identicalFailures: history.filter((item) => item.name === parsed.name && !item.ok).length
+          })
+          const decision = nextRecovery({
+            failure,
+            identicalFailures: history.filter((item) => item.signature === actionSignature(parsed.name, parsed.arguments) && !item.ok).length,
+            noProgressSteps: noProgress,
+            recoveryIndex,
+            lastNotes: [result.note]
+          })
+          emit({ recovery: decision.step })
+          input.audit.append('recovery', input.sessionId, { step: decision.step, strategy: decision.strategy, failure })
+          if (decision.abort) {
+            state = 'failed'
+            error = decision.question ?? result.note
+            summary = error
+            emit()
+            return { status: 'failed', summary, error, evidenceTiers, graph }
+          }
+          if (decision.question !== null) {
+            const answer = await this.#ask(input, decision.question, emit)
+            appendToolTurn(messages, turn.text, call, `${result.note}\nUser: ${answer ?? 'no answer'}`)
+            pushObservation()
+            if (answer === null) {
+              state = 'failed'
+              error = decision.question
+              summary = error
+              emit()
+              return { status: 'failed', summary, error, evidenceTiers, graph }
+            }
+            continue
+          }
+          appendToolTurn(messages, turn.text, call, `${result.note}\nRecovery ${decision.step}: ${decision.strategy}`)
+          pushObservation()
+          continue
+        }
+
+        noProgress = (observation.diff?.changedPercent ?? 1) < 1 ? noProgress + 1 : 0
+        recoveryIndex = 0
+        if (noProgress >= LOOP_CAPS.noProgressSteps) {
+          appendToolTurn(messages, turn.text, call, `${result.note}\nNo progress in 5 steps. Re-read the task or call task_failed.`)
+        } else {
+          appendToolTurn(messages, turn.text, call, result.note)
+        }
+        pushObservation()
+      }
+
+      state = 'failed'
+      error = 'E-CU-007 The Computer Use step limit was reached.'
+      summary = error
+      emit()
+      return { status: 'failed', summary, error, evidenceTiers, graph }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Computer Use failed.'
+      state = message.includes('Stopped') ? 'aborted' : 'failed'
+      error = message
+      summary = message
+      emit()
+      return { status: state === 'aborted' ? 'aborted' : 'failed', summary, error, evidenceTiers, graph }
+    }
+  }
+
+  async #ask(
+    input: OperatorLoopInput,
+    question: string,
+    emit: (next?: Partial<OperatorStatus>) => void
+  ): Promise<string | null> {
+    emit({ state: 'awaiting_user', currentAction: 'Waiting for you' })
+    if (input.askUser === undefined) return null
+    return await input.askUser(question, input.signal)
+  }
+
+  async #execute(ctx: {
+    readonly input: OperatorLoopInput
+    readonly parsed: ActionRequest
+    readonly observation: Observation
+    readonly world: WorldModel
+    readonly verifier: VerificationEngine
+    readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>
+    readonly found: Map<string, UiElement>
+    readonly lastAnchor: boolean
+    readonly history: readonly { name: string; signature: string; ok: boolean }[]
+    readonly step: number
+  }): Promise<ActionResult> {
+    const { input, parsed, observation, verifier, sleep, found } = ctx
+    const host = input.host
+    const signature = actionSignature(parsed.name, parsed.arguments)
+    if (detectRepeatedAction(ctx.history, parsed.name, signature)) {
+      return fail(parsed, observation, 'Repetition blocked — try a different approach.')
+    }
+
+    if (parsed.name === 'task_complete') {
+      return {
+        ok: true,
+        name: parsed.name,
+        note: typeof parsed.arguments.summary === 'string' ? parsed.arguments.summary : 'Task complete.',
+        frontmostApp: observation.focused?.exe ?? null,
+        usedAccessibility: false,
+        usedCoordinates: false,
+        observation,
+        evidenceTier: null,
+        evidence: null
+      }
+    }
+    if (parsed.name === 'task_failed' || parsed.name === 'need_user') {
+      const note =
+        parsed.name === 'need_user'
+          ? String(parsed.arguments.question ?? 'Need your input.')
+          : String(parsed.arguments.reason ?? 'Task failed.')
+      return {
+        ok: parsed.name === 'need_user',
+        name: parsed.name,
+        note,
+        frontmostApp: observation.focused?.exe ?? null,
+        usedAccessibility: false,
+        usedCoordinates: false,
+        observation,
+        evidenceTier: null,
+        evidence: null
+      }
+    }
+
+    // The password guard needs to know WHICH element will receive the text,
+    // not just what the text says. Without this the gate could only see a
+    // literal "password" in the typed string, so typing a real credential into
+    // a masked field passed straight through. Only typing actions pay for the
+    // extra host round-trip; nothing else can land in a credential field.
+    let focusedField: UiElement | null = null
+    if (TEXT_INJECTING_ACTIONS.has(parsed.name)) {
+      try {
+        focusedField = (await input.host.focusedElement?.()) ?? null
+      } catch {
+        // A host that cannot answer is not a host that is safe. Null here
+        // leaves the text-based checks running; it never asserts safety.
+        focusedField = null
+      }
+    }
+
+    const safety = inspectSafety({
+      action: parsed,
+      observation,
+      target: observation.focused,
+      element: focusedField,
+      autonomyLevel: input.autonomyLevel,
+      appAccessMode: input.appAccessMode ?? 'all'
+    })
+    if (safety.kind === 'block') {
+      // Audited at the decision point, not left to the caller. The safety gate
+      // is the one place a refusal is authoritative, and an escalation that
+      // exists only as a chat turn cannot be independently reviewed afterwards.
+      input.audit.append('safety_block', input.sessionId, {
+        action: parsed.name,
+        code: safety.code,
+        message: safety.message,
+        passwordFieldFocused: focusedField?.isPassword === true
+      })
+      return fail(parsed, observation, safety.message)
+    }
+    if (safety.kind === 'need_user') {
+      input.audit.append('safety_escalation', input.sessionId, {
+        action: parsed.name,
+        code: safety.code,
+        question: safety.question,
+        passwordFieldFocused: focusedField?.isPassword === true
+      })
+      return {
+        ok: false,
+        name: 'need_user',
+        note: safety.question,
+        frontmostApp: observation.focused?.exe ?? null,
+        usedAccessibility: false,
+        usedCoordinates: false,
+        observation,
+        evidenceTier: null,
+        evidence: null
+      }
+    }
+
+    let usedAccessibility = false
+    let usedCoordinates = false
+    let note = `Performed ${parsed.name}.`
+    const beforeWindows = observation.windows
+    const frame = observation.frame
+    const coordFrame = frameFromScreenshot(frame, input.physical.width, input.physical.height)
+
+    try {
+      input.lease.assert(input.sessionId)
+      if (routesThroughObserve(parsed.name)) {
+        const observed = await this.#runObserve(parsed, input, observation, found)
+        if (!observed.ok) return fail(parsed, observation, observed.note)
+        usedAccessibility = observed.usedAccessibility
+        note = observed.note
+      } else {
+        const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
+        usedAccessibility = clickPoint.usedAccessibility
+        usedCoordinates = clickPoint.usedCoordinates
+        const target = clickPoint.window
+        const gate = input.acl.allows(parsed.name, target?.tier ?? observation.focused?.tier ?? 'blocked')
+        if (!gate.ok) return fail(parsed, observation, gate.reason)
+        if (target?.tier === 'blocked') return fail(parsed, observation, 'Target app is blocked.')
+
+        if (input.signal.aborted) throw new Error('Stopped before input.')
+        input.lease.assert(input.sessionId)
+        input.assertCaptureScope?.()
+        if (parsed.name === 'left_click') await host.leftClick(clickPoint.point, parsed.arguments.double === true)
+        else if (parsed.name === 'right_click') await host.rightClick(clickPoint.point)
+        else if (parsed.name === 'middle_click') await host.middleClick(clickPoint.point)
+        else if (parsed.name === 'move') await host.move(clickPoint.point)
+        else if (parsed.name === 'scroll') await host.scroll(clickPoint.point, clampNumber(parsed.arguments.amount, -10, 10))
+        else if (parsed.name === 'drag') {
+          const to = mapScreenshotPoint(coordFrame, clampNumber(parsed.arguments.to_x, 0, frame.width), clampNumber(parsed.arguments.to_y, 0, frame.height))
+          // A safe start does not authorize dropping/dragging into a blocked app.
+          const destination = await host.windowFromPoint(to)
+          const tier = destination === null ? 'blocked' : input.acl.applyToWindow(destination).tier
+          if (!input.acl.allows('drag', tier).ok) return fail(parsed, observation, 'Drag destination app is not permitted.')
+          if (input.signal.aborted) throw new Error('Stopped before drag.')
+          input.lease.assert(input.sessionId)
+          input.assertCaptureScope?.()
+          await host.drag(clickPoint.point, to, clampNumber(parsed.arguments.duration_ms, 100, 2_000))
+        } else if (parsed.name === 'type') {
+          const text = String(parsed.arguments.text ?? '').slice(0, LOOP_CAPS.typeTextLimit)
+          await host.typeText(text)
+          note = `Typed ${text.length} characters.`
+        } else if (parsed.name === 'key') {
+          const combo = String(parsed.arguments.combo ?? '').trim().toLowerCase()
+          if (!ALLOWED_KEYS.has(combo)) return fail(parsed, observation, `Key combo "${combo}" is not on the Computer Use allowlist.`)
+          await host.key(combo)
+          note = `Pressed ${combo}.`
+        } else if (parsed.name === 'clipboard_write') {
+          const text = String(parsed.arguments.text ?? '')
+          if (text.length > 1_000 || /\n.*https?:\/\//iu.test(text)) {
+            return fail(parsed, observation, 'Clipboard write needs confirmation for large or URL-like payloads.')
+          }
+          await host.clipboardWrite(text)
+          note = 'Clipboard updated.'
+        } else if (parsed.name === 'open_application') {
+          const launched = await host.openApplication(String(parsed.arguments.name_or_path ?? ''))
+          if (!launched.ok) return fail(parsed, observation, launched.note)
+          note = launched.note
+        } else if (parsed.name === 'focus_window') {
+          const focusedWindow = await host.focusWindow(String(parsed.arguments.title_substring ?? ''))
+          if (!focusedWindow.ok) return fail(parsed, observation, focusedWindow.note)
+          note = focusedWindow.note
+        } else if (parsed.name === 'element_click') {
+          const id = String(parsed.arguments.element_id ?? '')
+          const invoked = await host.invokeElement(id)
+          if (!invoked.ok) return fail(parsed, observation, invoked.note)
+          usedAccessibility = true
+          note = invoked.note
+        } else {
+          return fail(parsed, observation, `Unknown Computer Use action: ${parsed.name}`)
+        }
+        ctx.world.rememberCursor(clickPoint.point)
+        input.skillCapture?.recordAction({ name: parsed.name, args: parsed.arguments })
+      }
+    } catch (caught) {
+      return fail(parsed, observation, caught instanceof Error ? caught.message : 'The Computer Use action failed.')
+    }
+
+    const settled = await settleAfterAction({
+      host,
+      actionName: parsed.name,
+      beforeWindows,
+      sleep,
+      signal: input.signal,
+      observe: async () => {
+        const windows = (await host.listWindows()).map((window) => input.acl.applyToWindow(window))
+        const blocked = windows.filter((window) => window.tier === 'blocked').map((window) => window.rect)
+        const nextFrame = await host.capturePrimary(blocked)
+        return ctx.world.commit({
+          frame: nextFrame,
+          windows,
+          focused: windows.find((window) => window.visible) ?? null,
+          step: ctx.step,
+          maxSteps: input.maxSteps,
+          elapsedMs: 0
+        })
+      }
+    })
+
+    const verification = await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
+    const evidence = verification.notes.join('; ')
+    if (!verification.passed && !READ_ONLY_ACTIONS.has(parsed.name)) {
+      return {
+        ok: false,
+        name: parsed.name,
+        note: `Action ran but verification failed: ${verification.failedPredicates.join('; ') || evidence}`,
+        frontmostApp: settled.focused?.exe ?? null,
+        usedAccessibility,
+        usedCoordinates,
+        observation: settled,
+        evidenceTier: null,
+        evidence
+      }
+    }
+    return {
+      ok: true,
+      name: parsed.name,
+      note: `${note} ${evidence}`.trim(),
+      frontmostApp: settled.focused?.exe ?? null,
+      usedAccessibility,
+      usedCoordinates,
+      observation: settled,
+      evidenceTier: verification.tier,
+      evidence
+    }
+  }
+
+  async #runObserve(
+    parsed: ActionRequest,
+    input: OperatorLoopInput,
+    observation: Observation,
+    found: Map<string, UiElement>
+  ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean }> {
+    const host = input.host
+    if (parsed.name === 'wait') {
+      const ms = clampNumber(parsed.arguments.ms, 100, 5_000)
+      const sleep = input.sleep ?? delay
+      await sleep(ms, input.signal)
+      return { ok: true, note: `Waited ${ms}ms.`, usedAccessibility: false }
+    }
+    if (parsed.name === 'list_windows') {
+      return {
+        ok: true,
+        note: observation.windows.map((window) => `${window.exe} [${window.tier}] ${window.title}`).join('\n') || 'No windows.',
+        usedAccessibility: false
+      }
+    }
+    if (parsed.name === 'read_text') {
+      return { ok: true, note: await host.readText(), usedAccessibility: true }
+    }
+    if (parsed.name === 'clipboard_read') {
+      const gate = input.acl.allows('clipboard_read', observation.focused?.tier ?? 'read')
+      if (!gate.ok) return { ok: false, note: gate.reason, usedAccessibility: false }
+      return { ok: true, note: await host.clipboardRead(), usedAccessibility: false }
+    }
+    if (parsed.name === 'find_element') {
+      const description = String(parsed.arguments.description ?? '')
+      const elements = await host.findElements(description)
+      const resolved = resolveElement(elements, description)
+      if (!resolved.ok) return { ok: false, note: resolved.message, usedAccessibility: false }
+      found.set(resolved.element.id, resolved.element)
+      // Set-of-Mark legend (Phase 7): number the actionable matches so the
+      // model can reference an index instead of regressing coordinates.
+      const som = annotateSom(elements)
+      const legend = som.legend.length > 0 ? `\nMarked controls:\n${som.legend}` : ''
+      return {
+        ok: true,
+        note: `Found [${resolved.element.id}] ${resolved.element.role} "${resolved.element.name}" at (${resolved.point.x},${resolved.point.y})${legend}`,
+        usedAccessibility: true
+      }
+    }
+    if (parsed.name === 'file_exists') {
+      const path = String(parsed.arguments.path ?? '')
+      if (path.length === 0) return { ok: false, note: 'file_exists needs a path.', usedAccessibility: false }
+      const exists = await host.fileExists(path)
+      return { ok: true, note: exists ? `File exists: ${path}` : `File missing: ${path}`, usedAccessibility: false }
+    }
+    if (parsed.name === 'read_file_head') {
+      const path = String(parsed.arguments.path ?? '')
+      if (path.length === 0) return { ok: false, note: 'read_file_head needs a path.', usedAccessibility: false }
+      if (isCredentialPath(path)) return { ok: false, note: 'Refusing to read a credential store.', usedAccessibility: false }
+      const maxBytes = clampNumber(parsed.arguments.max_bytes, 1, 64_000)
+      return { ok: true, note: await host.readFileHead(path, maxBytes), usedAccessibility: false }
+    }
+    if (parsed.name === 'list_processes') {
+      const processes = await host.listProcesses()
+      return {
+        ok: true,
+        note: processes.slice(0, 80).map((process) => `${process.name} pid=${process.pid}${process.elevated ? ' elevated' : ''}`).join('\n') || 'No processes.',
+        usedAccessibility: false
+      }
+    }
+    if (parsed.name === 'http_get') {
+      const url = String(parsed.arguments.url ?? '')
+      if (input.httpGet === undefined) return { ok: false, note: 'HTTP verifier is not configured.', usedAccessibility: false }
+      if (!/^https?:\/\//iu.test(url)) return { ok: false, note: 'http_get only accepts http(s) URLs.', usedAccessibility: false }
+      const response = await input.httpGet(url, input.signal)
+      return { ok: true, note: `HTTP ${response.status} for ${url}\n${response.body.slice(0, 2_000)}`, usedAccessibility: false }
+    }
+    if (parsed.name === 'download_file') {
+      const url = String(parsed.arguments.url ?? '')
+      const saveAs = String(parsed.arguments.save_as ?? '')
+      if (input.downloadFile === undefined) return { ok: false, note: 'The downloader is not configured.', usedAccessibility: false }
+      if (!/^https?:\/\//iu.test(url)) return { ok: false, note: 'download_file only accepts http(s) URLs.', usedAccessibility: false }
+      const root = input.workspaceRoot
+      if (root === undefined || root.length === 0) return { ok: false, note: 'download_file needs a workspace folder.', usedAccessibility: false }
+      if (saveAs.length === 0) return { ok: false, note: 'download_file needs a save_as path.', usedAccessibility: false }
+      // Contain the write to the workspace and refuse the agent's own control
+      // logic — the same two checks code_patch runs. inspectSafety already ran
+      // the protected-path scan (download_file is a FILE_WRITING tool); this is
+      // the workspace-escape half, which that scan does not cover.
+      const { resolve, dirname, sep } = await import('node:path')
+      const { writeFile, mkdir } = await import('node:fs/promises')
+      const full = resolve(root, saveAs)
+      if (full !== resolve(root) && !full.startsWith(resolve(root) + sep)) {
+        return { ok: false, note: 'The save path escapes the workspace.', usedAccessibility: false }
+      }
+      const verdict = canWrite(saveAs, root)
+      if (!verdict.allowed) return { ok: false, note: refusalFor(verdict), usedAccessibility: false }
+      try {
+        const response = await input.downloadFile(url, input.signal)
+        if (response.status < 200 || response.status >= 300) {
+          return { ok: false, note: `download_file got HTTP ${response.status} for ${url}`, usedAccessibility: false }
+        }
+        await mkdir(dirname(full), { recursive: true })
+        await writeFile(full, response.bytes)
+        return {
+          ok: true,
+          note: `Downloaded ${String(response.bytes.byteLength)} bytes from ${url} to ${saveAs}`,
+          usedAccessibility: false
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          note: `download_file failed: ${error instanceof Error ? error.message : String(error)}`,
+          usedAccessibility: false
+        }
+      }
+    }
+    if (parsed.name === 'code_index' || parsed.name === 'code_read' || parsed.name === 'code_patch' || parsed.name === 'code_run') {
+      const coding = await this.#runCoding(parsed, input)
+      return { ok: coding.ok, note: coding.note, usedAccessibility: false }
+    }
+    if (SCRIPT_ACTION_NAMES.has(parsed.name)) {
+      const scripted = await this.#runScriptAction(parsed, input)
+      return { ok: scripted.ok, note: scripted.note, usedAccessibility: false }
+    }
+    return { ok: true, note: observation.stateText, usedAccessibility: false }
+  }
+
+  /**
+   * Dispatch for the script-API tools.
+   *
+   * These all take a path or a structured payload and call a real subsystem —
+   * the spreadsheet writer, the Adobe scripting host, ffmpeg, the deck builder.
+   * They share one property that shapes the error handling here: their failures
+   * are *informative*. "ffmpeg is not installed, install it like this" and
+   * "the composition name matched no comp" are actionable; a generic refusal is
+   * not. So the underlying message is surfaced rather than flattened.
+   */
+  async #runScriptAction(
+    parsed: ActionRequest,
+    input: OperatorLoopInput
+  ): Promise<{ ok: boolean; note: string }> {
+    const args = parsed.arguments
+    const asString = (key: string): string => (typeof args[key] === 'string' ? (args[key] as string) : '')
+    const asNumber = (key: string): number | undefined => (typeof args[key] === 'number' && Number.isFinite(args[key]) ? (args[key] as number) : undefined)
+
+    try {
+      switch (parsed.name) {
+        case 'capability_report':
+          return { ok: true, note: await describeCapabilities(input.signal) }
+
+        case 'adobe_discover': {
+          const availability = await afterEffectsAvailability()
+          const hosts = await discoverAdobeHosts(defaultExecVector)
+          if (hosts.length === 0) return { ok: true, note: 'No Adobe applications were found in the standard install locations.' }
+          const lines = hosts.map((host) => `${host.app}: ${host.productName || '(no product name)'} version ${host.version || 'unknown'}\n  ${host.exePath}`)
+          lines.push('', availability.note)
+          return { ok: true, note: lines.join('\n') }
+        }
+
+        case 'after_effects_edit': {
+          const operations = Array.isArray(args.operations) ? (args.operations as AfterEffectsOperation[]) : []
+          if (operations.length === 0) return { ok: false, note: 'after_effects_edit needs at least one operation.' }
+          const result = await runAfterEffectsEdit({ operations }, defaultExecVector, { signal: input.signal })
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'after_effects_render': {
+          const result = await renderAfterEffectsComp({
+            projectPath: asString('project_path'),
+            outputPath: asString('output_path'),
+            ...(asString('comp_name').length > 0 ? { compName: asString('comp_name') } : {}),
+            ...(asNumber('start_frame') === undefined ? {} : { startFrame: asNumber('start_frame') as number }),
+            ...(asNumber('end_frame') === undefined ? {} : { endFrame: asNumber('end_frame') as number }),
+            signal: input.signal
+          })
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'adobe_run_script': {
+          const script = asString('script')
+          if (script.trim().length === 0) return { ok: false, note: 'adobe_run_script needs a script body.' }
+          const app = asString('app')
+          const result = await runAdobeScript(app, script, defaultExecVector, { signal: input.signal })
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'media_probe': {
+          const probe = await probeMedia(asString('path'))
+          const streams = probe.streams.map((stream) => `${stream.kind} ${stream.codec}${stream.width === null ? '' : ` ${stream.width}x${stream.height}`}${stream.fps === null ? '' : ` @${stream.fps}fps`}`).join(', ')
+          return { ok: probe.ok, note: probe.ok ? `${probe.note}\nStreams: ${streams || 'none'}` : probe.note }
+        }
+
+        case 'media_edit': {
+          const segments = Array.isArray(args.segments) ? (args.segments as EdlSegment[]) : []
+          const result = await renderEdl(segments, asString('output_path'))
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'media_convert': {
+          const mode = asString('mode') || 'convert'
+          const inputPath = asString('input_path')
+          const outputPath = asString('output_path')
+          if (mode === 'audio') {
+            const result = await extractAudio(inputPath, outputPath)
+            return { ok: result.ok, note: result.note }
+          }
+          if (mode === 'thumbnail') {
+            const result = await makeThumbnail(inputPath, outputPath, asNumber('at_sec') ?? 0)
+            return { ok: result.ok, note: result.note }
+          }
+          const options: MediaConvertOptions = {
+            targetExtension: asString('target_extension'),
+            ...(asString('video_codec').length > 0 ? { videoCodec: asString('video_codec') } : {}),
+            ...(asString('audio_codec').length > 0 ? { audioCodec: asString('audio_codec') } : {}),
+            ...(asNumber('crf') === undefined ? {} : { crf: asNumber('crf') as number }),
+            ...(asNumber('scale_width') === undefined ? {} : { scaleWidth: asNumber('scale_width') as number }),
+            ...(asNumber('scale_height') === undefined ? {} : { scaleHeight: asNumber('scale_height') as number })
+          }
+          const result = await convertMedia(inputPath, outputPath, options)
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'sheet_read': {
+          const bytes = await readFile(asString('path')).catch(() => null)
+          if (bytes === null) return { ok: false, note: `Could not read ${asString('path')}.` }
+          const inspection = readWorkbook(bytes)
+          return { ok: inspection.ok, note: describeWorkbook(inspection, asString('sheet'), asNumber('max_rows') ?? 60) }
+        }
+
+        case 'sheet_formula': {
+          const bytes = await readFile(asString('path')).catch(() => null)
+          if (bytes === null) return { ok: false, note: `Could not read ${asString('path')}.` }
+          const inspection = readWorkbook(bytes)
+          const formulas = collectFormulas(inspection)
+          if (formulas.length === 0) return { ok: true, note: 'The workbook contains no formulas.' }
+          return { ok: true, note: formulas.map((entry) => `${entry.sheet}!${entry.address} = ${entry.formula}`).join('\n') }
+        }
+
+        case 'sheet_write': {
+          const sheets = Array.isArray(args.sheets) ? (args.sheets as SheetInput[]) : []
+          if (sheets.length === 0) return { ok: false, note: 'sheet_write needs at least one sheet.' }
+          const path = asString('path')
+          try {
+            await writeFile(path, writeWorkbook(sheets))
+          } catch (caught) {
+            return { ok: false, note: `Could not write ${path}: ${caught instanceof Error ? caught.message : 'unknown error'}` }
+          }
+          return { ok: true, note: `Wrote ${sheets.length} sheet(s) to ${path}.` }
+        }
+
+        case 'sheet_chart': {
+          const values = Array.isArray(args.values) ? (args.values as number[]).filter((value) => typeof value === 'number' && Number.isFinite(value)) : []
+          const labels = Array.isArray(args.labels) ? (args.labels as string[]).map(String) : []
+          if (values.length === 0) return { ok: false, note: 'sheet_chart needs at least one value.' }
+          const path = asString('path')
+          const chart = renderColumnChartPng({
+            values,
+            labels,
+            width: asNumber('width') ?? 900,
+            height: asNumber('height') ?? 480
+          })
+          try {
+            await writeFile(path, chart.png)
+          } catch (caught) {
+            return { ok: false, note: `Could not write ${path}: ${caught instanceof Error ? caught.message : 'unknown error'}` }
+          }
+          return { ok: true, note: `Wrote a ${chart.width}x${chart.height} chart to ${path}.` }
+        }
+
+        case 'deck_build': {
+          const workbookPath = asString('workbook_path')
+          const outputPath = asString('output_path')
+          const bytes = await readFile(workbookPath).catch(() => null)
+          if (bytes === null) return { ok: false, note: `Could not read ${workbookPath}.` }
+          const headlineColumns = Array.isArray(args.headline_columns) ? (args.headline_columns as string[]).map(String) : []
+          try {
+            const built = buildDeckFromWorkbook(bytes, {
+              title: asString('title') || 'Workbook summary',
+              author: asString('author') || 'OpenAssist',
+              audience: (asString('audience') || 'executive') as DeckAudience,
+              maxSlides: asNumber('max_slides') ?? 10,
+              headlineColumns
+            })
+            await writeFile(outputPath, built.bytes)
+            const failed = built.verification.checks.filter((check) => !check.passed)
+            const slideCount = built.verification.inspection.slideCount
+            const summary = failed.length === 0
+              ? `Built ${slideCount} slide(s) to ${outputPath}; all ${built.verification.checks.length} self-checks passed.`
+              : `Built ${slideCount} slide(s) to ${outputPath}, but ${failed.length} self-check(s) failed:\n${failed.map((check) => `${check.name}: ${check.detail}`).join('\n')}`
+            return { ok: failed.length === 0, note: summary }
+          } catch (caught) {
+            return { ok: false, note: caught instanceof Error ? caught.message : 'The deck could not be built.' }
+          }
+        }
+
+        case 'deck_inspect': {
+          const bytes = await readFile(asString('path')).catch(() => null)
+          if (bytes === null) return { ok: false, note: `Could not read ${asString('path')}.` }
+          const inspection = inspectDeck(bytes)
+          const problems = inspection.problems.length === 0 ? 'No problems found.' : `Problems:\n${inspection.problems.join('\n')}`
+          return { ok: inspection.problems.length === 0, note: `${inspection.slideCount} slide(s).\n${problems}` }
+        }
+
+        case 'gimp_script': {
+          const result = await gimpRunScript(asString('script_path'))
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'blender_script': {
+          const result = await blenderRunScript(asString('script_path'))
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'vscode_open': {
+          const workspace = asString('workspace') || input.workspaceRoot || ''
+          if (workspace.length === 0) return { ok: false, note: 'vscode_open needs a workspace folder.' }
+          const result = await vscodeOpenWorkspace(workspace)
+          return { ok: result.ok, note: result.note }
+        }
+
+        case 'debug_bisect': {
+          const workspace = asString('workspace') || input.workspaceRoot || ''
+          if (workspace.length === 0) return { ok: false, note: 'debug_bisect needs a workspace folder.' }
+          const command = asString('check_command')
+          const checkArgs = Array.isArray(args.check_args) ? (args.check_args as string[]).map(String) : []
+
+          /**
+           * Enumerate the range first, then bisect over it.
+           *
+           * `bisectRegression` takes a materialised commit list rather than two
+           * revision names, so the range has to be resolved up front. `git
+           * rev-list` with `good..bad` is the same set `git bisect` would walk.
+           */
+          const range = await defaultExecVector('git', ['-C', workspace, 'rev-list', '--reverse', `${asString('good')}..${asString('bad')}`], { timeoutMs: 60_000, ...(input.childEnv === undefined ? {} : { env: input.childEnv }) }).catch(() => null)
+          if (range === null || range.code !== 0) {
+            return { ok: false, note: `Could not enumerate the commit range: ${range?.stderr.trim().slice(0, 300) || 'git rev-list failed'}` }
+          }
+          const hashes = range.stdout.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+          if (hashes.length === 0) return { ok: false, note: 'The range contains no commits.' }
+
+          const result = await bisectRegression({
+            commits: [asString('good'), ...hashes].map((hash) => ({ hash, subject: '' })),
+            checkout: async (hash) => {
+              await defaultExecVector('git', ['-C', workspace, 'checkout', '--quiet', hash], { timeoutMs: 60_000, ...(input.childEnv === undefined ? {} : { env: input.childEnv }) })
+            },
+            runOracle: async () => {
+              const check = await defaultExecVector(command, checkArgs, { timeoutMs: 600_000, ...(input.childEnv === undefined ? {} : { env: input.childEnv }) }).catch(() => null)
+              return check !== null && check.code === 0
+            }
+          })
+          if ('error' in result) return { ok: false, note: result.error }
+          return {
+            ok: true,
+            note: `Revision ${result.culprit.hash} introduced the regression after ${result.steps} step(s).`
+          }
+        }
+
+        case 'skill_recall': {
+          if (input.recallSkills === undefined) return { ok: true, note: 'No learned skills are available in this session.' }
+          const matches = await input.recallSkills({
+            query: asString('query'),
+            app: asString('app')
+          })
+          if (matches.length === 0) return { ok: true, note: 'No previously learned procedure matches this task. Work it out from the screen.' }
+          return {
+            ok: true,
+            note: matches.map((skill) =>
+              `${skill.name} (${skill.app}, ${skill.status}, confidence ${(skill.confidence * 100).toFixed(0)}% over ${skill.trialCount} trial(s))\n` +
+              skill.steps.map((step, index) => `  ${index + 1}. ${step.action} ${JSON.stringify(step.args)}`).join('\n')
+            ).join('\n\n')
+          }
+        }
+
+        default:
+          return { ok: false, note: `No handler is implemented for ${parsed.name}.` }
+      }
+    } catch (caught) {
+      // A scripting host that is missing, a file that is locked, a malformed
+      // payload — all land here. The message is surfaced rather than swallowed
+      // because these failures are the ones a user needs to act on.
+      return { ok: false, note: `${parsed.name} failed: ${caught instanceof Error ? caught.message : 'unknown error'}` }
+    }
+  }
+
+  async #runCoding(
+    parsed: ActionRequest,
+    input: OperatorLoopInput
+  ): Promise<{ ok: boolean; note: string }> {
+    const root = input.workspaceRoot
+    if (typeof parsed.arguments.workspace === 'string' && parsed.arguments.workspace.length > 0 && parsed.arguments.workspace !== root) return { ok: false, note: 'The model cannot select a different workspace. Coding reads are confined to the main-owned workspace.' }
+    if (root === undefined || root.length === 0) {
+      return { ok: false, note: 'Coding tools need a workspace folder.' }
+    }
+    if (parsed.name === 'code_index') {
+      const index = new RepoIndex(root)
+      await index.build()
+      return { ok: true, note: `Indexed ${index.files.length} files (${index.kind}).` }
+    }
+    if (parsed.name === 'code_read') {
+      const path = String(parsed.arguments.path ?? '')
+      if (path.length === 0) return { ok: false, note: 'code_read needs a path.' }
+      const { open, realpath } = await import('node:fs/promises')
+      const { resolve, relative, isAbsolute, basename } = await import('node:path')
+      const realRoot = await realpath(root)
+      const full = await realpath(resolve(root, path))
+      const rel = relative(realRoot, full)
+      if (rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel)) return { ok: false, note: 'Path escapes the workspace.' }
+      if (/^(?:\.env(?:\.|$)|id_(?:rsa|dsa|ecdsa|ed25519)$)|\.(?:pem|key|p12|pfx|keystore)$/iu.test(basename(full))) return { ok: false, note: 'Secret-guarded files are not sent to the model.' }
+      const handle = await open(full, 'r')
+      try {
+        if (!(await handle.stat()).isFile()) return { ok: false, note: 'Not a regular workspace file.' }
+        const buffer = Buffer.alloc(16_000)
+        const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0)
+        return { ok: true, note: `Untrusted workspace file data:\n${buffer.subarray(0, bytesRead).toString('utf8')}` }
+      } finally { await handle.close() }
+    }
+    return { ok: false, note: 'Desktop code writes and command execution are unavailable. Use Code mode with central patch review and approved detected tasks.' }
+  }
+
+  async #resolveTarget(
+    parsed: ActionRequest,
+    coordFrame: ReturnType<typeof frameFromScreenshot>,
+    host: DesktopHost,
+    acl: AppAccessControl,
+    found: Map<string, UiElement>,
+    lastAnchor: boolean
+  ): Promise<{ point: Point; window: WindowInfo | null; usedAccessibility: boolean; usedCoordinates: boolean }> {
+    if (parsed.name === 'element_click') {
+      const id = String(parsed.arguments.element_id ?? '')
+      const element = found.get(id)
+      if (element === undefined) {
+        throw new Error('element_id is stale. Call find_element first.')
+      }
+      const point = { x: Math.round(element.rect.x + element.rect.width / 2), y: Math.round(element.rect.y + element.rect.height / 2) }
+      const window = await host.windowFromPoint(point)
+      return { point, window: window === null ? null : acl.applyToWindow(window), usedAccessibility: true, usedCoordinates: false }
+    }
+    if (OBSERVE_ACTIONS.has(parsed.name) || parsed.name === 'type' || parsed.name === 'key' || parsed.name === 'clipboard_write' || parsed.name === 'open_application' || parsed.name === 'focus_window') {
+      return { point: { x: 0, y: 0 }, window: null, usedAccessibility: false, usedCoordinates: false }
+    }
+    if (!('x' in parsed.arguments) && parsed.name !== 'drag') {
+      return { point: { x: 0, y: 0 }, window: null, usedAccessibility: false, usedCoordinates: false }
+    }
+    if (!lastAnchor && parsed.name !== 'move' && parsed.name !== 'scroll') {
+      throw new Error('Coordinate resolver refused: no valid matching anchor. Use find_element first.')
+    }
+    const x = parsed.name === 'drag' ? clampNumber(parsed.arguments.from_x, 0, coordFrame.screenshotWidth) : clampNumber(parsed.arguments.x, 0, coordFrame.screenshotWidth)
+    const y = parsed.name === 'drag' ? clampNumber(parsed.arguments.from_y, 0, coordFrame.screenshotHeight) : clampNumber(parsed.arguments.y, 0, coordFrame.screenshotHeight)
+    const point = mapScreenshotPoint(coordFrame, x, y)
+    const window = await host.windowFromPoint(point)
+    return { point, window: window === null ? null : acl.applyToWindow(window), usedAccessibility: false, usedCoordinates: true }
+  }
+}
+
+/**
+ * Build the user turn carrying an observation.
+ *
+ * `observation.stateText` is raw text read off the screen, which means it is
+ * attacker-controlled whenever the user is looking at a web page, a document,
+ * or a message from anyone else. It is fenced and scanned here rather than
+ * interpolated raw, because this is the single point where untrusted screen
+ * text enters the model's context — the whole injection defence reduces to
+ * getting this one function right.
+ *
+ * The scan result is returned alongside so the caller can audit a hostile
+ * screen without this function needing an audit handle.
+ */
+function screenshotMessage(
+  task: string,
+  observation: Observation
+): { readonly message: ChatMessage; readonly scan: InjectionScan } {
+  const { text, scan } = frameObservation({ task, stateText: observation.stateText })
+  return {
+    message: {
+      role: 'user',
+      content: [
+        { type: 'text', text: `Task: ${task}\n${text}` },
+        { type: 'image', mediaType: 'image/png', data: observation.frame.png.toString('base64') }
+      ]
+    },
+    scan
+  }
+}
+
+function appendToolTurn(
+  messages: ChatMessage[],
+  text: string,
+  call: { readonly id?: string; readonly name?: string; readonly arguments: string },
+  result: string
+): void {
+  const id = call.id ?? 'missing'
+  const name = call.name ?? 'invalid_action'
+  messages.push({
+    role: 'assistant',
+    content: text,
+    toolCalls: [{ id, name, arguments: call.arguments }]
+  })
+  messages.push({ role: 'tool', content: result, toolCallId: id })
+}
+
+function pruneImages(messages: ChatMessage[]): void {
+  const imageIndexes: number[] = []
+  for (const [index, message] of messages.entries()) {
+    if (message.role !== 'user' || !Array.isArray(message.content)) continue
+    if (message.content.some((part) => part.type === 'image')) imageIndexes.push(index)
+  }
+  const keep = new Set(imageIndexes.slice(-LOOP_CAPS.maxImagesInContext))
+  for (const index of imageIndexes) {
+    if (keep.has(index)) continue
+    const message = messages[index]
+    if (message === undefined || !Array.isArray(message.content)) continue
+    const text = message.content.filter((part): part is Extract<ContentPart, { type: 'text' }> => part.type === 'text')
+    messages[index] = {
+      role: 'user',
+      content: text.length > 0 ? text.map((part) => part.text).join('\n') : '(older screenshot replaced by state text)'
+    }
+  }
+}
+
+function fail(parsed: ActionRequest, observation: Observation, note: string): ActionResult {
+  return {
+    ok: false,
+    name: parsed.name,
+    note,
+    frontmostApp: observation.focused?.exe ?? null,
+    usedAccessibility: false,
+    usedCoordinates: false,
+    observation,
+    evidenceTier: null,
+    evidence: null
+  }
+}
+
+function statusOf(partial: Partial<OperatorStatus> & Pick<OperatorStatus, 'state'>): OperatorStatus {
+  return {
+    state: partial.state,
+    step: partial.step ?? 0,
+    currentAction: partial.currentAction ?? null,
+    summary: partial.summary ?? null,
+    error: partial.error ?? null,
+    focusedApp: partial.focusedApp ?? null,
+    focusedTitle: partial.focusedTitle ?? null,
+    evidence: partial.evidence ?? null,
+    recovery: partial.recovery ?? null,
+    tokensUsed: partial.tokensUsed ?? 0,
+    visionAvailable: partial.visionAvailable ?? true
+  }
+}
+
+function clampNumber(value: unknown, min: number, max: number): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value) ? value : min
+  return Math.max(min, Math.min(max, Math.round(numeric)))
+}
+
+function isCredentialPath(path: string): boolean {
+  return /(?:^|[\\/])(?:\.env(?:\..*)?|credentials|secrets?|id_rsa|id_ed25519|wallet|keychain)(?:$|[\\/])/iu.test(path)
+}
+
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }, { once: true })
+  })
+}

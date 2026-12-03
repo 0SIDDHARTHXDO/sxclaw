@@ -1,0 +1,2349 @@
+{
+  "recordedAt": "2026-11-07T12:01:21.484Z",
+  "phase": "Safety slice verified; scheduling/verifier slice implemented and awaiting aggregate regression-03",
+  "scope": "Production routes and discovered services across three pillars; not exhaustive behavior certification",
+  "statusTaxonomy": [
+    "MISSING",
+    "MOCK/UI ONLY",
+    "PARTIAL",
+    "IMPLEMENTED / UNVERIFIED",
+    "UNIT VERIFIED",
+    "INTEGRATION VERIFIED",
+    "E2E VERIFIED",
+    "EXTERNAL-RUNTIME VERIFIED",
+    "PACKAGED VERIFIED",
+    "BLOCKED",
+    "UNSUPPORTED",
+    "FAILED"
+  ],
+  "baselineReceipt": "session-ah-titan-evidence/baseline-gates/unit.json",
+  "baselineSummary": {
+    "passed": 5812,
+    "skipped": 6,
+    "failed": 0
+  },
+  "limitations": [
+    "Per-feature tests are located, not automatically mapped to PASS.",
+    "Voice API presence is not real speech acceptance.",
+    "Fixture shell routes are not production.",
+    "Gateway service tests omitted by baseline Vitest include glob.",
+    "Safety repairs began after targeted audit while breadth inventory was being assembled; no broad redesign has begun."
+  ],
+  "features": [
+    {
+      "featureId": "AUTO-01",
+      "pillar": "Automation",
+      "featureName": "Natural-language agent execution",
+      "userFacingBehavior": "Natural-language agent execution",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "apps/desktop/src/main/chat-service.ts",
+        "packages/database/src/sessions-repository.ts",
+        "apps/desktop/src/main/chat-service.test.ts",
+        "tests/e2e/agent-response.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/chat-service.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "packages/database/src/sessions-repository.ts",
+      "permissionRequirements": "Shared tool approvals; configured model",
+      "externalDependencies": "Configured model endpoint",
+      "existingTests": [
+        "apps/desktop/src/main/chat-service.test.ts",
+        "tests/e2e/agent-response.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-02",
+      "pillar": "Automation",
+      "featureName": "Authorized file read/write/edit tools",
+      "userFacingBehavior": "Authorized file read/write/edit tools",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ApprovalHost.tsx",
+        "packages/tools/src/file-tools.ts",
+        "apps/desktop/src/main/checkpoint-store.ts",
+        "apps/desktop/src/main/tool-runner.test.ts",
+        "apps/desktop/src/main/tool-runner-checkpoint.test.ts"
+      ],
+      "serviceBackend": "packages/tools/src/file-tools.ts",
+      "uiImplementation": "apps/renderer/src/components/ApprovalHost.tsx",
+      "dataPersistence": "apps/desktop/src/main/checkpoint-store.ts",
+      "permissionRequirements": "Workspace scope and write approval",
+      "externalDependencies": "Filesystem",
+      "existingTests": [
+        "apps/desktop/src/main/tool-runner.test.ts",
+        "apps/desktop/src/main/tool-runner-checkpoint.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-03",
+      "pillar": "Automation",
+      "featureName": "Approved shell commands",
+      "userFacingBehavior": "Approved shell commands",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ApprovalDialog.tsx",
+        "packages/tools/src/shell-tool.ts",
+        "apps/desktop/src/main/task-run-ledger.ts",
+        "apps/desktop/src/main/tool-runner.test.ts"
+      ],
+      "serviceBackend": "packages/tools/src/shell-tool.ts",
+      "uiImplementation": "apps/renderer/src/components/ApprovalDialog.tsx",
+      "dataPersistence": "apps/desktop/src/main/task-run-ledger.ts",
+      "permissionRequirements": "Command and workspace approval",
+      "externalDependencies": "Installed shell",
+      "existingTests": [
+        "apps/desktop/src/main/tool-runner.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-04",
+      "pillar": "Automation",
+      "featureName": "Browser opening and actions",
+      "userFacingBehavior": "Browser opening and actions",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "packages/browser/src/index.ts",
+        "packages/browser/src/browser-worker.test.ts",
+        "packages/tools/src/search-and-browser.test.ts"
+      ],
+      "serviceBackend": "packages/browser/src/index.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Browser/domain action consent",
+      "externalDependencies": "Playwright browser runtime",
+      "existingTests": [
+        "packages/browser/src/browser-worker.test.ts",
+        "packages/tools/src/search-and-browser.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-05",
+      "pillar": "Automation",
+      "featureName": "Visible desktop operator and controls",
+      "userFacingBehavior": "Visible desktop operator and controls",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "apps/desktop/src/main/computer-use-service.ts",
+        "packages/computer-use/src/session-store.ts",
+        "apps/desktop/src/main/computer-use-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/computer-use-service.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/computer-use/src/session-store.ts",
+      "permissionRequirements": "Opt-in desktop access; ACL; action approval",
+      "externalDependencies": "OS desktop host",
+      "existingTests": [
+        "apps/desktop/src/main/computer-use-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-06",
+      "pillar": "Automation",
+      "featureName": "Windows UI automation and capture",
+      "userFacingBehavior": "Windows UI automation and capture",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "packages/computer-use/src/windows-host.ts",
+        "packages/computer-use/src/evidence-store.ts",
+        "packages/computer-use/src/windows-host-script.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/windows-host.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/computer-use/src/evidence-store.ts",
+      "permissionRequirements": "Authorized visible desktop capture and input",
+      "externalDependencies": "Windows interactive desktop",
+      "existingTests": [
+        "packages/computer-use/src/windows-host-script.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-07",
+      "pillar": "Automation",
+      "featureName": "Planning and task graph",
+      "userFacingBehavior": "Planning and task graph",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "packages/computer-use/src/task-graph.ts",
+        "packages/computer-use/src/session-store.ts",
+        "packages/computer-use/src/task-graph.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/task-graph.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/computer-use/src/session-store.ts",
+      "permissionRequirements": "Task scope",
+      "externalDependencies": "Operator/model",
+      "existingTests": [
+        "packages/computer-use/src/task-graph.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-08",
+      "pillar": "Automation",
+      "featureName": "Grounding and verified completion",
+      "userFacingBehavior": "Grounding and verified completion",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "packages/computer-use/src/verification.ts",
+        "packages/computer-use/src/evidence-store.ts",
+        "packages/computer-use/src/verification.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/verification.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/computer-use/src/evidence-store.ts",
+      "permissionRequirements": "Read/capture scope",
+      "externalDependencies": "Supported application state",
+      "existingTests": [
+        "packages/computer-use/src/verification.test.ts"
+      ],
+      "actualRuntimeResult": "Four false-completion regressions failed before repair. Computer Use package 1263/1263 after repair; synthetic calibration 62/62.",
+      "securityResult": "Custom claims, absent content expectation and no-change evidence no longer pass; write/run are not observations.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "UNIT VERIFIED",
+      "missingWork": "Real controlled desktop action/result acceptance, observation cache bounds and host authorization audit.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "AUTO-09",
+      "pillar": "Automation",
+      "featureName": "Bounded recovery and checkpoint resumption",
+      "userFacingBehavior": "Bounded recovery and checkpoint resumption",
+      "relevantSourceFiles": [
+        "apps/renderer/src/runs/RunLedgerPanel.tsx",
+        "packages/computer-use/src/recovery.ts",
+        "packages/computer-use/src/long-horizon.ts",
+        "packages/computer-use/src/recovery.test.ts",
+        "packages/computer-use/src/restore.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/recovery.ts",
+      "uiImplementation": "apps/renderer/src/runs/RunLedgerPanel.tsx",
+      "dataPersistence": "packages/computer-use/src/long-horizon.ts",
+      "permissionRequirements": "Reapproval before consequential replay",
+      "externalDependencies": "OS/runtime",
+      "existingTests": [
+        "packages/computer-use/src/recovery.test.ts",
+        "packages/computer-use/src/restore.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace real restart wiring; exported resume functions alone are insufficient.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-10",
+      "pillar": "Automation",
+      "featureName": "Schedules and heartbeat",
+      "userFacingBehavior": "Schedules and heartbeat",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/PanelContent.tsx",
+        "apps/desktop/src/main/schedule-executor.ts",
+        "packages/database/src/schedules-repository.ts",
+        "services/gateway/src/scheduler.test.ts",
+        "apps/desktop/src/main/schedule-executor.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/schedule-executor.ts",
+      "uiImplementation": "apps/renderer/src/components/PanelContent.tsx",
+      "dataPersistence": "packages/database/src/schedules-repository.ts",
+      "permissionRequirements": "Saved task authorization; no unattended permission escalation",
+      "externalDependencies": "Gateway process",
+      "existingTests": [
+        "services/gateway/src/scheduler.test.ts",
+        "apps/desktop/src/main/schedule-executor.test.ts"
+      ],
+      "actualRuntimeResult": "69 focused safety/gateway tests passed; cron executor/exact-provider tests 39 pass; separate Electron cron gateway test passes with selected provider only.",
+      "securityResult": "Retry/cancel/drain ownership repaired. No arbitrary tool execution granted to scheduled chat.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Scheduled tools remain deny-by-default; cron clock-fire GUI path, persistence/restart and package tests.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-11",
+      "pillar": "Automation",
+      "featureName": "Task history and review",
+      "userFacingBehavior": "Task history and review",
+      "relevantSourceFiles": [
+        "apps/renderer/src/runs/RunLedgerPanel.tsx",
+        "apps/desktop/src/main/task-run-ledger.ts",
+        "packages/database/src/run-ledger-repository.ts",
+        "packages/database/src/run-ledger-repository.test.ts",
+        "tests/e2e/checkpoint-review.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/task-run-ledger.ts",
+      "uiImplementation": "apps/renderer/src/runs/RunLedgerPanel.tsx",
+      "dataPersistence": "packages/database/src/run-ledger-repository.ts",
+      "permissionRequirements": "User/window ownership",
+      "externalDependencies": "SQLite",
+      "existingTests": [
+        "packages/database/src/run-ledger-repository.test.ts",
+        "tests/e2e/checkpoint-review.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-12",
+      "pillar": "Automation",
+      "featureName": "Checkpoint preview and revert",
+      "userFacingBehavior": "Checkpoint preview and revert",
+      "relevantSourceFiles": [
+        "apps/renderer/src/runs/CheckpointReviewDialog.tsx",
+        "apps/desktop/src/main/checkpoint-store.ts",
+        "apps/desktop/src/main/checkpoint-retention.ts",
+        "apps/desktop/src/main/checkpoint-store.test.ts",
+        "tests/e2e/checkpoint-review.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/checkpoint-store.ts",
+      "uiImplementation": "apps/renderer/src/runs/CheckpointReviewDialog.tsx",
+      "dataPersistence": "apps/desktop/src/main/checkpoint-retention.ts",
+      "permissionRequirements": "Explicit reviewed restore; protect newer source",
+      "externalDependencies": "Filesystem",
+      "existingTests": [
+        "apps/desktop/src/main/checkpoint-store.test.ts",
+        "tests/e2e/checkpoint-review.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-13",
+      "pillar": "Automation",
+      "featureName": "Skills installation and execution",
+      "userFacingBehavior": "Skills installation and execution",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/SkillsPanel.tsx",
+        "apps/desktop/src/main/skill-manager.ts",
+        "packages/database/src/skills-repository.ts",
+        "packages/skills/src/index.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/skill-manager.ts",
+      "uiImplementation": "apps/renderer/src/components/SkillsPanel.tsx",
+      "dataPersistence": "packages/database/src/skills-repository.ts",
+      "permissionRequirements": "Install/network/execute approval",
+      "externalDependencies": "Skill sources",
+      "existingTests": [
+        "packages/skills/src/index.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "VOICE-01",
+      "pillar": "Voice",
+      "featureName": "Microphone admission and consent",
+      "userFacingBehavior": "Microphone admission and consent",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/MeetingsView.tsx",
+        "apps/desktop/src/main/index.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/index.ts",
+      "uiImplementation": "apps/renderer/src/components/MeetingsView.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Managed main frame; explicit audio-only consent",
+      "externalDependencies": "Microphone and OS permission",
+      "existingTests": [],
+      "actualRuntimeResult": "Real getUserMedia with Chromium synthetic device and native-dialog fixture; camera denied, explicit mic denial honored.",
+      "securityResult": "Managed audio-only consent tested. Physical microphone not used.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "INTEGRATION VERIFIED",
+      "missingWork": "Physical-device/manual consent, subframe media runtime cases and package acceptance.",
+      "remediationPriority": "P0"
+    },
+    {
+      "featureId": "VOICE-02",
+      "pillar": "Voice",
+      "featureName": "Meeting microphone recording",
+      "userFacingBehavior": "Meeting microphone recording",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/MeetingsView.tsx",
+        "apps/desktop/src/main/meetings-service.ts",
+        "packages/database/src/meetings-repository.ts",
+        "apps/desktop/src/main/meetings-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/meetings-service.ts",
+      "uiImplementation": "apps/renderer/src/components/MeetingsView.tsx",
+      "dataPersistence": "packages/database/src/meetings-repository.ts",
+      "permissionRequirements": "User starts recording and local retention",
+      "externalDependencies": "MediaDevices/MediaRecorder",
+      "existingTests": [
+        "apps/desktop/src/main/meetings-service.test.ts"
+      ],
+      "actualRuntimeResult": "Real MediaRecorder encodes synthetic device input to WebM and saves through IPC; silent WAV bytes verified. Pending/navigation and delayed-save cleanup tests passed.",
+      "securityResult": "Tracks release before persistence; no private audio used.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "INTEGRATION VERIFIED",
+      "missingWork": "Physical-device and packaged acceptance; limits/UI storage-error handling need further stress.",
+      "remediationPriority": "P0"
+    },
+    {
+      "featureId": "VOICE-03",
+      "pillar": "Voice",
+      "featureName": "Speech recognition and dictation",
+      "userFacingBehavior": "Speech recognition and dictation",
+      "relevantSourceFiles": [
+        "apps/renderer/src/useVoice.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/useVoice.ts",
+      "uiImplementation": "apps/renderer/src/useVoice.ts",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Explicit microphone consent; remote-processing disclosure",
+      "externalDependencies": "Browser SpeechRecognition availability",
+      "existingTests": [],
+      "actualRuntimeResult": "RecognitionSession final-only/deduplication/stale-callback unit tests passed. Real STT not attempted.",
+      "securityResult": "Cancelled sessions cannot mutate new sessions in unit tests; processing-location disclosure corrected.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Actual English/Hindi/Hinglish recognition and supported provider loop.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "VOICE-04",
+      "pillar": "Voice",
+      "featureName": "Speech synthesis and stop",
+      "userFacingBehavior": "Speech synthesis and stop",
+      "relevantSourceFiles": [
+        "apps/renderer/src/useVoice.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/useVoice.ts",
+      "uiImplementation": "apps/renderer/src/useVoice.ts",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "User enable/read-aloud",
+      "externalDependencies": "Installed or remote browser voices",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Test actual audio output and owner-safe cancellation; no real output evidence yet.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "VOICE-05",
+      "pillar": "Voice",
+      "featureName": "Voice preferences",
+      "userFacingBehavior": "Voice preferences",
+      "relevantSourceFiles": [
+        "apps/renderer/src/useVoice.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/useVoice.ts",
+      "uiImplementation": "apps/renderer/src/useVoice.ts",
+      "dataPersistence": "apps/renderer/src/useVoice.ts",
+      "permissionRequirements": "Local user choice",
+      "externalDependencies": "localStorage / installed voices",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Current preferences are enabled/voiceUri/tone. Language/input/output device choices need audit.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "VOICE-06",
+      "pillar": "Voice",
+      "featureName": "Continuous conversational loop and barge-in",
+      "userFacingBehavior": "Continuous conversational loop and barge-in",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "apps/renderer/src/useVoice.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/useVoice.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Tools remain separately approved",
+      "externalDependencies": "Recognition/TTS/model",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Located dictation and completed-reply TTS, not a duplex coordinator; implement safe supported loop after lifecycle fixes.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "VOICE-07",
+      "pillar": "Voice",
+      "featureName": "English Hindi and Hinglish speech",
+      "userFacingBehavior": "English Hindi and Hinglish speech",
+      "relevantSourceFiles": [
+        "apps/renderer/src/useVoice.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/useVoice.ts",
+      "uiImplementation": "apps/renderer/src/useVoice.ts",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Audio-processing consent",
+      "externalDependencies": "Recognition service and matching voices",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Recognition currently follows navigator.language; genuine multilingual utterance acceptance absent.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "CROSS-01",
+      "pillar": "Cross-pillar",
+      "featureName": "Voice to agent draft",
+      "userFacingBehavior": "Voice to agent draft",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "apps/desktop/src/main/chat-service.ts",
+        "packages/database/src/messages-repository.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/chat-service.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "packages/database/src/messages-repository.ts",
+      "permissionRequirements": "Manual submission and tool permissions",
+      "externalDependencies": "Speech/model",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Dictation populates draft; no spoken-task acceptance yet.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "CROSS-02",
+      "pillar": "Cross-pillar",
+      "featureName": "Voice to IDE chat",
+      "userFacingBehavior": "Voice to IDE chat",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAIDock.tsx",
+        "apps/desktop/src/main/code-chat-service.ts",
+        "packages/database/src/code-chat-repository.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-chat-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAIDock.tsx",
+      "dataPersistence": "packages/database/src/code-chat-repository.ts",
+      "permissionRequirements": "Context consent; manual submit",
+      "externalDependencies": "Speech/model",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Verify speech input through real chat, no silent task execution.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "CROSS-03",
+      "pillar": "Cross-pillar",
+      "featureName": "Voice to approved IDE source proposal",
+      "userFacingBehavior": "Voice to approved IDE source proposal",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeInlineEditMenu.tsx",
+        "apps/desktop/src/main/code-patch-service.ts",
+        "packages/database/src/code-patch-repository.ts",
+        "tests/e2e/ai-coding.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-patch-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeInlineEditMenu.tsx",
+      "dataPersistence": "packages/database/src/code-patch-repository.ts",
+      "permissionRequirements": "Explicit hunk/file approval before writes",
+      "externalDependencies": "Speech/model",
+      "existingTests": [
+        "tests/e2e/ai-coding.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Existing text proposal tests are not voice acceptance.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "CROSS-04",
+      "pillar": "Cross-pillar",
+      "featureName": "Approved AI edit to build and test",
+      "userFacingBehavior": "Approved AI edit to build and test",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAIActionPanel.tsx",
+        "apps/desktop/src/main/code-task-service.ts",
+        "packages/database/src/code-patch-repository.ts",
+        "tests/e2e/ai-build-integration.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-task-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAIActionPanel.tsx",
+      "dataPersistence": "packages/database/src/code-patch-repository.ts",
+      "permissionRequirements": "Source approval and trusted task",
+      "externalDependencies": "Model fixture/compiler",
+      "existingTests": [
+        "tests/e2e/ai-build-integration.spec.ts"
+      ],
+      "actualRuntimeResult": "AH regression-02: real inline proposal approval changes C++ answer 42→43; MSVC build/run and CTest pass.",
+      "securityResult": "Explicit source approval preserved; controlled loopback provider.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "E2E VERIFIED",
+      "missingWork": "Spoken request variant and new package acceptance.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AI-01",
+      "pillar": "Shared",
+      "featureName": "Provider and exact model selection",
+      "userFacingBehavior": "Provider and exact model selection",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ProviderSettings.tsx",
+        "packages/providers/src/openai-compatible.ts",
+        "packages/database/src/providers-repository.ts",
+        "packages/providers/src/openai-compatible.server.test.ts",
+        "packages/providers/src/verification.test.ts"
+      ],
+      "serviceBackend": "packages/providers/src/openai-compatible.ts",
+      "uiImplementation": "apps/renderer/src/components/ProviderSettings.tsx",
+      "dataPersistence": "packages/database/src/providers-repository.ts",
+      "permissionRequirements": "User configured endpoint/key; no silent fallback",
+      "externalDependencies": "Configured provider",
+      "existingTests": [
+        "packages/providers/src/openai-compatible.server.test.ts",
+        "packages/providers/src/verification.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AI-02",
+      "pillar": "Shared",
+      "featureName": "Anthropic and Gemini routing",
+      "userFacingBehavior": "Anthropic and Gemini routing",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ModelMenu.tsx",
+        "packages/providers/src/anthropic.ts",
+        "packages/database/src/providers-repository.ts",
+        "packages/providers/src/anthropic.test.ts",
+        "packages/providers/src/google-gemini.test.ts"
+      ],
+      "serviceBackend": "packages/providers/src/anthropic.ts",
+      "uiImplementation": "apps/renderer/src/components/ModelMenu.tsx",
+      "dataPersistence": "packages/database/src/providers-repository.ts",
+      "permissionRequirements": "Exact configured model and external-data consent",
+      "externalDependencies": "Provider endpoint",
+      "existingTests": [
+        "packages/providers/src/anthropic.test.ts",
+        "packages/providers/src/google-gemini.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AI-03",
+      "pillar": "Shared",
+      "featureName": "Agent state and tool execution",
+      "userFacingBehavior": "Agent state and tool execution",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "packages/agent-runtime/src/index.ts",
+        "packages/database/src/run-ledger-repository.ts",
+        "packages/agent-runtime/src/loop.test.ts",
+        "apps/desktop/src/main/tool-runner.test.ts"
+      ],
+      "serviceBackend": "packages/agent-runtime/src/index.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "packages/database/src/run-ledger-repository.ts",
+      "permissionRequirements": "Shared permission service",
+      "externalDependencies": "Model/tools",
+      "existingTests": [
+        "packages/agent-runtime/src/loop.test.ts",
+        "apps/desktop/src/main/tool-runner.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AI-04",
+      "pillar": "Shared",
+      "featureName": "Memory search daily notes and undo",
+      "userFacingBehavior": "Memory search daily notes and undo",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/MemoryPanel.tsx",
+        "packages/memory/src/memory-service.ts",
+        "packages/database/src/memory-items-repository.ts",
+        "packages/memory/src/memory-history.test.ts",
+        "tests/e2e/memory-controls.spec.ts"
+      ],
+      "serviceBackend": "packages/memory/src/memory-service.ts",
+      "uiImplementation": "apps/renderer/src/components/MemoryPanel.tsx",
+      "dataPersistence": "packages/database/src/memory-items-repository.ts",
+      "permissionRequirements": "Explicit memory controls",
+      "externalDependencies": "Local filesystem/index",
+      "existingTests": [
+        "packages/memory/src/memory-history.test.ts",
+        "tests/e2e/memory-controls.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AI-05",
+      "pillar": "Shared",
+      "featureName": "Chat sessions branching retry and export",
+      "userFacingBehavior": "Chat sessions branching retry and export",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ChatPane.tsx",
+        "apps/desktop/src/main/chat-service.ts",
+        "packages/database/src/messages-repository.ts",
+        "packages/database/src/message-branching.test.ts",
+        "apps/desktop/src/main/run-actions.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/chat-service.ts",
+      "uiImplementation": "apps/renderer/src/components/ChatPane.tsx",
+      "dataPersistence": "packages/database/src/messages-repository.ts",
+      "permissionRequirements": "Session ownership; explicit export",
+      "externalDependencies": "SQLite/model",
+      "existingTests": [
+        "packages/database/src/message-branching.test.ts",
+        "apps/desktop/src/main/run-actions.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTH-01",
+      "pillar": "Shared",
+      "featureName": "Login signup recovery and logout",
+      "userFacingBehavior": "Login signup recovery and logout",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/AuthGate.tsx",
+        "apps/desktop/src/main/auth-service.ts",
+        "packages/secure-storage/src/index.ts",
+        "apps/desktop/src/main/auth-service.test.ts",
+        "apps/desktop/src/main/external-auth-pkce.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/auth-service.ts",
+      "uiImplementation": "apps/renderer/src/components/AuthGate.tsx",
+      "dataPersistence": "packages/secure-storage/src/index.ts",
+      "permissionRequirements": "Account authorization and state-bound redirect",
+      "externalDependencies": "Configured hosted auth",
+      "existingTests": [
+        "apps/desktop/src/main/auth-service.test.ts",
+        "apps/desktop/src/main/external-auth-pkce.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Open account-data isolation finding: profile namespaced, sessions/provider repositories shared within one OS profile.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Define safe account-data partition/migration; no live account tests performed.",
+      "remediationPriority": "P0"
+    },
+    {
+      "featureId": "AUTH-02",
+      "pillar": "Shared",
+      "featureName": "Profile and account settings",
+      "userFacingBehavior": "Profile and account settings",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ProfilePanel.tsx",
+        "apps/desktop/src/main/profile-service.ts",
+        "packages/database/src/settings-repository.ts",
+        "apps/desktop/src/main/profile-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/profile-service.ts",
+      "uiImplementation": "apps/renderer/src/components/ProfilePanel.tsx",
+      "dataPersistence": "packages/database/src/settings-repository.ts",
+      "permissionRequirements": "Authenticated profile scope",
+      "externalDependencies": "Hosted account or offline mode",
+      "existingTests": [
+        "apps/desktop/src/main/profile-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTH-03",
+      "pillar": "Shared",
+      "featureName": "External authentication return website",
+      "userFacingBehavior": "External authentication return website",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/AuthGate.tsx",
+        "auth-site/public/assets/auth-return.js",
+        "apps/desktop/src/main/external-auth-pkce.ts",
+        "auth-site/auth-return.test.mjs",
+        "tests/e2e/auth-site.spec.ts"
+      ],
+      "serviceBackend": "auth-site/public/assets/auth-return.js",
+      "uiImplementation": "apps/renderer/src/components/AuthGate.tsx",
+      "dataPersistence": "apps/desktop/src/main/external-auth-pkce.ts",
+      "permissionRequirements": "PKCE/state validation",
+      "externalDependencies": "Hosted site/auth",
+      "existingTests": [
+        "auth-site/auth-return.test.mjs",
+        "tests/e2e/auth-site.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "DATA-01",
+      "pillar": "Shared",
+      "featureName": "Preferences and application settings",
+      "userFacingBehavior": "Preferences and application settings",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "apps/desktop/src/main/app-settings-service.ts",
+        "packages/database/src/settings-repository.ts",
+        "tests/e2e/app-surfaces.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/app-settings-service.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/database/src/settings-repository.ts",
+      "permissionRequirements": "Explicit reset/export",
+      "externalDependencies": "SQLite",
+      "existingTests": [
+        "tests/e2e/app-surfaces.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "DATA-02",
+      "pillar": "Shared",
+      "featureName": "Encrypted secrets",
+      "userFacingBehavior": "Encrypted secrets",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ProviderSettings.tsx",
+        "packages/secure-storage/src/index.ts",
+        "packages/secure-storage/src/atomic-rename.ts",
+        "packages/secure-storage/src/index.test.ts"
+      ],
+      "serviceBackend": "packages/secure-storage/src/index.ts",
+      "uiImplementation": "apps/renderer/src/components/ProviderSettings.tsx",
+      "dataPersistence": "packages/secure-storage/src/atomic-rename.ts",
+      "permissionRequirements": "Main-process access; machine-bound encryption",
+      "externalDependencies": "Electron safeStorage",
+      "existingTests": [
+        "packages/secure-storage/src/index.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Verify fail-closed storage and logs; no credential portability claims.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "DATA-03",
+      "pillar": "Shared",
+      "featureName": "Database migrations and preservation",
+      "userFacingBehavior": "Database migrations and preservation",
+      "relevantSourceFiles": [
+        "apps/renderer/src/App.tsx",
+        "packages/database/src/database.ts",
+        "packages/database/src/migrations.ts",
+        "packages/database/src/database.test.ts",
+        "packages/database/src/migration-backup.test.ts"
+      ],
+      "serviceBackend": "packages/database/src/database.ts",
+      "uiImplementation": "apps/renderer/src/App.tsx",
+      "dataPersistence": "packages/database/src/migrations.ts",
+      "permissionRequirements": "No destructive migration on real profile",
+      "externalDependencies": "SQLite",
+      "existingTests": [
+        "packages/database/src/database.test.ts",
+        "packages/database/src/migration-backup.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Test disposable forward/backward schema scenarios; prior rollback claims unverified.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "DATA-04",
+      "pillar": "Shared",
+      "featureName": "Workspace state persistence",
+      "userFacingBehavior": "Workspace state persistence",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/code-store.ts",
+        "apps/desktop/src/main/code-workspace-service.ts",
+        "packages/database/src/code-repository.ts",
+        "tests/e2e/session-u-editor-restore.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-workspace-service.ts",
+      "uiImplementation": "apps/renderer/src/code/code-store.ts",
+      "dataPersistence": "packages/database/src/code-repository.ts",
+      "permissionRequirements": "Sender-derived workspace",
+      "externalDependencies": "Filesystem/SQLite",
+      "existingTests": [
+        "tests/e2e/session-u-editor-restore.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-01",
+      "pillar": "IDE",
+      "featureName": "Monaco editing tabs and splits",
+      "userFacingBehavior": "Monaco editing tabs and splits",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeEditorHost.tsx",
+        "apps/desktop/src/main/code-workspace-service.ts",
+        "packages/database/src/code-repository.ts",
+        "tests/e2e/code-journeys.spec.ts",
+        "tests/e2e/typing-benchmark.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-workspace-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeEditorHost.tsx",
+      "dataPersistence": "packages/database/src/code-repository.ts",
+      "permissionRequirements": "User source edit",
+      "externalDependencies": "Monaco workers",
+      "existingTests": [
+        "tests/e2e/code-journeys.spec.ts",
+        "tests/e2e/typing-benchmark.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-02",
+      "pillar": "IDE",
+      "featureName": "Explorer source operations and search",
+      "userFacingBehavior": "Explorer source operations and search",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeExplorer.tsx",
+        "apps/desktop/src/main/code-workspace-service.ts",
+        "packages/database/src/code-repository.ts",
+        "apps/desktop/src/main/code-workspace-service.test.ts",
+        "tests/e2e/workspaces.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-workspace-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeExplorer.tsx",
+      "dataPersistence": "packages/database/src/code-repository.ts",
+      "permissionRequirements": "Confined workspace paths; overwrite protection",
+      "externalDependencies": "Filesystem/ripgrep",
+      "existingTests": [
+        "apps/desktop/src/main/code-workspace-service.test.ts",
+        "tests/e2e/workspaces.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-03",
+      "pillar": "IDE",
+      "featureName": "Project creation and project library",
+      "userFacingBehavior": "Project creation and project library",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeNewProjectDialog.tsx",
+        "apps/desktop/src/main/code-project-templates.ts",
+        "packages/database/src/project-creations-repository.ts",
+        "apps/desktop/src/main/code-project-templates.test.ts",
+        "tests/e2e/new-project.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-project-templates.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeNewProjectDialog.tsx",
+      "dataPersistence": "packages/database/src/project-creations-repository.ts",
+      "permissionRequirements": "Explicit target and dependency consent",
+      "externalDependencies": "Selected toolchain",
+      "existingTests": [
+        "apps/desktop/src/main/code-project-templates.test.ts",
+        "tests/e2e/new-project.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-04",
+      "pillar": "IDE",
+      "featureName": "Project-aware AI context",
+      "userFacingBehavior": "Project-aware AI context",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAIContextReview.tsx",
+        "apps/desktop/src/main/code-context-service.ts",
+        "packages/database/src/code-chat-repository.ts",
+        "apps/desktop/src/main/code-context-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-context-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAIContextReview.tsx",
+      "dataPersistence": "packages/database/src/code-chat-repository.ts",
+      "permissionRequirements": "Reviewed context; no full-workspace upload by default",
+      "externalDependencies": "Configured model",
+      "existingTests": [
+        "apps/desktop/src/main/code-context-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "EDIT-01",
+      "pillar": "IDE",
+      "featureName": "Inline red/green proposals and approval",
+      "userFacingBehavior": "Inline red/green proposals and approval",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeInlineAIPreview.tsx",
+        "apps/desktop/src/main/code-patch-service.ts",
+        "packages/database/src/code-patch-repository.ts",
+        "apps/desktop/src/main/code-patch-service.test.ts",
+        "tests/e2e/ai-coding.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-patch-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeInlineAIPreview.tsx",
+      "dataPersistence": "packages/database/src/code-patch-repository.ts",
+      "permissionRequirements": "No generation/preview/reject writes; explicit approval",
+      "externalDependencies": "Model/Monaco",
+      "existingTests": [
+        "apps/desktop/src/main/code-patch-service.test.ts",
+        "tests/e2e/ai-coding.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "EDIT-02",
+      "pillar": "IDE",
+      "featureName": "Multi-file proposal and undo",
+      "userFacingBehavior": "Multi-file proposal and undo",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAIActionPanel.tsx",
+        "apps/desktop/src/main/code-patch-service.ts",
+        "packages/database/src/code-patch-repository.ts",
+        "apps/desktop/src/main/code-patch-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-patch-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAIActionPanel.tsx",
+      "dataPersistence": "packages/database/src/code-patch-repository.ts",
+      "permissionRequirements": "Hash/revision checks and user approval",
+      "externalDependencies": "Filesystem",
+      "existingTests": [
+        "apps/desktop/src/main/code-patch-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Verify conflicts and partial-write reporting; no unsupported multi-file atomicity claim.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-05",
+      "pillar": "IDE",
+      "featureName": "Coding agent",
+      "userFacingBehavior": "Coding agent",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAgentPanel.tsx",
+        "apps/desktop/src/main/code-agent-service.ts",
+        "packages/database/src/code-agent-audit-repository.ts",
+        "apps/desktop/src/main/code-agent-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-agent-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAgentPanel.tsx",
+      "dataPersistence": "packages/database/src/code-agent-audit-repository.ts",
+      "permissionRequirements": "Permission level and approval gates",
+      "externalDependencies": "Model/tools",
+      "existingTests": [
+        "apps/desktop/src/main/code-agent-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-06",
+      "pillar": "IDE",
+      "featureName": "Inline completions",
+      "userFacingBehavior": "Inline completions",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/inline-completion.ts",
+        "apps/desktop/src/main/code-inline-completion-service.ts",
+        "packages/database/src/providers-repository.ts",
+        "apps/desktop/src/main/code-inline-completion-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-inline-completion-service.ts",
+      "uiImplementation": "apps/renderer/src/code/inline-completion.ts",
+      "dataPersistence": "packages/database/src/providers-repository.ts",
+      "permissionRequirements": "Configured model and context policy",
+      "externalDependencies": "Model",
+      "existingTests": [
+        "apps/desktop/src/main/code-inline-completion-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-07",
+      "pillar": "IDE",
+      "featureName": "Terminal and process lifetime",
+      "userFacingBehavior": "Terminal and process lifetime",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeTerminalPanel.tsx",
+        "apps/desktop/src/main/code-terminal-service.ts",
+        "apps/desktop/src/main/code-terminal-service.test.ts",
+        "tests/e2e/terminal.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-terminal-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeTerminalPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Trusted workspace and command consent",
+      "externalDependencies": "PTY/shell",
+      "existingTests": [
+        "apps/desktop/src/main/code-terminal-service.test.ts",
+        "tests/e2e/terminal.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-08",
+      "pillar": "IDE",
+      "featureName": "Tasks run-file and saved configurations",
+      "userFacingBehavior": "Tasks run-file and saved configurations",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeTasksPanel.tsx",
+        "apps/desktop/src/main/code-task-service.ts",
+        "apps/desktop/src/main/vscode-tasks.ts",
+        "apps/desktop/src/main/code-task-service.test.ts",
+        "tests/e2e/task-orchestration.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-task-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeTasksPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/vscode-tasks.ts",
+      "permissionRequirements": "Workspace trust and command policy",
+      "externalDependencies": "Installed runtime/Windows Job Object",
+      "existingTests": [
+        "apps/desktop/src/main/code-task-service.test.ts",
+        "tests/e2e/task-orchestration.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-09",
+      "pillar": "IDE",
+      "featureName": "Build plans profiles and artifacts",
+      "userFacingBehavior": "Build plans profiles and artifacts",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeBuildPanel.tsx",
+        "apps/desktop/src/main/build-scheduler.ts",
+        "apps/desktop/src/main/build-profile.ts",
+        "apps/desktop/src/main/build-scheduler.test.ts",
+        "tests/e2e/build-dag.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/build-scheduler.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeBuildPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/build-profile.ts",
+      "permissionRequirements": "Build approval and environment scope",
+      "externalDependencies": "Toolchains",
+      "existingTests": [
+        "apps/desktop/src/main/build-scheduler.test.ts",
+        "tests/e2e/build-dag.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-10",
+      "pillar": "IDE",
+      "featureName": "Test discovery and execution",
+      "userFacingBehavior": "Test discovery and execution",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeTestsPanel.tsx",
+        "apps/desktop/src/main/test-orchestrator.ts",
+        "apps/desktop/src/main/test-orchestrator.test.ts",
+        "tests/e2e/test-explorer.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/test-orchestrator.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeTestsPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Trusted workspace and test command",
+      "externalDependencies": "Test runner",
+      "existingTests": [
+        "apps/desktop/src/main/test-orchestrator.test.ts",
+        "tests/e2e/test-explorer.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-11",
+      "pillar": "IDE",
+      "featureName": "Git status diff clone and operations",
+      "userFacingBehavior": "Git status diff clone and operations",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeGitPanel.tsx",
+        "apps/desktop/src/main/code-git-service.ts",
+        "apps/desktop/src/main/code-git-service.test.ts",
+        "tests/e2e/code-journeys.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/code-git-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeGitPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Explicit destructive/network Git authorization",
+      "externalDependencies": "Git",
+      "existingTests": [
+        "apps/desktop/src/main/code-git-service.test.ts",
+        "tests/e2e/code-journeys.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-01",
+      "pillar": "IDE",
+      "featureName": "Language servers hover rename completion",
+      "userFacingBehavior": "Language servers hover rename completion",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/lsp-monaco.ts",
+        "apps/desktop/src/main/ide-service.ts",
+        "apps/desktop/src/main/ide-service.real-lsp.test.ts",
+        "tests/e2e/lsp-features.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/ide-service.ts",
+      "uiImplementation": "apps/renderer/src/code/lsp-monaco.ts",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Confined workspace edits",
+      "externalDependencies": "Selected LSP",
+      "existingTests": [
+        "apps/desktop/src/main/ide-service.real-lsp.test.ts",
+        "tests/e2e/lsp-features.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-02",
+      "pillar": "IDE",
+      "featureName": "Debug launch attach and breakpoints",
+      "userFacingBehavior": "Debug launch attach and breakpoints",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeDebugPanel.tsx",
+        "apps/desktop/src/main/ide-service.ts",
+        "apps/desktop/src/main/ide-service.real-dap.test.ts",
+        "tests/e2e/debug.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/ide-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeDebugPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Debug target and workspace authorization",
+      "externalDependencies": "Selected DAP/debugger",
+      "existingTests": [
+        "apps/desktop/src/main/ide-service.real-dap.test.ts",
+        "tests/e2e/debug.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-03",
+      "pillar": "IDE",
+      "featureName": "Formatting lint syntax and EditorConfig",
+      "userFacingBehavior": "Formatting lint syntax and EditorConfig",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/textmate.ts",
+        "apps/desktop/src/main/format-service.ts",
+        "apps/renderer/src/code/editorconfig.ts",
+        "tests/e2e/format.spec.ts",
+        "tests/e2e/lint.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/format-service.ts",
+      "uiImplementation": "apps/renderer/src/code/textmate.ts",
+      "dataPersistence": "apps/renderer/src/code/editorconfig.ts",
+      "permissionRequirements": "Workspace executable trust",
+      "externalDependencies": "Formatter/linter/TextMate",
+      "existingTests": [
+        "tests/e2e/format.spec.ts",
+        "tests/e2e/lint.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-04",
+      "pillar": "IDE",
+      "featureName": "C++ CMake CTest and native debug",
+      "userFacingBehavior": "C++ CMake CTest and native debug",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/DevelopmentProjectsPanel.tsx",
+        "apps/desktop/src/main/cmake-presets.ts",
+        "apps/desktop/src/main/compilation-database.ts",
+        "apps/desktop/src/main/cmake-presets.real.test.ts",
+        "tests/e2e/native-debug.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/cmake-presets.ts",
+      "uiImplementation": "apps/renderer/src/code/DevelopmentProjectsPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/compilation-database.ts",
+      "permissionRequirements": "Build/run/debug consent",
+      "externalDependencies": "MSVC/CMake; native DAP/clangd separate",
+      "existingTests": [
+        "apps/desktop/src/main/cmake-presets.real.test.ts",
+        "tests/e2e/native-debug.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Revalidate installed compilers once; adapter registration and PDB existence are not debug acceptance.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-05",
+      "pillar": "IDE",
+      "featureName": ".NET projects and debugging",
+      "userFacingBehavior": ".NET projects and debugging",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/DevelopmentProjectsPanel.tsx",
+        "apps/desktop/src/main/dotnet-sdk.ts",
+        "apps/desktop/src/main/dotnet-project.ts",
+        "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+        "tests/e2e/dotnet.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/dotnet-sdk.ts",
+      "uiImplementation": "apps/renderer/src/code/DevelopmentProjectsPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/dotnet-project.ts",
+      "permissionRequirements": "Restore/build/debug consent",
+      "externalDependencies": ".NET SDK and managed DAP",
+      "existingTests": [
+        "apps/desktop/src/main/ide-service.real-dotnet.test.ts",
+        "tests/e2e/dotnet.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "SDK last absent; bounded revalidation pending. Runtime host alone is not an SDK.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-06",
+      "pillar": "IDE",
+      "featureName": "Android build and artifacts",
+      "userFacingBehavior": "Android build and artifacts",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAndroidPanel.tsx",
+        "apps/desktop/src/main/android-build-session.ts",
+        "apps/desktop/src/main/android-project.ts",
+        "apps/desktop/src/main/android-build-session.test.ts",
+        "tests/e2e/android.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/android-build-session.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAndroidPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/android-project.ts",
+      "permissionRequirements": "SDK license/install and device action approval",
+      "externalDependencies": "JDK/Android SDK/Gradle",
+      "existingTests": [
+        "apps/desktop/src/main/android-build-session.test.ts",
+        "tests/e2e/android.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Separate fixtures from real installed Android acceptance.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-07",
+      "pillar": "IDE",
+      "featureName": "Android devices and emulator",
+      "userFacingBehavior": "Android devices and emulator",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeAndroidPanel.tsx",
+        "apps/desktop/src/main/android-virtual-manager.ts",
+        "apps/desktop/src/main/android-avd.ts",
+        "apps/desktop/src/main/android-virtual-manager.test.ts",
+        "apps/desktop/src/main/android-emulator.real.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/android-virtual-manager.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeAndroidPanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/android-avd.ts",
+      "permissionRequirements": "Owned device and install/emulator consent",
+      "externalDependencies": "ADB/emulator/system image",
+      "existingTests": [
+        "apps/desktop/src/main/android-virtual-manager.test.ts",
+        "apps/desktop/src/main/android-emulator.real.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-08",
+      "pillar": "IDE",
+      "featureName": "Flutter Dart run debug hot reload",
+      "userFacingBehavior": "Flutter Dart run debug hot reload",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/flutter-selection.ts",
+        "apps/desktop/src/main/flutter.ts",
+        "apps/desktop/src/main/flutter-project.ts",
+        "apps/desktop/src/main/flutter.real.test.ts",
+        "tests/e2e/session-y-flutter.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/flutter.ts",
+      "uiImplementation": "apps/renderer/src/code/flutter-selection.ts",
+      "dataPersistence": "apps/desktop/src/main/flutter-project.ts",
+      "permissionRequirements": "Build/run/device consent",
+      "externalDependencies": "Flutter/Dart/device",
+      "existingTests": [
+        "apps/desktop/src/main/flutter.real.test.ts",
+        "tests/e2e/session-y-flutter.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Separate fixture/refusal paths from real Flutter runtime.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-09",
+      "pillar": "IDE",
+      "featureName": "Python run and debugging",
+      "userFacingBehavior": "Python run and debugging",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeDebugPanel.tsx",
+        "apps/desktop/src/main/ide-service.ts",
+        "tests/e2e/python-debug.spec.ts",
+        "tests/e2e/run-file.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/ide-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeDebugPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Workspace/debug consent",
+      "externalDependencies": "Python/debugpy",
+      "existingTests": [
+        "tests/e2e/python-debug.spec.ts",
+        "tests/e2e/run-file.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "LANG-10",
+      "pillar": "IDE",
+      "featureName": "Node TypeScript run and attach",
+      "userFacingBehavior": "Node TypeScript run and attach",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeDebugPanel.tsx",
+        "packages/computer-use/src/node-inspector-adapter.ts",
+        "tests/e2e/node-attach.spec.ts",
+        "tests/e2e/run-file.spec.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/node-inspector-adapter.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeDebugPanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Workspace/debug consent",
+      "externalDependencies": "Node/TypeScript",
+      "existingTests": [
+        "tests/e2e/node-attach.spec.ts",
+        "tests/e2e/run-file.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "EXT-01",
+      "pillar": "IDE",
+      "featureName": "Marketplace and VSIX review/install",
+      "userFacingBehavior": "Marketplace and VSIX review/install",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeMarketplace.tsx",
+        "apps/desktop/src/main/extension-service.ts",
+        "packages/database/src/extensions-repository.ts",
+        "apps/desktop/src/main/extension-service.test.ts",
+        "tests/e2e/extension-marketplace.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/extension-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeMarketplace.tsx",
+      "dataPersistence": "packages/database/src/extensions-repository.ts",
+      "permissionRequirements": "Explicit registry download/install/permissions",
+      "externalDependencies": "Open VSX or local VSIX",
+      "existingTests": [
+        "apps/desktop/src/main/extension-service.test.ts",
+        "tests/e2e/extension-marketplace.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "EXT-02",
+      "pillar": "IDE",
+      "featureName": "Extension activation commands and views",
+      "userFacingBehavior": "Extension activation commands and views",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeExtensionViewHost.tsx",
+        "apps/desktop/src/main/extension-host-manager.ts",
+        "packages/database/src/extension-runtime-state-repository.ts",
+        "tests/e2e/extension-runtime.spec.ts",
+        "tests/e2e/extension-ui.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/extension-host-manager.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeExtensionViewHost.tsx",
+      "dataPersistence": "packages/database/src/extension-runtime-state-repository.ts",
+      "permissionRequirements": "Extension capabilities and workspace scope",
+      "externalDependencies": "Compatible VSIX runtime",
+      "existingTests": [
+        "tests/e2e/extension-runtime.spec.ts",
+        "tests/e2e/extension-ui.spec.ts"
+      ],
+      "actualRuntimeResult": "Three actual VSIX host/webview/prompt/window-isolation journeys pass; seven screenshots captured as per-test attachments without swallowed errors.",
+      "securityResult": "Compatible fixture permissions/isolation passed; universal extension support not claimed.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "E2E VERIFIED",
+      "missingWork": "Broader compatible corpus and new package acceptance.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "EXT-03",
+      "pillar": "IDE",
+      "featureName": "Extension sandbox webviews and auth",
+      "userFacingBehavior": "Extension sandbox webviews and auth",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeExtensionWebview.tsx",
+        "apps/desktop/src/main/extension-sandbox.ts",
+        "packages/database/src/extension-auth-repository.ts",
+        "apps/desktop/src/main/extension-runtime-sandbox.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/extension-sandbox.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeExtensionWebview.tsx",
+      "dataPersistence": "packages/database/src/extension-auth-repository.ts",
+      "permissionRequirements": "CSP/opaque origin; explicit auth grants",
+      "externalDependencies": "Utility host/loopback webview",
+      "existingTests": [
+        "apps/desktop/src/main/extension-runtime-sandbox.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "WIN-01",
+      "pillar": "Shared",
+      "featureName": "Multiple windows and ownership",
+      "userFacingBehavior": "Multiple windows and ownership",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/window-store.ts",
+        "apps/desktop/src/main/window-context.ts",
+        "packages/database/src/window-repository.ts",
+        "apps/desktop/src/main/window-context.test.ts",
+        "tests/e2e/native-multi-window.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/window-context.ts",
+      "uiImplementation": "apps/renderer/src/code/window-store.ts",
+      "dataPersistence": "packages/database/src/window-repository.ts",
+      "permissionRequirements": "Native sender authority, never renderer IDs",
+      "externalDependencies": "Electron",
+      "existingTests": [
+        "apps/desktop/src/main/window-context.test.ts",
+        "tests/e2e/native-multi-window.spec.ts"
+      ],
+      "actualRuntimeResult": "Native build-window close preserves other Node debugger; native approval ownership journey passes.",
+      "securityResult": "Managed sender gate and owner-bound approval enforced.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "E2E VERIFIED",
+      "missingWork": "Broader cross-window Automation/global service ownership still needs audit.",
+      "remediationPriority": "P0"
+    },
+    {
+      "featureId": "WIN-02",
+      "pillar": "Shared",
+      "featureName": "Close handshake and dirty source protection",
+      "userFacingBehavior": "Close handshake and dirty source protection",
+      "relevantSourceFiles": [
+        "apps/renderer/src/window-close-bridge.ts",
+        "apps/desktop/src/main/index.ts",
+        "packages/database/src/window-repository.ts",
+        "tests/e2e/native-multi-window.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/index.ts",
+      "uiImplementation": "apps/renderer/src/window-close-bridge.ts",
+      "dataPersistence": "packages/database/src/window-repository.ts",
+      "permissionRequirements": "User save/discard/cancel",
+      "externalDependencies": "Electron/native dialog",
+      "existingTests": [
+        "tests/e2e/native-multi-window.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "SEC-01",
+      "pillar": "Shared",
+      "featureName": "Privileged IPC admission",
+      "userFacingBehavior": "Privileged IPC admission",
+      "relevantSourceFiles": [
+        "apps/renderer/src/App.tsx",
+        "apps/desktop/src/main/index.ts",
+        "tests/e2e/renderer-security.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/index.ts",
+      "uiImplementation": "apps/renderer/src/App.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Managed main frame at exact renderer document",
+      "externalDependencies": "Electron IPC",
+      "existingTests": [
+        "tests/e2e/renderer-security.spec.ts"
+      ],
+      "actualRuntimeResult": "Actual unmanaged BrowserWindow was accepted before; now rejected by real preload/main IPC. Managed app calls succeed.",
+      "securityResult": "Negative sender regression passed; frame/document unit cases passed. Not a universal security certification.",
+      "productionPackageResult": "AH candidate not built yet. rc5 predates these repairs.",
+      "finalStatus": "E2E VERIFIED",
+      "missingWork": "Broader adversarial and AH package acceptance.",
+      "remediationPriority": "P0"
+    },
+    {
+      "featureId": "SEC-02",
+      "pillar": "Shared",
+      "featureName": "Tool permissions and approval history",
+      "userFacingBehavior": "Tool permissions and approval history",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/PermissionsPanel.tsx",
+        "apps/desktop/src/main/permission-service.ts",
+        "packages/database/src/permission-repository.ts",
+        "apps/desktop/src/main/permission-service.test.ts",
+        "tests/e2e/permissions-access.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/permission-service.ts",
+      "uiImplementation": "apps/renderer/src/components/PermissionsPanel.tsx",
+      "dataPersistence": "packages/database/src/permission-repository.ts",
+      "permissionRequirements": "Shared explicit grants/hard guards",
+      "externalDependencies": "SQLite",
+      "existingTests": [
+        "apps/desktop/src/main/permission-service.test.ts",
+        "tests/e2e/permissions-access.spec.ts"
+      ],
+      "actualRuntimeResult": "Two real managed windows: only origin receives approval, foreign response with known ID denied, origin denial prevents capture.",
+      "securityResult": "Single/batch native ownership, close/navigation/workspace cancellation and delivery races repaired.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "E2E VERIFIED",
+      "missingWork": "Account-level permission isolation and broader consequential actions.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "SEC-03",
+      "pillar": "Shared",
+      "featureName": "Prompt injection and desktop ACL",
+      "userFacingBehavior": "Prompt injection and desktop ACL",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/ApprovalHost.tsx",
+        "packages/computer-use/src/injection.ts",
+        "packages/computer-use/src/acl.ts",
+        "packages/computer-use/src/safety.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/injection.ts",
+      "uiImplementation": "apps/renderer/src/components/ApprovalHost.tsx",
+      "dataPersistence": "packages/computer-use/src/acl.ts",
+      "permissionRequirements": "Untrusted content cannot authorize tools",
+      "externalDependencies": "Runtime/tool observations",
+      "existingTests": [
+        "packages/computer-use/src/safety.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "SEC-04",
+      "pillar": "Shared",
+      "featureName": "Redacted logs and diagnostic export",
+      "userFacingBehavior": "Redacted logs and diagnostic export",
+      "relevantSourceFiles": [
+        "apps/renderer/src/environment/PerformancePanel.tsx",
+        "apps/desktop/src/main/startup-logger.ts",
+        "apps/desktop/src/main/app-settings-service.ts",
+        "apps/desktop/src/main/startup-logger.test.ts",
+        "tests/e2e/diagnostics.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/startup-logger.ts",
+      "uiImplementation": "apps/renderer/src/environment/PerformancePanel.tsx",
+      "dataPersistence": "apps/desktop/src/main/app-settings-service.ts",
+      "permissionRequirements": "Review and consent before export",
+      "externalDependencies": "Local log files",
+      "existingTests": [
+        "apps/desktop/src/main/startup-logger.test.ts",
+        "tests/e2e/diagnostics.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Correct docs promising perfect redaction; no automatic diagnostic upload.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "REC-01",
+      "pillar": "Shared",
+      "featureName": "Renderer crash and profile restart",
+      "userFacingBehavior": "Renderer crash and profile restart",
+      "relevantSourceFiles": [
+        "apps/renderer/src/App.tsx",
+        "apps/desktop/src/main/index.ts",
+        "packages/database/src/window-repository.ts",
+        "tests/e2e/crash-recovery.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/index.ts",
+      "uiImplementation": "apps/renderer/src/App.tsx",
+      "dataPersistence": "packages/database/src/window-repository.ts",
+      "permissionRequirements": "Disposable crash fixtures",
+      "externalDependencies": "Electron",
+      "existingTests": [
+        "tests/e2e/crash-recovery.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Existing test proves reload request and assisted restart, not usable automatic recovery.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "REC-02",
+      "pillar": "Shared",
+      "featureName": "Backup migration and rollback guidance",
+      "userFacingBehavior": "Backup migration and rollback guidance",
+      "relevantSourceFiles": [
+        "apps/desktop/src/main/checkpoint-store.ts",
+        "packages/database/src/migrations.ts",
+        "packages/database/src/migration-backup.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/checkpoint-store.ts",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "packages/database/src/migrations.ts",
+      "permissionRequirements": "Explicit disposable environment for destructive tests",
+      "externalDependencies": "Version pair/backup destination",
+      "existingTests": [
+        "packages/database/src/migration-backup.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Installer rollback and credentials-preserved claims not established. Correct unsafe guidance.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "PERF-01",
+      "pillar": "Shared",
+      "featureName": "Performance diagnostics and soak",
+      "userFacingBehavior": "Performance diagnostics and soak",
+      "relevantSourceFiles": [
+        "apps/renderer/src/environment/PerformancePanel.tsx",
+        "apps/desktop/src/main/diagnostics-service.ts",
+        "tests/e2e/performance-instrumented.spec.ts",
+        "tests/e2e/typing-benchmark.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/diagnostics-service.ts",
+      "uiImplementation": "apps/renderer/src/environment/PerformancePanel.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Local diagnostics, no external upload",
+      "externalDependencies": "OS process metrics",
+      "existingTests": [
+        "tests/e2e/performance-instrumented.spec.ts",
+        "tests/e2e/typing-benchmark.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Measure AH; do not relabel old metrics or bounded soak as leak certification.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "A11Y-01",
+      "pillar": "Shared",
+      "featureName": "Keyboard focus announcements and localization",
+      "userFacingBehavior": "Keyboard focus announcements and localization",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/CommandMenu.tsx",
+        "apps/renderer/src/a11y/announce.ts",
+        "apps/renderer/src/locales/hi.ts",
+        "apps/renderer/src/a11y/announce.test.ts",
+        "tests/e2e/accessibility.spec.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/a11y/announce.ts",
+      "uiImplementation": "apps/renderer/src/components/CommandMenu.tsx",
+      "dataPersistence": "apps/renderer/src/locales/hi.ts",
+      "permissionRequirements": "User settings",
+      "externalDependencies": "Assistive technology for manual acceptance",
+      "existingTests": [
+        "apps/renderer/src/a11y/announce.test.ts",
+        "tests/e2e/accessibility.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Fresh automated audit and manual screen-reader acceptance remain separate.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "PKG-01",
+      "pillar": "Shared",
+      "featureName": "Production Windows launch and native assets",
+      "userFacingBehavior": "Production Windows launch and native assets",
+      "relevantSourceFiles": [
+        "apps/desktop/src/main/packaged-startup.ts",
+        "electron-builder.yml",
+        "tests/e2e/packaged-startup.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/packaged-startup.ts",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "electron-builder.yml",
+      "permissionRequirements": "Local build/run only",
+      "externalDependencies": "Electron/native dependencies",
+      "existingTests": [
+        "tests/e2e/packaged-startup.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Build new AH candidate after code freeze; rc5 lacks fixes.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "PKG-02",
+      "pillar": "Shared",
+      "featureName": "Installer upgrade and uninstall",
+      "userFacingBehavior": "Installer upgrade and uninstall",
+      "relevantSourceFiles": [
+        "electron-builder.yml"
+      ],
+      "serviceBackend": "electron-builder.yml",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Separate install/upgrade/uninstall authorization",
+      "externalDependencies": "Disposable Windows environment",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "BLOCKED",
+      "missingWork": "No installer execution authorized or performed.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "REL-01",
+      "pillar": "Shared",
+      "featureName": "Update check and signing",
+      "userFacingBehavior": "Update check and signing",
+      "relevantSourceFiles": [
+        "apps/desktop/src/main/app-settings-service.ts",
+        "apps/desktop/src/main/signing.ts",
+        "apps/desktop/src/main/signing.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/app-settings-service.ts",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "apps/desktop/src/main/signing.ts",
+      "permissionRequirements": "Separate signing/update/publication approval",
+      "externalDependencies": "Signer/update trust infrastructure",
+      "existingTests": [
+        "apps/desktop/src/main/signing.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace actual update support; never treat hash as publisher authentication.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "REL-02",
+      "pillar": "Shared",
+      "featureName": "Dependency and license compliance",
+      "userFacingBehavior": "Dependency and license compliance",
+      "relevantSourceFiles": [
+        "package-lock.json",
+        "electron-builder.rc.yml"
+      ],
+      "serviceBackend": "package-lock.json",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "electron-builder.rc.yml",
+      "permissionRequirements": "Redistribution/legal review",
+      "externalDependencies": "Third-party packages/native binaries",
+      "existingTests": [],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "ONNX evidence text does not prove notice included in rc5; native notices and advisories remain open.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "REL-03",
+      "pillar": "Shared",
+      "featureName": "Release guides and pilot readiness",
+      "userFacingBehavior": "Release guides and pilot readiness",
+      "relevantSourceFiles": [
+        "docs/implementation/SXCLAW_RELEASE_ROLLBACK_PLAN.md"
+      ],
+      "serviceBackend": "docs/implementation/SXCLAW_RELEASE_ROLLBACK_PLAN.md",
+      "uiImplementation": "Not located in production routes",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Separate distribution/diagnostic consent",
+      "externalDependencies": "Qualified release scope",
+      "existingTests": [],
+      "actualRuntimeResult": "Cutover, backup, rollback, pilot and feedback documents corrected; no external operations performed.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "PARTIAL",
+      "missingWork": "Remaining historical docs and release guides must be aligned with current scoped evidence.",
+      "remediationPriority": "P1"
+    },
+    {
+      "featureId": "ENV-01",
+      "pillar": "Shared",
+      "featureName": "Toolchain discovery and selection",
+      "userFacingBehavior": "Toolchain discovery and selection",
+      "relevantSourceFiles": [
+        "apps/renderer/src/environment/ToolchainSelectionsPanel.tsx",
+        "apps/desktop/src/main/environment-service.ts",
+        "packages/database/src/environment-repository.ts",
+        "apps/desktop/src/main/environment-service.test.ts",
+        "tests/e2e/toolchain-selection.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/environment-service.ts",
+      "uiImplementation": "apps/renderer/src/environment/ToolchainSelectionsPanel.tsx",
+      "dataPersistence": "packages/database/src/environment-repository.ts",
+      "permissionRequirements": "User selection and scoped environment",
+      "externalDependencies": "Installed tools",
+      "existingTests": [
+        "apps/desktop/src/main/environment-service.test.ts",
+        "tests/e2e/toolchain-selection.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "ENV-02",
+      "pillar": "Shared",
+      "featureName": "Runtime provisioning repair and first run",
+      "userFacingBehavior": "Runtime provisioning repair and first run",
+      "relevantSourceFiles": [
+        "apps/renderer/src/environment/FirstRunSetup.tsx",
+        "apps/desktop/src/main/provisioning-service.ts",
+        "packages/environment/src/catalog.ts",
+        "apps/desktop/src/main/provisioning-service.test.ts",
+        "tests/e2e/bundled-runtime.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/provisioning-service.ts",
+      "uiImplementation": "apps/renderer/src/environment/FirstRunSetup.tsx",
+      "dataPersistence": "packages/environment/src/catalog.ts",
+      "permissionRequirements": "Download/license/install authorization",
+      "externalDependencies": "Catalog artifacts/network",
+      "existingTests": [
+        "apps/desktop/src/main/provisioning-service.test.ts",
+        "tests/e2e/bundled-runtime.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-12",
+      "pillar": "IDE",
+      "featureName": "HTML visual designer source roundtrip",
+      "userFacingBehavior": "HTML visual designer source roundtrip",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeDesignerView.tsx",
+        "apps/desktop/src/main/designer-service.ts",
+        "apps/desktop/src/main/designer-html.ts",
+        "apps/desktop/src/main/designer-html.test.ts",
+        "tests/e2e/designer.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/designer-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeDesignerView.tsx",
+      "dataPersistence": "apps/desktop/src/main/designer-html.ts",
+      "permissionRequirements": "Source-span validation and explicit apply",
+      "externalDependencies": "Supported static HTML",
+      "existingTests": [
+        "apps/desktop/src/main/designer-html.test.ts",
+        "tests/e2e/designer.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Do not infer native WinForms/WPF/Qt implementation from adapter candidates.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "IDE-13",
+      "pillar": "IDE",
+      "featureName": "Web preview isolation",
+      "userFacingBehavior": "Web preview isolation",
+      "relevantSourceFiles": [
+        "apps/renderer/src/code/CodeWorkspaceView.tsx",
+        "apps/desktop/src/main/preview-service.ts",
+        "tests/e2e/preview.spec.ts",
+        "tests/e2e/preview-multi-window.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/preview-service.ts",
+      "uiImplementation": "apps/renderer/src/code/CodeWorkspaceView.tsx",
+      "dataPersistence": "No durable store established by this discovery",
+      "permissionRequirements": "Trusted workspace startup, isolated preview",
+      "externalDependencies": "Local web runtime",
+      "existingTests": [
+        "tests/e2e/preview.spec.ts",
+        "tests/e2e/preview-multi-window.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-14",
+      "pillar": "Automation",
+      "featureName": "Telegram pairing and channel execution",
+      "userFacingBehavior": "Telegram pairing and channel execution",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/HomeSettingsPanels.tsx",
+        "apps/desktop/src/main/telegram-channel-service.ts",
+        "packages/database/src/channel-security-repository.ts",
+        "services/gateway/src/channel-security.test.ts",
+        "apps/desktop/src/main/telegram-channel-service.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/telegram-channel-service.ts",
+      "uiImplementation": "apps/renderer/src/components/HomeSettingsPanels.tsx",
+      "dataPersistence": "packages/database/src/channel-security-repository.ts",
+      "permissionRequirements": "Paired allowlist; message/action authorization",
+      "externalDependencies": "Telegram token/network",
+      "existingTests": [
+        "services/gateway/src/channel-security.test.ts",
+        "apps/desktop/src/main/telegram-channel-service.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "No live account messages authorized; local fixtures only.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-15",
+      "pillar": "Automation",
+      "featureName": "Remote computer pairing",
+      "userFacingBehavior": "Remote computer pairing",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/CloudPanel.tsx",
+        "apps/desktop/src/main/cloud-service.ts",
+        "packages/shared-contracts/src/cloud-store.ts",
+        "apps/desktop/src/main/cloud-service.test.ts",
+        "tests/e2e/cloud.spec.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/cloud-service.ts",
+      "uiImplementation": "apps/renderer/src/components/CloudPanel.tsx",
+      "dataPersistence": "packages/shared-contracts/src/cloud-store.ts",
+      "permissionRequirements": "Remote host consent and pairing",
+      "externalDependencies": "Reachable owned host",
+      "existingTests": [
+        "apps/desktop/src/main/cloud-service.test.ts",
+        "tests/e2e/cloud.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-16",
+      "pillar": "Automation",
+      "featureName": "Document spreadsheet and presentation adapters",
+      "userFacingBehavior": "Document spreadsheet and presentation adapters",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/AdaptersPanel.tsx",
+        "packages/computer-use/src/documents.ts",
+        "packages/computer-use/src/ooxml.ts",
+        "packages/computer-use/src/documents.test.ts",
+        "packages/computer-use/src/ooxml.test.ts"
+      ],
+      "serviceBackend": "packages/computer-use/src/documents.ts",
+      "uiImplementation": "apps/renderer/src/components/AdaptersPanel.tsx",
+      "dataPersistence": "packages/computer-use/src/ooxml.ts",
+      "permissionRequirements": "Approved files and operations",
+      "externalDependencies": "Supported file/application adapter",
+      "existingTests": [
+        "packages/computer-use/src/documents.test.ts",
+        "packages/computer-use/src/ooxml.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "AUTO-17",
+      "pillar": "Automation",
+      "featureName": "Adobe Resolve and media adapters",
+      "userFacingBehavior": "Adobe Resolve and media adapters",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/AdaptersPanel.tsx",
+        "apps/desktop/src/main/phase11-service.ts",
+        "packages/computer-use/src/media.ts",
+        "packages/computer-use/src/adobe-scripting.test.ts",
+        "packages/computer-use/src/resolve-scripting.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/phase11-service.ts",
+      "uiImplementation": "apps/renderer/src/components/AdaptersPanel.tsx",
+      "dataPersistence": "packages/computer-use/src/media.ts",
+      "permissionRequirements": "Application/action authorization",
+      "externalDependencies": "Installed supported media applications",
+      "existingTests": [
+        "packages/computer-use/src/adobe-scripting.test.ts",
+        "packages/computer-use/src/resolve-scripting.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "UX-01",
+      "pillar": "Shared",
+      "featureName": "Tutorials onboarding and task templates",
+      "userFacingBehavior": "Tutorials onboarding and task templates",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/Onboarding.tsx",
+        "apps/desktop/src/main/tutorial-catalog.ts",
+        "apps/renderer/src/taskTemplates.ts",
+        "apps/desktop/src/main/tutorial-catalog.test.ts"
+      ],
+      "serviceBackend": "apps/desktop/src/main/tutorial-catalog.ts",
+      "uiImplementation": "apps/renderer/src/components/Onboarding.tsx",
+      "dataPersistence": "apps/renderer/src/taskTemplates.ts",
+      "permissionRequirements": "No action implied by viewing tutorial",
+      "externalDependencies": "None",
+      "existingTests": [
+        "apps/desktop/src/main/tutorial-catalog.test.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    },
+    {
+      "featureId": "UX-02",
+      "pillar": "Shared",
+      "featureName": "Notifications quiet hours and status",
+      "userFacingBehavior": "Notifications quiet hours and status",
+      "relevantSourceFiles": [
+        "apps/renderer/src/components/Toaster.tsx",
+        "apps/renderer/src/quiet-hours.ts",
+        "packages/database/src/settings-repository.ts",
+        "tests/e2e/app-surfaces.spec.ts"
+      ],
+      "serviceBackend": "apps/renderer/src/quiet-hours.ts",
+      "uiImplementation": "apps/renderer/src/components/Toaster.tsx",
+      "dataPersistence": "packages/database/src/settings-repository.ts",
+      "permissionRequirements": "User notification settings",
+      "externalDependencies": "OS notification support",
+      "existingTests": [
+        "tests/e2e/app-surfaces.spec.ts"
+      ],
+      "actualRuntimeResult": "No AH feature acceptance yet; source location and historical tests are not runtime proof.",
+      "securityResult": "Detailed AH negative acceptance pending.",
+      "productionPackageResult": "Not tested on an AH candidate; rc5 is historical and predates AH fixes.",
+      "finalStatus": "IMPLEMENTED / UNVERIFIED",
+      "missingWork": "Trace production behavior, execute AH acceptance, and record explicit limitations.",
+      "remediationPriority": "P2"
+    }
+  ],
+  "updatedAt": "2026-11-07T13:12:53.963Z",
+  "currentVerifiedSlice": {
+    "sourceIdentity": "e34f90e645752b8fdf303120d850071b0559204c63c5849378c8f6890f619293",
+    "unit": {
+      "pass": 5882,
+      "fail": 0,
+      "skip": 6
+    },
+    "focusedElectron": {
+      "pass": 15,
+      "fail": 0,
+      "skip": 0,
+      "flaky": 0
+    },
+    "receipt": "session-ah-titan-evidence/regression-02/commands.json",
+    "note": "Subsequent scheduling/verifier changes require their own freeze; do not apply these totals to later code."
+  }
+}

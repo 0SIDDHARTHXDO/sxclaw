@@ -1,0 +1,652 @@
+{
+  "config": {
+    "configFile": "D:\\NEWAP\\playwright.packaged.config.ts",
+    "rootDir": "D:/NEWAP/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/manual-engineering/rc35-fix-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/NEWAP/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "code-journeys.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/implementation/manual-engineering/rc35-fix.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-build-integration.spec.ts",
+      "file": "ai-build-integration.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "AI proposal → approval → real MSVC build → changed executable output → CTest",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 600000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 87604,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "AD-AI-10 setup+provider+workspace: 8134ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 baseline real build/run 42: 30160ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 AI proposal approved on disk: 24441ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 rebuilt+ran 43: 17104ms\n"
+                    },
+                    {
+                      "text": "AD-AI-10 ctest through product service: 2408ms\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:01:39.892Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "ai-build-integration",
+                      "contentType": "application/json",
+                      "body": "ewogICJzdGFnZXMiOiBbCiAgICAiYmFzZWxpbmUgYnVpbGQvcnVuIDQyIiwKICAgICJBSSBpbmxpbmUgcHJvcG9zYWwgYXBwcm92ZWQgb24gZGlzayIsCiAgICAicmVidWlsZCArIHJ1biA0MyIsCiAgICAiQ1Rlc3QgdmlhIHByb2R1Y3Qgc2VydmljZSIKICBdLAogICJ0b29sY2hhaW4iOiAiTVNWQyAxNC40NC4zNTIwNyAoY29tcGlsZXIgdmVyc2lvbiAxOS40NCkgdmlhIHVzZXItc2VsZWN0ZWQgQnVpbGRUb29scyIsCiAgInByb3ZpZGVyIjogImxvb3BiYWNrIE9wZW5BSS1jb21wYXRpYmxlIGZpeHR1cmUgKG5vIGxpdmUga2V5KSIsCiAgIm5vdGUiOiAiRXZlcnkgc3RhZ2UgdXNlZCB0aGUgcHJvZHVjdGlvbiBzZXJ2aWNlczogaW5saW5lIHByZXZpZXcsIHBhdGNoIGVuZ2luZSwgbWFuYWdlZCB0YXNrIHJ1bm5lciwgQ01ha2UvQ1Rlc3Qgc2VydmljZXMuIgp9"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "249c4abc41de3716517d-40d80072b9d08ed6a490",
+          "file": "ai-build-integration.spec.ts",
+          "line": 73,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "extension-marketplace.spec.ts",
+      "file": "extension-marketplace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "marketplace searches with pagination, opens real details and installs a verified package",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 31667,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb\u001b[7m(37, 37, 38\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    14 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb\u001b[7m(37, 37, 38\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    14 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:193:25\n    at captureView (D:\\NEWAP\\tests\\e2e\\visual-capture.ts:45:3)\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:185:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                      "column": 25,
+                      "line": 193
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 191 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mmouse\u001b[33m.\u001b[39mmove(bounds\u001b[33m.\u001b[39mx \u001b[33m+\u001b[39m \u001b[35m12\u001b[39m\u001b[33m,\u001b[39m bounds\u001b[33m.\u001b[39my \u001b[33m+\u001b[39m \u001b[35m8\u001b[39m)\n \u001b[90m 192 |\u001b[39m       \u001b[90m// OBSIDIAN→neutral secondary surface replaces the previous graphite #262626.\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 193 |\u001b[39m       \u001b[36mawait\u001b[39m expect(row)\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'rgb(37, 37, 38)'\u001b[39m)\n \u001b[90m     |\u001b[39m                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 194 |\u001b[39m     })\n \u001b[90m 195 |\u001b[39m     \u001b[36mawait\u001b[39m market\u001b[33m.\u001b[39mgetByRole(\u001b[32m'button'\u001b[39m\u001b[33m,\u001b[39m { name\u001b[33m:\u001b[39m \u001b[32m'Load more'\u001b[39m\u001b[33m,\u001b[39m exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\u001b[33m.\u001b[39mclick()\n \u001b[90m 196 |\u001b[39m     \u001b[36mawait\u001b[39m expect(market\u001b[33m.\u001b[39mlocator(\u001b[32m'.code-market-results-head'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[32m'55 results'\u001b[39m)\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                        "column": 25,
+                        "line": 193
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\nExpected: \u001b[32m\"rgb\u001b[7m(37, 37, 38\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb\u001b[7ma(0, 0, 0, 0\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.code-marketplace').locator('.code-market-row').filter({ hasText: 'Sample Extension 5' })\u001b[22m\n\u001b[2m    14 × locator resolved to <button type=\"button\" data-installed=\"false\" class=\"code-market-row\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgba(0, 0, 0, 0)\"\u001b[22m\n\n\n  191 |       await page.mouse.move(bounds.x + 12, bounds.y + 8)\n  192 |       // OBSIDIAN→neutral secondary surface replaces the previous graphite #262626.\n> 193 |       await expect(row).toHaveCSS('background-color', 'rgb(37, 37, 38)')\n      |                         ^\n  194 |     })\n  195 |     await market.getByRole('button', { name: 'Load more', exact: true }).click()\n  196 |     await expect(market.locator('.code-market-results-head')).toContainText('55 results')\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:193:25\n    at captureView (D:\\NEWAP\\tests\\e2e\\visual-capture.ts:45:3)\n    at D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts:185:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:03:07.538Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\extension-marketplace-mark-23902-installs-a-verified-package\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\extension-marketplace-mark-23902-installs-a-verified-package\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\extension-marketplace.spec.ts",
+                    "column": 25,
+                    "line": 193
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-cca32693f3faf7be905f",
+          "file": "extension-marketplace.spec.ts",
+          "line": 47,
+          "column": 1
+        },
+        {
+          "title": "extension discovery requires review; direct registry installation is refused",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 22890,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:03:40.346Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2ee6f4077c305d1847a7-6a3871a0d01b328e91ac",
+          "file": "extension-marketplace.spec.ts",
+          "line": 254,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "obsidian-theme.spec.ts",
+      "file": "obsidian-theme.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Cursor-neutral IDE colours reach the real shell, dialogs, portals and editor in both themes",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 240000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 34887,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail-new')\nExpected: \u001b[32m\"rgb(\u001b[7m58, 58, 58\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m62, 62, 66\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail-new')\u001b[22m\n\u001b[2m    14 × locator resolved to <button class=\"agent-rail-new\" aria-keyshortcuts=\"Control+N\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(62, 62, 66)\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail-new')\nExpected: \u001b[32m\"rgb(\u001b[7m58, 58, 58\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m62, 62, 66\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail-new')\u001b[22m\n\u001b[2m    14 × locator resolved to <button class=\"agent-rail-new\" aria-keyshortcuts=\"Control+N\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(62, 62, 66)\"\u001b[22m\n\n    at D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts:62:53",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                      "column": 53,
+                      "line": 62
+                    },
+                    "snippet": "\u001b[0m \u001b[90m 60 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.right-panel'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m panel)\n \u001b[90m 61 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.composer'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39minput)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 62 |\u001b[39m       \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.agent-rail-new'\u001b[39m))\u001b[33m.\u001b[39mtoHaveCSS(\u001b[32m'background-color'\u001b[39m\u001b[33m,\u001b[39m palette\u001b[33m.\u001b[39mprimary)\n \u001b[90m    |\u001b[39m                                                     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 63 |\u001b[39m       \u001b[36mawait\u001b[39m readable(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.agent-rail-new'\u001b[39m))\n \u001b[90m 64 |\u001b[39m       \u001b[36mawait\u001b[39m readable(page\u001b[33m.\u001b[39mlocator(\u001b[32m'.empty-chat h1'\u001b[39m))\n \u001b[90m 65 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                        "column": 53,
+                        "line": 62
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCSS\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.agent-rail-new')\nExpected: \u001b[32m\"rgb(\u001b[7m58, 58, 58\u001b[27m)\"\u001b[39m\nReceived: \u001b[31m\"rgb(\u001b[7m62, 62, 66\u001b[27m)\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCSS\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.agent-rail-new')\u001b[22m\n\u001b[2m    14 × locator resolved to <button class=\"agent-rail-new\" aria-keyshortcuts=\"Control+N\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"rgb(62, 62, 66)\"\u001b[22m\n\n\n  60 |       await expect(page.locator('.right-panel')).toHaveCSS('background-color', panel)\n  61 |       await expect(page.locator('.composer')).toHaveCSS('background-color', palette.input)\n> 62 |       await expect(page.locator('.agent-rail-new')).toHaveCSS('background-color', palette.primary)\n     |                                                     ^\n  63 |       await readable(page.locator('.agent-rail-new'))\n  64 |       await readable(page.locator('.empty-chat h1'))\n  65 |\n    at D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts:62:53"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:04:03.281Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\obsidian-theme-Cursor-neut-1ad73-s-and-editor-in-both-themes\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\obsidian-theme.spec.ts",
+                    "column": 53,
+                    "line": 62
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "092cb3c6db4cac42a3e8-6dd470f3ea583173cca2",
+          "file": "obsidian-theme.spec.ts",
+          "line": 41,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "session-u-presets.spec.ts",
+      "file": "session-u-presets.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "U-PRESET: real configured presets build, run, test and persist across reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 83493,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:04:39.302Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-62a2e4f8512c872c2441",
+          "file": "session-u-presets.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: a preset pinned to another compiler is refused without starting a task",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 44662,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    2 × locator resolved to <button disabled data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"\"\u001b[22m\n\u001b[2m    12 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    2 × locator resolved to <button disabled data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"\"\u001b[22m\n\u001b[2m    12 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\session-u-presets.spec.ts:107:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                      "column": 25,
+                      "line": 12
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mcustom-select.ts:12\n\n\u001b[0m \u001b[90m 10 |\u001b[39m   \u001b[36mawait\u001b[39m expect(matches)\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'aria-disabled'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'true'\u001b[39m)\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m matches\u001b[33m.\u001b[39mclick()\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 12 |\u001b[39m   \u001b[36mawait\u001b[39m expect(trigger)\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-value'\u001b[39m\u001b[33m,\u001b[39m value)\n \u001b[90m    |\u001b[39m                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 13 |\u001b[39m }\n \u001b[90m 14 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                        "column": 25,
+                        "line": 12
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\nExpected: \u001b[32m\"pinned\"\u001b[39m\nReceived: \u001b[31m\"\"\u001b[39m\nTimeout:  10000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.development-project[data-kind=\"cmake\"]').first().getByLabel('Configure preset for UPreset')\u001b[22m\n\u001b[2m    2 × locator resolved to <button disabled data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m      - unexpected value \"\"\u001b[22m\n\u001b[2m    12 × locator resolved to <button data-value=\"\" type=\"button\" id=\"_r_d_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Configure preset for UPreset\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button>\u001b[22m\n\u001b[2m       - unexpected value \"\"\u001b[22m\n\n\n   at custom-select.ts:12\n\n  10 |   await expect(matches).not.toHaveAttribute('aria-disabled', 'true')\n  11 |   await matches.click()\n> 12 |   await expect(trigger).toHaveAttribute('data-value', value)\n     |                         ^\n  13 | }\n  14 |\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\session-u-presets.spec.ts:107:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:06:02.816Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\session-u-presets-U-PRESET-52685-sed-without-starting-a-task\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\session-u-presets-U-PRESET-52685-sed-without-starting-a-task\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                    "column": 25,
+                    "line": 12
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-4b2aff2dc20bf0bda2be",
+          "file": "session-u-presets.spec.ts",
+          "line": 89,
+          "column": 1
+        },
+        {
+          "title": "U-PRESET: untrusted preset files are never evaluated by CMake",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15289,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:06:48.528Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-d7141bb8dd036058f510",
+          "file": "session-u-presets.spec.ts",
+          "line": 114,
+          "column": 1
+        },
+        {
+          "title": "U-WIN: two windows retain independent configure-preset selections",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19091,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:07:03.835Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "24705f0aa0b9a695d212-21a347412e7f75ffc2d3",
+          "file": "session-u-presets.spec.ts",
+          "line": 133,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "toolchain-selection.spec.ts",
+      "file": "toolchain-selection.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R-ENV: native installation picker validates MSVC, project UI builds/runs real C++ and persists selection",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 33490,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByLabel('Toolchain type')\nExpected: \u001b[32m\"msvc\"\u001b[39m\nError: strict mode violation: getByLabel('Toolchain type') resolved to 3 elements:\n    1) <button type=\"button\" data-value=\"msvc\" id=\"_r_l_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toolchain type\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button> aka getByRole('button', { name: 'Toolchain type' })\n    2) <input value=\"\" type=\"text\" role=\"combobox\" placeholder=\"Search…\" aria-expanded=\"false\" aria-autocomplete=\"list\" aria-controls=\"_r_l_-list\" class=\"ap-select-search-input\" aria-label=\"Filter Toolchain type\"/> aka getByPlaceholder('Search…')\n    3) <ul role=\"listbox\" id=\"_r_l_-list\" class=\"ap-select-list\" aria-label=\"Toolchain type\">…</ul> aka getByText('.NET SDK / runtimeVisual')\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('Toolchain type')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByLabel('Toolchain type')\nExpected: \u001b[32m\"msvc\"\u001b[39m\nError: strict mode violation: getByLabel('Toolchain type') resolved to 3 elements:\n    1) <button type=\"button\" data-value=\"msvc\" id=\"_r_l_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toolchain type\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button> aka getByRole('button', { name: 'Toolchain type' })\n    2) <input value=\"\" type=\"text\" role=\"combobox\" placeholder=\"Search…\" aria-expanded=\"false\" aria-autocomplete=\"list\" aria-controls=\"_r_l_-list\" class=\"ap-select-search-input\" aria-label=\"Filter Toolchain type\"/> aka getByPlaceholder('Search…')\n    3) <ul role=\"listbox\" id=\"_r_l_-list\" class=\"ap-select-list\" aria-label=\"Toolchain type\">…</ul> aka getByText('.NET SDK / runtimeVisual')\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('Toolchain type')\u001b[22m\n\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts:29:5",
+                    "location": {
+                      "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                      "column": 25,
+                      "line": 12
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39mcustom-select.ts:12\n\n\u001b[0m \u001b[90m 10 |\u001b[39m   \u001b[36mawait\u001b[39m expect(matches)\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'aria-disabled'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'true'\u001b[39m)\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m matches\u001b[33m.\u001b[39mclick()\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 12 |\u001b[39m   \u001b[36mawait\u001b[39m expect(trigger)\u001b[33m.\u001b[39mtoHaveAttribute(\u001b[32m'data-value'\u001b[39m\u001b[33m,\u001b[39m value)\n \u001b[90m    |\u001b[39m                         \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 13 |\u001b[39m }\n \u001b[90m 14 |\u001b[39m\u001b[0m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                        "column": 25,
+                        "line": 12
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveAttribute\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: getByLabel('Toolchain type')\nExpected: \u001b[32m\"msvc\"\u001b[39m\nError: strict mode violation: getByLabel('Toolchain type') resolved to 3 elements:\n    1) <button type=\"button\" data-value=\"msvc\" id=\"_r_l_-trigger\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toolchain type\" class=\"ap-select-trigger ap-select-trigger--field ap-field-box--m has-value\">…</button> aka getByRole('button', { name: 'Toolchain type' })\n    2) <input value=\"\" type=\"text\" role=\"combobox\" placeholder=\"Search…\" aria-expanded=\"false\" aria-autocomplete=\"list\" aria-controls=\"_r_l_-list\" class=\"ap-select-search-input\" aria-label=\"Filter Toolchain type\"/> aka getByPlaceholder('Search…')\n    3) <ul role=\"listbox\" id=\"_r_l_-list\" class=\"ap-select-list\" aria-label=\"Toolchain type\">…</ul> aka getByText('.NET SDK / runtimeVisual')\n\nCall log:\n\u001b[2m  - Expect \"toHaveAttribute\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('Toolchain type')\u001b[22m\n\n\n   at custom-select.ts:12\n\n  10 |   await expect(matches).not.toHaveAttribute('aria-disabled', 'true')\n  11 |   await matches.click()\n> 12 |   await expect(trigger).toHaveAttribute('data-value', value)\n     |                         ^\n  13 | }\n  14 |\n    at chooseCustomOption (D:\\NEWAP\\tests\\e2e\\custom-select.ts:12:25)\n    at D:\\NEWAP\\tests\\e2e\\toolchain-selection.spec.ts:29:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:07:22.952Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\toolchain-selection-R-ENV--1406b-al-C-and-persists-selection\\test-failed-1.png"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\NEWAP\\docs\\implementation\\manual-engineering\\rc35-fix-results\\toolchain-selection-R-ENV--1406b-al-C-and-persists-selection\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\NEWAP\\tests\\e2e\\custom-select.ts",
+                    "column": 25,
+                    "line": 12
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-d35b6a4eb081818c0df7",
+          "file": "toolchain-selection.spec.ts",
+          "line": 10,
+          "column": 1
+        },
+        {
+          "title": "R-ENV: an invalid existing installation leaves configuration unchanged",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16623,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-12T17:07:57.512Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4e750ef5b3f2f88c17c8-b7b665136e5a276afb6f",
+          "file": "toolchain-selection.spec.ts",
+          "line": 71,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-12T17:01:38.532Z",
+    "duration": 395645.423,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 4,
+    "flaky": 0
+  }
+}

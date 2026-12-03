@@ -1,0 +1,17 @@
+[
+  {
+    "file": "SXCLAW.exe",
+    "bytes": 245289984,
+    "sha256": "46519271c95c37e71cf78a9dff4b2b819065a9e46fbab7714fdbddf2448c556b"
+  },
+  {
+    "file": "resources/app.asar",
+    "bytes": 190166220,
+    "sha256": "ecb6492cea9cc013e6e273638c095f149b504e52e70fe5669457815bc47dd237"
+  },
+  {
+    "file": "resources/task-job.exe",
+    "bytes": 8704,
+    "sha256": "fbc8742c96cfecf323ff94873fee70177b2ae22469b402aaeddb30b522dd35af"
+  }
+]

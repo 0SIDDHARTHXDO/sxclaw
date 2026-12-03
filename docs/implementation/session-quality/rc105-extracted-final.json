@@ -1,0 +1,200 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\SIDHU\\AppData\\Local\\Temp\\sxclaw-rc105-build-13e7377348\\playwright.packaged.config.ts",
+    "rootDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc105-build-13e7377348/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/NEWAP/docs/implementation/session-quality/rc105-extracted-final-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/SIDHU/AppData/Local/Temp/sxclaw-rc105-build-13e7377348/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "source-control-project.spec.ts",
+          "app-surfaces.spec.ts",
+          "memory-controls.spec.ts",
+          "computer-use-surface.spec.ts",
+          "schedule-ui.spec.ts",
+          "diagnostics.spec.ts",
+          "cloud.spec.ts",
+          "permissions-access.spec.ts",
+          "checkpoint-review.spec.ts",
+          "diagnostics-ownership.spec.ts",
+          "full-extension-workbench.spec.ts",
+          "real-extensions.spec.ts",
+          "live-extension-registry.spec.ts",
+          "window-disposal.spec.ts",
+          "chat-history-layout.spec.ts",
+          "designer.spec.ts",
+          "motion-preference.spec.ts",
+          "live-ai-qualification.spec.ts",
+          "monorepo-qualification.spec.ts",
+          "code-journeys.spec.ts",
+          "editor-workflows.spec.ts",
+          "editorconfig.spec.ts",
+          "ai-coding.spec.ts",
+          "ai-typing-stream.spec.ts",
+          "extensions.spec.ts",
+          "extension-ui.spec.ts",
+          "extension-runtime.spec.ts",
+          "extension-runtime-perf.spec.ts",
+          "extension-marketplace.spec.ts",
+          "multi-window.spec.ts",
+          "terminal.spec.ts",
+          "tasks.spec.ts",
+          "debug.spec.ts",
+          "python-debug.spec.ts",
+          "dotnet-debug.spec.ts",
+          "flutter-desktop-debug.spec.ts",
+          "device-preview.spec.ts",
+          "run-file.spec.ts",
+          "compiled-refusal.spec.ts",
+          "session-w-dotnet.spec.ts",
+          "session-x-android.spec.ts",
+          "session-y-flutter.spec.ts",
+          "session-v-ctest.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-u-editor-restore.spec.ts",
+          "accessibility.spec.ts",
+          "obsidian-theme.spec.ts",
+          "marketplace-scale.spec.ts",
+          "performance-instrumented.spec.ts",
+          "typing-benchmark.spec.ts",
+          "soak.spec.ts",
+          "packaged-startup.spec.ts",
+          "agent-response.spec.ts",
+          "preview.spec.ts",
+          "preview-multi-window.spec.ts",
+          "soak-100.spec.ts",
+          "model-setup-and-toolchains.spec.ts",
+          "reliability-controls.spec.ts",
+          "project-setup-review.spec.ts",
+          "crash-recovery.spec.ts",
+          "toolchain-selection.spec.ts",
+          "session-v-ctest.spec.ts",
+          "professional-projects.spec.ts",
+          "ai-build-integration.spec.ts",
+          "native-launch-profile.spec.ts",
+          "native-multi-window.spec.ts",
+          "native-debug.spec.ts",
+          "session-u-presets.spec.ts",
+          "development-ownership.spec.ts",
+          "languages.spec.ts",
+          "lsp.spec.ts",
+          "lsp-features.spec.ts",
+          "format.spec.ts",
+          "lint.spec.ts",
+          "adaptive-ide.spec.ts",
+          "new-project.spec.ts"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "D:/NEWAP/docs/implementation/session-quality/rc105-extracted-final.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "packaged-startup.spec.ts",
+      "file": "packaged-startup.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "packaged first run uses no development variables, loads native modules and preserves protocol registration",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 23639,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T08:56:49.512Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "packaged-editor",
+                      "contentType": "image/png",
+                      "path": "D:\\NEWAP\\docs\\implementation\\session-quality\\rc105-extracted-final-results\\packaged-startup-packaged--bbdd8-erves-protocol-registration\\attachments\\packaged-editor-8a826510eac7c7994dd8bab6a5a8ae1f06db4503.png"
+                    },
+                    {
+                      "name": "packaged-runtime-evidence",
+                      "contentType": "application/json",
+                      "body": "ewogICJpZGVudGl0eSI6IHsKICAgICJwYWNrYWdlZCI6IHRydWUsCiAgICAiYXBwUGF0aCI6ICJDOlxcVXNlcnNcXFNJREhVXFxBcHBEYXRhXFxMb2NhbFxcVGVtcFxcc3hjbGF3LXJjMTA1LWJ1aWxkLTEzZTczNzczNDhcXGluc3RhbGxlci1jaGVjay11em1BNENcXHJlc291cmNlc1xcYXBwLmFzYXIiLAogICAgImV4ZWN1dGFibGUiOiAiQzpcXFVzZXJzXFxTSURIVVxcQXBwRGF0YVxcTG9jYWxcXFRlbXBcXHN4Y2xhdy1yYzEwNS1idWlsZC0xM2U3Mzc3MzQ4XFxpbnN0YWxsZXItY2hlY2stdXptQTRDXFxTWENMQVcuZXhlIiwKICAgICJjd2QiOiAiQzpcXFVzZXJzXFxTSURIVVxcQXBwRGF0YVxcTG9jYWxcXFRlbXAiLAogICAgInVzZXJEYXRhIjogIkM6XFxVc2Vyc1xcU0lESFVcXEFwcERhdGFcXExvY2FsXFxUZW1wXFxzeGNsYXctcGFja2FnZWQtbm9ybWFsLXM3STg4VSIsCiAgICAidmVyc2lvbiI6ICIwLjEuMC1yYy5tYW51YWwuMTA1IiwKICAgICJlMmUiOiBudWxsLAogICAgInJlbmRlcmVyT3ZlcnJpZGUiOiBudWxsLAogICAgImRhdGFiYXNlUm93IjogewogICAgICAidmFsdWUiOiA0MgogICAgfSwKICAgICJvbm54TG9hZGVkIjogdHJ1ZSwKICAgICJwdHlMb2FkZWQiOiB0cnVlLAogICAgInNhZmVTdG9yYWdlQXZhaWxhYmxlIjogdHJ1ZQogIH0sCiAgImZpcnN0V2luZG93TXMiOiAxNzAyLjMxMTc5OTk5OTk5OTcsCiAgInVzYWJsZUVkaXRvck1zIjogOTgxNi44MzA4LAogICJuYXRpdmVXb3JrZXJzIjogWwogICAgewogICAgICAibGFiZWwiOiAiZWRpdG9yV29ya2VyU2VydmljZSIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJqc29uIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogImNzcyIsCiAgICAgICJpbml0aWFsaXplZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJsYWJlbCI6ICJodG1sIiwKICAgICAgImluaXRpYWxpemVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgImxhYmVsIjogInR5cGVzY3JpcHQiLAogICAgICAiaW5pdGlhbGl6ZWQiOiB0cnVlCiAgICB9CiAgXSwKICAibWV0cmljcyI6IFsKICAgIHsKICAgICAgInR5cGUiOiAiQnJvd3NlciIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDQwMzY0MAogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiR1BVIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMzIyNjg0CiAgICB9LAogICAgewogICAgICAidHlwZSI6ICJVdGlsaXR5IiwKICAgICAgIm5hbWUiOiAiTmV0d29yayBTZXJ2aWNlIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogNTA4NjQKICAgIH0sCiAgICB7CiAgICAgICJ0eXBlIjogIlV0aWxpdHkiLAogICAgICAibmFtZSI6ICJTWENMQVcgR2F0ZXdheSIsCiAgICAgICJ3b3JraW5nU2V0U2l6ZSI6IDEwOTQ1NgogICAgfSwKICAgIHsKICAgICAgInR5cGUiOiAiVGFiIiwKICAgICAgIndvcmtpbmdTZXRTaXplIjogMjk2Nzg4CiAgICB9CiAgXSwKICAicmVuZGVyZXIiOiAiZmlsZTovLy9DOi9Vc2Vycy9TSURIVS9BcHBEYXRhL0xvY2FsL1RlbXAvc3hjbGF3LXJjMTA1LWJ1aWxkLTEzZTczNzczNDgvaW5zdGFsbGVyLWNoZWNrLXV6bUE0Qy9yZXNvdXJjZXMvYXBwLmFzYXIvb3V0L3JlbmRlcmVyL2luZGV4Lmh0bWwiLAogICJub3RlIjogIkZpcnN0IHByb2ZpbGUsIG5vdCBPUy1jYWNoZS1jb2xkOyBpbmNsdWRlcyByZWFsIGJ1bmRsZWQtcnVudGltZSBzZXR1cCBhbmQgVUkgbmF2aWdhdGlvbi4gTm8gZGV2IHNlcnZlciwgc291cmNlIGFwcCBhcmd1bWVudCBvciBFMkUgdmFyaWFibGVzLiIKfQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b7856453c222fee303ba-f2b1f3203995d0dd4ffb",
+          "file": "packaged-startup.spec.ts",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-01T08:56:48.003Z",
+    "duration": 25194.025,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

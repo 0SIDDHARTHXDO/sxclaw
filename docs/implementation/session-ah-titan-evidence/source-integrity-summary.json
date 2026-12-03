@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-11-07T14:11:18.663Z",
+  "source": "7bc15b65adf801790b72fea3097002d37dca610dbe6b0066289f6d231588bd96",
+  "count": 1555,
+  "baseline": "92ba0b81979dad32ee1c96723098385bc210e87d086010ef273ae2592d767c90",
+  "gitHead": {
+    "exit": 128,
+    "stdout": "",
+    "stderr": "fatal: Needed a single revision\n"
+  },
+  "notes": [
+    "No commit/stage/push or destructive Git maintenance performed",
+    "All source/test files remain untracked in unborn repository; hashes are the identity evidence",
+    "Docs/evidence/generated package are outside source manifest; package merged config has its own hash"
+  ]
+}

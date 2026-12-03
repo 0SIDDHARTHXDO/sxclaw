@@ -1,0 +1,93 @@
+[
+  {
+    "name": "freeze",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\source.json"
+    ],
+    "startedAt": "2026-11-07T13:10:31.590Z",
+    "endedAt": "2026-11-07T13:10:31.941Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "unit",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/vitest/vitest.mjs",
+      "run",
+      "--reporter=json",
+      "--outputFile=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\unit.json"
+    ],
+    "startedAt": "2026-11-07T13:10:31.942Z",
+    "endedAt": "2026-11-07T13:13:32.734Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "build",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js",
+      "run",
+      "build"
+    ],
+    "startedAt": "2026-11-07T13:13:33.253Z",
+    "endedAt": "2026-11-07T13:14:45.383Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "redaction",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/redaction-gate.mjs"
+    ],
+    "startedAt": "2026-11-07T13:14:45.384Z",
+    "endedAt": "2026-11-07T13:14:45.794Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "focused-electron",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "node_modules/playwright/cli.js",
+      "test",
+      "tests/e2e/schedule-runtime.spec.ts",
+      "tests/e2e/approval-ownership.spec.ts",
+      "tests/e2e/renderer-security.spec.ts",
+      "tests/e2e/voice-lifecycle.spec.ts",
+      "tests/e2e/app-surfaces.spec.ts",
+      "tests/e2e/native-multi-window.spec.ts",
+      "tests/e2e/extension-runtime.spec.ts",
+      "tests/e2e/ai-build-integration.spec.ts",
+      "--reporter=line,json",
+      "--output=C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\electron-results"
+    ],
+    "startedAt": "2026-11-07T13:14:45.794Z",
+    "endedAt": "2026-11-07T13:16:23.239Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  },
+  {
+    "name": "freeze-verify",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": [
+      "scripts/release-source-manifest.mjs",
+      "--verify",
+      "C:\\Users\\SIDHU\\Documents\\NEWAP\\docs\\implementation\\session-ah-titan-evidence\\regression-03\\source.json"
+    ],
+    "startedAt": "2026-11-07T13:16:23.239Z",
+    "endedAt": "2026-11-07T13:16:23.597Z",
+    "exit": 0,
+    "signal": null,
+    "error": null
+  }
+]

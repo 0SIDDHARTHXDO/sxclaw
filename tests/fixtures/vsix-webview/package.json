@@ -1,0 +1,64 @@
+{
+  "name": "fixture-webview",
+  "publisher": "sxclaw",
+  "version": "1.0.0",
+  "displayName": "SXCLAW Interactive Webview",
+  "description": "A real VSIX fixture with a contributed webview sidebar, local resources and two-way messaging.",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onView:sxclawWebview.panel"
+  ],
+  "sxclaw": {
+    "tier": 1,
+    "permissions": [
+      "commands",
+      "views",
+      "webviews",
+      "output"
+    ]
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sxclawWebview",
+          "title": "Interactive",
+          "icon": "media/webview.svg"
+        }
+      ]
+    },
+    "views": {
+      "sxclawWebview": [
+        {
+          "id": "sxclawWebview.panel",
+          "name": "Interactive Panel",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "sxclawWebview.postAfterClose",
+        "title": "Post After Close",
+        "category": "Interactive Webview"
+      },
+      {
+        "command": "sxclawWebview.invalidResource",
+        "title": "Try Invalid Resource",
+        "category": "Interactive Webview"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "sxclawWebview.postAfterClose",
+          "when": "true"
+        },
+        {
+          "command": "sxclawWebview.invalidResource",
+          "when": "true"
+        }
+      ]
+    }
+  }
+}

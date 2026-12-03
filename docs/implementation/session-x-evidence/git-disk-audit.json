@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "session": "X",
+  "kind": "accepted-read-only-git-disk-observations",
+  "provenance": {
+    "observationStartUtc": "2026-11-05T08:59:24.366Z",
+    "observationEndUtc": "2026-11-05T08:59:26.174Z",
+    "capturedFrom": "Session X read-only audit tool results; recorded after user acceptance without rerunning inventory",
+    "consistentSnapshot": false,
+    "initialNonIgnoredFileCount": 1845,
+    "finalNonIgnoredFileCount": 1846,
+    "subsequentFilesChanged": true,
+    "note": "These historical counts predate later Session X source/documentation changes, including this evidence file. They are not current inventory totals."
+  },
+  "scope": {
+    "workspaceRoot": "C:/Users/SIDHU/Documents/NEWAP",
+    "actualGitDirectory": "C:/Users/SIDHU/Documents/NEWAP/.git",
+    "commonGitDirectory": "C:/Users/SIDHU/Documents/NEWAP/.git",
+    "isBare": false,
+    "insideWorktree": true,
+    "objectFormat": "sha1",
+    "driveScanPerformed": false,
+    "backupSearchBoundary": "workspace root and documented recovery pointer paths only",
+    "sensitiveInventory": "names and counts only",
+    "objectContentsRead": false,
+    "credentialValuesRead": false,
+    "fsckExecutedInAudit": false,
+    "priorFsckExecutionVerified": false,
+    "backupCreated": false,
+    "repositoryAlteredByAudit": false,
+    "automaticMaintenanceDisabled": true,
+    "gitEnvironment": { "GIT_OPTIONAL_LOCKS": "0" },
+    "gitConfigOverrides": ["gc.auto=0", "maintenance.auto=false", "core.fsmonitor=false"]
+  },
+  "gitState": {
+    "headSymbolicRef": "refs/heads/master",
+    "headVerificationExitCode": 128,
+    "headVerificationStderr": "fatal: Needed a single revision",
+    "refsEnumerationExitCode": 0,
+    "refs": [],
+    "trackedEntries": 0,
+    "stagedIndexEntries": 0,
+    "indexBytes": 32,
+    "headBytes": 23,
+    "fetchHeadBytes": 0,
+    "reflogFiles": 0,
+    "absentMetadata": ["index.lock", "packed-refs", "logs", "logs/HEAD", "objects/info/alternates", "objects/info/http-alternates", "shallow", "worktrees", "commondir", "gitdir", "lost-found"],
+    "nestedGitDirectoryCount": 0,
+    "integrityVerified": false,
+    "recoverabilityVerified": false
+  },
+  "fileCounts": {
+    "nonIgnoredUntrackedPhysical": 1846,
+    "ignoredPhysical": 21901,
+    "ignoredGitFilePaths": 23266,
+    "ignoredAliasPathsThroughWorkspaceLinks": 1365,
+    "worktreePhysicalRegularFiles": 23747,
+    "gitPhysicalRegularFiles": 206,
+    "workspacePhysicalRegularFilesIncludingGit": 23953,
+    "directoriesIncludingGit": 2692,
+    "workspaceLinks": 15,
+    "workspaceLinkTargetsInsideRoot": true,
+    "unclassifiedPhysicalPaths": [],
+    "gitPathsMissingFromPhysicalEnumerationAfterExcludingAliases": [],
+    "enumerationErrors": []
+  },
+  "storage": {
+    "unit": "bytes",
+    "method": "Node lstat regular-file lengths; no traversal of workspace links",
+    "nonIgnoredUntrackedLogical": 44919110,
+    "ignoredPhysicalLogical": 5371277914,
+    "worktreeExcludingGitLogical": 5416197024,
+    "gitLogical": 12293099531,
+    "workspaceIncludingGitLogical": 17709296555,
+    "objectsLogical": 12293071400,
+    "objectDirectoryFiles": 185,
+    "tempObjectsLogical": 11843875685,
+    "tempObjectFiles": 179,
+    "packDirectoryLogical": 449195661,
+    "packDirectoryFiles": 5,
+    "rounded4KiB": {
+      "nonIgnoredUntracked": 48824320,
+      "ignoredPhysical": 5430976512,
+      "worktreeExcludingGit": 5479800832,
+      "git": 12293177344,
+      "workspaceIncludingGit": 17772978176
+    },
+    "notMeasured": ["actual allocated extents", "directory and link metadata", "alternate data streams", "compression", "deduplication"],
+    "packFiles": [
+      { "name": "multi-pack-index", "bytes": 38548 },
+      { "name": "pack-ca339f9713d0fd2889fae796dbd30f0d888c893c.idx", "bytes": 38452 },
+      { "name": "pack-ca339f9713d0fd2889fae796dbd30f0d888c893c.mtimes", "bytes": 5392 },
+      { "name": "pack-ca339f9713d0fd2889fae796dbd30f0d888c893c.pack", "bytes": 449107877 },
+      { "name": "pack-ca339f9713d0fd2889fae796dbd30f0d888c893c.rev", "bytes": 5392 }
+    ]
+  },
+  "gitCountObjects": {
+    "command": "git count-objects -v (with safety environment and overrides above)",
+    "exitCode": 0,
+    "sizeFieldUnit": "KiB",
+    "count": 0,
+    "size": 0,
+    "inPack": 1335,
+    "packs": 1,
+    "sizePack": 438619,
+    "prunePackable": 0,
+    "garbage": 179,
+    "sizeGarbage": 11566284,
+    "warningCount": 179,
+    "tmpObjWarningCount": 179,
+    "note": "Garbage classification and tmp_obj_* names do not establish content, valid-object reachability, redundancy or disposability. No pruning is authorized."
+  },
+  "disk": {
+    "method": "fs.statfsSync(root, { bigint: true })",
+    "path": "C:/Users/SIDHU/Documents/NEWAP",
+    "blockSizeBytes": 4096,
+    "totalBytes": 255388270592,
+    "freeBytes": 36715974656,
+    "availableBytes": 36715974656,
+    "availableGiB": 34.194416,
+    "copyOrInstallationAuthorizedByFreeSpace": false
+  },
+  "sensitiveNamesAndCountsOnly": {
+    "keyAndEnvironmentPathCount": 6,
+    "paths": [
+      { "path": ".env", "ignored": true },
+      { "path": ".env.example", "ignored": false },
+      { "path": "outputs/catalog/sxclaw-private.pem", "ignored": true },
+      { "path": "outputs/catalog/sxclaw-public.pem", "ignored": true },
+      { "path": "outputs/catalog-multi/sxclaw-private.pem", "ignored": true },
+      { "path": "outputs/catalog-multi/sxclaw-public.pem", "ignored": true }
+    ],
+    "privatePemNameCount": 2,
+    "publicPemNameCount": 2,
+    "browserProfiles": [
+      { "path": "outputs/audit-2026-09-12/renderer-session-data", "files": 45, "browserStorageMarkerFiles": 16, "databaseOrAuthStateNameMatches": 4 }
+    ],
+    "contentCertifiedSecretFree": false
+  },
+  "backupHints": {
+    "verifiedIndependentSourceAndGitBackupFound": false,
+    "absenceElsewhereProven": false,
+    "documentationFilesSearched": 145,
+    "concreteExternalBackupDestinationFound": false,
+    "localPartialArtifacts": [
+      { "path": "docs/history", "files": 2, "logicalBytes": 1214807, "kind": "historical notes, not repository backup" },
+      { "path": "docs/visual-baseline", "files": 133, "logicalBytes": 10601569, "kind": "visual evidence, not repository backup" },
+      { "path": "release/archive-2026-09-19", "files": 2, "logicalBytes": 208310291, "kind": "installer artifacts, not source-plus-Git backup" }
+    ],
+    "zeroRegularFileDirectories": [".utim", ".claude", ".kombai"],
+    "absentDocumentedPaths": [".kilo/worktrees", ".kilocode/worktrees", ".kilo/agent-manager.json", ".kilocode/agent-manager.json"],
+    "fsckClaimOnlyDocumentation": ["docs/implementation/GIT_BASELINE_PROTECTION.md", "docs/implementation/SESSION_W_FINAL_REPORT.md"]
+  },
+  "backupPlanningNotExecution": {
+    "assumptions": ["no compression or deduplication", "preserve links without expanding duplicate targets", "4 KiB per-file rounding", "25 percent planning margin", "remeasure after source growth and before any approved copy", "verification restore needs its own space allowance"],
+    "sourceCandidatesAndEntireGit": {
+      "logicalBytes": 12338018641,
+      "logicalGiB": 11.490675,
+      "planningBytes": 15427502080,
+      "planningGiB": 14.367981,
+      "note": "Non-ignored candidates are not an approved allowlist; ignored recovery/sensitive material also needs deliberate preservation."
+    },
+    "preferredFullWorkspaceAndEntireGit": {
+      "logicalBytes": 17709296555,
+      "logicalGiB": 16.493068,
+      "planningBytes": 22216222720,
+      "planningGiB": 20.69047,
+      "minimumIndependentDestinationAvailableGiB": 21
+    },
+    "hypotheticalSourceVolumeRemainingAfterOneLogicalFullCopyBytes": 19006678101,
+    "hypotheticalSourceVolumeRemainingAfterTwoLogicalFullCopiesBytes": 1297381546,
+    "destinationSelected": false,
+    "destinationCapacityMeasured": false,
+    "backupAuthorized": false,
+    "backupVerified": false,
+    "baselineAuthorized": false,
+    "cleanupAuthorized": false,
+    "warning": "34 GiB source-volume availability is not permission to copy. Same-volume copies do not protect against device failure. Preserve complete source and .git before separately authorized recovery analysis; no automatic GC/prune."
+  }
+}
