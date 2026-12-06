@@ -41,6 +41,10 @@ const buildTaskFor = (kind: ProjectKind, root: string, tasks: readonly BuildTask
   const release = configuration === 'release'
   const find = (predicate: (task: BuildTaskSummary) => boolean): BuildTaskSummary | null =>
     candidates.find(predicate) ?? null
+  if (kind === 'c' || kind === 'cpp' || kind === 'csharp') {
+    const nativeBuild = find(task => task.id.startsWith('msbuild:') && task.id.endsWith(release ? ':Release' : ':Debug'))
+    if (nativeBuild) return nativeBuild
+  }
   switch (kind) {
     case 'node':
       return find((task) => task.source === 'package.json' && task.commandPreview === (release ? 'npm run build:release' : 'npm run build'))

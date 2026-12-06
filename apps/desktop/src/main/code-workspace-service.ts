@@ -22,7 +22,7 @@ import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { open, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { windowsTaskJobPath } from './windows-task-job'
@@ -368,6 +368,23 @@ export class CodeWorkspaceService {
     return { dir: input.dir, entries, truncated }
   }
 
+  async inspectWorkspaceFile(input: CodeFsPathInput) {
+    const handle = await open(this.#confine(input.path), 'r')
+    try {
+      const info = await handle.stat()
+      if (!info.isFile()) throw new CodeServiceError('E-CODE-IS-DIRECTORY', 'Choose a regular file.')
+      const buffer = Buffer.alloc(8192)
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0)
+      const bytes = buffer.subarray(0, bytesRead)
+      const binary = bytes.includes(0) || /\.(dll|exe|lib|obj|pdb|so|dylib|a|o|class|jar|apk|zip)$/iu.test(input.path)
+      const sample = binary
+        ? Array.from({ length: Math.ceil(Math.min(256, bytesRead) / 16) }, (_, i) =>
+          (i * 16).toString(16).padStart(8, '0') + '  ' + (bytes.subarray(i * 16, i * 16 + 16).toString('hex').match(/../gu) ?? []).join(' ')).join('\n')
+        : bytes.toString('utf8')
+      return { size: info.size, modifiedAt: Math.round(info.mtimeMs), format: binary ? 'binary' as const : 'text' as const, sample }
+    } finally { await handle.close() }
+  }
+
   async readWorkspaceFile(input: CodeFsPathInput): Promise<CodeFsRead> {
     const absolutePath = this.#confine(input.path)
     const fileStat = await stat(absolutePath).catch(() => null)
@@ -376,6 +393,9 @@ export class CodeWorkspaceService {
     }
     if (!fileStat.isFile()) {
       throw new CodeServiceError('E-CODE-IS-DIRECTORY', 'The path is a folder, not a file.')
+    }
+    if (/\.(dll|exe|lib|obj|pdb|so|dylib|a|o|class|jar|apk|zip)$/iu.test(input.path)) {
+      throw new CodeServiceError('E-CODE-BINARY', 'This file opens in the binary inspector.')
     }
     if (fileStat.size > CODE_MAX_READ_BYTES) {
       throw new CodeServiceError(

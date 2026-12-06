@@ -6,7 +6,15 @@ Build 0.1.0-rc.manual.119 introduces the Windows update client. Install it once 
 
 Run the installer on your own PC or share the EXE directly with a tester. GitHub and a public source repository are optional. A release that exists only on your computer will not trigger an update badge on another computer.
 
-## Offer a release through the configured website
+## Publish on sxclawai.com
+
+1. Build an installer with a higher embedded version. On GitHub, open the private SXCLAW repository and choose **Releases → Draft a new release**.
+2. Create the tag for that version, for example `v0.1.1-rc.2`. Target the commit containing the release workflow. Attach `SXCLAW-Setup-0.1.1-rc.2-x64.exe` in the release assets area. Keep the generated filename.
+3. Enter the English changes in the release description and select **Publish release**. The **Publish Windows download metadata** workflow verifies the installer, computes its SHA-512 and updates the `sxclaw-downloads` branch.
+4. The production website must use the release handler from this repository and have server-side access to the private release assets. Once that version of the site is deployed, subsequent installer releases require only a published GitHub release and a successful workflow.
+5. Check the version at [the Windows feed](https://sxclawai.com/updates/windows/latest.yml). Compatible installed clients check at startup, when coming back online and every 30 minutes. The user opens the green update button, chooses **Download update**, then opens the verified installer. Clients from 0.1.1-rc.2 onward can display the release description and saved profile name.
+
+## Alternative static hosting
 
 1. Increase the version in `electron-builder.rc.yml` and build the Windows candidate. Keep the EXE and its matching `latest.yml` together.
 2. From the repository root, run `node scripts/prepare-windows-update.mjs <release-directory> <new-output-directory>`. The script validates the installer size and SHA-512 before creating the public files.

@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
+import { hasDotnetSdk, ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
 import type { ProjectSetupPlan } from '../../../../packages/shared-contracts/src/project-setup'
 import { portableToolManifestEntrySchema, PORTABLE_TOOL_MANIFEST } from './project-setup-manifest'
 import { applyAndroidWrapperRepair, planAndroidWrapperRepair, validateAndroidGradleWrapper } from './android-gradle'
@@ -39,6 +39,16 @@ async function settle(service: ProjectSetupService, scope: ProjectSetupScope, pl
 const approval = (plan: ProjectSetupPlan, entryIds = plan.entries.filter((entry) => entry.action !== 'manual').map((entry) => entry.id)) => ({ planId: plan.id, approved: true, entryIds, acceptedLicenseIds: [] })
 
 describe('project setup consent and isolation', () => {
+  it('distinguishes a runtime-only host from a .NET SDK installation', async () => {
+    const f = await fixture()
+    const host = join(f.root, 'dotnet.exe')
+    await writeFile(host, '')
+    expect(hasDotnetSdk(host)).toBe(false)
+    await mkdir(join(f.root, 'sdk/10.0.404'), { recursive: true })
+    expect(hasDotnetSdk(host)).toBe(false)
+    await writeFile(join(f.root, 'sdk/10.0.404/dotnet.dll'), '')
+    expect(hasDotnetSdk(host)).toBe(true)
+  })
   it('does not download during planning, refuses empty/extraneous approvals, and never expands to the global catalog', async () => {
     const f = await fixture()
     const plan = await f.service.plan(f.scope(), { workspacePath: f.root })

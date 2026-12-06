@@ -98,6 +98,11 @@ export function ComputerWorkspaceView(
           })}
         </nav>
         <div className="computer-stage" role="region" aria-label={current.label}>
+          <details key={current.id} className="computer-guide">
+            <summary>{text.computerGuide} · {current.label}</summary>
+            <p>{({ home: text.deviceGuide, skills: text.skillsGuide, schedules: text.scheduleGuide,
+              adapters: text.adaptersGuide, channels: text.channelsGuide, cloud: text.cloudGuide })[current.id]}</p>
+          </details>
           {current.id === 'cloud'
             ? <CloudPanel text={text} />
             : current.id === 'home'

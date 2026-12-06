@@ -11,6 +11,7 @@
  */
 
 import type {
+  CodeFileInspection,
   CodeFsEntry,
   CodeLayoutPreset,
   CodeProjectDescriptor,
@@ -256,7 +257,7 @@ interface CodeStoreState {
   readonly viewStates: Record<string, CodeViewState>
   readonly setViewState: (path: string, state: CodeViewState) => void
   /** Actionable read failure per open tab (missing/unreadable source), never a silent blank. */
-  readonly fileErrors: Record<string, string>
+  readonly fileErrors: Record<string, string | CodeFileInspection>
   readonly retryFile: (path: string) => Promise<string | null>
   readonly openFile: (path: string) => Promise<string | null>
   readonly closeTab: (path: string) => void
@@ -381,6 +382,14 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
     const result = await window.desktopApi.codefs.readFile({ path })
     if (generation !== workspaceGeneration) return 'The workspace changed while reading the file.'
     if (!result.ok) {
+      if (result.error.code === 'E-CODE-BINARY' || result.error.code === 'E-CODE-TOO-LARGE') {
+        const inspected = await window.desktopApi.codefs.inspectFile({ path })
+        if (generation !== workspaceGeneration) return 'The workspace changed while inspecting the file.'
+        if (inspected.ok) {
+          set(state => ({ fileErrors: { ...state.fileErrors, [path]: inspected.data } }))
+          return null
+        }
+      }
       set((state) => ({
         lastError: workspaceError('open-file', result.error, path),
         fileErrors: { ...state.fileErrors, [path]: result.error.message }
@@ -989,6 +998,7 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
           pinnedTabs: current.pinnedTabs.map(remap),
           mruOrder: current.mruOrder.map(remap),
           split: remapSplit(current.split, remap),
+          fileErrors: Object.fromEntries(Object.entries(current.fileErrors).map(([path, value]) => [remap(path), value])),
           fileCache,
           treeVersion: current.treeVersion + 1
         }

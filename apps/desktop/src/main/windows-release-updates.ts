@@ -39,11 +39,11 @@ export class WindowsReleaseUpdates {
         this.state = { phase: 'current', version: app.getVersion(), upToDate: true, message: 'You have the latest published version.' }
         return
       }
-      const { version, files } = result.updateInfo
+      const { version, files, releaseNotes } = result.updateInfo
       const installer = files.find(file => file.url.toLowerCase().endsWith('.exe'))
       if (!installer || !/^[A-Za-z0-9+/]{86}==$/.test(installer.sha512)) throw new Error('Invalid installer metadata')
       this.checksum = installer.sha512
-      this.state = { phase: 'available', version, upToDate: false, message: 'A new Windows update is available.' }
+      this.state = { phase: 'available', version, upToDate: false, ...(typeof releaseNotes === 'string' ? { releaseNotes: releaseNotes.slice(0, 4000) } : {}), message: 'A new Windows update is available.' }
     } catch {
       this.state = { phase: 'failed', version: app.getVersion(), upToDate: false, message: 'Could not check the release website. Try again later.' }
     }

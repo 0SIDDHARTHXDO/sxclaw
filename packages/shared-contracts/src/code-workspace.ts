@@ -90,7 +90,7 @@ export const codeFsPathInputSchema = z.object({
 }).strict()
 
 /** Files larger than this open as an honest "too large" error, never as a frozen UI (FR-CODE-021). */
-export const CODE_MAX_READ_BYTES = 2 * 1024 * 1024
+export const CODE_MAX_READ_BYTES = 8 * 1024 * 1024
 /** Files larger than this are skipped by project search. */
 export const CODE_MAX_SEARCH_FILE_BYTES = 1024 * 1024
 
@@ -399,7 +399,7 @@ export const codeProjectKindSchema = z.enum([
 ])
 export const codeProjectBuildSystemSchema = z.enum([
   'npm', 'yarn', 'pnpm', 'bun', 'pip', 'poetry', 'uv', 'pipenv', 'dotnet', 'gradle',
-  'maven', 'cmake', 'make', 'cargo', 'go', 'composer', 'bundler', 'pub', 'csc'
+  'maven', 'cmake', 'make', 'cargo', 'go', 'composer', 'bundler', 'pub', 'csc', 'msbuild'
 ])
 export const codeProjectCapabilitiesSchema = z.object({
   build: z.boolean(), run: z.boolean(), test: z.boolean(), debug: z.boolean()

@@ -1,5 +1,6 @@
 /** Real manifest-detected tasks, managed child processes and bounded output. */
-import { randomUUID } from 'node:crypto'
+import { findMSBuild } from './msbuild-installation'
+import { createHash, randomUUID } from 'node:crypto'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, realpath, rmdir, unlink } from 'node:fs/promises'
@@ -541,6 +542,7 @@ export class CodeTaskService {
         if (projects.some((project) => project.root === androidPath && project.buildSystems.includes('gradle'))) continue
         projects.push({ root: androidPath, kind: 'android', name: basename(androidPath || root), manifests: [], buildSystems: ['gradle'], capabilities: { build: true, run: false, test: true, debug: false } })
       }
+      const engines = new Map<boolean, string | null>()
       for (const project of projects) {
         const suffix = suffixFor(project.root)
         const cwd = cwdOf(project.root)
@@ -549,6 +551,34 @@ export class CodeTaskService {
           ...(cwd === undefined ? {} : { cwd })
         })
         const buildSystems = new Set(project.buildSystems)
+        if (buildSystems.has('msbuild')) {
+          const native = project.kind === 'cpp'
+          if (!engines.has(native)) engines.set(native, await findMSBuild(native))
+          const engine = engines.get(native)
+          if (engine) for (const manifest of project.manifests) {
+            const path = inProject(project.root, manifest)
+            const id = createHash('sha256').update(path).digest('hex').slice(0, 16)
+            if (/\.(csproj|vcxproj)$/iu.test(manifest)) tasks.push(withCwd({
+              id: 'msbuild:run:' + id, label: ('Run ' + manifest).slice(0, 120), source: 'compiler',
+              argv: [engine, './' + manifest, '-getProperty:TargetPath', '/p:Configuration=Debug', '/nologo', '/nr:false'],
+              commandPreview: ('Run the Debug executable built by ' + manifest).slice(0, 400)
+            }))
+            if (!tasks.some(task => task.id === 'msbuild:restore:' + id)) tasks.push(withCwd({
+              id: 'msbuild:restore:' + id, label: ('Restore packages for ' + manifest).slice(0, 120),
+              source: 'compiler', argv: [engine, './' + manifest, '/t:Restore', '/p:RestorePackagesConfig=true', '/nr:false'],
+              commandPreview: ('MSBuild "' + manifest + '" /t:Restore /p:RestorePackagesConfig=true /nr:false').slice(0, 400)
+            }))
+            for (const configuration of ['Debug', 'Release']) {
+              const argv = [engine, './' + manifest, '/t:Build', '/p:Configuration=' + configuration, '/nologo', '/nr:false']
+              const taskId = 'msbuild:' + id + ':' + configuration
+              if (!tasks.some(task => task.id === taskId)) tasks.push(withCwd({
+                id: taskId, label: ('Build ' + manifest + ' (' + configuration + ')').slice(0, 120),
+                source: 'compiler', argv, commandPreview: ('MSBuild "' + manifest + '" ' + argv.slice(2).join(' ')).slice(0, 400)
+              }))
+            }
+          }
+          continue
+        }
         if ((project.kind === 'c' || project.kind === 'cpp') && !buildSystems.size) {
           const sources = (await readdir(join(root, project.root), { withFileTypes: true })).filter(entry =>
             entry.isFile() && /\.(?:c|cc|cpp|cxx)$/iu.test(entry.name))
@@ -1537,6 +1567,24 @@ export class CodeTaskService {
     let env = sanitiseEnv({ ...selectedEnvironment, ...envOverrides })
     let argv = [...task.argv, ...extraArgs]
     let beforeSpawn: (() => Promise<void>) | undefined
+    if (task.id.startsWith('msbuild:run:') && task.source === 'compiler') {
+      if (extraArgs.length) throw new CodeTaskError('E-TASK-MSBUILD', 'This launch uses the output path declared by the project.')
+      const query = await this.#launch({ taskId: task.id + ':target', label: 'Locate built executable', argv: task.argv,
+        cwd, env, ...(signal ? { signal } : {}), ...(lease ? { lease } : {}) })
+      const completed = await query.completion
+      this.#requireTrustedWorkspace()
+      if (root !== this.#options.getWorkspaceRoot()) throw new CodeTaskError('E-TASK-WORKSPACE-CHANGED', 'The workspace changed while locating the executable.')
+      const target = completed.output.trim()
+      if (completed.run.state !== 'passed' || !isAbsolute(target) || !/\.exe$/iu.test(target) || /[\r\n]/u.test(target)) {
+        throw new CodeTaskError('E-TASK-MSBUILD', 'This project has no runnable Debug executable. Choose an application project as the startup target.')
+      }
+      const resolvedTarget = await realpath(target).catch(() => '')
+      const relativeTarget = relative(await realpath(root), resolvedTarget)
+      if (!resolvedTarget || relativeTarget.startsWith('..') || isAbsolute(relativeTarget) || !statSync(resolvedTarget).isFile()) {
+        throw new CodeTaskError('E-TASK-MSBUILD', 'Build the Debug executable inside this workspace before running it.')
+      }
+      argv = [resolvedTarget]
+    }
     const gradleCommand = /^(?:gradle|gradlew)(?:\.bat|\.cmd)?$/iu.test(basename(task.argv[0] ?? ''))
     if (gradleCommand) {
       if (argv.slice(1).some((arg) => /(?:^|:)(?:install|uninstall|connected)[A-Z]/u.test(arg))) throw new CodeTaskError('E-ANDROID-DEPLOY-GATE', 'Device installation and instrumented tests require the Android device/artifact approval flow; generic Gradle tasks cannot bypass it.')

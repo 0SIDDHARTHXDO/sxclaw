@@ -73,7 +73,7 @@ export function PanelContent({ activeTab, text }: PanelContentProps): React.JSX.
 /** Bridges the profile tab to live auth status so the panel can show identity. */
 function ProfilePanelHost({ text }: { text: LocalizedText }): React.JSX.Element {
   const { status } = useAuth()
-  return <ProfilePanel auth={status} text={text} />
+  return <ProfilePanel key={status?.state === 'signed-in' ? status.user.id : 'local'} auth={status} text={text} />
 }
 
 function SectionTitle({ eyebrow, title, action }: { eyebrow: string; title: string; action?: React.ReactNode }): React.JSX.Element {

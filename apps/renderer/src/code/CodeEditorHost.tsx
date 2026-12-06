@@ -1487,7 +1487,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
               aria-selected={!showNew && path === activeTab}
               data-active={!showNew && path === activeTab}
               data-pinned={pinned}
-              data-error={fileErrors[path] !== undefined}
+              data-error={typeof fileErrors[path] === 'string'}
               data-ai-flash={aiFlash?.path === path || undefined}
               data-dragover={dragOverTab === path}
               title={path}
@@ -1590,7 +1590,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
             <>
           <CodeBreadcrumbs path={activeTab} workspaceName={workspace?.name ?? ''} text={text} />
           <div className="code-file-meta">
-            <span>{formatBytes(file?.sizeBytes ?? 0)}</span>
+            <span>{formatBytes(file?.sizeBytes ?? (typeof fileError === 'object' && fileError ? fileError.size : 0))}</span>
             <span className="code-file-meta-sep">·</span>
             <span>{text.codeLineCount.replace('{count}', String(lineCount))}</span>
             {api !== null && activeTab !== null && (
@@ -1676,7 +1676,16 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
           </div>
           <div className="code-editor-surface">
               <EditorCurrent />
-            {activeTab !== null && file === null && fileError !== null && (
+            {file === null && fileError && typeof fileError === 'object' && (
+              <section className="sx-file-inspection" aria-label="File preview">
+                <h3>{activeTab && baseName(activeTab)}</h3>
+                <p>{fileError.format === 'binary' ? 'Compiled or binary file' : 'Large text file'} · {fileError.size.toLocaleString()} bytes · Read-only preview</p>
+                <p>Modified {new Date(fileError.modifiedAt).toLocaleString()}</p>
+                <h4>{fileError.format === 'binary' ? 'First 256 bytes · hexadecimal' : 'Beginning of file · up to 8 KiB'}</h4>
+                <pre>{fileError.sample}</pre>
+              </section>
+            )}
+            {activeTab !== null && file === null && typeof fileError === 'string' && (
               <div className="code-editor-file-state" data-state="error" role="alert">
                 <p className="code-editor-empty-body">{fileError}</p>
                 <button

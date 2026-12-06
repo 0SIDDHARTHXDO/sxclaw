@@ -1019,6 +1019,16 @@ export async function resolvePortableDownloadUrl(url: string, hosts: readonly st
 
 export async function probePortableTool(entry: Pick<PortableToolManifestEntry, 'tool' | 'version'>, root: string, environment: NodeJS.ProcessEnv, scratch: string, signal: AbortSignal): Promise<ProjectToolInstallation> {
   const directories = (await readdir(root, { withFileTypes: true })).filter((item) => item.isDirectory() && !item.isSymbolicLink())
+  if (entry.tool.startsWith('netfx')) {
+    const home = join(root, 'build')
+    const folder = join(home, '.NETFramework', 'v' + entry.version)
+    const executable = join(folder, 'mscorlib.dll')
+    for (const file of [executable, join(folder, 'RedistList', 'FrameworkList.xml')]) {
+      assertUnlinkedStore(file)
+      if (!lstatSync(file).isFile()) throw new Error('The downloaded targeting pack is incomplete.')
+    }
+    return { tool: entry.tool, version: entry.version, home, executable }
+  }
   const baseHome = entry.tool === 'android-cmdline' ? join(root, 'sdk') : entry.tool === 'dotnet' ? root : directories.length === 1 ? join(root, directories[0]!.name) : root
   const home = entry.tool === 'jdk' && process.platform === 'darwin' && existsSync(join(baseHome, 'Contents', 'Home')) ? join(baseHome, 'Contents', 'Home') : baseHome
   // Minimal process environment: never inherit NODE_OPTIONS, JAVA_TOOL_OPTIONS,
@@ -1150,7 +1160,10 @@ export async function probeNativeProjectTool(tool: 'node' | 'dotnet' | 'cmake', 
     signal.throwIfAborted()
     const result = await spawnTool(executable, args, 30_000, env, signal, scratch)
     signal.throwIfAborted()
-    if (result.exitCode !== 0) throw new Error(`${tool} did not pass its native probe.`)
+    if (result.exitCode !== 0) {
+      const detail = (result.stderr.trim() || result.stdout.trim()).slice(0, 400)
+      throw new Error(tool + ' ' + args.join(' ') + ' failed (exit ' + (result.exitCode ?? 'unknown') + '). ' + (detail || 'No tool output.'))
+    }
     return result.stdout.trim()
   }
   const output = await run(['--version'])

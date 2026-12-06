@@ -755,7 +755,7 @@ export function detectWorkspaceToolchains(root: string): LanguageId[] {
     if (has('pyproject.toml', 'requirements.txt', 'setup.py', 'pipfile', 'poetry.lock') || any(/\.py$/u)) add('python')
     if (has('global.json') || any(/\.(cs|csproj|fsproj|vbproj|sln|slnx)$/u)) add('dotnet')
     if (has('cmakelists.txt')) { add('cpp'); add('cmake') }
-    if (has('makefile', 'meson.build') || any(/\.(c|cc|cpp|cxx)$/u)) add('cpp')
+    if (has('makefile', 'meson.build') || any(/\.(c|cc|cpp|cxx|vcxproj)$/u)) add('cpp')
     if (has('cargo.toml') || any(/\.rs$/u)) add('rust')
     if (has('go.mod') || any(/\.go$/u)) add('go')
     if (has('pom.xml', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts') || any(/\.(java|kt)$/u)) add('java')

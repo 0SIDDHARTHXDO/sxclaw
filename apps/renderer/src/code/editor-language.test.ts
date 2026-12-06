@@ -3,6 +3,7 @@ import { languageIdForPath, setContributedLanguageExtensions } from './editor-la
 
 describe('languageIdForPath', () => {
   it('maps common source extensions to Monaco language ids', () => {
+    for (const path of ['app.manifest', 'App.config', 'app.vcxproj', 'app.vcxproj.filters']) expect(languageIdForPath(path)).toBe('xml')
     expect(languageIdForPath('src/index.ts')).toBe('typescript')
     expect(languageIdForPath('src/App.tsx')).toBe('typescript')
     expect(languageIdForPath('server.mjs')).toBe('javascript')

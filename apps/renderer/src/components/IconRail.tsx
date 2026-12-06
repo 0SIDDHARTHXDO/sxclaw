@@ -197,20 +197,9 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
             )}
           </section>
 
-          <label>
-            {text.profDisplayName}
-            <input
-              value={settings?.displayName ?? ''}
-              onChange={(event) => setSettings((current) => current === null ? current : { ...current, displayName: event.target.value })}
-              onBlur={() => {
-                if (settings) {
-                  void window.desktopApi.app.updateSettings({ displayName: settings.displayName }).then((result) => {
-                    if (result.ok) window.dispatchEvent(new Event('openassist:settings-changed'))
-                  })
-                }
-              }}
-            />
-          </label>
+          <button className="setting-link" onClick={() => { openPanel('profile'); setOpen(false) }}>
+            <span><strong>{text.profTitle}</strong><small>{text.profDisplayName} · {text.profAppearance}</small></span>
+          </button>
           <button className="setting-link" onClick={toggleLanguage}>
             <span><strong>{text.railLanguage}</strong><small>{language === 'en' ? 'English' : 'हिन्दी'}</small></span>
           </button>

@@ -501,3 +501,22 @@
   .code-primary-button,
   .code-secondary-button { transition: none; }
 }
+
+.sx-file-inspection {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  padding: clamp(16px, 4%, 48px);
+  color: var(--text);
+  background: var(--surface-1, #171717);
+}
+.sx-file-inspection p { opacity: .8; }
+.sx-file-inspection pre { font: 13px/1.65 var(--font-mono, monospace); }
+
+.computer-guide { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding: 8px 0 14px; }
+.computer-guide summary { cursor: pointer; font-weight: 600; }
+.computer-guide p, .cloud-card li { line-height: 1.6; max-width: 75ch; }
+
+.release-update-panel { max-height: min(80vh, 620px); overflow: auto; }
+.release-notes p { white-space: pre-wrap; overflow-wrap: anywhere; }

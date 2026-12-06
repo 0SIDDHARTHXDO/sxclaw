@@ -191,11 +191,15 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
         {!busy && plan === null && <button type="button" onClick={() => void review()}>Retry review</button>}
         {plan !== null && plan.entries.length === 0 && <p role="status">No supported project tool requirements were detected. No installation is offered.</p>}
         {plan?.state === 'completed' && <p className="trustflow-ready" role="status"><PackageCheck size={16} /> Approved tools passed their probes. This is not a claim that every project dependency or Android device is ready.</p>}
+        {plan?.state === 'review' && plan.entries.some(e => e.action !== 'manual' && e.state !== 'ready') &&
+          <button type="button" className="code-secondary-button" onClick={() =>
+            setSelected(plan.entries.filter(e => e.action !== 'manual' && e.state !== 'ready').map(e => e.id))
+          }>Select project requirements</button>}
         <ul className="trustflow-rows">
           {visibleEntries.map((entry) => <li key={entry.id} className="trustflow-row" data-state={entry.state}>
             <div className="trustflow-row-name">
               <label><input type="checkbox" checked={reviewable ? selected.includes(entry.id) : approved.has(entry.id)} disabled={!reviewable || busy || entry.action === 'manual'} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, entry.id] : ids.filter((id) => id !== entry.id)); setLicenses([]) }} /> <strong>{entry.label}{entry.version ? ` ${entry.version}` : ''}</strong></label>
-              <small>{entry.action === 'probe' ? 'Run exact local version probe' : entry.action === 'repair' ? 'Apply reviewed project configuration repair' : entry.action === 'manual' ? 'Manual-only: no vetted portable download' : `Portable download · ${entry.sizeBytes === null ? 'size not supplied by publisher' : formatBytes(entry.sizeBytes)}`}</small>
+              <small>{entry.action === 'workload' ? 'Windows workload · Microsoft Visual Studio Installer' : entry.action === 'probe' ? 'Run exact local version probe' : entry.action === 'repair' ? 'Apply reviewed project configuration repair' : entry.action === 'manual' ? 'Manual-only: no vetted portable download' : `Portable download · ${entry.sizeBytes === null ? 'size not supplied by publisher' : formatBytes(entry.sizeBytes)}`}</small>
               <details className="trustflow-entry-details"><summary>{text.setupSourceDetails}</summary>
               {entry.source && <small>{text.setupSource}: <a href={entry.source} target="_blank" rel="noreferrer">{entry.source}</a></small>}
               {entry.destination && <small>{text.setupDestination}: <code>{entry.destination}</code></small>}

@@ -22,7 +22,7 @@ export const projectSetupApproveInputSchema = projectSetupIdInputSchema.extend({
 export const projectSetupLicenseSchema = z.object({ id: z.string(), label: z.string(), url: z.string().url(), requiresAcceptance: z.boolean() }).strict()
 export const projectSetupEntrySchema = z.object({
   id: z.string(), tool: z.string(), language: languageIdSchema.nullable(), label: z.string(), version: z.string().nullable(),
-  action: z.enum(['download', 'probe', 'repair', 'manual']), source: z.string().nullable(), checksum: z.string().nullable(),
+  action: z.enum(['download', 'probe', 'repair', 'manual', 'workload']), source: z.string().nullable(), checksum: z.string().nullable(),
   sizeBytes: z.number().nonnegative().nullable(), destination: z.string().nullable(), licenses: z.array(projectSetupLicenseSchema),
   dependencies: z.array(z.string()), state: z.enum(['planned', 'queued', 'downloading', 'verifying', 'extracting', 'probing', 'ready', 'failed', 'cancelled', 'unsupported']),
   bytes: z.number().nonnegative(), message: z.string().nullable(),

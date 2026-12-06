@@ -20,6 +20,9 @@ export function CloudPanel({ text }: { text: LocalizedText }): React.JSX.Element
   const [code, setCode] = useState<CloudPairingCode | null>(null)
   const [typedCode, setTypedCode] = useState('')
   const [peerLabel, setPeerLabel] = useState('')
+  const [windows, setWindows] = useState(false)
+  const [desktopOpened, setDesktopOpened] = useState(false)
+  useEffect(() => { void window.desktopApi.app.getInfo().then(info => setWindows(info.ok && info.data.platform === 'win32')) }, [])
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ code: string; message: string } | null>(null)
   const chrome = buildErrorChrome(text)
@@ -69,6 +72,22 @@ export function CloudPanel({ text }: { text: LocalizedText }): React.JSX.Element
 
   return (
     <div className="cloud-panel">
+      <section className="cloud-card">
+        <h3>{text.rdpTitle}</h3>
+        <ol><li>{text.rdpStepOne}</li><li>{text.rdpStepTwo}</li><li>{text.rdpStepThree}</li></ol>
+        {windows && <button className="code-primary-button" disabled={busy} onClick={async () => {
+          setBusy(true)
+          setFailure(null)
+          setDesktopOpened(false)
+          try {
+            const result = await window.desktopApi.cloud.openDesktop()
+            if (result.ok) setDesktopOpened(true)
+            else setFailure(result.error)
+          } catch { setFailure({ code: 'E-CLOUD-CLIENT', message: text.rdpLaunchError }) }
+          finally { setBusy(false) }
+        }}>{text.rdpLaunch}</button>}
+        {desktopOpened && <p role="status">{text.rdpOpened}</p>}
+      </section>
       <section className="cloud-card">
         <h3>{text.cloudIdentityTitle}</h3>
         {status?.identity == null ? (

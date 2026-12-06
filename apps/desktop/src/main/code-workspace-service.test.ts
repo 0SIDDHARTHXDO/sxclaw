@@ -197,7 +197,16 @@ describe('CodeWorkspaceService — listing and reading', () => {
   it('refuses files over the preview cap', async () => {
     const fixture = createFixture()
     await fixture.open()
-    writeFileSync(join(fixture.root, 'huge.log'), Buffer.alloc(2 * 1024 * 1024 + 1, 65))
+    const size = 8 * 1024 * 1024 + 1
+    writeFileSync(join(fixture.root, 'huge.log'), Buffer.alloc(size, 65))
+    expect(await fixture.service.inspectWorkspaceFile({ path: 'huge.log' })).toMatchObject({
+      format: 'text', size, sample: 'A'.repeat(8192)
+    })
+    writeFileSync(join(fixture.root, 'library.dll'), Buffer.alloc(size))
+    const binary = await fixture.service.inspectWorkspaceFile({ path: 'library.dll' })
+    expect(binary.format).toBe('binary')
+    expect(binary.size).toBe(size)
+    expect(binary.sample.split('\n')).toHaveLength(16)
     await expectCodeError(fixture.service.readWorkspaceFile({ path: 'huge.log' }), 'E-CODE-TOO-LARGE')
   })
 })

@@ -4,9 +4,9 @@ extends: ./electron-builder.yml
 electronDist: build/electron-package-runtime
 afterSign: scripts/check-packaged-runtime.cjs
 directories:
-  output: release/rc122-workspace
+  output: release/rc127-workspace
 extraMetadata:
-  version: 0.1.1-rc.1
+  version: 0.1.1-rc.2
 files:
   - out/**/*
   - package.json

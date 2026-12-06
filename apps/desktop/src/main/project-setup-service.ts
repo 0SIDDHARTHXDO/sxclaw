@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { lstat, realpath } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
 import type { EnvToolchain, EnvProjectRequirement, LanguageId } from '@openassist/shared-contracts'
-import { compareVersionToConstraint } from '@openassist/environment'
+import { findMSBuild, installBuildTools, planBuildTools, type BuildToolsSetup } from './msbuild-installation'
+import { compareVersionToConstraint, detectProjects } from '@openassist/environment'
 import type { SettingsRepository } from '@openassist/database'
 import { ProjectDependencyState } from './project-dependency-state'
 import { projectToolFingerprint } from './project-tool-fingerprint'
@@ -40,7 +41,7 @@ export interface ProjectSetupServiceOptions {
 }
 interface StoredPlan {
   plan: ProjectSetupPlan; scope: ProjectSetupScope; scopeKey: string; controller: AbortController
-  paths: Map<string, string>; repair: AndroidWrapperRepair | null; grant: string | null; running: Promise<void> | null; deciding: boolean
+  paths: Map<string, string>; buildTools: BuildToolsSetup | null; repair: AndroidWrapperRepair | null; grant: string | null; running: Promise<void> | null; deciding: boolean
 }
 const normalPath = (path: string): string => process.platform === 'win32' ? resolve(path).toLowerCase() : resolve(path)
 export class ProjectSetupError extends Error {
@@ -116,7 +117,53 @@ export class ProjectSetupService {
       }
       return null
     }
+    let buildTools: BuildToolsSetup | null = null
+    const projects = this.#options.detect ? [] : detectProjects(canonical.workspacePath).projects
+    const windowsProjects = projects.filter(project => project.buildSystems.includes('msbuild'))
+    if (windowsProjects.length > 0) {
+      const native = windowsProjects.some(project => project.kind === 'cpp')
+      const engine = await findMSBuild(native)
+      if (!engine) buildTools = await planBuildTools(native)
+      if (!engine) entries.push({ id: native ? 'msbuild-native' : 'msbuild-managed', tool: 'msbuild', language: null,
+        label: native ? 'Visual Studio Build Tools · Desktop development with C++' : 'Visual Studio Build Tools · .NET desktop build tools',
+        version: null, action: buildTools ? 'workload' : 'manual', source: 'https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio',
+        checksum: null, sizeBytes: null, destination: buildTools?.destination ?? null,
+        licenses: buildTools ? [{ id: 'vs-build-tools', label: 'Microsoft Build Tools and package source terms', url: 'https://visualstudio.microsoft.com/license-terms/', requiresAcceptance: true }] : [],
+        dependencies: [], state: buildTools ? 'planned' : 'unsupported', bytes: 0,
+        message: buildTools ? 'Installs the selected Microsoft workload for this PC. Allow several GB and approve the Windows administrator prompt if requested.' : 'Use Microsoft’s installer to select the workload above and the Windows SDK or .NET Framework targeting pack required by the project. Then reopen Project setup.' })
+    }
+    if (platform === 'win32-x64') {
+      const netfxVersions = new Set<string>()
+      for (const project of projects.filter(p => p.kind === 'csharp')) {
+        const folder = join(canonical.workspacePath, project.root)
+        for (const item of readdirSync(folder, { withFileTypes: true })) {
+          if (!item.isFile() || !/\.csproj$/iu.test(item.name)) continue
+          const file = join(folder, item.name)
+          if (lstatSync(file).size > 512 * 1024) continue
+          const xml = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/gu, '')
+          for (const match of xml.matchAll(/<TargetFrameworkVersion>\s*v(4\.\d(?:\.\d)?)\s*<\/TargetFrameworkVersion>/giu)) netfxVersions.add(match[1]!)
+        }
+      }
+      for (const version of netfxVersions) {
+        const system = process.env['ProgramFiles(x86)']
+        if (system && existsSync(join(system, 'Reference Assemblies/Microsoft/Framework/.NETFramework', 'v' + version, 'mscorlib.dll'))) continue
+        const artifact = PORTABLE_TOOL_MANIFEST.find(row => row.tool === 'netfx' + version.replaceAll('.', ''))
+        if (!artifact) {
+          entries.push({ id: 'manual-netfx-' + version, tool: 'netfx', language: null, label: '.NET Framework ' + version + ' developer pack', version,
+            action: 'manual', source: 'https://dotnet.microsoft.com/download/dotnet-framework', checksum: null, sizeBytes: null, destination: null,
+            licenses: [], dependencies: [], state: 'unsupported', bytes: 0, message: 'Install the targeting pack for this exact framework version.' })
+          continue
+        }
+        const entry = this.#downloadEntry(artifact.id, storeKey, null)
+        const cached = installed?.get(artifact.tool)
+        if (cached && this.#healthy(scopeKey, cached)) entry.state = 'ready'
+        entry.message = 'Provides the reference libraries MSBuild uses to compile this project.'
+        entries.push(entry)
+      }
+    }
     for (const language of needed) {
+      if (windowsProjects.length && (language === 'cpp' || language === 'dotnet') &&
+        !projects.some(p => !p.buildSystems.includes('msbuild') && (language === 'cpp' ? p.kind === 'cpp' || p.kind === 'c' : p.kind === 'csharp'))) continue
       const catalog = LANGUAGE_CATALOG.find((row) => row.id === language)!
       const cached = installed?.get(language === 'java' ? 'jdk' : language)
       if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version)) {
@@ -131,9 +178,13 @@ export class ProjectSetupService {
         entries.push(entry)
         continue
       }
-      const savedPath = saved && existsSync(saved.executable) && !saved.archive ? language === 'java' ? saved.home : saved.executable : null
+      const savedPath = saved && existsSync(saved.executable) && (language !== 'dotnet' || hasDotnetSdk(saved.executable)) && !saved.archive ? language === 'java' ? saved.home : saved.executable : null
       const existing = savedPath ?? managedExisting(language) ?? (this.#options.discoverExisting === undefined ? discoverExisting(language) : this.#options.discoverExisting(language, canonical.workspacePath))
-      if (existing !== null) {
+      const failedProbe = previous.history.some(plan => plan.entries.some(row =>
+        row.action === 'probe' && row.tool === 'dotnet' && row.state === 'failed' && row.destination === existing))
+      const canReplace = language === 'dotnet' && failedProbe && PORTABLE_TOOL_MANIFEST.some(row =>
+        row.tool === 'dotnet' && row.platform === platform && compatible(row.tool, row.version))
+      if (existing !== null && !canReplace) {
         const id = `existing-${language}`
         paths.set(id, existing)
         entries.push({ id, tool: language === 'java' ? 'jdk' : language, language, label: catalog.label, version: null, action: 'probe', source: null, checksum: null, sizeBytes: 0, destination: existing, licenses: [], dependencies: [], state: 'planned', bytes: 0, message: 'Found locally; execution of the version probe requires approval. Not yet ready.' })
@@ -171,7 +222,7 @@ export class ProjectSetupService {
     }
     for (const entry of entries) {
       entry.tier = entry.id === 'android-wrapper-files' ? 'recommended' : 'essential'
-      entry.reason = entry.language === null ? 'Required by this Android project’s build tools.' : `Required by the detected ${entry.language} project.`
+      entry.reason = entry.tool.startsWith('netfx') ? 'Required by the project’s TargetFrameworkVersion.' : entry.tool === 'msbuild' ? 'Required by the Visual Studio project format.' : entry.language === null ? 'Required by this Android project’s build tools.' : `Required by the detected ${entry.language} project.`
       entry.affectedCapabilities = entry.tool === 'android-cmdline' ? ['Android SDK setup', 'Android build', 'Device deployment'] : ['Build', 'Run', 'Debug']
     }
     const now = this.#now()
@@ -181,13 +232,13 @@ export class ProjectSetupService {
       ...(android ? ['Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.', 'Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation.'] : []),
       ...(androidRoots.length > 1 ? ['Open an individual Android project to review its Gradle wrapper repair.'] : []),
       ...(needed.includes('cmake') ? ['CMake and the C/C++ compiler appear as separate setup entries.'] : []),
-      ...(needed.includes('dotnet') ? ['Only the .NET 8 SDK is offered on Windows x64. Other target frameworks, workloads and project restores are not provisioned or claimed ready.'] : []),
+      ...(needed.includes('dotnet') ? ['Setup checks for a compiler SDK. A runtime alone cannot build a project. After SDK setup, use the project’s Restore task to fetch NuGet dependencies. Legacy .NET Framework projects may also require Microsoft targeting packs.'] : []),
       ...(needed.includes('python') ? ['Full Python installation is per-user and may register PythonCore. No existing Python is overwritten. Licence approval and successful pip/venv probes are required; project requirements are installed separately.'] : []),
       ...(needed.includes('node') ? ['Node readiness includes an npm version probe, not installation of project packages or execution of package scripts.'] : []),
       ...(needed.includes('flutter') ? ['Flutter project packages and device setup can be reviewed after SDK setup.'] : [])
     ] }
     this.#dependencyState.reconcile(plan, now)
-    this.#plans.set(plan.id, { plan, scope: canonical, scopeKey, controller: new AbortController(), paths, repair, grant: null, running: null, deciding: false })
+    this.#plans.set(plan.id, { plan, scope: canonical, scopeKey, controller: new AbortController(), paths, buildTools, repair, grant: null, running: null, deciding: false })
     for (const [id, candidate] of this.#plans) if (candidate.plan.expiresAt < now && candidate.plan.state !== 'running') this.#plans.delete(id)
     return structuredClone(plan)
   }
@@ -251,6 +302,18 @@ export class ProjectSetupService {
         await assertApproved()
         if (entry.state === 'ready') continue
         if (entry.dependencies.some((id) => plan.entries.find((row) => row.id === id)?.state !== 'ready')) throw new Error('A required JDK failed or was cancelled; dependent tool was not executed.')
+        if (entry.action === 'workload') {
+          const native = entry.id === 'msbuild-native'
+          const current = await planBuildTools(native)
+          if (!stored.buildTools || !current || JSON.stringify(current) !== JSON.stringify(stored.buildTools)) throw new Error('The Microsoft installation changed. Review Project setup again.')
+          await assertApproved()
+          entry.state = 'downloading'
+          await installBuildTools(current, native, stored.controller.signal)
+          await assertApproved()
+          entry.state = 'ready'
+          entry.message = 'Microsoft Build Tools are available for this project.'
+          continue
+        }
         if (entry.action === 'repair') {
           if (stored.repair === null) throw new Error('No reviewed wrapper repair exists.')
           entry.state = 'probing'
@@ -383,6 +446,8 @@ export class ProjectSetupService {
       if (installation.tool === 'gradle') { env.GRADLE_HOME = installation.home; paths.push(join(installation.home, 'bin')) }
       if (installation.tool === 'android-cmdline') { env.SXCLAW_SDKMANAGER = installation.executable; env.ANDROID_HOME = installation.home; env.ANDROID_SDK_ROOT = installation.home }
     }
+    const references = [...(tools?.values() ?? [])].filter(tool => tool.tool.startsWith('netfx')).map(tool => tool.home)
+    if (references.length) env.TargetFrameworkFallbackSearchPaths = references.join(';')
     if (paths.length) env.PATH = paths.join(delimiter)
     return env
   }
@@ -394,6 +459,15 @@ export class ProjectSetupService {
   }
 }
 
+export function hasDotnetSdk(executable: string): boolean {
+  const root = join(dirname(executable), 'sdk')
+  try {
+    return readdirSync(root, { withFileTypes: true }).some(sdk =>
+      sdk.isDirectory() && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u.test(sdk.name) &&
+      existsSync(join(root, sdk.name, 'dotnet.dll')))
+  } catch { return false }
+}
+
 function discoverExisting(language: LanguageId): string | null {
   if (language === 'java') {
     const found = findJdk({ env: process.env, userHome: process.env.USERPROFILE ?? '', resolve: () => null })
@@ -403,7 +477,7 @@ function discoverExisting(language: LanguageId): string | null {
     for (const directory of (process.env.PATH ?? '').split(delimiter)) {
       if (!isAbsolute(directory)) continue
       const file = join(directory, `${language}${process.platform === 'win32' ? '.exe' : ''}`)
-      if (existsSync(file)) return file
+      if (existsSync(file) && (language !== 'dotnet' || hasDotnetSdk(file))) return file
     }
   }
   return null

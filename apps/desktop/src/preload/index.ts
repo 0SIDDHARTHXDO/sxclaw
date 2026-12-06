@@ -438,6 +438,7 @@ import {
   codeFsListResultSchema,
   codeFsMoveInputSchema,
   codeFsPathInputSchema,
+  codeInspectResultSchema,
   codeFsReadResultSchema,
   codeFsRenameInputSchema,
   codeFsSearchInputSchema,
@@ -1569,6 +1570,7 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.cloudRevoke)
       return response as Awaited<ReturnType<DesktopApi['cloud']['revoke']>>
     },
+    openDesktop: async () => emptyOkResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.cloudOpenDesktop)),
     connect: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.cloudConnect)
       return response as Awaited<ReturnType<DesktopApi['cloud']['connect']>>
@@ -1712,6 +1714,9 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeListDir, validated)
       return codeFsListResultSchema.parse(response)
     },
+    inspectFile: async (input: CodeFsPathInput) => codeInspectResultSchema.parse(
+      await ipcRenderer.invoke(IPC_CHANNELS.codeInspectFile, codeFsPathInputSchema.parse(input))
+    ),
     readFile: async (input: CodeFsPathInput) => {
       const validated = codeFsPathInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeReadFile, validated)

@@ -43,6 +43,31 @@ export async function launchDesktop(action: 'run' | 'debug', file: string | null
     const saved = await saveAllWindow()
     verifyWorkspace()
     if (saved.failed.length || Object.values(useCodeStore.getState().dirty).some(Boolean)) throw new Error('Resolve unsaved or conflicting changes before launching the project.')
+    if (action === 'run') {
+      const detected = await window.desktopApi.codetasks.detect()
+      verifyWorkspace()
+      if (!detected.ok) throw new Error(detected.error.message)
+      const projects = detected.data.tasks.filter(task => task.id.startsWith('msbuild:run:'))
+      const candidates = projects.filter(task => {
+        const manifest = (task.argv[1] ?? '').replace(/^\.\//u, '')
+        const path = task.cwd ? task.cwd + '/' + manifest : manifest
+        return !file || path === file || (task.cwd ? file.startsWith(task.cwd + '/') : !file.includes('/'))
+      })
+      const exact = candidates.find(task => file === (task.cwd ? task.cwd + '/' : '') + task.argv[1]?.slice(2))
+      const project = exact ?? (candidates.length === 1 ? candidates[0] : undefined)
+      if (!project && candidates.length > 1) throw new Error('Open the .csproj or .vcxproj of the application you want to run.')
+      if (project) {
+        state.setBottomTab('tasks')
+        const built = await window.desktopApi.codetasks.run({ taskId: project.id.replace('msbuild:run:', 'msbuild:') + ':Debug' })
+        if (!built.ok) throw new Error(built.error.message)
+        await waitForTask(built.data, verifyWorkspace)
+        verifyWorkspace()
+        const launched = await window.desktopApi.codetasks.run({ taskId: project.id })
+        if (!launched.ok) throw new Error(launched.error.message)
+        state.requestTasksRefresh()
+        return
+      }
+    }
     const catalog = await window.desktopApi.env.developmentModels()
     verifyWorkspace()
     if (!catalog.ok) throw new Error(catalog.error.message)

@@ -8,6 +8,7 @@ const metadata = {
   version: "1.2.3",
   filename: "SXCLAW-Setup-1.2.3-x64.exe",
   assetId: 17,
+  releaseNotes: "Improved workspace setup.",
   size: bytes.length,
   sha512: createHash("sha512").update(bytes).digest("base64"),
 };
@@ -50,6 +51,7 @@ test("web and updater use the same pinned, checksum-verified installer", async (
   const info = JSON.parse((await request("info")).data);
   const feed = JSON.parse((await request("feed")).data);
   assert.equal(info.version, feed.version);
+  assert.equal(feed.releaseNotes, metadata.releaseNotes);
   assert.equal(info.download, "/updates/windows/" + feed.files[0].url);
   assert.equal(feed.files[0].sha512, metadata.sha512);
   assert.equal((await request("latest")).headers.Location, info.download);

@@ -866,6 +866,7 @@ export const IPC_CHANNELS = {
   cloudStartPairing: 'cloud:start-pairing',
   cloudConfirmPairing: 'cloud:confirm-pairing',
   cloudRevoke: 'cloud:revoke',
+  cloudOpenDesktop: 'cloud:open-desktop',
   cloudConnect: 'cloud:connect',
   cloudDisconnect: 'cloud:disconnect',
   perfRendererTimeline: 'perf:renderer-timeline',
@@ -904,6 +905,7 @@ export const IPC_CHANNELS = {
   codeCloseFolder: 'code:close-folder',
   codeRemoveRecent: 'code:remove-recent',
   codeListDir: 'code:list-dir',
+  codeInspectFile: 'code:inspect-file',
   codeReadFile: 'code:read-file',
   codeWriteFile: 'code:write-file',
   codeCreateEntry: 'code:create-entry',
@@ -1367,6 +1369,18 @@ export const codeStateResultSchema = z.discriminatedUnion('ok', [
 
 export const codeFsListResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: codeFsListSchema }),
+  z.object({ ok: z.literal(false), error: apiErrorSchema })
+])
+
+export const codeFileInspectionSchema = z.object({
+  format: z.enum(['binary', 'text']),
+  size: z.number().int().nonnegative(),
+  modifiedAt: z.number().int().nonnegative(),
+  sample: z.string().max(8192)
+}).strict()
+export type CodeFileInspection = z.infer<typeof codeFileInspectionSchema>
+export const codeInspectResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), data: codeFileInspectionSchema }),
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
 
@@ -2325,6 +2339,7 @@ export interface DesktopApi {
    * relay configured `connect` fails with E-CLOUD-NO-RELAY rather than faking a link.
    */
   readonly cloud: {
+    openDesktop: () => Promise<EmptyOkResult>
     status: () => Promise<
       { readonly ok: true; readonly data: CloudStatus }
       | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } }
@@ -2401,6 +2416,7 @@ export interface DesktopApi {
     closeFolder: () => Promise<ReturnType<typeof codeStateResultSchema.parse>>
     removeRecent: (input: CodeWorkspaceId) => Promise<ReturnType<typeof codeStateResultSchema.parse>>
     listDir: (input: CodeFsListInput) => Promise<ReturnType<typeof codeFsListResultSchema.parse>>
+    inspectFile: (input: CodeFsPathInput) => Promise<ReturnType<typeof codeInspectResultSchema.parse>>
     readFile: (input: CodeFsPathInput) => Promise<ReturnType<typeof codeFsReadResultSchema.parse>>
     writeFile: (input: CodeFsWriteInput) => Promise<ReturnType<typeof codeFsWriteResultSchema.parse>>
     createEntry: (input: CodeFsCreateInput) => Promise<ReturnType<typeof codeFsEntryMutationResultSchema.parse>>

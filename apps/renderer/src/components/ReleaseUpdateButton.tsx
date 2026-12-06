@@ -7,6 +7,7 @@ type State = Extract<UpdateCheckResult, { ok: true }>['data']
 
 export function ReleaseUpdateButton({ text }: { text: Record<keyof typeof en, string> }) {
   const [state, setState] = useState<State>()
+  const [name, setName] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -45,12 +46,19 @@ export function ReleaseUpdateButton({ text }: { text: Record<keyof typeof en, st
   return <>
     <button type="button" className="rail-button release-update-button" ref={button}
       aria-label={text.releaseUpdate + ' ' + state.version} title={text.releaseUpdate + ' · ' + state.version}
+      onClick={() => {
+        setName('')
+        void window.desktopApi.profile.get().then(result => {
+          if (result.ok && result.data.displayName !== 'You') setName(result.data.displayName)
+        }).catch(() => {})
+      }}
       popoverTarget="release-update-panel"><ArrowUpCircle size={19}/><small>{text.releaseBadge}</small></button>
     <div id="release-update-panel" ref={panel} popover="auto" className="release-update-panel"
       role="dialog" aria-labelledby="release-update-title">
       <header><strong id="release-update-title">{text.releaseUpdate}</strong>
         <button type="button" aria-label={text.ideClose} onClick={() => { panel.current?.hidePopover(); button.current?.focus() }}><X size={16}/></button></header>
-      <p>SXCLAW <b>{state.version}</b></p>
+      <p>{name ? name + ', a new version is available.' : 'A new version is available.'} <b>SXCLAW {state.version}</b></p>
+      {state.releaseNotes && <section className="release-notes"><strong>What’s new</strong><p>{state.releaseNotes}</p></section>}
       <p role="status">{downloading ? text.releaseDownloading + ' ' + (state.percent ?? 0) + '%' : ready ? text.releaseReady : state.percent === 0 || state.message.includes('could not') ? text.releaseRetry : text.releaseAvailable}</p>
       {downloading && <progress max="100" value={state.percent ?? 0}/>}
       <button type="button" className="release-action" disabled={downloading} onClick={async () => {

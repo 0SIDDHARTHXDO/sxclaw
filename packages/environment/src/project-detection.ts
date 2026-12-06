@@ -48,6 +48,7 @@ export type BuildSystem =
   | 'bundler'
   | 'pub'
   | 'csc'
+  | 'msbuild'
 
 export interface ProjectCapabilities {
   readonly build: boolean
@@ -221,8 +222,15 @@ const detectInDirectory = (dir: string, relative: string): ProjectDescriptor[] =
   }
   const solutions = files.filter(file => /\.slnx?$/iu.test(file))
   const csharp = files.filter(file => /\.csproj$/iu.test(file))
-  if (solutions.length || csharp.length) push('csharp', solutions.length ? solutions : csharp, ['dotnet'])
-  else if (files.some(file => file.endsWith('.cs'))) push('csharp', [], ['csc'])
+  const native = files.filter(file => /\.vcxproj$/iu.test(file))
+  const solutionText = solutions.map(file => readText(join(dir, file))).join('\n')
+  const nativeSolution = /\.vcxproj["']/iu.test(solutionText)
+  const managedSolution = /\.(cs|fs|vb)proj["']/iu.test(solutionText)
+  const legacy = csharp.some(file => /<TargetFrameworkVersion>\s*v[1-4]\./iu.test(readText(join(dir, file))))
+  if (native.length || nativeSolution) push('cpp', nativeSolution ? [...solutions, ...native] : native, ['msbuild'])
+  if (csharp.length || (solutions.length && (!nativeSolution || managedSolution))) {
+    push('csharp', solutions.length && (legacy || nativeSolution) ? [...solutions, ...csharp] : solutions.length ? solutions : csharp, [legacy || nativeSolution ? 'msbuild' : 'dotnet'])
+  } else if (files.some(file => file.endsWith('.cs'))) push('csharp', [], ['csc'])
   if (files.includes('CMakeLists.txt')) {
     const cOnly = countSources(dir, ['.c']) > 0 && countSources(dir, ['.cpp', '.cc', '.cxx', '.hpp']) === 0
     push(cOnly ? 'c' : 'cpp', ['CMakeLists.txt'], ['cmake'])
@@ -268,7 +276,7 @@ export function detectProjects(workspaceRoot: string): ProjectDetectionResult {
         (parent.kind === project.kind || (parent.kind === 'cpp' && project.kind === 'c') ||
           (parent.kind === 'flutter' && project.kind === 'dart')))) continue
       if (project.kind === 'csharp' && project.buildSystems.includes('csc') &&
-          projects.some(parent => parent.kind === 'csharp' && parent.buildSystems.includes('dotnet') &&
+          projects.some(parent => parent.kind === 'csharp' && (parent.buildSystems.includes('dotnet') || parent.buildSystems.includes('msbuild')) &&
             (parent.root === '' || relative.startsWith(parent.root + '/')))) continue
       const key = `${project.kind}@${project.root}`
       if (seen.has(key)) continue

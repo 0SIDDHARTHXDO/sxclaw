@@ -386,16 +386,25 @@ const readDotnetRequirement = (root: string): { constraint: string | null; sourc
   }
   // No global.json: TargetFramework in a project file is the SDK hint E7 accepts.
   try {
-    const project = readdirSync(root, { withFileTypes: true })
-      .find((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.csproj'))
-    if (project !== undefined) {
-      const file = join(root, project.name)
-      const text = readFileSync(file, 'utf8')
-      const match = /<TargetFramework>\s*net([0-9.]+)\s*<\/TargetFramework>/.exec(text)
-      if (match?.[1] !== undefined) {
-        return { constraint: `>=${match[1]}`, source: `${project.name}:${lineOf(text, match.index)}` }
+    let highest = 0
+    let requirement = { constraint: null, source: null } as { constraint: string | null; source: string | null }
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(cs|fs|vb)proj$/iu.test(entry.name)) continue
+      const path = join(root, entry.name)
+      if (statSync(path).size > 512 * 1024) continue
+      const text = readFileSync(path, 'utf8').replace(/<!--[\s\S]*?-->/gu, comment => comment.replace(/[^\n]/gu, ' '))
+      for (const match of text.matchAll(/<TargetFrameworks?>\s*([^<]+)<\/TargetFrameworks?>/giu)) {
+        for (const tfm of match[1]!.split(';')) {
+          const version = /^net(\d+)\.(\d+)(?:-[\w.]+)?$/iu.exec(tfm.trim())
+          if (!version || Number(version[1]) < 5) continue
+          const rank = Number(version[1]) * 1000 + Number(version[2])
+          if (rank <= highest) continue
+          highest = rank
+          requirement = { constraint: '>=' + version[1] + '.' + version[2], source: entry.name + ':' + lineOf(text, match.index!) }
+        }
       }
     }
+    return requirement
   } catch {
     // An unreadable project file is not a constraint.
   }

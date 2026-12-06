@@ -7,7 +7,7 @@ const httpsUrl = z.string().url().refine((value) => {
 /** No commands, shell scripts, runtime-resolved digests or installer switches. */
 export const portableToolManifestEntrySchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,90}$/),
-  tool: z.enum(['node', 'jdk', 'python', 'dotnet', 'cmake', 'gradle', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp']),
+  tool: z.enum(['node', 'jdk', 'python', 'dotnet', 'cmake', 'gradle', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp', 'netfx48', 'netfx472', 'netfx481', 'netfx461', 'netfx462', 'netfx47', 'netfx471']),
   format: z.enum(['archive', 'python-windows-installer']).default('archive'),
   label: z.string().min(1), version: z.string().min(1), platform: z.enum(['win32-x64', 'win32-arm64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64']),
   url: httpsUrl, sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(), sha512: z.string().regex(/^[a-f0-9]{128}$/).optional(), checksumSource: httpsUrl,
@@ -48,6 +48,24 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
   temurin(17, '17.0.21', '98518ecf554465057ee5509462631deeee374bc368c12a411d225cd29381f84b', 191117380),
   temurin(21, '21.0.13', 'a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9', 205421281),
   temurinArm64,
+  ...([
+    ['netfx48', '4.8', '5d62a0c9e35a74d71341a215bd007c06b74236b11aafa7e8fdd7b539d41167d1c5cb48dc05268cf08579abae196a6a6c4a70bc0254ec002686654ba8170e3544', 20997929, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.04.09/microsoft.netframework.referenceassemblies.net48.1.0.3.json'],
+    ['netfx472', '4.7.2', '3ef64aa456edb31b49062ea1272cedfe268aef5a8676ef66355a494f8dfe8b55a9db7ca6e7b615b9023e0449ceffdf4ada9c4f304818b73eb69fbc99144822d8', 20790130, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.04.09/microsoft.netframework.referenceassemblies.net472.1.0.3.json'],
+    ['netfx481', '4.8.1', 'eeadaf31820c78d1764d4d7fcfc652b65c802e57d08cf45adde08bc134fee84aee796bd766c285e8c9233d7534be096f8c23ffe625f185330fcefb9644a27513', 20342378, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.04.09/microsoft.netframework.referenceassemblies.net481.1.0.3.json'],
+    ['netfx461', '4.6.1', 'b717dcc15dab52be03c6bd2bda353adfb0ecc785bd5a8d4fc47239a1324f46c4ac187595d902d2ef90c69bbbc9d9eeec97d04c6599f5ef8feba374833bfa01c6', 20140575, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.03.41/microsoft.netframework.referenceassemblies.net461.1.0.3.json'],
+    ['netfx462', '4.6.2', '1cc9f441098f61c26c56e29eb7d580f0841b070799bdced44bcf0ddfd8ad491a9c9ffd57393fca6a8d508a2ca4c54fafc7c93bff38a6d7571598ab6e9e3bb830', 19902484, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.03.41/microsoft.netframework.referenceassemblies.net462.1.0.3.json'],
+    ['netfx47', '4.7', 'c7610db70f82c80395f443b5579a2478c90f911f0b1965bc17ac46fa7771c04ab718c94d983a34083059b48ebdd0f3ffd233074f094fc32413bd80615291a264', 20046633, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.03.13/microsoft.netframework.referenceassemblies.net47.1.0.3.json'],
+    ['netfx471', '4.7.1', '57199cd45c492d4e210346f699c10b9f83b94ba3f701fc6d9451e38351b0ea831a04f2fc80c46df574fe20e0e4cc359e27d6d7ff260de043e224ccfd661ff685', 20749662, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.03.13/microsoft.netframework.referenceassemblies.net471.1.0.3.json']
+  ] as const).map(([tool, version, sha512, sizeBytes, checksumSource]) => {
+    const name = 'microsoft.netframework.referenceassemblies.net' + version.replaceAll('.', '')
+    return portableToolManifestEntrySchema.parse({
+      id: tool + '-ref-1.0.3', tool, version, label: '.NET Framework ' + version + ' reference assemblies',
+      platform: 'win32-x64', sha512, sizeBytes, maxBytes: 64 * 1024 * 1024, checksumSource,
+      url: 'https://api.nuget.org/v3-flatcontainer/' + name + '/1.0.3/' + name + '.1.0.3.nupkg',
+      trustedHosts: ['api.nuget.org'], licenses: [{ id: 'netfx-reference-license', label: 'Microsoft reference assemblies licence',
+        url: 'https://www.nuget.org/packages/' + name + '/1.0.3/License', requiresAcceptance: true }]
+    })
+  }),
   ...([
     ['linux-x64', 'x64_linux', 'd7f5d5cf865a2902b70ff549b97586a7d3f234e016f041ab447ea740c7d66d1c', 207858352],
     ['linux-arm64', 'aarch64_linux', 'e3522e707fc7dbe2a72c30746b1e7068301a0213ecd213d4491f35a14eb55578', 205995218],
@@ -107,6 +125,16 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
     sizeBytes: 285280040, maxBytes: gib, trustedHosts: ['builds.dotnet.microsoft.com'],
     licenses: [{ id: 'dotnet-license', label: '.NET MIT and third-party notices', url: 'https://github.com/dotnet/core/blob/main/LICENSE.TXT', requiresAcceptance: false }]
   }),
+  ...([
+    ['9.0', '9.0.321', 'bad4818927b80cf836c3b5865e5e9cbc77c2bbee68cfcf51307a2dde644546719e88a77ebf9664bbcb1848a0d606d8626982af117b157344b6c5da93369f1cf3'],
+    ['10.0', '10.0.404', '330ddd2665b43cd2e428216a0d8ea1ac7bb19b5434fdc530e62010dc3b52823a620bf95489d628e1ed6f5122401793ee4887cca4a019122361a1231497f632ee']
+  ] as const).map(([channel, version, sha512]) => portableToolManifestEntrySchema.parse({
+    id: 'dotnet-' + version + '-win-x64', tool: 'dotnet', label: '.NET ' + channel + ' SDK', version, platform: 'win32-x64',
+    url: 'https://builds.dotnet.microsoft.com/dotnet/Sdk/' + version + '/dotnet-sdk-' + version + '-win-x64.zip',
+    sha512, checksumSource: 'https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/' + channel + '/releases.json',
+    sizeBytes: null, maxBytes: gib, trustedHosts: ['builds.dotnet.microsoft.com'],
+    licenses: [{ id: 'dotnet-license', label: '.NET MIT and third-party notices', url: 'https://github.com/dotnet/core/blob/main/LICENSE.TXT', requiresAcceptance: false }]
+  })),
   ...([
     ['linux-arm64', 'linux-arm64.tar.gz', '2b851de08e94922b382d1d2754df112cd167f6e9b6f3d15d2cfe143fded1d5b05d6b196b545941d22c97db62bb426d71a4fe6e131a92e482c6ea1a7337ffedab'],
     ['linux-x64', 'linux-x64.tar.gz', '85725692f465f5024b9b42a159a29d9f73e8c57ad9e8bfe1e7028a505d18031d68931e8aa3f9de44145b08170dde897c8a78e1aa18d4219698b6891af7095d39'],

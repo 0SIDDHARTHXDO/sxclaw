@@ -323,6 +323,7 @@ import {
   codeFsListResultSchema,
   codeFsMoveInputSchema,
   codeFsPathInputSchema,
+  codeInspectResultSchema,
   codeFsReadResultSchema,
   codeFsRenameInputSchema,
   codeFsSearchInputSchema,
@@ -2412,6 +2413,14 @@ function registerIpcHandlers(
     }
   })
 
+  handle(IPC_CHANNELS.codeInspectFile, async (_event, input: unknown) => {
+    try {
+      const path = codeFsPathInputSchema.parse(input)
+      return codeInspectResultSchema.parse({ ok: true, data: await code.inspectWorkspaceFile(path) })
+    } catch (error) {
+      return codeInspectResultSchema.parse({ ok: false, error: codeError(error) })
+    }
+  })
   handle(IPC_CHANNELS.codeReadFile, async (_event, input: unknown) => {
     const parsed = codeFsPathInputSchema.safeParse(input)
     if (!parsed.success) {
@@ -9265,6 +9274,14 @@ if (!hasSingleInstanceLock) {
       } catch (error) {
         return { ok: false as const, error: cloudError(error) }
       }
+    })
+    handle(IPC_CHANNELS.cloudOpenDesktop, async () => {
+      const systemRoot = process.env.SystemRoot
+      if (process.platform !== 'win32' || !systemRoot || !isAbsolute(systemRoot)) {
+        return { ok: false, error: { code: 'E-CLOUD-CLIENT', message: 'Open your operating system’s Remote Desktop client.' } }
+      }
+      const problem = await shell.openPath(join(systemRoot, 'System32', 'mstsc.exe'))
+      return problem ? { ok: false, error: { code: 'E-CLOUD-CLIENT', message: problem } } : { ok: true, data: {} }
     })
     handle(IPC_CHANNELS.cloudConnect, async () => {
       try {

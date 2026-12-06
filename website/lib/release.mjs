@@ -81,6 +81,7 @@ export function createReleaseHandler({ repo, token, request = fetch }) {
           JSON.stringify({
             version: release.version,
             path: release.filename,
+            ...(typeof release.releaseNotes === "string" ? { releaseNotes: release.releaseNotes.slice(0, 4000) } : {}),
             sha512: release.sha512,
             files: [
               {

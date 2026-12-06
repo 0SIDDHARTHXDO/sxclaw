@@ -25,7 +25,7 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     if (req.url?.includes('latest.yml')) {
       requests++
       const filename = 'SXCLAW-Setup-' + version + '-x64.exe'
-      res.end(JSON.stringify({ version, path: filename, sha512, files: [{ url: filename, sha512, size }] }))
+      res.end(JSON.stringify({ version, releaseNotes: 'Open large files in the editor.', path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
       if (!corrupt && artifact) createReadStream(join(output, artifact.url)).pipe(res)
@@ -54,11 +54,14 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     expect(await check()).toBe('current')
     const badge = page.locator('.release-update-button')
     await expect(badge).toHaveCount(0)
+    await page.evaluate(() => window.desktopApi.profile.update({ displayName: 'Morgan' }))
     version = '9.0.0'
     expect(await check()).toBe('available')
     await badge.click()
     const panel = page.getByRole('dialog', { name: 'Windows update' })
     await expect(panel).toContainText(version)
+    await expect(panel).toContainText('Morgan,')
+    await expect(panel).toContainText('Open large files in the editor.')
     await page.screenshot({ path: info.outputPath('update-available.png') })
     await panel.getByRole('button', { name: 'Download update' }).click()
     await expect(panel).toContainText('Download it again')

@@ -55,6 +55,7 @@ const entry = validateRelease({
   version,
   assetId: asset.id,
   filename: asset.name,
+  ...(release.body?.trim() ? { releaseNotes: release.body.trim().slice(0, 4000) } : {}),
   size,
   sha512: hash.digest("base64"),
 });
