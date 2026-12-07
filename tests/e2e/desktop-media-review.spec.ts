@@ -14,6 +14,7 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
   const comment = 'The second example helped me compare the two colors.'
   const title = 'SXCLAW media lab'
   let step = 0
+  let focusRecoveries = 0
   let verifiedNotes = false
   let verifiedComment = false
   let verifiedFrames = false
@@ -21,9 +22,9 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     if (req.url === '/lesson') {
       res.setHeader('Content-Type', 'text/html')
       res.end(`<title>${title}</title><main>
-      <button onclick="document.title='Score 1';this.textContent='Score 1'">Collect a star</button>
-      <p id="error">Preview disabled</p><button onclick="document.title='Preview restored';document.querySelector('#error').textContent='Preview restored'">Enable preview</button>
-      <video controls muted width="500" height="260"></video><button onclick="document.querySelector('video').play();document.title='Lesson playing'">Play lesson</button>
+      <button onclick="document.title='Score 1 · ${title}';this.textContent='Score 1'">Collect a star</button>
+      <p id="error">Preview disabled</p><button onclick="document.title='Preview restored · ${title}';document.querySelector('#error').textContent='Preview restored'">Enable preview</button>
+      <video controls muted width="500" height="260"></video><button onclick="document.querySelector('video').play();document.title='Lesson playing · ${title}'">Play lesson</button>
       <details><summary>Description and comments</summary><a href="/notes">Download lesson notes</a><p>${comment}</p></details>
       </main><script>const canvas=document.createElement('canvas');canvas.width=500;canvas.height=260;
       const ctx=canvas.getContext('2d');let tick=0;function paint(){ctx.fillStyle=tick++%2?'#078e91':'#cf4919';ctx.fillRect(0,0,500,260);ctx.fillStyle='white';ctx.fillRect(tick%450,80,42,42)}
@@ -43,6 +44,16 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     const outcomes:Record<number,string>={3:'Score 1',5:'Preview restored',7:'Lesson playing'}
     let name='task_complete'
     const args:Record<string,unknown>={reasoning:'Check the visible test result.',expected_state:{summary:'Inspect test state',predicates:[]}}
+    // A live model can reselect its window when another app gains focus. This
+    // deterministic provider must also request that action through the operator.
+    if (step >= 2 && focusRecoveries < 2 && /focus a permitted window|active window changed|control is stale|no UIA element matches/i.test(last)) {
+      focusRecoveries++
+      step -= [3,5,7,10,13].includes(step) ? 2 : 1
+      res.end(JSON.stringify({choices:[{message:{role:'assistant',tool_calls:[{id:'refocus'+focusRecoveries,type:'function',function:{
+        name:'focus_window',arguments:JSON.stringify({title_substring:title,reasoning:'Return to the selected lesson window and inspect its controls again.',expected_state:{summary:'Focus lesson',predicates:[{kind:'focus_is',target:'chrome'}]}})
+      }}]},finish_reason:'tool_calls'}]}))
+      return
+    }
     step++
     if (step===1) {name='focus_window';args.title_substring=title;args.expected_state={summary:'Focus fixture',predicates:[{kind:'focus_is',target:'chrome'}]}}
     else if (buttons[step]) {name='find_element';args.description=buttons[step]}
