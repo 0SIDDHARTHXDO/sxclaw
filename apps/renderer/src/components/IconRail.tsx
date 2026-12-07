@@ -44,6 +44,16 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
   const [feedback, setFeedback] = useState<string | null>(null)
   const [auth, setAuth] = useState<AuthStatus>({ state: 'signed-out' })
   const [authBusy, setAuthBusy] = useState(false)
+  const [profileName, setProfileName] = useState<{ id: string; name: string } | null>(null)
+  const signedInId = auth.state === 'signed-in' ? auth.user.id : null
+  useEffect(() => {
+    if (!open || !signedInId) return
+    let current = true
+    void window.desktopApi.profile.get().then(result => {
+      if (current && result.ok) setProfileName({ id: signedInId, name: result.data.displayName })
+    }).catch(() => undefined)
+    return () => { current = false }
+  }, [open, signedInId])
   const popoverRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -146,7 +156,7 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
         <div className="account-popover" role="dialog" aria-label={text.account} ref={popoverRef} tabIndex={-1}>
           <header>
             <div className="account-identity">
-              <strong>{auth.state === 'signed-in' && auth.user.name !== null ? auth.user.name : settings?.displayName ?? text.railLocalUser}</strong>
+              <strong>{auth.state === 'signed-in' ? ((profileName?.id === auth.user.id ? profileName.name : null) || auth.user.name || auth.user.email || text.profTitle) : settings?.displayName ?? text.railLocalUser}</strong>
               <small>
                 {auth.state === 'signed-in' && auth.user.email !== null
                   ? auth.user.email

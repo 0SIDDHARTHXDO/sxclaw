@@ -385,6 +385,13 @@ describe('AuthService', () => {
     expect(codeResult.ok ? null : codeResult.error.code).toBe('email-send-failed')
   })
 
+  it.each(['code', 'link'] as const)('sends the chosen %s method and username in signup metadata', async method => {
+    const { fetchImpl, requests } = scriptedFetch(() => jsonResponse({ id: 'new-user' }))
+    const { service } = createService(fetchImpl)
+    await service.signUpWithPassword('person@example.com', 'example-password', 'Casey', method)
+    expect(requests[0]?.body).toMatchObject({ data: { full_name: 'Casey', signup_method: method } })
+  })
+
   it('points the confirmation link at the website with a PKCE challenge, and the link signs in', async () => {
     const { fetchImpl, requests } = scriptedFetch(
       () => jsonResponse({ id: 'user-1', email: 'person@example.com' }),

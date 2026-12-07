@@ -469,7 +469,7 @@ export class AuthService {
    * and carries a PKCE code rather than tokens, so SXCLAW signs the user in if
    * the link is opened within Supabase's exchange window on this computer.
    */
-  async signUpWithPassword(email: string, password: string): Promise<AuthPasswordResult> {
+  async signUpWithPassword(email: string, password: string, username?: string, signupMethod?: 'link' | 'code'): Promise<AuthPasswordResult> {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     this.#setStatus({ state: 'connecting' })
     const { verifier, challenge } = this.#generatePkce()
@@ -478,6 +478,7 @@ export class AuthService {
       response = await this.#post(`/signup?redirect_to=${encodeURIComponent(this.#callbackUrl('signup'))}`, {
         email,
         password,
+        ...(username || signupMethod ? { data: { full_name: username, signup_method: signupMethod ?? 'link' } } : {}),
         code_challenge: challenge,
         code_challenge_method: 's256'
       })

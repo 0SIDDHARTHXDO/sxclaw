@@ -814,6 +814,7 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
     }
   }
 
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [category, setCategory] = useState('models')
   const categories = [
     ['models', text.settingsModels], ['computer', text.computerUseTitle], ['agent', text.settingsAgent],
@@ -828,13 +829,16 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
         <div className="setting-row"><span><strong>SXCLAW</strong><small>v{info?.version ?? '—'}</small></span></div>
         <button
           className="setting-link"
+          disabled={checkingUpdate} aria-busy={checkingUpdate}
           onClick={() => {
+            setCheckingUpdate(true)
+            setUpdateMessage(text.settingsCheckingUpdate)
             void window.desktopApi.app.checkUpdates().then((result) => {
               setUpdateMessage(result.ok ? result.data.message : result.error.message)
               window.dispatchEvent(new Event('sxclaw:update-checked'))
-            })
+            }).catch(() => setUpdateMessage(text.authGenericError)).finally(() => setCheckingUpdate(false))
           }}
-        ><RefreshCw size={16} aria-hidden="true" /><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
+        ><RefreshCw className={checkingUpdate ? 'spin' : undefined} size={16} aria-hidden="true" /><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
         {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
         {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
         <p className="made-by">Made with ❤️ by Siddharth</p>

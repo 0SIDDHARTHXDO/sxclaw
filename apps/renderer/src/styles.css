@@ -5608,3 +5608,19 @@ html, body,
 .account-popover header > button { flex: none; }
 .account-popover label.schedule-checkbox { display: flex; align-items: center; gap: 8px; }
 .account-popover .schedule-checkbox input { width: 16px; height: 16px; padding: 0; margin: 0; flex: none; }
+
+.signup-method { margin:0; padding:8px 12px; border:1px solid var(--border); border-radius:8px; }
+.signup-method legend { padding:0 4px; }
+.signup-method label { display:inline-flex; gap:5px; align-items:center; margin:4px 12px 4px 0; cursor:pointer; }
+.signup-method input { width:auto; accent-color:var(--accent); }
+:is(.account-popover,.profile-overview,.profile-edit-actions,.settings-groups,.cloud-panel,.cloud-section,.release-update-panel) button:not(:disabled) {
+  cursor:pointer; border:1px solid var(--border); border-radius:7px;
+  background-color:color-mix(in srgb,var(--text) 5%,var(--surface));
+}
+:is(.account-popover,.profile-overview,.profile-edit-actions,.settings-groups,.cloud-panel,.cloud-section,.release-update-panel) button:not(:disabled):hover {
+  border-color:var(--muted); background-color:color-mix(in srgb,var(--text) 12%,var(--surface));
+}
+:is(.account-popover,.profile-overview,.profile-edit-actions,.settings-groups,.cloud-panel,.cloud-section,.release-update-panel) button:not(:disabled):active {
+  background-color:color-mix(in srgb,var(--accent) 22%,var(--surface)); box-shadow:inset 0 2px 4px #0005;
+}
+:is(.account-popover,.profile-overview,.profile-edit-actions,.settings-groups,.cloud-panel,.cloud-section,.release-update-panel) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

@@ -52,7 +52,9 @@ export const authStatusResultSchema = z.discriminatedUnion('ok', [
  */
 export const authCredentialsSchema = z.object({
   email: z.string().trim().email().max(320),
-  password: z.string().min(8).max(128)
+  password: z.string().min(8).max(128),
+  username: z.string().trim().min(1).max(80).optional(),
+  signupMethod: z.enum(['link', 'code']).optional()
 })
 
 /**

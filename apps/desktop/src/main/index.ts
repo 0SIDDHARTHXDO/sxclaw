@@ -7380,7 +7380,7 @@ function registerIpcHandlers(
           error: { code: 'invalid-input', message: 'Enter a valid email and a password of at least 8 characters.' }
         })
       }
-      return auth.signUpWithPassword(parsed.data.email, parsed.data.password)
+      return auth.signUpWithPassword(parsed.data.email, parsed.data.password, parsed.data.username, parsed.data.signupMethod)
     }
   )
   handle(IPC_CHANNELS.authSignOut, (): Promise<AuthStatusResult> => auth.signOut())

@@ -21,8 +21,12 @@ running app, which restores and focuses its window. The browser can ask for
 local-network access. When delivery is blocked, the page offers Open SXCLAW.
 
 For signup by link or code, turn on Confirm email in Authentication settings, and
-use confirm-signup.html as the Confirm signup email body. The template includes both {{ .ConfirmationURL }} and {{ .Token }}. Set Email OTP length to 6. Users can open the link or select Enter email code in SXCLAW 0.1.8 and submit the code from the same message. The desktop app can then sign in
-with the password. For ten-minute links set Email OTP expiration to 600
+use confirm-signup.html as the Confirm signup email body. The template reads
+the signup_method metadata chosen before registration in SXCLAW 0.1.9.
+The code branch includes the one-time token. The default branch includes the
+confirmation link and also serves requests from older versions. Save the full
+conditional template in the Supabase dashboard before testing. Set Email OTP
+length to 6. For ten-minute links set Email OTP expiration to 600
 seconds under Authentication → Sign In / Providers → Email. Supabase also
 uses this expiry for password recovery and other email action links.
 

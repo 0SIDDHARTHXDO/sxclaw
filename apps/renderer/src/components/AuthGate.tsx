@@ -116,7 +116,8 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [enterCode, setEnterCode] = useState(false)
+  const [username, setUsername] = useState('')
+  const [signupMethod, setSignupMethod] = useState<'link' | 'code'>('link')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -139,7 +140,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   }, [cooldown])
 
   const switchMode = (next: Mode): void => {
-    setEnterCode(false)
     setCode('')
     setMode(next)
     setError(null)
@@ -172,13 +172,17 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
       return
     }
 
+    if (mode === 'sign-up' && !username.trim()) {
+      setError(text.signupNameRequired)
+      return
+    }
     const credentials: AuthCredentials = { email: trimmed, password }
     setBusy(true)
     try {
       const result =
         mode === 'sign-in'
           ? await window.desktopApi.auth.signInWithPassword(credentials)
-          : await window.desktopApi.auth.signUpWithPassword(credentials)
+          : await window.desktopApi.auth.signUpWithPassword({ ...credentials, username: username.trim(), signupMethod })
       if (result.ok) {
         if (result.data.state !== 'signed-in') {
           setPassword('')
@@ -277,7 +281,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
             : text.authWelcomeBack
   const subheading =
     mode === 'sign-up' ? text.authSignUpSub
-      : mode === 'confirm-email' ? fill(text.authConfirmSent, { email: trimmedEmail })
+      : mode === 'confirm-email' ? fill(signupMethod === 'code' ? text.authVerifySub : text.signupLinkSent, { email: trimmedEmail })
         : mode === 'reset-request' ? text.authResetCodeSub
           : mode === 'reset-confirm' ? fill(text.authResetConfirmSub, { email: trimmedEmail })
             : text.authSignInSub
@@ -423,6 +427,22 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
                 </>
 
               <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
+                {mode === 'sign-up' && (
+                  <>
+                    <label className="auth-field">
+                      <span>{text.signupUsername}</span>
+                      <div className="auth-input"><input autoComplete="nickname" value={username} disabled={busy}
+                        maxLength={80} required onChange={event => setUsername(event.target.value)} /></div>
+                    </label>
+                    <fieldset className="signup-method" disabled={busy}>
+                      <legend>{text.signupVerifyWith}</legend>
+                      <label><input type="radio" name="signup-method" checked={signupMethod === 'link'}
+                        onChange={() => setSignupMethod('link')} />{text.signupLink}</label>
+                      <label><input type="radio" name="signup-method" checked={signupMethod === 'code'}
+                        onChange={() => setSignupMethod('code')} />{text.signupCode}</label>
+                    </fieldset>
+                  </>
+                )}
                 {emailField}
 
                 <label className="auth-field">
@@ -478,7 +498,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
             </form>
           ) : (
             <div className="auth-form">
-              {mode === 'confirm-email' && (enterCode ? (
+              {mode === 'confirm-email' && signupMethod === 'code' && (
                 <form className="auth-form" onSubmit={confirmCode}>
                   <label className="auth-field">
                     <span>{text.authOtpLabel}</span>
@@ -492,11 +512,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
                     {text.authVerifySubmit}
                   </button>
                 </form>
-              ) : (
-                <button className="auth-secondary" type="button" onClick={() => setEnterCode(true)}>
-                  {text.authUseCode}
-                </button>
-              ))}
+              )}
               {messages}
               {resendRow}
             </div>
