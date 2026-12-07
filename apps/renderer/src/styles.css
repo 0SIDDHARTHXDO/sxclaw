@@ -5624,3 +5624,8 @@ html, body,
   background-color:color-mix(in srgb,var(--accent) 22%,var(--surface)); box-shadow:inset 0 2px 4px #0005;
 }
 :is(.account-popover,.profile-overview,.profile-edit-actions,.settings-groups,.cloud-panel,.cloud-section,.release-update-panel) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.right-panel .settings-groups { font-size:14px; line-height:1.45; }
+.right-panel .settings-groups :is(label,button,select,input,textarea) { font-size:13px; }
+.right-panel .settings-groups small { font-size:12px; line-height:1.45; }
+.right-panel .settings-groups .channel-actions { flex-wrap:wrap; gap:6px; }

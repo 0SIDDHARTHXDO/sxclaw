@@ -173,6 +173,7 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     await draft.fill('Use my browser and focus the local test page')
     await draft.press('Enter')
     const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByText('Operator settings',{exact:true}).click()
     await panel.getByLabel('Session time limit').selectOption('90')
     await panel.getByLabel('Screen operator').selectOption(provider + '/fixture-vision')
     await panel.getByRole('button', {name:'Test model capabilities'}).click()
@@ -228,7 +229,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     focusRetries = 0
     exerciseTyping = true
     await draft.fill('Use my browser to send the message to the local test contact, read the response and reply once.')
-    await panel.getByLabel('Approvals').selectOption('routine')
+    await panel.getByText('Operator settings',{exact:true}).click()
+    await panel.getByLabel('Approvals').selectOption('1')
     await panel.getByRole('button', { name: 'Review and start task' }).click()
     await page.locator('.approval-actions .primary-button').click()
     await expect(panel.getByText(/min elapsed.*min left/)).toBeVisible()

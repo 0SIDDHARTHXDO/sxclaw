@@ -24,6 +24,7 @@ import {
   Image as ImageIcon,
   LockKeyhole,
   Mic,
+  Monitor,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -406,6 +407,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   // honest off state (computer use ships disabled) and is corrected from the real
   // snapshot below; the model half is derived from chat.usableProviders.
   const [computerAccessOff, setComputerAccessOff] = useState(true)
+  const computerCommand = useRef<{ send: () => void } | null>(null)
   const [computerFlowOpen, setComputerFlowOpen] = useState(false)
   // §751 offline composer banner: a local-first app keeps working offline (local
   // models still run), but cloud providers become unreachable — so the composer
@@ -448,7 +450,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
     (provider) => provider.id === chat.selectedProviderId
   )
   const desktopRequest = /^(?:(?:please |can you )?(?:open|launch|start|use|control) (?:my (?:pc|computer|browser)|(?:windows )?notepad|wordpad|microsoft word|(?:microsoft )?powerpoint|gmail|whatsapp|chrome|edge|firefox|(?:the |my )?browser|[\w.-]+\.exe)\b|(?:mere (?:pc|computer|laptop) (?:me|mein) )(?:.{1,80}?\b(?:open|kholo|chalao|launch)\b)|(?:notepad|wordpad|chrome|gmail|whatsapp|powerpoint|edge|firefox) (?:open|kholo)\b|(?:please )?(?:make|create|build|prepare)\b.{0,90}\bpowerpoint\b|(?:please )?(?:send|message|browse|check)\b.{0,80}\b(?:whatsapp|(?:my )?gmail)\b|(?:powerpoint|whatsapp|gmail)\s+(?:me|mein|pe|par)\b.{0,100}\b(?:banao|banana|bnao|bhejo|bhejna|kholo|kro)\b)/iu.test(draft.trim())
-  const desktopTurn = (chat.profile === 'computer' || (desktopRequest && chat.profile === 'chat')) && attachments.length === 0 && references.length === 0
+  const desktopTurn = chat.profile === 'computer' || ((desktopRequest || /^(?:please )?(?:open|play|visit) youtube\b/i.test(draft.trim())) && chat.profile === 'chat' && !attachments.length && !references.length)
   const canSend = (draft.trim().length > 0 || attachments.length > 0 || references.length > 0) && (desktopTurn || selectedProvider !== undefined) && !chat.running
   const groupedProviders = useMemo(() => {
     const groups = new Map<string, typeof chat.usableProviders>()
@@ -643,7 +645,14 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
 
   const submit = (): void => {
     if (!canSend) return
-    if (desktopTurn) { setComputerFlowOpen(true); return }
+    if (desktopTurn) {
+      if (chat.profile === 'computer' && computerCommand.current) computerCommand.current.send()
+      else {
+        chat.selectProfile('computer')
+        setComputerFlowOpen(true)
+      }
+      return
+    }
     const content = draft
     const origin = draftOrigin
     const pendingAttachments = attachments
@@ -1218,9 +1227,9 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
            composer anchored inside it physically moved, so the Stop click missed
            (reported: reply completes after pressing Stop). */}
       <div className="composer-wrap" ref={composerWrapRef}>
-        {computerFlowOpen && <ComputerChatTask onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
+        {(computerFlowOpen || chat.profile === 'computer') && <ComputerChatTask commandRef={computerCommand} hasFiles={Boolean(attachments.length || references.length)} onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
           models={chat.usableProviders} modelRef={chat.selectedProviderId} readOnly={chat.permissionMode === 'read-only'}
-          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => setComputerFlowOpen(false)} />}
+          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => { setComputerFlowOpen(false); chat.selectProfile('chat') }} />}
         <div className="composer-context">
         {offline && (
           <div className="composer-offline" role="status">
@@ -1573,6 +1582,12 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
               </button>
             )}
             <div className="composer-preferences">
+              <button type="button" className="computer-mode-button" aria-pressed={chat.profile === 'computer'}
+                onClick={() => {
+                  const enabled = chat.profile !== 'computer'
+                  setComputerFlowOpen(enabled)
+                  chat.selectProfile(enabled ? 'computer' : 'chat')
+                }}><Monitor size={16} aria-hidden="true" />Computer Use</button>
               <label className="composer-chip mode-chip" title={text.chatModeLabel}>
                 <ShieldCheck size={14} aria-hidden />
                 <span className="sr-only">{text.chatModeLabel}</span>

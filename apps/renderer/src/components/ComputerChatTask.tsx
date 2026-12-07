@@ -1,6 +1,6 @@
 import { ModelCapabilityCheck } from './ModelCapabilityCheck'
 import { parseChoices } from '../chat-choices'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import type { ComputerUseSnapshot } from '@openassist/shared-contracts'
 import type { ModelChoice } from '../chat-options'
 import './ComputerChatTask.css'
@@ -9,7 +9,9 @@ const apps = ['notepad.exe', 'msedge.exe', 'chrome.exe', 'firefox.exe', 'wordpad
 const labels = ['Notepad', 'Edge', 'Chrome', 'Firefox', 'WordPad', 'Microsoft Word', 'WhatsApp', 'PowerPoint']
 const activeStates = new Set(['consent', 'planning', 'running', 'paused', 'awaiting_user', 'recovering'])
 
-export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
+export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
+  commandRef: Ref<{ send: () => void }>
+  hasFiles: boolean
   draft: string
   models: readonly ModelChoice[]
   modelRef: string | null
@@ -21,7 +23,10 @@ export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted,
   const [snapshot, setSnapshot] = useState<ComputerUseSnapshot | null>(null)
   const [operator, setOperator] = useState(modelRef ?? '')
   const [minutes, setMinutes] = useState(0)
-  const [routine, setRoutine] = useState(false)
+  const [autonomy, setAutonomy] = useState(0)
+  const [steps, setSteps] = useState(0)
+  const [note, setNote] = useState('')
+  const [appAccess, setAppAccess] = useState<'all' | 'ask'>('ask')
   const [allowed, setAllowed] = useState<string[]>(['notepad.exe'])
   const [extraApps, setExtraApps] = useState<string[]>([])
   const [extra, setExtra] = useState('')
@@ -56,6 +61,9 @@ export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted,
     void window.desktopApi.computerUse.getStatus().then(reply => {
       if (!mounted || !reply.ok) return
       if (!received) setSnapshot(reply.data)
+      setAutonomy(reply.data.autonomyLevel)
+      setNote(reply.data.standingNote)
+      setAppAccess(reply.data.appAccessMode)
       if (reply.data.operatorModel) setOperator(reply.data.operatorModel)
     }).catch(() => { if (mounted) setError('Could not read desktop permissions. Reopen this panel to retry.') })
     return () => { mounted = false; off() }
@@ -77,24 +85,34 @@ export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted,
     return () => { stopped = true; window.clearTimeout(timer) }
   }, [active, snapshot?.sessionId, showFrame])
   const start = async (): Promise<void> => {
-    if (busy.current || active || readOnly || !draft.trim()) return
+    if (busy.current || active || readOnly || hasFiles || !snapshot || !draft.trim() || draft.trim().length > 4000) return
     busy.current = true
     setPending(true); setError(''); setResult('')
     try {
-      if (!snapshot?.enabled) {
-        const enabled = await window.desktopApi.computerUse.updateSettings({ enabled: true })
+      if (!snapshot.enabled || note !== snapshot.standingNote || appAccess !== snapshot.appAccessMode) {
+        const enabled = await window.desktopApi.computerUse.updateSettings({ enabled: true, standingNote: note, appAccessMode: appAccess })
         if (!enabled.ok) { setError(enabled.error.message); return }
       }
       const reply = await window.desktopApi.computerUse.start({
         task: draft.trim(), ...(operator ? { operatorModel: operator } : {}),
         ...(minutes ? { maxDurationMs: minutes * 60_000 } : {}),
-        autonomyLevel: routine ? 1 : 0, allowedApps: allowed
+        autonomyLevel: autonomy, allowedApps: allowed, ...(steps ? { maxSteps: steps } : {})
       })
       if (reply.ok) onStarted(draft)
       else setError(reply.error.message)
     } catch { setError('The desktop service could not start this task. Try again.') }
     finally { busy.current = false; setPending(false) }
   }
+  useImperativeHandle(commandRef, () => ({ send: () => {
+    if (!active) { void start(); return }
+    if (!draft.trim() || busy.current) return
+    if (draft.trim().length > 2000) { setError('Use at most 2,000 characters for guidance.'); return }
+    busy.current = true
+    void window.desktopApi.computerUse.guide({text:draft.trim()}).then(reply => {
+      if (reply.ok) onStarted(draft)
+      else setError(reply.error.message)
+    }).catch(() => setError('Could not send guidance.')).finally(() => { busy.current = false })
+  }}))
   const control = async (action: 'stop' | 'pause' | 'resume'): Promise<void> => {
     try {
       const reply = await window.desktopApi.computerUse.control({ action })
@@ -140,6 +158,9 @@ export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted,
           window.setTimeout(() => URL.revokeObjectURL(url), 15000)
         }}>Save report</button>
       </details>}
+      <p className="computer-chat-intro">Write your task in the chat box and press Send. The screen operator uses desktop snapshots. Press F4 to stop.</p>
+      {hasFiles && <p role="alert">Remove chat attachments and file references before starting a desktop task.</p>}
+      <details><summary>Operator settings</summary>
       <details><summary>Check a signed-in account</summary>
         <p>Choose the browser you already use, then review the task. Complete any sign-in directly in the site.</p>
         {Object.entries({Gmail:'https://mail.google.com/', YouTube:'https://www.youtube.com/feed/subscriptions', WhatsApp:'https://web.whatsapp.com/'}).map(([service,url]) =>
@@ -164,9 +185,17 @@ export function ComputerChatTask({ draft, models, modelRef, readOnly, onStarted,
         <option value={0}>Use saved limit</option>
         {[10, 30, 60, 90, 120].map(value => <option key={value} value={value}>{value} minutes</option>)}
       </select></label>
-      <label>Approvals <select value={routine ? 'routine' : 'ask'} onChange={event => setRoutine(event.target.value === 'routine')}>
-        <option value="ask">Ask before actions</option><option value="routine">Allow routine actions this task</option>
+      <label>Approvals <select value={autonomy} onChange={event => setAutonomy(Number(event.target.value))}>
+        {['Confirm every step', 'Confirm risky steps', 'Confirm launches and code', 'Confirm dangerous actions'].map((label,i) => <option key={label} value={i}>{label}</option>)}
       </select></label>
+      <label>App access <select value={appAccess} onChange={event => setAppAccess(event.target.value === 'all' ? 'all' : 'ask')}>
+        <option value="ask">Ask before opening an app</option><option value="all">Use any app on this PC</option>
+      </select></label>
+      <label>Action limit <select value={steps} onChange={event => setSteps(Number(event.target.value))}>
+        <option value={0}>Use saved limit</option>{[20,40,80,120,200].map(n => <option key={n} value={n}>{n} steps</option>)}
+      </select></label>
+      <label>Standing instructions<textarea rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
+      </details>
       {readOnly && <p>Change the composer permission from Read-only to Ask before starting.</p>}
       <button type="button" disabled={pending || readOnly || !snapshot || !draft.trim() || draft.trim().length > 4000} onClick={() => void start()}>{pending ? 'Waiting for permission…' : snapshot?.enabled ? 'Review and start task' : 'Enable Computer Use and review task'}</button>
     </>}

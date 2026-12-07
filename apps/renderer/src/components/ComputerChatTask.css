@@ -7,3 +7,15 @@
 .computer-chat-task button { justify-self: start; }
 
 .desktop-task-report { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; font: inherit; user-select: text; }
+
+.computer-mode-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:32px; padding:5px 11px; border:1px solid var(--muted); border-radius:7px; background:var(--surface); color:var(--text); font-size:13px; cursor:pointer; }
+.computer-mode-button:hover,.computer-mode-button[aria-pressed=true] { background:color-mix(in srgb,var(--accent) 18%,var(--surface)); border-color:var(--accent); }
+.computer-mode-button:active,.computer-chat-task button:active { box-shadow:inset 0 2px 5px #0006; }
+.computer-chat-task { font-size:14px; line-height:1.45; max-height:min(40vh,360px); }
+.computer-chat-task header strong { font-size:16px; }
+.computer-chat-task details { border-top:1px solid var(--border); padding-block:6px; }
+.computer-chat-task summary { cursor:pointer; font-weight:600; }
+.computer-chat-task details[open] > :is(label,p,div,details) { margin-top:9px; }
+.computer-chat-task button,.computer-chat-task select { padding:5px 9px; min-height:30px; border:1px solid var(--border); border-radius:6px; color:var(--text); background:var(--surface); cursor:pointer; }
+.computer-chat-task button:not(:disabled):hover { border-color:var(--muted); }
+.computer-chat-task textarea { width:100%; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--border); }

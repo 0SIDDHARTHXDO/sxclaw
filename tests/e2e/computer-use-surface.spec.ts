@@ -38,6 +38,7 @@ test('AH-CU-01: preview, guidance and refusal paths through real IPC', async () 
 
     // The UI exposes the preview control in the Computer settings panel.
     await page.locator('.right-panel [role="tab"]', { hasText: 'Settings' }).click()
+    await page.locator('.settings-groups').getByRole('button',{name:'Computer Use',exact:true}).click()
     await expect(page.getByRole('button', { name: /Preview my screen|Capturing…/ })).toBeVisible()
   } finally {
     await closeApp(running)
@@ -51,10 +52,11 @@ test('chat requests desktop consent and verifies a real Notepad window', async (
     const { page } = running
     await enterApp(page)
     const draft = page.locator('.chat-pane textarea').last()
+    await page.getByRole('button', {name:'Computer Use',exact:true}).click()
     await draft.fill('Open Notepad')
     await draft.press('Enter')
     const panel = page.getByRole('region', { name: 'Desktop task' })
-    await panel.getByRole('button', { name: 'Enable Computer Use and review task' }).click()
+    await expect(panel).toBeVisible()
     await page.locator('.approval-actions .secondary-button').click()
     await expect(panel.getByRole('alert')).toContainText('did not approve')
     await expect(draft).toHaveValue('Open Notepad')
@@ -78,9 +80,31 @@ test('opens installed PowerPoint through the approved native application path', 
     await draft.fill('Open PowerPoint')
     await draft.press('Enter')
     const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByText('Operator settings',{exact:true}).click()
     await panel.getByRole('checkbox', { name: 'PowerPoint', exact: true }).check()
     await panel.getByRole('button', {name: /review task/i}).click()
     await page.locator('.approval-actions .primary-button').click()
     await expect(panel.getByRole('status')).toContainText('PowerPoint is open', { timeout: 45_000 })
+  } finally { await closeApp(running) }
+})
+
+test('the YouTube prompt opens the desktop operator in chat', async () => {
+  const running = await launchApp()
+  try {
+    const {page} = running
+    await enterApp(page)
+    const draft = page.locator('.chat-pane textarea').last()
+    const task = 'open youtube in my browser in a new tab'
+    await draft.fill(task)
+    await draft.press('Enter')
+    const panel = page.getByRole('region', {name:'Desktop task'})
+    await expect(panel).toBeVisible()
+    await expect(page.locator('.computer-mode-button')).toHaveAttribute('aria-pressed','true')
+    await panel.getByText('Operator settings',{exact:true}).click()
+    await panel.getByRole('checkbox',{name:'Chrome',exact:true}).check()
+    await panel.getByLabel('Action limit').selectOption('80')
+    await expect(draft).toHaveValue(task)
+    await expect(panel.getByLabel('Screen operator')).toBeVisible()
+    await expect(page.locator('.composer-wrap')).toBeVisible()
   } finally { await closeApp(running) }
 })
