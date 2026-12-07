@@ -3,6 +3,7 @@ import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
   Bot,
+  RefreshCw,
   Computer,
   Monitor,
   Moon,
@@ -833,7 +834,7 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
               window.dispatchEvent(new Event('sxclaw:update-checked'))
             })
           }}
-        ><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
+        ><RefreshCw size={16} aria-hidden="true" /><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
         {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
         {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
         <p className="made-by">Made with ❤️ by Siddharth</p>

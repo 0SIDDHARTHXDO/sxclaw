@@ -235,7 +235,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
           ? await window.desktopApi.auth.startPasswordReset({ email: trimmed })
           : await window.desktopApi.auth.resendConfirmation({ email: trimmed })
       if (result.ok) {
-        setInfo(fill(text.authCodeResent, { email: trimmed }))
+        setInfo(fill(mode === 'reset-confirm' ? text.authResetCodeSent : text.authCodeResent, { email: trimmed }))
         setCooldown(EMAIL_RESEND_COOLDOWN_SECONDS)
       } else {
         showFailure(result.error.code)
@@ -271,30 +271,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
       } else {
         showFailure(result.error.code)
       }
-    } catch {
-      setError(text.authGenericError)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const submitResetConfirm = async (event: FormEvent): Promise<void> => {
-    event.preventDefault()
-    clearMessages()
-    const trimmed = email.trim()
-    const code = otp.trim()
-    if (!OTP_PATTERN.test(code)) {
-      setError(text.authErrInvalidOtp)
-      return
-    }
-    if (password.length < 8) {
-      setError(text.authPasswordMin)
-      return
-    }
-    setBusy(true)
-    try {
-      const result = await window.desktopApi.auth.confirmPasswordReset({ email: trimmed, token: code, password })
-      if (!result.ok) showFailure(result.error.code)
     } catch {
       setError(text.authGenericError)
     } finally {
@@ -375,7 +351,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   const resendRow = (
     <div className="auth-form-actions">
       <button type="button" className="auth-link" disabled={busy || cooldown > 0} onClick={() => void resend()}>
-        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : text.authVerifyResend}
+        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : mode === 'reset-confirm' ? text.authResendLink : text.authVerifyResend}
       </button>
       {backLink}
     </div>
@@ -544,31 +520,10 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
               <div className="auth-form-actions auth-form-actions-center">{backLink}</div>
             </form>
           ) : (
-                        <form className="auth-form" onSubmit={(event) => void submitResetConfirm(event)} noValidate>
-              {otpField(text.authResetCodeLabel)}
-              <label className="auth-field">
-                <span>{text.authNewPasswordLabel}</span>
-                <div className="auth-input">
-                  <Lock size={16} />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder={text.authNewPasswordPlaceholder}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={busy}
-                    minLength={8}
-                    required
-                  />
-                </div>
-              </label>
+                        <div className="auth-form">
               {messages}
-              <button type="submit" className="auth-primary" disabled={busy}>
-                {busy ? <Loader2 size={16} className="spin" /> : <Lock size={16} />}
-                {text.authResetConfirmSubmit}
-              </button>
               {resendRow}
-            </form>
+            </div>
           )}
 
           {/* LOCAL-FIRST ESCAPE: offline stays reachable on every auth screen, not

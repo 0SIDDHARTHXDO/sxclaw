@@ -230,7 +230,11 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
     </section>
 
     {!editing && profile && <div className="profile-overview">
-      <dl><dt>{text.profInterestsQuestion}</dt><dd>{profile.interests.map(id => text[INTEREST_LABEL.get(id)!]).join(' · ') || '—'}</dd></dl>
+      <dl className="profile-facts">
+        <dt>{text.profDisplayName}</dt><dd>{profile.displayName}</dd>
+        {profile.headline && <><dt>{text.profHeadline}</dt><dd>{profile.headline}</dd></>}
+        {profile.dateOfBirth && <><dt>{text.profDob}</dt><dd>{profile.dateOfBirth}</dd></>}
+        <dt>{text.profInterestsQuestion}</dt><dd>{profile.interests.map(id => text[INTEREST_LABEL.get(id)!]).join(' · ') || '—'}</dd></dl>
       <button className="secondary-button" onClick={() => setEditing(true)}><PenLine size={15}/>{text.profEditProfile}</button>
     </div>}
     {editing && <fieldset className="profile-edit-form" disabled={saving}>

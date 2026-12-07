@@ -7,6 +7,7 @@ if (!process.env.SXCLAW_PACKAGED_EXECUTABLE) {
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: [
+    'password-recovery.spec.ts',
     'desktop-file-inspection.spec.ts', 'source-control-project.spec.ts', 'app-surfaces.spec.ts', 'memory-controls.spec.ts', 'computer-use-surface.spec.ts', 'desktop-operator-session.spec.ts', 'windows-everyday-tasks.spec.ts', 'desktop-media-review.spec.ts', 'build-dag.spec.ts',
     'schedule-ui.spec.ts', 'diagnostics.spec.ts', 'cloud.spec.ts', 'permissions-access.spec.ts',
     'checkpoint-review.spec.ts', 'diagnostics-ownership.spec.ts',

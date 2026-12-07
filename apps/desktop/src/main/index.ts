@@ -8607,6 +8607,18 @@ async function createMainWindow(options: CreateWindowOptions = {}): Promise<Brow
       spellcheck: true
     }
   })
+  mainWindow.webContents.on('context-menu', (event, params) => {
+    if (!params.isEditable && !params.selectionText) return
+    event.preventDefault()
+    const flags = params.editFlags
+    const menu = Menu.buildFromTemplate([
+      ...(params.isEditable ? [{ role: 'cut' as const, enabled: flags.canCut }] : []),
+      { role: 'copy', enabled: flags.canCopy },
+      ...(params.isEditable ? [{ role: 'paste' as const, enabled: flags.canPaste }, {type:'separator' as const},
+        {role:'selectAll' as const, enabled: flags.canSelectAll}] : [])
+    ])
+    menu.popup({window: mainWindow})
+  })
   if (process.platform !== 'darwin') mainWindow.setMenuBarVisibility(false)
   primaryWindow = mainWindow
   // The custom title bar's maximize/restore icon follows the real window state.
@@ -9604,11 +9616,19 @@ if (!hasSingleInstanceLock) {
       supabaseUrl: SUPABASE_URL,
       supabaseAnonKey: SUPABASE_ANON_KEY,
       redirectUri: AUTH_REDIRECT_URI,
-      ...(AUTH_SITE_URL === undefined ? {} : { siteUrl: AUTH_SITE_URL }),
+      siteUrl: GOOGLE_RETURN_ORIGIN,
       loopbackPort: authLoopbackPort,
       onStatusChange: sendAuthEvent
     })
-    deliverLoopback = (delivery) => auth.handleLoopbackDelivery(delivery)
+    deliverLoopback = async (delivery) => {
+      const outcome = await auth.handleLoopbackDelivery(delivery)
+      if (outcome === 'signed-in' && primaryWindow && !primaryWindow.isDestroyed()) {
+        if (primaryWindow.isMinimized()) primaryWindow.restore()
+        primaryWindow.show()
+        primaryWindow.focus()
+      }
+      return outcome
+    }
     await auth.restore()
     logStartup('info', 'auth_restored')
     const profile = new ProfileService(database, () => auth.currentUserId())

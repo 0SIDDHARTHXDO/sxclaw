@@ -589,6 +589,13 @@ describe('AuthService', () => {
     })
 // __OTP_TESTS_CHUNK_2__
 
+    it('requests a branded password reset link for the production site', async () => {
+      const { fetchImpl, requests } = scriptedFetch(() => jsonResponse({}))
+      const { service } = createService(fetchImpl, {siteUrl:'https://www.sxclawai.com'})
+      await expect(service.startPasswordReset('person@example.com')).resolves.toEqual({ok:true})
+      expect(new URL(requests[0]!.url).searchParams.get('redirect_to')).toBe('https://www.sxclawai.com/auth/reset/')
+    })
+
     it('emails a recovery code via /recover with NO redirect_to, and needs no configured website', async () => {
       const { fetchImpl, requests } = scriptedFetch(() => jsonResponse({}))
       const { service } = createService(fetchImpl) // deliberately no siteUrl

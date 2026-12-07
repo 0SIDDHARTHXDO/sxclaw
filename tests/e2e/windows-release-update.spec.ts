@@ -64,6 +64,16 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     const edit = profilePanel.getByRole('button',{name:'Edit profile'})
     await edit.click()
     const displayName = profilePanel.getByLabel('Display name', {exact:true})
+    // Capture the native menu at the OS boundary to exercise the real renderer right click.
+    await app.evaluate(({ Menu }) => {
+      const original = Menu.prototype.popup
+      Menu.prototype.popup = function () {
+        ;(globalThis as { profileMenu?: string[] }).profileMenu = this.items.map(item => item.role ?? '')
+        Menu.prototype.popup = original
+      }
+    })
+    await displayName.click({button:'right'})
+    await expect.poll(() => app.evaluate(() => (globalThis as { profileMenu?: string[] }).profileMenu)).toEqual(expect.arrayContaining(['copy','paste']))
     await displayName.fill('Profile fixture')
     await profilePanel.getByRole('button',{name:'Cancel',exact:true}).click()
     await expect(displayName).toHaveCount(0)

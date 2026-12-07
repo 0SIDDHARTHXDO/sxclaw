@@ -593,7 +593,9 @@ export class AuthService {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     let response: Response
     try {
-      response = await this.#post('/recover', { email })
+      const resetUrl = this.#resetUrl()
+      const path = resetUrl ? '/recover?redirect_to=' + encodeURIComponent(resetUrl + '/') : '/recover'
+      response = await this.#post(path, { email })
     } catch {
       return { ok: false, error: failure('network') }
     }

@@ -93,8 +93,9 @@ function showDelivered(appSignedIn) {
   // The one-time code has already been consumed. Only bring the app forward.
   open.href = 'axiom://auth-callback'
   if (appSignedIn) {
-    document.getElementById('body').textContent = 'Your account is connected on this computer. If your browser asks, choose Open SXCLAW to return to the app.'
-    openApp(open.href)
+    document.getElementById('body').textContent = 'Your account is connected. Return to SXCLAW on this computer. You can close this tab.'
+    // The authenticated loopback handler brings the desktop app forward.
+    // Keep the launch link for operating systems that restrict focus changes.
   }
 }
 
