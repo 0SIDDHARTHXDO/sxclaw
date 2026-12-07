@@ -43,10 +43,11 @@ function render() {
   document.getElementById('status').textContent = view.title
 
   if (!view.openApp || link === null) return
-  if (loopbackPort !== null && result.kind === 'code' && result.flow === 'google' && /^[0-9a-f]{64}$/.test(ticket ?? '')) {
+  if (loopbackPort !== null && result.kind === 'code' && (result.flow === 'google' || result.flow === 'signup') && /^[0-9a-f]{64}$/.test(ticket ?? '')) {
     const target = new URL('/auth/return', `http://127.0.0.1:${loopbackPort}`)
     target.searchParams.set('ticket', ticket)
     target.searchParams.set('code', result.code)
+    target.searchParams.set('flow', result.flow)
     open.href = target.href
     window.location.replace(target.href)
     return

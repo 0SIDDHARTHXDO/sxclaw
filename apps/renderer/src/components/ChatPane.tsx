@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 import { ComputerChatTask } from './ComputerChatTask'
 import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
@@ -25,6 +26,7 @@ import {
   LockKeyhole,
   Mic,
   Monitor,
+  SlidersHorizontal,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -408,6 +410,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   // snapshot below; the model half is derived from chat.usableProviders.
   const [computerAccessOff, setComputerAccessOff] = useState(true)
   const computerCommand = useRef<{ send: () => void } | null>(null)
+  const [submitOnReady, setSubmitOnReady] = useState(false)
   const [computerFlowOpen, setComputerFlowOpen] = useState(false)
   // §751 offline composer banner: a local-first app keeps working offline (local
   // models still run), but cloud providers become unreachable — so the composer
@@ -648,8 +651,8 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
     if (desktopTurn) {
       if (chat.profile === 'computer' && computerCommand.current) computerCommand.current.send()
       else {
+        setSubmitOnReady(true)
         chat.selectProfile('computer')
-        setComputerFlowOpen(true)
       }
       return
     }
@@ -713,11 +716,11 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
 
   const copyMessage = async (id: string, content: string): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(content)
+      await copyText(content)
       setCopiedId(id)
       window.setTimeout(() => setCopiedId(null), 1200)
     } catch {
-      // Clipboard access can be denied; the user can still select text.
+      setAttachmentNotice('Copy failed. Select the text and press Ctrl+C to copy it.')
     }
   }
 
@@ -1227,9 +1230,9 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
            composer anchored inside it physically moved, so the Stop click missed
            (reported: reply completes after pressing Stop). */}
       <div className="composer-wrap" ref={composerWrapRef}>
-        {(computerFlowOpen || chat.profile === 'computer') && <ComputerChatTask commandRef={computerCommand} hasFiles={Boolean(attachments.length || references.length)} onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
+        {chat.profile === 'computer' && <ComputerChatTask open={computerFlowOpen} submitOnReady={submitOnReady} onSubmitted={() => setSubmitOnReady(false)} commandRef={computerCommand} hasFiles={Boolean(attachments.length || references.length)} onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
           models={chat.usableProviders} modelRef={chat.selectedProviderId} readOnly={chat.permissionMode === 'read-only'}
-          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => { setComputerFlowOpen(false); chat.selectProfile('chat') }} />}
+          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => setComputerFlowOpen(false)} />}
         <div className="composer-context">
         {offline && (
           <div className="composer-offline" role="status">
@@ -1585,9 +1588,11 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
               <button type="button" className="computer-mode-button" aria-pressed={chat.profile === 'computer'}
                 onClick={() => {
                   const enabled = chat.profile !== 'computer'
-                  setComputerFlowOpen(enabled)
+                  setComputerFlowOpen(false)
+                  setSubmitOnReady(false)
                   chat.selectProfile(enabled ? 'computer' : 'chat')
                 }}><Monitor size={16} aria-hidden="true" />Computer Use</button>
+              {chat.profile === 'computer' ? <button type="button" className="computer-mode-button" aria-label="Operator settings" title="Operator settings" aria-expanded={computerFlowOpen} onClick={() => setComputerFlowOpen(value => !value)}><SlidersHorizontal size={16} /></button> : <>
               <label className="composer-chip mode-chip" title={text.chatModeLabel}>
                 <ShieldCheck size={14} aria-hidden />
                 <span className="sr-only">{text.chatModeLabel}</span>
@@ -1596,14 +1601,14 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                   value={CHAT_SECTION_PROFILES.includes(chat.profile as (typeof CHAT_SECTION_PROFILES)[number]) ? chat.profile : 'chat'}
                   onChange={(event) => {
                     const profile = event.target.value as ChatProfile
-                    setComputerFlowOpen(profile === 'computer')
+                    setComputerFlowOpen(false)
                     chat.selectProfile(profile)
                   }}
                 >
                   {/* Conversation, read-only planning and Computer Use: the code/debug
                       profiles are IDE surfaces (per the product split), and a stale
                       persisted code/debug selection reads as plain chat here. */}
-                  {CHAT_SECTION_PROFILES.map((profile) => (
+                  {CHAT_SECTION_PROFILES.filter(profile => profile !== 'computer').map((profile) => (
                     <option key={profile} value={profile}>{PROFILE_LABELS[profile]}</option>
                   ))}
                 </NativeSelect>
@@ -1622,6 +1627,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                 </NativeSelect>
               </label>
               <ReasoningControl value={chat.reasoning} capabilities={selectedProvider?.reasoningCapabilities} onChange={chat.selectReasoning} disabled={chat.running} />
+              </>}
             </div>
           </div>
         </div>

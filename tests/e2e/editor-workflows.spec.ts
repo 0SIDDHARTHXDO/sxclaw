@@ -86,6 +86,7 @@ test('Run current file uses the focused split and saves its actual buffer', asyn
       await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
     }
     const secondary = page.locator('.code-split-pane .monaco-editor')
+    await page.getByText('Context and reasoning', {exact:true}).click()
     const selection = page.getByRole('button', { name: '@selection', exact: true })
     await secondary.click()
     await page.keyboard.press('Control+Home')

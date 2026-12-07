@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 /**
  * MessageMarkdown — the transcript's markdown renderer, extracted verbatim from
  * ChatPane (Milestone 35) so it can be rendered and tested on its own.
@@ -28,7 +29,7 @@ function CodeBlock({ code, language, labels }: {
   const timerRef = useRef<number | undefined>(undefined)
   useEffect(() => () => { if (timerRef.current !== undefined) window.clearTimeout(timerRef.current) }, [])
   const onCopy = (): void => {
-    void navigator.clipboard.writeText(code).then(() => {
+    void copyText(code).then(() => {
       setCopied(true)
       if (timerRef.current !== undefined) window.clearTimeout(timerRef.current)
       timerRef.current = window.setTimeout(() => setCopied(false), 1200)

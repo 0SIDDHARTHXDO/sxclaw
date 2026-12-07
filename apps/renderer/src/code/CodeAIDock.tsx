@@ -1,3 +1,4 @@
+import { CopyTextButton } from '../components/CopyTextButton'
 import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
 import { NativeSelect, Select } from '../primitives/Select'
@@ -58,6 +59,7 @@ function renderMessage(
       parts.push(
         <pre key={`code-${index}`} className="code-ai-code">
           <span className="code-ai-code-lang">{language === '' ? 'text' : language}</span>
+          <CopyTextButton value={code} />
           {code.trimEnd()}
         </pre>
       )
@@ -331,9 +333,9 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
             description: `${model.providerLabel} · ${model.modelId}`, selectedLabel: `${model.providerLabel} · ${model.modelName ?? model.modelId}`, group: group.label, groupId: group.providerId, searchText: model.ref, badge: model.locality === 'local' ? 'Local' : undefined })))}
           onValueChange={selectModel} />
         <NativeSelect aria-label="Mode" value={profile} disabled={surfaceActive} onChange={event => setProfile(event.target.value as CodingProfile)}>
-          {(['chat', 'plan', 'code', 'debug'] as const).map(value => <option key={value} value={value}>{PROFILE_LABELS[value]}</option>)}
+          {(['chat', 'plan', 'code'] as const).map(value => <option key={value} value={value}>{PROFILE_LABELS[value]}</option>)}
         </NativeSelect>
-        <ReasoningControl value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
+
       </div>
 
       {mode === 'chat' && sessionsOpen && (
@@ -359,6 +361,8 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         </div>
       )}
 
+      <details className="ide-chat-options"><summary>Context and reasoning</summary>
+        <ReasoningControl value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
       <div className="code-ai-chips" aria-label={text.codeAIContext}>
         <button className="code-mini-toggle" onClick={() => setFilePickerOpen(open => !open)} disabled={Object.keys(fileCache).length === 0}>
           @file
@@ -422,6 +426,7 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         ))}
       </div>
 
+      </details>
       {mode === 'agent' ? (
         <CodeAgentPanel text={text} />
       ) : (
@@ -459,6 +464,7 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
           return (
           <div key={message.id} className="code-ai-message" data-role={message.role} data-interrupted={message.interrupted}>
             <span className="code-ai-author">{message.role === 'user' ? text.you : text.codeAI}</span>
+            <CopyTextButton value={message.content} />
             <div className="code-ai-body">
               {renderMessage(choices?.prose ?? message.content, text, onOpenFile)}
             </div>

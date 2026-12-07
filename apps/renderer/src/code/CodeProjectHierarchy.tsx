@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, FileCode2, FolderTree, Copy, Wrench, FolderOpen, Check } from 'lucide-react'
 import { developmentPreferencesSchema, type ProjectHierarchy, type DevelopmentModel } from '@openassist/shared-contracts'
@@ -227,7 +228,7 @@ export function CodeProjectHierarchy(): React.JSX.Element | null {
       if (++renderedFiles > 600) return null
       return <li key={node.id} className="code-project-file-row" data-node-id={node.id}>
         {node.readOnly ? <span className="code-project-file" title="Generated output; use Copy or Reveal. Editing is not offered from this tree."><FileCode2 size={12}/><span>{node.label} · generated</span></span> : <button className="code-project-file" aria-current={view.selected === node.id ? 'true' : undefined} onClick={() => openFile(node.path!, node.id)} title={node.path}><FileCode2 size={12}/><span>{node.label}</span></button>}
-        <button className="code-icon-button" aria-label={`Copy path ${node.path}`} onClick={() => { void navigator.clipboard.writeText(node.path!).catch(() => setError('The path could not be copied.')) }}><Copy size={11}/></button>
+        <button className="code-icon-button" aria-label={`Copy path ${node.path}`} onClick={() => { void copyText(node.path!).catch(() => setError('The path could not be copied.')) }}><Copy size={11}/></button>
         <button className="code-icon-button" aria-label={`Reveal ${node.path}`} onClick={() => { void window.desktopApi.env.revealProjectFile({ path: node.path! }).then((result) => { if (!result.ok) setError(result.error.message) }).catch(() => setError('The file could not be revealed.')) }}><FolderOpen size={11}/></button>
       </li>
     }

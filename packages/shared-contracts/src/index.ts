@@ -694,6 +694,7 @@ import {
 } from './phase11'
 
 export const IPC_CHANNELS = {
+  appCopyText: 'app:copy-text',
   appGetInfo: 'app:get-info',
   preferencesGetShell: 'preferences:get-shell',
   preferencesUpdateShell: 'preferences:update-shell',
@@ -2064,6 +2065,7 @@ export type { ComputerUseEngineReport }
 export interface DesktopApi {
   readonly projectSetup: ProjectSetupApi
   readonly app: {
+    copyText: (text: string) => Promise<boolean>
     getInfo: () => Promise<AppInfoResult>
     getSettings: () => Promise<AppSettingsResult>
     updateSettings: (patch: AppSettingsPatch) => Promise<AppSettingsResult>

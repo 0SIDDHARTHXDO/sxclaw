@@ -1,4 +1,3 @@
-import { MAX_DESKTOP_SESSION_MINUTES } from '@openassist/shared-contracts'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
@@ -433,11 +432,6 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
   const [frame, setFrame] = useState<{ pngBase64: string | null; width: number; height: number; capturedAt: number | null } | null>(null)
   const [previewFrame, setPreviewFrame] = useState<{ pngBase64: string | null; width: number; height: number; capturedAt: number | null } | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
-  const [guidance, setGuidance] = useState('')
-  const [guidanceSent, setGuidanceSent] = useState(false)
-  const [task, setTask] = useState('')
-  const [taskMinutes, setTaskMinutes] = useState(10)
-  const [taskSteps, setTaskSteps] = useState(80)
   const [error, setError] = useState<OpError<ComputerUseOp> | null>(null)
   const [note, setNote] = useState('')
   const [noteSaved, setNoteSaved] = useState(false)
@@ -492,18 +486,6 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
       setPreviewBusy(false)
       if (result.ok) setPreviewFrame(result.data)
       else setError(opError('view', result.error))
-    })
-  }
-
-  const sendGuidance = (): void => {
-    const trimmed = guidance.trim()
-    if (trimmed.length === 0) return
-    void window.desktopApi.computerUse.guide({ text: trimmed }).then((result) => {
-      if (result.ok) {
-        setGuidance('')
-        setGuidanceSent(true)
-        window.setTimeout(() => setGuidanceSent(false), 2_500)
-      } else setError(opError('guide', result.error))
     })
   }
 
@@ -618,27 +600,8 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
         </div>
         <small>{text.computerUseNoteHint}</small>
       </div>
-      <label className="settings-field">
-        {text.computerUseTask}
-        <input
-          value={task}
-          placeholder={text.computerUseTaskHint}
-          disabled={snapshot?.enabled !== true || running}
-          onChange={(event) => setTask(event.target.value)}
-        />
-      </label>
-      <div className="settings-field">
-        <label>Task time limit (minutes)<input type="number" min={1} max={MAX_DESKTOP_SESSION_MINUTES} value={taskMinutes} disabled={running} onChange={(event) => setTaskMinutes(Math.max(1, Math.min(MAX_DESKTOP_SESSION_MINUTES, Number(event.target.value) || 1)))} /></label>
-        <label>Maximum action steps<input type="number" min={1} max={200} value={taskSteps} disabled={running} onChange={(event) => setTaskSteps(Math.max(1, Math.min(200, Number(event.target.value) || 1)))} /></label>
-        <small>Primary screen only. Screen sharing and app actions still require your selected permissions. Stop, Esc or F4 cancels immediately.</small>
-      </div>
+      <p>To start or guide a task, select Computer Use in chat and send your message there.</p>
       <div className="channel-actions">
-        <button
-          type="button"
-          className="small-primary"
-          disabled={snapshot?.enabled !== true || running || task.trim().length === 0}
-          onClick={() => void window.desktopApi.computerUse.start({ task: task.trim(), maxDurationMs: taskMinutes * 60_000, maxSteps: taskSteps }).then((result) => apply(result, 'start'))}
-        >{text.computerUseStart}</button>
         <button
           type="button"
           disabled={!running}
@@ -650,22 +613,6 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
           onClick={() => void window.desktopApi.computerUse.control({ action: 'stop' }).then((result) => apply(result, 'control'))}
         >{text.computerUseAbort}</button>
       </div>
-      {running && (
-        <div className="settings-field">
-          <span><strong>{text.computerUseGuideLabel}</strong></span>
-          <div className="channel-actions">
-            <input
-              value={guidance}
-              aria-label={text.computerUseGuideLabel}
-              placeholder={text.computerUseGuidePlaceholder}
-              onChange={(event) => setGuidance(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Enter') sendGuidance() }}
-            />
-            <button type="button" disabled={guidance.trim().length === 0} onClick={sendGuidance}>{text.computerUseGuideSend}</button>
-          </div>
-          <small role="status">{guidanceSent ? text.computerUseGuideSent : text.computerUseGuideHint}</small>
-        </div>
-      )}
       {snapshot?.summary !== null && snapshot?.summary !== undefined && <small>{snapshot.summary}</small>}
       {errorRecord !== null && (
         <ErrorAnatomy key={`${errorRecord.what}\u0000${errorRecord.why}`} error={errorRecord} chrome={errorChrome} />

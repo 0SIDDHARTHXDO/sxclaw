@@ -123,6 +123,8 @@ const handle = (request: IncomingMessage, response: ServerResponse, requests: Ca
       reply = ['```json', proposalJson([{ path: '../escape.ts', action: 'modify', content: 'pwned\n' }], 'Traversal attempt'), '```'].join('\n')
     } else if (lastUser.includes('Fix it') || lastUser.includes('Fix code') || lastUser.includes('Find and fix')) {
       reply = ['```json', proposalJson([{ path: 'src/app.ts', action: 'modify', content: 'const answer = 42 // fixed by AI\n' }], 'Fix the answer'), '```'].join('\n')
+    } else if (lastUser.includes('Review the attached file')) {
+      reply = 'DEFAULT ANSWER\n' + Array.from({length:90}, (_, i) => 'Review line ' + (i + 1)).join('\n')
     } else if (lastUser.includes('Use the second provider')) {
       reply = 'SECOND PROVIDER ANSWER'
     } else if (lastUser.includes('SyntaxError: build exploded')) {
@@ -360,6 +362,7 @@ test('AI chat reviews the same exact context before streaming a real reply', asy
     // Merely opening the dock must not attach the active editor implicitly.
     const dock = page.locator('.code-ai-dock')
     await expect(dock.locator('.code-ai-chip')).toHaveCount(0)
+    await dock.getByText('Context and reasoning', {exact:true}).click()
     // A manual snapshot contains the actual selection (not expanded file lines).
     await page.locator('.code-monaco-host .view-line').nth(0).click()
     await page.keyboard.press('Control+Home')
@@ -368,7 +371,7 @@ test('AI chat reviews the same exact context before streaming a real reply', asy
     await expect(dock.locator('.code-ai-chip')).toContainText('src/app.ts (2 lines)')
     const requestsBeforeReview = provider.requests.length
     await input.fill('How does this code work?')
-    await dock.getByRole('button', { name: 'Review context (optional)', exact: true }).click()
+    await dock.getByRole('button', { name: 'Review context', exact: true }).click()
     const review = dock.locator('.code-ai-review')
     await expect(review).toBeVisible({ timeout: 30_000 })
     const selectedContext = review.locator('.code-ai-context-item[data-kind="selection"]')
@@ -413,6 +416,7 @@ test('AI file attachment sends the latest unsaved buffer and refreshes a reattac
     await expect(editor).toBeVisible({ timeout: 25_000 })
     if (!(await page.locator('.code-ai-dock').isVisible())) await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
     const dock = page.locator('.code-ai-dock')
+    await dock.getByText('Context and reasoning', {exact:true}).click()
     for (const marker of ['UNSAVED_FIRST', 'UNSAVED_LATEST']) {
       await editor.click()
       await page.keyboard.press('Control+A')
@@ -423,7 +427,7 @@ test('AI file attachment sends the latest unsaved buffer and refreshes a reattac
     await expect(dock.locator('.code-ai-chip')).toHaveCount(1)
     expect(readFileSync(join(workspace.root, 'src/app.ts'), 'utf8')).not.toContain('UNSAVED_LATEST')
     await dock.locator('.code-ai-input').fill('Review the attached file')
-    await dock.getByRole('button', { name: 'Review context (optional)', exact: true }).click()
+    await dock.getByRole('button', { name: 'Review context', exact: true }).click()
     const review = dock.locator('.code-ai-review')
     await expect(review).toBeVisible()
     const file = review.locator('.code-ai-context-item[data-kind="file"]')
@@ -434,6 +438,40 @@ test('AI file attachment sends the latest unsaved buffer and refreshes a reattac
     await expect.poll(() => provider.requests.at(-1)?.lastUser).toContain('UNSAVED_LATEST')
     expect(provider.requests.at(-1)?.lastUser).not.toContain('UNSAVED_FIRST')
     await expect(dock.locator('.code-ai-message[data-role="assistant"]').last()).toContainText('DEFAULT ANSWER')
+    const reply = dock.locator('.code-ai-message[data-role="assistant"]').last()
+    // Round-trip through the OS clipboard, restoring all original formats afterwards.
+    const log = dock.locator('.code-ai-transcript')
+    await expect.poll(() => log.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(200)
+    await log.evaluate(node => {node.scrollTop = 0})
+    await expect.poll(() => log.evaluate(node => node.scrollTop)).toBe(0)
+    await log.evaluate(node => {node.scrollTop = node.scrollHeight})
+    await expect.poll(() => log.evaluate(node => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThan(2)
+    const saved = await running.app.evaluateHandle(async ({clipboard, ClipboardItem}) => {
+      const original = await clipboard.read()
+      return Promise.all(original.map(async item => {
+        const entries = await Promise.all(item.types.map(async type => [type, await item.getType(type)] as const))
+        return new ClipboardItem(Object.fromEntries(entries))
+      }))
+    })
+    try {
+      await reply.getByRole('button', {name:'Copy', exact:true}).first().click()
+      await expect(reply.getByRole('button', {name:'Copied', exact:true}).first()).toBeVisible()
+      expect(await running.app.evaluate(({clipboard}) => clipboard.readText())).toContain('DEFAULT ANSWER')
+    } finally {
+      await running.app.evaluate(async ({clipboard}, data) => {
+        if (data.length) await clipboard.write(data)
+        else clipboard.clear()
+      }, saved)
+      await saved.dispose()
+    }
+    await dock.getByRole('button', {name:'Mode', exact:true}).click()
+    const modes = page.getByRole('listbox').last()
+    await expect(modes.getByRole('option')).toHaveCount(3)
+    await modes.getByRole('option', {name:'Code',exact:true}).click()
+    const conversation = dock.getByRole('region', {name:'Conversation',exact:true})
+    await expect(conversation).toBeVisible()
+    expect(await conversation.evaluate(node => node.clientHeight)).toBeGreaterThan(100)
+    expect(await conversation.evaluate(node => getComputedStyle(node).overflowY)).toBe('scroll')
     await page.screenshot({ path: test.info().outputPath('unsaved-ai-context.png') })
   } finally {
     await closeApp(running)

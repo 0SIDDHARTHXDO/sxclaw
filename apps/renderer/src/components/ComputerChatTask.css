@@ -19,3 +19,17 @@
 .computer-chat-task button,.computer-chat-task select { padding:5px 9px; min-height:30px; border:1px solid var(--border); border-radius:6px; color:var(--text); background:var(--surface); cursor:pointer; }
 .computer-chat-task button:not(:disabled):hover { border-color:var(--muted); }
 .computer-chat-task textarea { width:100%; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--border); }
+
+/* The operator drawer stays outside the composer and its scrolling ancestors. */
+.computer-chat-task {
+  position: fixed; z-index: 90; inset: 75px 10px 34px auto;
+  width: min(405px, calc(100vw - 20px)); box-sizing: border-box;
+  margin: 0; max-height: none; padding: 16px; align-content: start;
+  background: var(--bg-panel, #242424); color: var(--text);
+  box-shadow: 0 12px 36px #0005; scrollbar-gutter: stable;
+}
+.computer-chat-task :is(button, select, label, input, textarea, p, small, summary),
+.computer-mode-button, .computer-chat-status { font-size: 14px; line-height: 1.45; }
+.operator-preferences { display: grid; gap: 12px; min-width: 0; }
+.computer-chat-status { margin: 0 0 6px; padding-inline: 8px; max-height: 4.5em; overflow: auto; }
+.account-initial { display:grid; place-items:center; height:100%; width:100%; border-radius:50%; color:#fff; font-size:16px; font-weight:650; }

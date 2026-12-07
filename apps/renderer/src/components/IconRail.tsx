@@ -2,7 +2,7 @@ import { BrandMark } from './BrandMark'
 import { ReleaseUpdateButton } from './ReleaseUpdateButton'
 import { createPortal } from 'react-dom'
 import type { AppInfo, AppSettings, AuthStatus } from '@openassist/shared-contracts'
-import { Bot, Cpu, Loader2, LogOut, MessageSquareText, Moon, PanelLeft, PanelLeftClose, SquareCode, Sun, UserRound, X } from 'lucide-react'
+import { Bot, Cpu, Loader2, LogOut, MessageSquareText, Moon, PanelLeft, PanelLeftClose, SquareCode, Sun, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { en } from '../locales/en'
 import { useShellStore, type PrimarySection } from '../store'
@@ -47,13 +47,18 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
   const [profileName, setProfileName] = useState<{ id: string; name: string } | null>(null)
   const signedInId = auth.state === 'signed-in' ? auth.user.id : null
   useEffect(() => {
-    if (!open || !signedInId) return
+    if (!signedInId) return
     let current = true
     void window.desktopApi.profile.get().then(result => {
       if (current && result.ok) setProfileName({ id: signedInId, name: result.data.displayName })
     }).catch(() => undefined)
     return () => { current = false }
   }, [open, signedInId])
+  const accountName = auth.state === 'signed-in'
+    ? ((profileName?.id === auth.user.id && profileName.name) || auth.user.name || auth.user.email || text.profTitle)
+    : settings?.displayName || 'SXCLAW'
+  const initial = Array.from(accountName.trim())[0]?.toLocaleUpperCase() || 'S'
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -145,10 +150,10 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
         <button className="avatar-button" aria-label={text.account} title={text.account} onClick={() => setOpen(true)}>
-          {auth.state === 'signed-in' && auth.user.avatarUrl !== null ? (
-            <img src={auth.user.avatarUrl} alt="" referrerPolicy="no-referrer" />
+          {auth.state === 'signed-in' && auth.user.avatarUrl !== null && auth.user.avatarUrl !== failedAvatar ? (
+            <img src={auth.user.avatarUrl} onError={() => setFailedAvatar(auth.user.avatarUrl)} alt="" referrerPolicy="no-referrer" />
           ) : (
-            <UserRound size={18} />
+            <span className="account-initial" style={{ backgroundColor: `hsl(${(initial.codePointAt(0) ?? 0) * 47 % 360} 36% 32%)` }}>{initial}</span>
           )}
         </button>
       </div>

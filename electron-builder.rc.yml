@@ -4,9 +4,9 @@ extends: ./electron-builder.yml
 electronDist: build/electron-package-runtime
 afterSign: scripts/check-packaged-runtime.cjs
 directories:
-  output: release/windows-0.1.10-final
+  output: release/windows-0.1.11-qualified
 extraMetadata:
-  version: 0.1.10
+  version: 0.1.11
 files:
   - out/**/*
   - package.json
@@ -35,9 +35,3 @@ publish:
   provider: generic
   url: https://sxclawai.com/updates/windows/
   channel: latest
-
-
-
-
-
-

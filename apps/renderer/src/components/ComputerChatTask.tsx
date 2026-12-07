@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { ModelCapabilityCheck } from './ModelCapabilityCheck'
 import { parseChoices } from '../chat-choices'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
@@ -9,7 +10,10 @@ const apps = ['notepad.exe', 'msedge.exe', 'chrome.exe', 'firefox.exe', 'wordpad
 const labels = ['Notepad', 'Edge', 'Chrome', 'Firefox', 'WordPad', 'Microsoft Word', 'WhatsApp', 'PowerPoint']
 const activeStates = new Set(['consent', 'planning', 'running', 'paused', 'awaiting_user', 'recovering'])
 
-export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
+export function ComputerChatTask({ open, submitOnReady, onSubmitted, commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
+  open: boolean
+  submitOnReady: boolean
+  onSubmitted: () => void
   commandRef: Ref<{ send: () => void }>
   hasFiles: boolean
   draft: string
@@ -34,9 +38,7 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
   const [error, setError] = useState('')
   const [frame, setFrame] = useState('')
   const [showFrame, setShowFrame] = useState(true)
-  const [guidance, setGuidance] = useState('')
   const [result, setResult] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
   const selectedModel = models.find(item => item.id === operator)
   const [now, setNow] = useState(Date.now)
   const question = snapshot?.state === 'awaiting_user' && snapshot.currentAction ? parseChoices(snapshot.currentAction) : null
@@ -70,7 +72,7 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
   }, [])
   useEffect(() => {
     setFrame('')
-    if (!active || !showFrame || !snapshot?.sessionId) return
+    if (!open || !active || !showFrame || !snapshot?.sessionId) return
     let stopped = false
     let timer: number | undefined
     const read = async (): Promise<void> => {
@@ -83,9 +85,13 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
     }
     void read().catch(() => {})
     return () => { stopped = true; window.clearTimeout(timer) }
-  }, [active, snapshot?.sessionId, showFrame])
+  }, [open, active, snapshot?.sessionId, showFrame])
   const start = async (): Promise<void> => {
-    if (busy.current || active || readOnly || hasFiles || !snapshot || !draft.trim() || draft.trim().length > 4000) return
+    if (busy.current || active) return
+    if (readOnly) { setError('Select Ask every time in chat permissions before starting a desktop task.'); return }
+    if (hasFiles) { setError('Remove file attachments before sending a Computer Use task.'); return }
+    if (!snapshot) { setError('Desktop permissions are loading. Try Send again.'); return }
+    if (!draft.trim() || draft.trim().length > 4000) { setError('Enter a task of 1 to 4,000 characters.'); return }
     busy.current = true
     setPending(true); setError(''); setResult('')
     try {
@@ -103,7 +109,7 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
     } catch { setError('The desktop service could not start this task. Try again.') }
     finally { busy.current = false; setPending(false) }
   }
-  useImperativeHandle(commandRef, () => ({ send: () => {
+  const send = (): void => {
     if (!active) { void start(); return }
     if (!draft.trim() || busy.current) return
     if (draft.trim().length > 2000) { setError('Use at most 2,000 characters for guidance.'); return }
@@ -112,16 +118,25 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
       if (reply.ok) onStarted(draft)
       else setError(reply.error.message)
     }).catch(() => setError('Could not send guidance.')).finally(() => { busy.current = false })
-  }}))
+  }
+  useImperativeHandle(commandRef, () => ({ send }))
+  useEffect(() => {
+    if (submitOnReady && snapshot) { onSubmitted(); send() }
+  }, [submitOnReady, snapshot])
   const control = async (action: 'stop' | 'pause' | 'resume'): Promise<void> => {
     try {
       const reply = await window.desktopApi.computerUse.control({ action })
       if (!reply.ok) setError(reply.error.message)
     } catch { setError('The desktop service could not receive the control.') }
   }
-  return <section className="computer-chat-task" aria-label="Desktop task">
+  const statusMessage = error || (active ? (question?.prose ?? snapshot?.currentAction ?? snapshot?.state) : pending ? 'Waiting for permission…' : result)
+  const status = statusMessage?.includes('404')
+    ? statusMessage + ' Open Operator settings and check that the provider offers the selected vision model at its configured URL.'
+    : statusMessage
+  return <>{status && <p className="computer-chat-status" role={error ? 'alert' : 'status'}>{status}</p>}
+    {open && createPortal(<section className="computer-chat-task" aria-label="Desktop task">
     <header><strong>Computer Use</strong><span>{active ? snapshot?.state : 'Task permissions'}</span>
-      {!active && !pending && <button type="button" onClick={onClose}>Close</button>}</header>
+      <button type="button" onClick={onClose}>Close</button></header>
     {active ? <>
       <div role="status">{snapshot?.task} · {question?.prose ?? snapshot?.currentAction ?? 'Waiting for approval'}</div>
       {snapshot?.startedAt && snapshot.deadlineAt && <small>{snapshot.state === 'awaiting_user' ? 'Waiting for you' : snapshot.currentAction === 'wait' ? 'Waiting for a result' : 'Session'} · {Math.max(0,Math.floor((now-snapshot.startedAt)/60000))} min elapsed · {Math.max(0,Math.ceil((snapshot.deadlineAt-now)/60000))} min left</small>}
@@ -132,19 +147,8 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
         <button type="button" onClick={() => void control('stop')}>Stop task</button>
       </div>
       {showFrame && frame && <img src={'data:image/png;base64,' + frame} alt="Most recent screen observed by the operator" />}
-      {question && <div className="computer-task-actions" role="group" aria-label="Answer the operator">
-        {question.choices.map((choice, i) => <button type="button" key={i} onClick={() => { setGuidance(choice); inputRef.current?.focus() }}>{choice}</button>)}
-        <button type="button" onClick={() => inputRef.current?.focus()}>Other…</button>
-      </div>}
-      {snapshot?.sessionId && <form onSubmit={async event => {
-        event.preventDefault()
-        if (!guidance.trim()) return
-        try {
-          const reply = await window.desktopApi.computerUse.guide({ text: guidance.trim() })
-          if (reply.ok) setGuidance('')
-          else setError(reply.error.message)
-        } catch { setError('Could not send guidance.') }
-      }}><input ref={inputRef} aria-label="Guide the operator" placeholder="Guide the next step…" value={guidance} maxLength={2000} onChange={event => setGuidance(event.target.value)} /><button>Send guidance</button></form>}
+      {question && <div className="computer-task-actions">{question.choices.map(choice =>
+        <button key={choice} onClick={() => { onDraft(choice); onClose() }}>{choice}</button>)}</div>}
     </> : <>
       {result && <div role="status">{result}</div>}
       {snapshot?.taskReport && <details><summary>Task report</summary>
@@ -160,7 +164,7 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
       </details>}
       <p className="computer-chat-intro">Write your task in the chat box and press Send. The screen operator uses desktop snapshots. Press F4 to stop.</p>
       {hasFiles && <p role="alert">Remove chat attachments and file references before starting a desktop task.</p>}
-      <details><summary>Operator settings</summary>
+      <div className="operator-preferences">
       <details><summary>Check a signed-in account</summary>
         <p>Choose the browser you already use, then review the task. Complete any sign-in directly in the site.</p>
         {Object.entries({Gmail:'https://mail.google.com/', YouTube:'https://www.youtube.com/feed/subscriptions', WhatsApp:'https://web.whatsapp.com/'}).map(([service,url]) =>
@@ -195,10 +199,9 @@ export function ComputerChatTask({ commandRef, hasFiles, draft, models, modelRef
         <option value={0}>Use saved limit</option>{[20,40,80,120,200].map(n => <option key={n} value={n}>{n} steps</option>)}
       </select></label>
       <label>Standing instructions<textarea rows={2} maxLength={2000} value={note} onChange={event => setNote(event.target.value)} /></label>
-      </details>
-      {readOnly && <p>Change the composer permission from Read-only to Ask before starting.</p>}
-      <button type="button" disabled={pending || readOnly || !snapshot || !draft.trim() || draft.trim().length > 4000} onClick={() => void start()}>{pending ? 'Waiting for permission…' : snapshot?.enabled ? 'Review and start task' : 'Enable Computer Use and review task'}</button>
+      </div>
+      {readOnly && <p>Switch back to chat and choose Ask every time in permissions to start a desktop task.</p>}
     </>}
     {error && <p role="alert">{error}</p>}
-  </section>
+  </section>, document.body)}</>
 }

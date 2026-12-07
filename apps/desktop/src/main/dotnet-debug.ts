@@ -192,7 +192,8 @@ export function parseDotnetProject(xml: string): DotnetProjectInfo {
     }
   }
   const assembly = tagValues(withoutComments, 'AssemblyName')[0] ?? null
-  const outputType = tagValues(withoutComments, 'OutputType')[0] ?? null
+  const webSdk = /<Project\b[^>]*?\sSdk\s*=\s*["']Microsoft\.NET\.Sdk\.Web(?:\/[^"']+)?["']/iu.test(withoutComments)
+  const outputType = tagValues(withoutComments, 'OutputType')[0] ?? (webSdk ? 'Exe' : null)
   return { targetFrameworks: frameworks, assemblyName: assembly, outputType }
 }
 

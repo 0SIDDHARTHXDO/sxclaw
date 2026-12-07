@@ -87,3 +87,16 @@
   .code-workspace-path { display: none; }
   .code-topbar { gap: 8px; padding-inline: 10px; }
 }
+
+.code-ai-dock .ide-chat-options { flex: none; min-width: 0; max-height: 30vh; overflow: auto; border-bottom: 1px solid var(--border); }
+.ide-chat-options > summary { cursor:pointer; padding:7px 12px; font-size:14px; color:var(--muted); }
+.code-ai-dock .ide-agent-scroll, .code-ai-dock .code-ai-transcript { flex:1 1 0; min-height:0; overflow-y:scroll; scrollbar-gutter:stable; overscroll-behavior:contain; }
+.code-ai-dock .ide-agent-scroll { padding:6px 10px; }
+.code-ai-dock .ide-agent-scroll .code-agent-activity { overflow:visible; max-height:none; padding:8px 0; }
+.code-ai-dock .code-agent-history { display:grid; gap:12px; }
+.code-ai-dock .code-agent-history article { padding:10px 12px; border:1px solid var(--border); border-radius:8px; }
+.code-ai-dock :is(.code-agent-summary, .code-ai-body, .code-ai-input, .code-agent-activity-row) { font-size:14px; line-height:1.5; user-select:text; }
+.code-ai-dock .code-agent-controls { flex:none; border-top:1px solid var(--border); }
+.code-ai-dock .ide-copy-text { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; margin-inline-start:8px; font-size:12px; cursor:pointer; border-radius:4px; border:1px solid var(--border); }
+.code-ai-dock .ide-copy-text:hover { background:var(--bg-panel); }
+.code-ai-dock .code-agent-model-note, .code-ai-dock .code-agent-verify-note { margin:2px 8px; }

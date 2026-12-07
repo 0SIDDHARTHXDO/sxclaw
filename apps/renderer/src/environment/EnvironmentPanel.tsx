@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 /**
  * The Environment surface (arreui Part E: E15, E16, E17).
  *
@@ -269,7 +270,7 @@ export function EnvironmentPanel({ text }: { text: LocalizedText }): React.JSX.E
     const value = shellExport(plan, shellPlatformFor(profile?.os ?? null))
     try {
       if (navigator.clipboard === undefined) throw new Error('clipboard unavailable')
-      await navigator.clipboard.writeText(value)
+      await copyText(value)
       setCopyState('copied')
     } catch {
       setCopyState('failed')

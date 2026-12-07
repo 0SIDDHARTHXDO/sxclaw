@@ -1,3 +1,4 @@
+import { CopyTextButton } from '../components/CopyTextButton'
 import { parseChoices } from '../chat-choices'
 import { NativeSelect } from '../primitives/Select'
 import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
@@ -139,6 +140,12 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const errorRecord = useMemo(() => (error === null ? null : agentErrorToSx(error, text)), [error, text])
   const auditErrorRecord = useMemo(() => (auditError === null ? null : agentErrorToSx(auditError, text)), [auditError, text])
 
+  const transcript = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  useEffect(() => { follow.current = true }, [sessionId])
+  useEffect(() => {
+    if (follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
+  }, [messages, activities, streamingText, summary])
   const composerElement = useRef<HTMLTextAreaElement>(null)
   const [composer, setComposer] = useState('')
   const [showTimeline, setShowTimeline] = useState(false)
@@ -201,6 +208,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
   return (
     <div className="code-agent-panel" aria-label={text.codeAgentTitle} data-active={active || undefined} data-state={turnState ?? undefined}>
+      <details className="ide-chat-options"><summary>Conversation settings</summary>
       <div className="code-agent-perm-row">
         <NativeSelect aria-label="Agent conversation" value={sessionId ?? ''} disabled={active} onChange={event => { if (event.target.value) void openSession(event.target.value); else newSession() }}>
           <option value="">New Agent conversation</option>
@@ -227,11 +235,16 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       </div>
       <p id={permHintId} className="code-agent-perm-hint">{text.codeAgentPermHint}</p>
 
+      </details>
       <div className="code-agent-status" data-state={turnState ?? 'idle'}>
         {active && <Loader size={12} className="code-spin" />}
         <span>{stateLabel}</span>
       </div>
 
+      <div className="ide-agent-scroll" role="region" aria-label="Conversation" tabIndex={0} ref={transcript} onScroll={event => {
+        const node = event.currentTarget
+        follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48
+      }}>
       {plan.length > 0 && (
         <section className="code-agent-plan" aria-label={text.codeAgentPlanTitle}>
           <p className="code-agent-plan-title">{text.codeAgentPlanTitle}</p>
@@ -256,6 +269,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
           return <article key={message.id} className="code-agent-summary" data-role={message.role}>
           <strong>{message.role === 'user' ? 'You' : 'Agent'}</strong>
+          {message.content && <CopyTextButton value={message.content} />}
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{(choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : '')}</p>
           {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
@@ -367,6 +381,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         />
       )}
 
+      </div>
       <div className="code-agent-controls">
         {active ? (
           <>

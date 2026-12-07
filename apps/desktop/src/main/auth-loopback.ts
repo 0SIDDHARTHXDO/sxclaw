@@ -149,17 +149,18 @@ export class AuthLoopbackServer {
     if (request.method === 'GET' && request.url?.startsWith('/auth/return?')) {
       const url = new URL(request.url, 'http://127.0.0.1')
       const code = url.searchParams.get('code') ?? ''
+      const flow = url.searchParams.get('flow') ?? 'google'
       if (request.headers.host !== `127.0.0.1:${this.#port}` ||
-          url.searchParams.get('ticket') !== this.navigationTicket || !CODE_PATTERN.test(code)) {
+          (flow !== 'google' && flow !== 'signup') || url.searchParams.get('ticket') !== this.navigationTicket || !CODE_PATTERN.test(code)) {
         this.#send(response, 403, { ok: false }, null)
         return
       }
-      const outcome = await this.#onDelivery({ flow: 'google', code, error: null }).catch(() => 'ignored')
+      const outcome = await this.#onDelivery({ flow, code, error: null }).catch(() => 'ignored')
       response.writeHead(outcome === 'signed-in' ? 200 : 409, {
         'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff'
       })
-      response.end(outcome === 'signed-in' ? 'Signed in to SXCLAW. You can close this tab.' : 'Sign-in could not be completed. Return to SXCLAW and start Google sign-in again.')
+      response.end(outcome === 'signed-in' ? 'Signed in to SXCLAW. You can close this tab.' : 'Sign-in could not be completed. Return to SXCLAW and request a fresh sign-in or confirmation link.')
       return
     }
     const origin = typeof request.headers.origin === 'string' ? request.headers.origin : null

@@ -67,13 +67,13 @@ let unsubscribeComposerOptions: (() => void) | null = null
 const PAGE_SIZE = 50
 const readModeOptions = (mode: 'chat' | 'agent', sessionId: string | null) => {
   const saved = readComposerOptions(mode === 'chat' ? 'code-chat' : 'code-agent', sessionId)
-  return { ...saved, profile: mode === 'chat' ? 'chat' as const : saved.profile === 'chat' || saved.profile === 'computer' ? 'code' as const : saved.profile }
+  return { ...saved, profile: mode === 'chat' ? 'chat' as const : saved.profile === 'chat' || saved.profile === 'computer' || saved.profile === 'debug' ? 'code' as const : saved.profile }
 }
 const readOptions = (sessionId: string | null) => {
   const legacy = readComposerOptions('code', sessionId)
   const mode = legacy.profile === 'chat' || legacy.profile === 'computer' ? 'chat' : 'agent'
   const saved = readModeOptions(mode, sessionId)
-  return saved.modelRef === null ? { ...legacy, profile: mode === 'chat' ? 'chat' as const : legacy.profile === 'computer' ? 'code' as const : legacy.profile } : saved
+  return saved.modelRef === null ? { ...legacy, profile: mode === 'chat' ? 'chat' as const : legacy.profile === 'computer' || legacy.profile === 'debug' ? 'code' as const : legacy.profile } : saved
 }
 export const useAIDockStore = create<AIDockState>((set, get) => {
   let modelRequest = 0

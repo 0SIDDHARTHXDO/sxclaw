@@ -719,6 +719,8 @@ const desktopApi: DesktopApi = Object.freeze({
     cancel: async (input: Parameters<ProjectSetupApi['cancel']>[0]) => projectSetupResultSchema.parse(await ipcRenderer.invoke(PROJECT_SETUP_CHANNELS.cancel, projectSetupIdInputSchema.parse(input)))
   }),
   app: Object.freeze({
+    copyText: async (text: string) => typeof text === 'string' && text.length <= 4_194_304 &&
+      (await ipcRenderer.invoke(IPC_CHANNELS.appCopyText, text)) === true,
     getInfo: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.appGetInfo)
       return appInfoResultSchema.parse(response)

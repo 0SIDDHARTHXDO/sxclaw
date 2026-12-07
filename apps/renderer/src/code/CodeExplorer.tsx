@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 /**
  * CodeExplorer — lazy-loaded workspace tree (PRDIDE FR-CODE-007…012).
  *
@@ -261,7 +262,7 @@ const commitInline = useCallback(async (): Promise<void> => {
         if (entry !== null) setPendingDelete(entry)
         break
       case 'copy-path':
-        if (entry !== null) void navigator.clipboard.writeText(entry.path).catch(() => undefined)
+        if (entry !== null) void copyText(entry.path).catch(() => undefined)
         break
       case 'refresh':
         void refreshShown(showIgnored)

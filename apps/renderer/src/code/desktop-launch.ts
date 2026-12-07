@@ -6,12 +6,17 @@ import { useDebugStore } from './debug-store'
 let launching = false
 
 function owningProject(models: DevelopmentModel[], file: string | null): DevelopmentModel {
-  if (models.length === 1) return models[0]!
-  if (file) {
-    const owners = models.filter(model => model.project === file || model.files.includes(file) ||
-      model.targetDetails?.some(target => target.sources.includes(file)))
-    if (owners.length === 1) return owners[0]!
-  }
+  const explicit = models.find(model => model.project === file)
+  if (explicit) return explicit
+  const runnable = models.filter(model => model.kind !== 'dotnet' ||
+    (!model.testProject && model.facts.some(fact => fact.label === 'Output type' && /^(win)?exe$/i.test(fact.value))))
+  const owners = runnable.filter(model => file && (model.files.includes(file) ||
+    model.targetDetails?.some(target => target.sources.includes(file))))
+  if (owners.length === 1) return owners[0]!
+  const solution = runnable.filter(model => file && model.solutions?.includes(file))
+  if (solution.length === 1) return solution[0]!
+  if (runnable.length === 1) return runnable[0]!
+  if (models.length && !runnable.length) throw new Error('Only library or test projects were found. Use Build or Test in Project tools, or open the folder containing the startup application.')
   throw new Error(models.length ? 'Open the project file or a source file belonging to one project, or run the project directly from Languages → Project tools.' : 'No CMake or .NET project was detected in this folder.')
 }
 

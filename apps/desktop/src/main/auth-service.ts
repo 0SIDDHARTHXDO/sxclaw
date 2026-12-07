@@ -926,7 +926,7 @@ export class AuthService {
    * straight to this process even if the OS will not open `axiom://`.
    */
   #callbackUrl(flow: FlowKind): string {
-    if (flow === 'google' && this.#googleReturnOrigin) {
+    if ((flow === 'google' || (flow === 'signup' && this.#navigationTicket && this.#loopbackPort !== null)) && this.#googleReturnOrigin) {
       const url = new URL('/auth/callback/', this.#googleReturnOrigin)
       url.searchParams.set('flow', flow)
       if (this.#loopbackPort !== null) url.searchParams.set('port', String(this.#loopbackPort))

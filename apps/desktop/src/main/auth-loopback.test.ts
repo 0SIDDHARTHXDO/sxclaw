@@ -66,6 +66,14 @@ describe('auth loopback receiver', () => {
     expect(delivered).toEqual([{ flow: 'google', code: CODE, error: null }])
   })
 
+  it('returns email confirmation to the originating desktop signup', async () => {
+    const { server, port, delivered } = await start()
+    const path = '/auth/return?code=' + CODE + '&ticket=' + server.navigationTicket
+    expect((await request(port, path + '&flow=recovery', null)).status).toBe(403)
+    expect((await request(port, path + '&flow=signup', null)).status).toBe(200)
+    expect(delivered).toEqual([{ flow: 'signup', code: CODE, error: null }])
+  })
+
   it('delivers a Google code to the auth service and tells the page it is signed in', async () => {
     const { port, delivered } = await start()
     const response = await request(port, `/auth/callback?flow=google&code=${CODE}`, SITE)

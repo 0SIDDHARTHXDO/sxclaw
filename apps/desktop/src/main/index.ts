@@ -50,6 +50,7 @@ import { fileURLToPath } from 'node:url'
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -7435,6 +7436,11 @@ function registerIpcHandlers(
       profile.update(payload, { displayName: auth.currentDisplayName() })
   )
 
+  handle(IPC_CHANNELS.appCopyText, async (_event, text: unknown) => {
+    if (typeof text !== 'string' || text.length > 4_194_304) return false
+    await clipboard.writeText(text)
+    return true
+  })
   handle(IPC_CHANNELS.appGetInfo, (): AppInfoResult => {
     const platform = platformSchema.safeParse(process.platform)
 

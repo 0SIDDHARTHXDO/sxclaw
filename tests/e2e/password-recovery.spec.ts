@@ -84,6 +84,7 @@ test('signup offers a link or code, rejects a wrong code and opens the profile a
     const identity = page.locator('.account-identity')
     await expect(identity.getByText('profile.fixture@example.com')).toBeVisible()
     await expect(identity.locator('strong')).toHaveText('Casey Updated')
+    await expect(page.locator('.avatar-button .account-initial')).toHaveText('C')
     const rows = await identity.locator(':scope > *').evaluateAll(elements => elements.map(element => {
       const rect = element.getBoundingClientRect()
       return [rect.top, rect.bottom]

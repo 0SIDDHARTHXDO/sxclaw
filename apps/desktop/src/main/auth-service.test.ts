@@ -392,6 +392,21 @@ describe('AuthService', () => {
     expect(requests[0]?.body).toMatchObject({ data: { full_name: 'Casey', signup_method: method } })
   })
 
+  it('redeems a signup returned to the initiating desktop without a browser app prompt', async () => {
+    const ticket = '7'.repeat(64)
+    const { fetchImpl, requests } = scriptedFetch(
+      () => jsonResponse({ id: 'user-1', email: 'person@example.com' }),
+      () => jsonResponse(sessionPayload)
+    )
+    const { service } = createService(fetchImpl, { siteUrl: SITE, googleReturnOrigin: SITE, navigationTicket: ticket, loopbackPort: 32009 })
+    await service.signUpWithPassword('person@example.com', 'brand-new-pw', 'Casey', 'link')
+    const link = new URL(new URL(requests[0]!.url).searchParams.get('redirect_to')!)
+    expect(link.origin + link.pathname).toBe(SITE + '/auth/callback/')
+    expect(Object.fromEntries(link.searchParams)).toEqual({ flow:'signup', port:'32009', ticket })
+    expect(await service.handleLoopbackDelivery({ flow:'signup', code:'email-code-1', error:null })).toBe('signed-in')
+    expect(service.status()).toMatchObject({ ok:true, data:{state:'signed-in'} })
+  })
+
   it('points the confirmation link at the website with a PKCE challenge, and the link signs in', async () => {
     const { fetchImpl, requests } = scriptedFetch(
       () => jsonResponse({ id: 'user-1', email: 'person@example.com' }),

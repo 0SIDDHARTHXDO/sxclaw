@@ -1,3 +1,4 @@
+import { copyText } from '../copy-text'
 import { NativeSelect } from "../primitives/Select"
 /**
  * Session J — extension Output channels rendered in the real bottom dock.
@@ -50,7 +51,7 @@ export function CodeOutputPanel({ text }: { text: LocalizedText }): React.JSX.El
           title={text.codeOutputCopy}
           aria-label={text.codeOutputCopy}
           disabled={active === undefined || active.text.length === 0}
-          onClick={() => { if (active !== undefined) void navigator.clipboard.writeText(active.text) }}
+          onClick={() => { if (active !== undefined) void copyText(active.text) }}
         >
           <Copy size={12} />
         </button>

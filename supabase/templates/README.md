@@ -16,9 +16,12 @@ Supabase. Old messages keep their original link. Request a new message after
 deploying the website and saving the template.
 
 The Google provider keeps its existing Supabase OAuth callback in Google Cloud.
-After consent the branded SXCLAW page delivers the authorization code to the
-running app, which restores and focuses its window. The browser can ask for
-local-network access. When delivery is blocked, the page offers Open SXCLAW.
+On Windows 0.1.11 and later, the branded callback returns Google sign-in and
+email-link signup to the running desktop app on the same PC. The app exchanges
+the one-time code with its own PKCE verifier, then restores and focuses its
+window. Keep SXCLAW open while confirming. A link opened on another device or
+after quitting the app can confirm the address. Sign in on the desktop in that
+case. Older confirmation emails retain the callback created by the earlier build.
 
 For signup by link or code, turn on Confirm email in Authentication settings, and
 use confirm-signup.html as the Confirm signup email body. The template reads
