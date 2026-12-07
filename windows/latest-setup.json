@@ -1,8 +1,8 @@
 {
-  "version": "0.1.9",
-  "assetId": 845746600,
-  "filename": "SXCLAW-Setup-0.1.9-x64.exe",
-  "releaseNotes": "Choose your username and signup verification method. Account, remote and update controls now show hover and press feedback.",
-  "size": 285520715,
-  "sha512": "GulCgFhu/dh+/XIDjhK3n+HH66DkjBtx/wLr2Z2ooFgZdzSlzjM6EgysuCYgst2pCcDO4jACi3ldw00r7e4QUA=="
+  "version": "0.1.10",
+  "assetId": 845772983,
+  "filename": "SXCLAW-Setup-0.1.10-x64.exe",
+  "releaseNotes": "- Select Computer Use directly in the chat composer. Send a task from the regular input and approve it in the app.\n- Configure the screen operator, allowed apps, approvals, time and step limits, and instructions in chat. Send follow-up guidance during a running session.\n- Readable controls in Settings and visible feedback when checking for updates.\n- Signup asks for a username and a verification method. With the updated Supabase template the email contains the selected method only.",
+  "size": 285522330,
+  "sha512": "mOTdzefUtbuYi7l20kX3x2lbbDYUH/JNzKfT9bV53WiiVMH1bh/ZUt0sZ4jmZH7faYNU892RieqXtNakeuiXOw=="
 }
