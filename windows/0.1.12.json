@@ -1,0 +1,8 @@
+{
+  "version": "0.1.12",
+  "assetId": 846447127,
+  "filename": "SXCLAW-Setup-0.1.12-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.12 for Windows\n\nChat has three choices: Talk, Web Search, and Plan. Computer Use is separate and starts only when you select it and send a task. Turning it off restores your previous chat mode. Opening another conversation or restarting the app leaves desktop control off.\nWeb Search uses the configured search provider and returns sources through chat. If setup is needed, the composer keeps your draft and points you to Settings > Models.\nIncludes the 0.1.11 improvements to the operator side panel, profile initials, IDE conversation scrolling and clipboard, mixed .NET projects, and email signup return.",
+  "size": 285518331,
+  "sha512": "LcQTbMvd95r5RvfjbR9WudNleiRIWGI4LECrKMkqOzV/v7ZDgy+YYT9hhlhaXEBuf5O2S6XvErWGSBxqQOUiTw=="
+}
