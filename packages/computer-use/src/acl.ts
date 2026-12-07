@@ -42,7 +42,7 @@ const PASSWORD_MANAGER_EXES = new Set([
   'dashlane.exe'
 ])
 
-const SELF_EXES = new Set(['openassist.exe', 'electron.exe'])
+const SELF_EXES = new Set(['openassist.exe', 'sxclaw.exe', 'electron.exe'])
 
 export const INPUT_ACTIONS = new Set([
   'left_click',
@@ -90,7 +90,10 @@ export class AppAccessControl {
   readonly #session = new Map<string, AppTier>()
   readonly #remembered = new Map<string, AppTier>()
 
-  constructor(remembered: readonly AppGrant[] = []) {
+  readonly #inputScope: ReadonlySet<string> | undefined
+
+  constructor(remembered: readonly AppGrant[] = [], inputScope?: readonly string[]) {
+    this.#inputScope = inputScope && new Set(inputScope.map(normalizeExe))
     for (const grant of remembered) {
       if (grant.remembered) this.#remembered.set(normalizeExe(grant.exe), grant.tier)
     }
@@ -133,6 +136,7 @@ export class AppAccessControl {
     }
     const resolved = this.resolve(window.exe)
     const tier = resolved.tier === 'prompt' ? 'blocked' : resolved.tier
+    if (this.#inputScope && !this.#inputScope.has(normalizeExe(window.exe)) && (tier === 'click' || tier === 'full')) return { ...window, tier: 'read' }
     return { ...window, tier }
   }
 
@@ -149,6 +153,7 @@ export class AppAccessControl {
       action === 'file_exists' ||
       action === 'read_file_head' ||
       action === 'list_processes' ||
+      action === 'web_search' ||
       action === 'http_get' ||
       action === 'code_index' ||
       action === 'code_read' ||

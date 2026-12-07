@@ -53,10 +53,11 @@ public static class CuNative {
   }
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-  [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] p, int cb);
+  [DllImport("user32.dll", SetLastError=true)] public static extern uint SendInput(uint n, INPUT[] p, int cb);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
@@ -64,6 +65,43 @@ public static class CuNative {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint from, uint to, bool attach);
+
+  // The consent dialog owns the foreground input queue. Join it only for this
+  // specific activation, detach immediately and let the caller verify the HWND.
+  private delegate bool WindowVisitor(IntPtr hwnd, IntPtr context);
+  [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visit, IntPtr context);
+  [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
+  [DllImport("dwmapi.dll", EntryPoint="DwmGetWindowAttribute")] public static extern int FrameBounds(IntPtr hwnd, int attr, out RECT value, int size);
+  public static IntPtr[] VisibleWindows() {
+    var windows = new System.Collections.Generic.List<IntPtr>();
+    EnumWindows(delegate(IntPtr hwnd, IntPtr unused) {
+      int cloaked;
+      if (IsWindowVisible(hwnd) && (DwmGetWindowAttribute(hwnd, 14, out cloaked, 4) != 0 || cloaked == 0)) windows.Add(hwnd);
+      return true;
+    }, IntPtr.Zero);
+    return windows.ToArray();
+  }
+
+  public static void ActivateReviewedWindow(IntPtr target) {
+    var foreground = GetForegroundWindow();
+    if (foreground == target) return;
+    uint processId;
+    var foregroundThread = GetWindowThreadProcessId(foreground, out processId);
+    var currentThread = GetCurrentThreadId();
+    var attached = foregroundThread != 0 && foregroundThread != currentThread &&
+      AttachThreadInput(currentThread, foregroundThread, true);
+    try {
+      BringWindowToTop(target);
+      SetForegroundWindow(target);
+    } finally {
+      if (attached) AttachThreadInput(currentThread, foregroundThread, false);
+    }
+  }
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("dwmapi.dll")] public static extern int DwmFlush();
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
   [DllImport("user32.dll")] public static extern uint SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
   [DllImport("user32.dll")] public static extern bool OpenClipboard(IntPtr h);
@@ -77,7 +115,10 @@ public static class CuNative {
   public static INPUT UnicodeKey(ushort scan, uint flags) {
     INPUT i = new INPUT(); i.type = 1; i.u.ki.wVk = 0; i.u.ki.wScan = scan; i.u.ki.dwFlags = flags | 0x0004; return i;
   }
-  public static void Send(INPUT[] inputs) { SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT))); }
+  public static void Send(INPUT[] inputs) {
+    if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT))) != inputs.Length)
+      throw new InvalidOperationException("Windows did not deliver the requested input (error " + Marshal.GetLastWin32Error() + ").");
+  }
 }
 "@
 
@@ -144,11 +185,14 @@ function Convert-Window($hwnd) {
   [void][CuNative]::GetWindowThreadProcessId($hwnd, [ref]$processId)
   $rect = New-Object CuNative+RECT
   [void][CuNative]::GetWindowRect($hwnd, [ref]$rect)
+  $captureRect = New-Object CuNative+RECT
+  if ([CuNative]::FrameBounds($hwnd, 9, [ref]$captureRect, 16) -ne 0) { $captureRect = $rect }
   $exe = Get-Exe $processId
   $name = ''
   if ($exe) { $name = [IO.Path]::GetFileName($exe) }
   return @{
     hwnd = [int64]$hwnd
+    captureRect = @{ x = $captureRect.Left; y = $captureRect.Top; width = $captureRect.Right - $captureRect.Left; height = $captureRect.Bottom - $captureRect.Top }
     title = $title
     className = $class
     pid = [int]$processId
@@ -197,18 +241,27 @@ function Invoke-Capture($blocked) {
   }
 }
 
-function Convert-Element($el) {
+# The standard Windows file chooser may expose its filename combo with no
+# accessible name. Its documented control ID (cmb13) identifies it in #32770.
+function Get-ControlName($el, $isFileDialog) {
+  $name = $el.Current.Name
+  if (!$name -and $isFileDialog -and $el.Current.AutomationId -eq '1148' -and $el.Current.ClassName -eq 'ComboBoxEx32') { return 'File name' }
+  return $name
+}
+
+function Convert-Element($el, $owner, $isFileDialog) {
   $name = ''
   $aid = ''
   $cls = ''
-  try { $name = $el.Current.Name } catch {}
+  try { $name = Get-ControlName $el $isFileDialog } catch {}
   try { $aid = $el.Current.AutomationId } catch {}
   try { $cls = $el.Current.ClassName } catch {}
   $role = ''
   try { $role = $el.Current.ControlType.ProgrammaticName } catch {}
   $id = [string]$script:nextId
   $script:nextId++
-  $script:elements[$id] = $el
+  $script:elements[$id] = @{ element = $el; owner = $owner }
+  if ($script:elements.Count -gt 1024) { $script:elements.Remove([string]([int]$id - 1024)) }
   $rect = $null
   try { $rect = $el.Current.BoundingRectangle } catch {}
   $measurable = Test-RectUsable $rect
@@ -251,9 +304,13 @@ function Convert-Element($el) {
   }
 }
 
-function Invoke-Find($query) {
-  $root = [System.Windows.Automation.AutomationElement]::RootElement
+function Invoke-Find($query, $expectedHwnd) {
+  $handle = [CuNative]::GetForegroundWindow()
+  if ($handle -eq [IntPtr]::Zero) { return ,@() }
+  if ($null -ne $expectedHwnd -and $handle.ToInt64() -ne [int64]$expectedHwnd) { throw 'The active window changed. Inspect the screen again.' }
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
   $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsControlElementProperty), $true
+  $isFileDialog = $root.Current.ClassName -eq '#32770'
   $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
   $q = [string]$query
   $out = @()
@@ -265,14 +322,14 @@ function Invoke-Find($query) {
       $aid = ''
       $cls = ''
       $role = ''
-      try { $name = $el.Current.Name } catch {}
+      try { $name = Get-ControlName $el $isFileDialog } catch {}
       try { $aid = $el.Current.AutomationId } catch {}
       try { $cls = $el.Current.ClassName } catch {}
       try { $role = $el.Current.ControlType.ProgrammaticName } catch {}
       $blob = ($name + ' ' + $aid + ' ' + $cls + ' ' + $role)
       if (($blob -notmatch [regex]::Escape($q)) -and ($blob.ToLower().IndexOf($q.ToLower()) -lt 0)) { continue }
     }
-    $out += Convert-Element $el
+    $out += Convert-Element $el $handle $isFileDialog
     $count++
   }
   # Preserve the array when UI Automation finds exactly one control.
@@ -282,7 +339,7 @@ function Invoke-Find($query) {
 $vk = @{
   enter = 0x0D; tab = 0x09; esc = 0x1B; escape = 0x1B; backspace = 0x08; delete = 0x2E; space = 0x20
   up = 0x26; down = 0x28; left = 0x25; right = 0x27; home = 0x24; end = 0x23
-  a = 0x41; c = 0x43; s = 0x53; v = 0x56; x = 0x58; z = 0x5A; f4 = 0x73
+  w = 0x57; d = 0x44; k = 0x4B; j = 0x4A; l = 0x4C; t = 0x54; f = 0x46; o = 0x4F; a = 0x41; c = 0x43; s = 0x53; v = 0x56; x = 0x58; z = 0x5A; f4 = 0x73
   ctrl = 0x11; shift = 0x10; alt = 0x12; win = 0x5B
 }
 
@@ -290,7 +347,8 @@ function Send-Key($combo) {
   $parts = $combo.ToLower().Split('+')
   $mods = @()
   $key = $parts[-1]
-  foreach ($p in $parts[0..($parts.Length-2)]) {
+  for ($index = 0; $index -lt $parts.Length - 1; $index++) {
+    $p = $parts[$index]
     if ($vk.ContainsKey($p)) { $mods += [uint16]$vk[$p] }
   }
   if (-not $vk.ContainsKey($key)) { throw "Key $key is not allowlisted." }
@@ -300,6 +358,12 @@ function Send-Key($combo) {
   $inputs += [CuNative]::Key([uint16]$vk[$key], 2)
   for ($i = $mods.Length - 1; $i -ge 0; $i--) { $inputs += [CuNative]::Key($mods[$i], 2) }
   [CuNative]::Send($inputs)
+}
+
+function Assert-KeyboardTarget($expected) {
+  if ($null -ne $expected -and [CuNative]::GetForegroundWindow().ToInt64() -ne [int64]$expected) {
+    throw 'The active window changed. Inspect the screen again before sending keyboard input.'
+  }
 }
 
 function Assert-NotStopped {
@@ -328,8 +392,24 @@ while ($true) {
       }
       'listWindows' {
         $windows = @()
-        Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object {
-          $w = Convert-Window $_.MainWindowHandle
+        $foreground = [CuNative]::GetForegroundWindow()
+        $front = Convert-Window $foreground
+        $ordered = @([CuNative]::VisibleWindows())
+        if ($front) {
+          # EnumWindows returns top-level windows in Z order. Keep obscuring rectangles
+          # for an independent thumbnail of the foreground application.
+          $above = @()
+          foreach ($handle in $ordered) {
+            if ($handle -eq $foreground) { $front['occludedBy'] = $above; break }
+            if ([CuNative]::IsIconic($handle)) { continue }
+            $bounds = New-Object CuNative+RECT
+            if (-not [CuNative]::GetWindowRect($handle, [ref]$bounds)) { break }
+            $above += @{x=$bounds.Left;y=$bounds.Top;width=$bounds.Right-$bounds.Left;height=$bounds.Bottom-$bounds.Top}
+          }
+          $windows += $front
+        }
+        $ordered | Where-Object { $_ -ne $foreground } | ForEach-Object {
+          $w = Convert-Window $_
           if ($w) { $windows += $w }
         }
         Out-Json $id $true $windows $null
@@ -340,21 +420,27 @@ while ($true) {
         $hwnd = [CuNative]::WindowFromPoint($p)
         Out-Json $id $true (Convert-Window $hwnd) $null
       }
-      'findElements' { Out-Json $id $true (Invoke-Find $req.query) $null }
+      'findElements' { Out-Json $id $true (Invoke-Find $req.query $req.expectedHwnd) $null }
       'invokeElement' {
         Assert-NotStopped
-        $el = $script:elements[[string]$req.elementId]
-        if ($null -eq $el) { throw 'Element id is stale. Call find_element again.' }
-        $el.SetFocus()
-        $invoked = $false
-        try {
-          $ip = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          if ($ip) { $ip.Invoke(); $invoked = $true }
-        } catch {}
-        if (-not $invoked) {
+        $entry = $script:elements[[string]$req.elementId]
+        if (!$entry -or [CuNative]::GetForegroundWindow() -ne $entry.owner) { throw 'The control is stale. Find it again in the active window.' }
+        $el = $entry.element
+        if ($el.Current.IsOffscreen -or !$el.Current.IsEnabled) { throw 'The control is no longer available.' }
+        $pattern = $null
+        # Browser file pickers require a user gesture. Deliver a real click on a visible
+        # button when its hit point belongs to the reviewed window.
+        $usePointer = $el.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button
+        if (!$usePointer -and $el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+          $pattern.Invoke()
+        } else {
           $r = $el.Current.BoundingRectangle
-          if (-not (Test-RectUsable $r)) { throw 'Element has no measurable bounds; refusing to click an unmeasurable target.' }
-          [void][CuNative]::SetCursorPos([int]($r.X + $r.Width/2), [int]($r.Y + $r.Height/2))
+          if (-not (Test-RectUsable $r)) { throw 'Element has no measurable bounds.' }
+          $point = New-Object CuNative+POINT
+          $point.X = [int]($r.X + $r.Width/2)
+          $point.Y = [int]($r.Y + $r.Height/2)
+          if ([CuNative]::GetAncestor([CuNative]::WindowFromPoint($point),2) -ne $entry.owner) { throw 'Another window covers this control. Inspect the screen again.' }
+          [void][CuNative]::SetCursorPos($point.X,$point.Y)
           [CuNative]::Send(@([CuNative]::Mouse(2,0), [CuNative]::Mouse(4,0)))
         }
         Out-Json $id $true @{ ok = $true; note = 'invoked' } $null
@@ -362,24 +448,72 @@ while ($true) {
       'focusWindow' {
         Assert-NotStopped
         $needle = [string]$req.title
-        $hit = Get-Process | Where-Object { $_.MainWindowTitle -and $_.MainWindowTitle.ToLower().Contains($needle.ToLower()) } | Select-Object -First 1
-        if (-not $hit) { throw "No window title contains $needle" }
-        [void][CuNative]::ShowWindow($hit.MainWindowHandle, 9)
-        [void][CuNative]::SetForegroundWindow($hit.MainWindowHandle)
-        Out-Json $id $true @{ ok = $true; note = $hit.MainWindowTitle } $null
+        if (-not $needle.Trim()) { throw 'Enter the window title.' }
+        $matchesFound = @([CuNative]::VisibleWindows() | ForEach-Object {
+          $title = New-Object System.Text.StringBuilder 512
+          [void][CuNative]::GetWindowText($_, $title, $title.Capacity)
+          if ($title.ToString().IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $_ }
+        })
+        if ($matchesFound.Count -ne 1) { throw 'Choose one visible window with a unique title.' }
+        $targetHandle = $matchesFound[0]
+        $hit = Convert-Window $targetHandle
+        if ($null -eq $hit -or $hit.elevated) { throw 'This window cannot receive desktop input.' }
+        if ([CuNative]::IsIconic($targetHandle)) { [void][CuNative]::ShowWindow($targetHandle, 9) }
+        [CuNative]::ActivateReviewedWindow($targetHandle)
+        for ($check = 0; $check -lt 10 -and [CuNative]::GetForegroundWindow() -ne $targetHandle; $check++) {
+          Start-Sleep -Milliseconds 40
+        }
+        if ([CuNative]::GetForegroundWindow() -ne $targetHandle) { throw 'Windows kept another window in focus. Select the requested window and retry.' }
+        if ([CuNative]::IsIconic($targetHandle)) { throw 'The requested window is still minimized. Restore it before continuing.' }
+        [void][CuNative]::DwmFlush()
+        Out-Json $id $true @{ ok = $true; note = $hit.title } $null
       }
       'openApplication' {
         Assert-NotStopped
         $name = [string]$req.name
         if ($name -match '[;&|<>\`$]') { throw 'Refusing shell metacharacters in application path.' }
+        if ($name -match '^[a-zA-Z0-9][a-zA-Z0-9 _.()-]*$') {
+          if (!$name.EndsWith('.exe',[StringComparison]::OrdinalIgnoreCase)) { $name += '.exe' }
+          $paths = @('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths', 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths')
+          $candidates = @()
+          foreach ($parent in $paths) {
+            $entry = Get-Item -LiteralPath (Join-Path $parent $name) -ErrorAction SilentlyContinue
+            if ($entry) { $candidates += [Environment]::ExpandEnvironmentVariables(([string]$entry.GetValue('')).Trim('"')) }
+          }
+          if ($name -ieq 'wordpad.exe') { $candidates += Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Windows NT\\Accessories\\wordpad.exe' }
+          $command = Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($command) { $candidates += $command.Source }
+          $path = $candidates | Where-Object { $_ -and [IO.Path]::GetFileName($_) -ieq $name -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+          # Packaged apps may have a Start entry without an App Paths entry or execution alias.
+          if (!$path) {
+            $displayName = [IO.Path]::GetFileNameWithoutExtension($name)
+            $entries = @(Get-StartApps -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq $displayName -and $_.AppID -match '^[A-Za-z0-9._-]+![A-Za-z0-9._-]+$' })
+            if ($entries.Count -eq 1) {
+              $appId = $entries[0].AppID
+              $family,$idPart = $appId.Split('!')
+              $package = Get-AppxPackage | Where-Object { $_.PackageFamilyName -eq $family } | Select-Object -First 1
+              if ($package) {
+                $declared = (Get-AppxPackageManifest $package).Package.Applications.Application | Where-Object { $_.Id -eq $idPart }
+                if ($declared -and [IO.Path]::GetFileName([string]$declared.Executable) -ieq $name) {
+                  Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('shell:AppsFolder\' + $appId) | Out-Null
+                  Out-Json $id $true @{ ok = $true; note = "started $name" } $null
+                  continue
+                }
+              }
+            }
+          }
+          if (!$path) { throw "Windows could not locate $name. Open it from Start and continue with its window, or choose an installed alternative." }
+          $name = $path
+        }
         Start-Process -FilePath $name | Out-Null
         Out-Json $id $true @{ ok = $true; note = "started $name" } $null
       }
       'listProcesses' {
-        $list = @()
-        Get-Process | Select-Object -First 80 | ForEach-Object {
-          $list += @{ pid = $_.Id; name = $_.ProcessName; exe = $(try { [IO.Path]::GetFileName($_.Path) } catch { $_.ProcessName }); elevated = $false }
-        }
+        $list = @([Diagnostics.Process]::GetProcesses() | ForEach-Object {
+          try { @{ pid = $_.Id; name = $_.ProcessName; exe = $_.ProcessName + '.exe'; elevated = $false } }
+          catch [InvalidOperationException] { }
+          finally { $_.Dispose() }
+        })
         Out-Json $id $true $list $null
       }
       'move' {
@@ -427,7 +561,23 @@ while ($true) {
         Assert-NotStopped
         $text = [string]$req.text
         if ($text.Length -gt 5000) { $text = $text.Substring(0,5000) }
+        Assert-KeyboardTarget $req.expectedHwnd
+        $field = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if ($field -and $field.Current.IsPassword) { throw 'Typing into a credential field is blocked.' }
+        # Use the native edit value for an empty field. For existing content,
+        # normal keyboard insertion preserves the selection and caret.
+        $valuePattern = $null
+        if ($field -and $field.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -and
+            $field.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$valuePattern) -and
+            !$valuePattern.Current.IsReadOnly -and $valuePattern.Current.Value -ceq '') {
+          Assert-KeyboardTarget $req.expectedHwnd
+          if (!$field.Current.HasKeyboardFocus) { throw 'The text field lost focus. Inspect it again before typing.' }
+          $valuePattern.SetValue($text)
+          Out-Json $id $true @{ ok = $true } $null
+          continue
+        }
         foreach ($ch in $text.ToCharArray()) {
+          Assert-KeyboardTarget $req.expectedHwnd
           $code = [uint16][char]$ch
           [CuNative]::Send(@([CuNative]::UnicodeKey($code, 0), [CuNative]::UnicodeKey($code, 2)))
         }
@@ -435,6 +585,13 @@ while ($true) {
       }
       'key' {
         Assert-NotStopped
+        Assert-KeyboardTarget $req.expectedHwnd
+        if ($req.expectedHwnd) {
+          $root = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]([int64]$req.expectedHwnd))
+          $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+          if ($focused -and $root -and $focused.Current.ProcessId -eq $root.Current.ProcessId -and $focused.Current.IsKeyboardFocusable) { $focused.SetFocus() }
+          Assert-KeyboardTarget $req.expectedHwnd
+        }
         Send-Key ([string]$req.combo)
         Out-Json $id $true @{ ok = $true } $null
       }
@@ -471,14 +628,26 @@ while ($true) {
         } finally { $fs.Dispose() }
       }
       'readText' {
-        $root = [System.Windows.Automation.AutomationElement]::RootElement
         $fg = [CuNative]::GetForegroundWindow()
-        $el = [System.Windows.Automation.AutomationElement]::FromHandle($fg)
-        $name = ''
-        try { $name = $el.Current.Name } catch {}
-        $out = Invoke-Find ''
-        $joined = ($out | ForEach-Object { $_.name } | Where-Object { $_ } | Select-Object -First 40) -join ' | '
-        Out-Json $id $true @{ text = "$name :: $joined" } $null
+        if ($fg -eq [IntPtr]::Zero) { throw 'There is no active window to read.' }
+        Assert-KeyboardTarget $req.expectedHwnd
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($fg)
+        $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsOffscreenProperty), $false
+        $controls = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $lines = New-Object 'System.Collections.Generic.List[string]'
+        foreach ($el in $controls) {
+          try {
+            if ($el.Current.IsPassword) { continue }
+            $label = $el.Current.Name
+            if ($label -and ($lines.Count -eq 0 -or $lines[$lines.Count - 1] -cne $label)) {
+              $lines.Add($label.Substring(0, [Math]::Min(600,$label.Length)))
+              if ($lines.Count -gt 200) { $lines.RemoveAt(0) }
+            }
+          } catch [System.Windows.Automation.ElementNotAvailableException] { continue }
+        }
+        Assert-KeyboardTarget $fg.ToInt64()
+        $joined = $lines -join [Environment]::NewLine
+        Out-Json $id $true @{ text = $joined.Substring([Math]::Max(0,$joined.Length - 8000)) } $null
       }
       'focusedElement' {
         # Reports the element that owns keyboard focus, so the safety gate can
@@ -491,7 +660,7 @@ while ($true) {
         $focused = $null
         try { $focused = [System.Windows.Automation.AutomationElement]::FocusedElement } catch {}
         if ($null -eq $focused) { Out-Json $id $true $null $null; continue }
-        $row = Convert-Element $focused
+        $row = Convert-Element $focused $fg
         # Never return the contents of a credential field, even to our own gate.
         if ($row.isPassword) { $row.value = '' }
         Out-Json $id $true $row $null
@@ -549,8 +718,8 @@ export class PowerShellDesktopHost implements DesktopHost {
     return windows[0] ?? null
   }
 
-  async findElements(query: string): Promise<readonly UiElement[]> {
-    const data = await this.#request<unknown>('findElements', { query })
+  async findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]> {
+    const data = await this.#request<unknown>('findElements', { query, expectedHwnd })
     return asElements(data)
   }
 
@@ -612,12 +781,12 @@ export class PowerShellDesktopHost implements DesktopHost {
     await this.#request('scroll', { x: point.x, y: point.y, amount: amount * 120 })
   }
 
-  async typeText(text: string): Promise<void> {
-    await this.#request('typeText', { text: text.slice(0, 5_000) })
+  async typeText(text: string, expectedHwnd?: number): Promise<void> {
+    await this.#request('typeText', { text: text.slice(0, 5_000), expectedHwnd })
   }
 
-  async key(combo: string): Promise<void> {
-    await this.#request('key', { combo })
+  async key(combo: string, expectedHwnd?: number): Promise<void> {
+    await this.#request('key', { combo, expectedHwnd })
   }
 
   async releaseHeld(): Promise<void> {
@@ -644,8 +813,8 @@ export class PowerShellDesktopHost implements DesktopHost {
     return data.text ?? ''
   }
 
-  async readText(_region?: Rect): Promise<string> {
-    const data = await this.#request<{ text: string }>('readText', {})
+  async readText(_region?: Rect, expectedHwnd?: number): Promise<string> {
+    const data = await this.#request<{ text: string }>('readText', { expectedHwnd })
     return data.text ?? ''
   }
 
@@ -798,6 +967,8 @@ function asWindows(data: unknown): WindowInfo[] {
         : { x: 0, y: 0, width: 0, height: 0 }
     return [{
       hwnd: Number(row.hwnd) || 0,
+      ...(row.captureRect && typeof row.captureRect === 'object' ? { captureRect: row.captureRect as Rect } : {}),
+      ...(Array.isArray(row.occludedBy) ? { occludedBy: row.occludedBy as Rect[] } : {}),
       title: String(row.title ?? ''),
       className: String(row.className ?? ''),
       pid: Number(row.pid) || 0,

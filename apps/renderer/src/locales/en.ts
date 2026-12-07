@@ -2432,7 +2432,7 @@ export const en = {
   provTestConnTitle: 'Test connection & fetch models',
   provTestConnAria: 'Test connection and fetch models for {label}',
   provTestConnButton: 'Test connection',
-  provTesting: 'Testing connection…',
+  provTesting: 'Checking connection… Temporary failures retry up to three attempts.',
   provReadyUsing: 'Ready — replies will use {model}',
   provModelsLoaded: '{count} models loaded · {ms} ms',
   provVerificationRequired: 'Choose a model and verify generation before using it.',

@@ -3,15 +3,15 @@ import type { DesktopHost, Point, ProcessInfo, Rect, ScreenFrame, UiElement, Win
 /** Lets the Electron capture path replace GDI while UIA/input stay on the Windows host. */
 export class CompositeDesktopHost implements DesktopHost {
   readonly #inner: DesktopHost
-  readonly #capture: (blocked?: readonly Rect[]) => Promise<ScreenFrame>
+  readonly #capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
 
-  constructor(inner: DesktopHost, capture: (blocked?: readonly Rect[]) => Promise<ScreenFrame>) {
+  constructor(inner: DesktopHost, capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>) {
     this.#inner = inner
     this.#capture = capture
   }
 
-  capturePrimary(blocked?: readonly Rect[]): Promise<ScreenFrame> {
-    return this.#capture(blocked ?? [])
+  capturePrimary(blocked?: readonly Rect[], foreground?: WindowInfo): Promise<ScreenFrame> {
+    return this.#capture(blocked ?? [], foreground)
   }
 
   listWindows(): Promise<readonly WindowInfo[]> {
@@ -22,8 +22,8 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.windowFromPoint(point)
   }
 
-  findElements(query: string): Promise<readonly UiElement[]> {
-    return this.#inner.findElements(query)
+  findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]> {
+    return this.#inner.findElements(query, expectedHwnd)
   }
 
   invokeElement(elementId: string): Promise<{ ok: boolean; note: string }> {
@@ -66,12 +66,12 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.scroll(point, amount)
   }
 
-  typeText(text: string): Promise<void> {
-    return this.#inner.typeText(text)
+  typeText(text: string, expectedHwnd?: number): Promise<void> {
+    return this.#inner.typeText(text, expectedHwnd)
   }
 
-  key(combo: string): Promise<void> {
-    return this.#inner.key(combo)
+  key(combo: string, expectedHwnd?: number): Promise<void> {
+    return this.#inner.key(combo, expectedHwnd)
   }
 
   releaseHeld(): Promise<void> {
@@ -94,8 +94,8 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.readFileHead(path, maxBytes)
   }
 
-  readText(region?: Rect): Promise<string> {
-    return this.#inner.readText(region)
+  readText(region?: Rect, expectedHwnd?: number): Promise<string> {
+    return this.#inner.readText(region, expectedHwnd)
   }
 
   async focusedElement(): Promise<UiElement | null> {

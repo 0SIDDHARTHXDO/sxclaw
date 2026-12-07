@@ -1,3 +1,4 @@
+import { ProjectRepair } from './ProjectRepair'
 import { WorkspaceStart } from './WorkspaceTools'
 /**
  * CodeEditorHost — the real editor surface (PRDIDE PHASE 3).
@@ -50,7 +51,7 @@ import { mruSelect } from './tab-operations'
 import type { InlineEditSelection } from './inline-edit'
 import { baseName } from './base-name'
 import { formatBytes } from '../components/format-bytes'
-import { runEditorFile, sameWorkspace } from './run-editor-file'
+import { focusedEditorPath, runEditorFile, sameWorkspace } from './run-editor-file'
 import { registerEditorBufferReader } from './editor-buffers'
 import { formatEditorModel } from './format-editor-model'
 import { createDocumentSync } from './document-sync'
@@ -869,6 +870,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     runFileBusy.current = true
     void (async () => {
       useCodeStore.getState().setRunFileError(null)
+      const original = useCodeStore.getState()
+      const originalPath = focusedEditorPath(original)
       const result = await runEditorFile({
         getState: useCodeStore.getState,
         readBuffer: path => modelsRef.current.get(path)?.getValue(),
@@ -879,7 +882,11 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         }
       })
       if (result.status === 'error') {
-        useCodeStore.getState().setRunFileError(result.message ?? 'The file could not be run.')
+        useCodeStore.getState().setRunFileError(result.message ?? 'The file could not be run.', () => {
+          const current = useCodeStore.getState()
+          if (!sameWorkspace(original, current) || focusedEditorPath(current) !== originalPath) throw Error('The active file changed. Run the selected file again.')
+          current.requestRunFile()
+        })
       } else if (result.status === 'started') {
         // The panel may have mounted after the run's first event; re-read the real list.
         useCodeStore.getState().requestTasksRefresh()
@@ -1433,6 +1440,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
       {runFileError !== null && (
         <div className="code-run-error" role="alert">
           <span>{runFileError}</span>
+          {useCodeStore.getState().retryRun && <ProjectRepair key={runFileError} output={runFileError} retry={useCodeStore.getState().retryRun!}/>}
           {/* A trust refusal is the same kind of dead end: the sentence names the
               gate but the editor offered no way through it. This button performs the
               real trust write and re-reads it everywhere (the trust bar listens for

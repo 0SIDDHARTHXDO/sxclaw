@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+export const MAX_DESKTOP_SESSION_MINUTES = 120
+export const MAX_DESKTOP_SESSION_MS = MAX_DESKTOP_SESSION_MINUTES * 60_000
+
 export const computerUseStateSchema = z.enum([
   'disabled',
   'idle',
@@ -42,7 +45,7 @@ const computerUseSettingsFields = z.object({
    */
   operatorModel: z.string().trim().min(1).max(400).nullable(),
   maxSteps: z.number().int().min(1).max(40),
-  maxDurationMs: z.number().int().min(10_000).max(600_000),
+  maxDurationMs: z.number().int().min(10_000).max(MAX_DESKTOP_SESSION_MS),
   autonomyLevel: computerUseAutonomyLevelSchema,
   useAccessibilityFirst: z.boolean(),
   recordSessions: z.boolean(),
@@ -73,7 +76,10 @@ export const computerUseSettingsPatchSchema = computerUseSettingsFields.partial(
 
 export const computerUseTaskSchema = z.object({
   task: z.string().trim().min(1).max(4_000),
-  maxDurationMs: z.number().int().min(10_000).max(30 * 60_000).optional(),
+  operatorModel: z.string().trim().min(1).max(400).optional(),
+  autonomyLevel: computerUseAutonomyLevelSchema.optional(),
+  allowedApps: z.array(z.string().trim().max(100).regex(/^[a-z0-9][a-z0-9 _.()-]*\.exe$/iu)).max(16).optional(),
+  maxDurationMs: z.number().int().min(10_000).max(MAX_DESKTOP_SESSION_MS).optional(),
   maxSteps: z.number().int().min(1).max(200).optional()
 }).strict()
 
@@ -113,6 +119,9 @@ export const computerUseAppGrantSchema = z.object({
 }).strict()
 
 export const computerUseSnapshotSchema = z.object({
+  deadlineAt: z.number().nullable().optional(),
+  lastVerifiedAction: z.string().nullable().optional(),
+  taskReport: z.string().nullable().optional(),
   state: computerUseStateSchema,
   enabled: z.boolean(),
   platformSupported: z.boolean(),

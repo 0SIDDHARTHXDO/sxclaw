@@ -2442,7 +2442,7 @@ export const hi: Record<keyof typeof en, string> = {
   provTestConnTitle: 'कनेक्शन जाँचें और मॉडल लाएँ',
   provTestConnAria: '{label} के लिए कनेक्शन जाँचें और मॉडल लाएँ',
   provTestConnButton: 'कनेक्शन जाँचें',
-  provTesting: 'कनेक्शन जाँच रहे हैं…',
+  provTesting: 'कनेक्शन जाँच रहे हैं… अस्थायी समस्या पर तीन प्रयास तक होंगे।',
   provReadyUsing: 'तैयार — जवाब {model} से आएँगे',
   provModelsLoaded: '{count} मॉडल लोड हुए · {ms} ms',
   provVerificationRequired: 'इसे उपयोग करने से पहले मॉडल चुनें और जनरेशन सत्यापित करें।',

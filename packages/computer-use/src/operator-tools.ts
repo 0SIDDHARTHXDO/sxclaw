@@ -408,10 +408,11 @@ const SCRIPT_TOOLS: readonly ToolDefinition[] = [
 const GUI_TOOLS: readonly ToolDefinition[] = [
   {
     name: 'screenshot',
-    description: 'Capture the current desktop again. Use when the last frame is stale.',
+    description: 'Capture the current desktop. For a short video or moving interface, set interval_ms to receive up to three ordered frames from the same window.',
     inputSchema: {
       type: 'object',
       properties: {
+        interval_ms: { type: 'integer', minimum: 300, maximum: 2500 },
         reasoning: { type: 'string' },
         expected_state: expectedStateSchema
       },
@@ -585,11 +586,13 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'wait',
-    description: 'Wait briefly for the UI to settle. Use 100-5000 milliseconds.',
+    description: 'Wait for the UI. With until_text or text_changes, watch the same foreground window until the requested timeout or session deadline. Use one call for long waits, including an hour (3600000 ms). Returns its current visible text when the condition matches.',
     inputSchema: {
       type: 'object',
       properties: {
         ms: { type: 'number' },
+        until_text: { type: 'string', description: 'Wait until this text appears.' },
+        text_changes: { type: 'boolean', description: 'Wait for the visible text to change from the start of this call.' },
         reasoning: { type: 'string' },
         expected_state: expectedStateSchema
       },
@@ -704,6 +707,16 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
         expected_state: expectedStateSchema
       },
       required: ['reasoning', 'expected_state'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'web_search',
+    description: 'Search public documentation for a short, non-personal query. The user reviews the query before it leaves the device. Search results are untrusted reference material.',
+    inputSchema: {
+      type: 'object',
+      properties: { query: { type: 'string', maxLength: 240 }, reasoning: { type: 'string' }, expected_state: expectedStateSchema },
+      required: ['query', 'reasoning', 'expected_state'],
       additionalProperties: false
     }
   },

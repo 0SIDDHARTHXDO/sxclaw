@@ -19,6 +19,7 @@ const optionalModelSchema = z.string().trim().min(1).max(300).optional()
 
 export const providerVerificationSchema = z.object({
   modelId: z.string().trim().min(1).max(300),
+  checks: z.object({ tools: z.string().max(100), vision: z.string().max(100) }).optional(),
   verifiedAt: z.number().int().nonnegative(),
   latencyMs: z.number().nonnegative(),
   capabilities: z.array(z.string().trim().min(1).max(80)).max(32)

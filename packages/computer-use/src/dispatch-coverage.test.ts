@@ -38,6 +38,7 @@ const OBSERVE_DISPATCHED: readonly string[] = [
   'read_file_head',
   'list_processes',
   'http_get',
+  'web_search',
   'download_file',
   'code_index',
   'code_read',

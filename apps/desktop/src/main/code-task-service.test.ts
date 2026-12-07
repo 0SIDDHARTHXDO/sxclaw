@@ -1010,6 +1010,7 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
     const sln = createFixture({ 'Demo.sln': 'Microsoft Visual Studio Solution File' })
     const fromSln = await sln.service.detect()
     expect(fromSln.tasks.filter((task) => task.source === 'dotnet').map((task) => task.argv)).toEqual([
+      ['dotnet', 'restore'],
       ['dotnet', 'build', '--no-restore'],
       ['dotnet', 'build', '--configuration', 'Release', '--no-restore'],
       ['dotnet', 'run', '--no-restore']

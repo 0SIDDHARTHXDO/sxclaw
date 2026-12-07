@@ -7,6 +7,7 @@ export type JsonValue =
   | { readonly [key: string]: JsonValue }
 
 export interface ProviderVerificationRecord {
+  readonly checks?: { tools: string; vision: string }
   readonly modelId: string
   readonly verifiedAt: number
   readonly latencyMs: number
@@ -102,6 +103,7 @@ const parseModelsCache = (value: string | null): JsonValue | null => {
 const serializeVerification = (value: ProviderVerificationRecord | null | undefined): string | null => {
   if (value === null || value === undefined) return null
   return JSON.stringify({
+    ...(value.checks && { checks: value.checks }),
     modelId: value.modelId,
     verifiedAt: value.verifiedAt,
     latencyMs: value.latencyMs,
@@ -123,6 +125,7 @@ const parseVerification = (value: string | null): ProviderVerificationRecord | u
       !record.capabilities.every((capability) => typeof capability === 'string')
     ) return undefined
     return {
+      ...(record.checks && typeof record.checks === 'object' && 'tools' in record.checks && typeof record.checks.tools === 'string' && 'vision' in record.checks && typeof record.checks.vision === 'string' ? { checks: { tools: record.checks.tools, vision: record.checks.vision } } : {}),
       modelId: record.modelId,
       verifiedAt: record.verifiedAt,
       latencyMs: record.latencyMs,

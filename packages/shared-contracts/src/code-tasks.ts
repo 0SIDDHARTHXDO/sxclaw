@@ -12,7 +12,7 @@ import { z } from 'zod'
 
 export const codeTaskSourceSchema = z.enum([
   'package.json',
-  'makefile',
+  'makefile', 'composer', 'bundler',
   'python',
   'cargo',
   'go',

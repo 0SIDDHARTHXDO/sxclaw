@@ -86,7 +86,7 @@ export class CodeChatService {
 
   /** Workspace context enters only through the caller's explicit context blocks. */
   #systemPrompt(): string {
-    return this.#options.systemPrompt ?? DEFAULT_SYSTEM_PROMPT
+    return (this.#options.systemPrompt ?? DEFAULT_SYSTEM_PROMPT) + '\nWhen a decision needs the user, ask one question and put two or three short options in a fenced ```choose block, one per line. The user can also type their own answer.'
   }
 
   // ── Models ────────────────────────────────────────────────────────────────

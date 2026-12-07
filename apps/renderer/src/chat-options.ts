@@ -18,6 +18,7 @@ export interface ModelChoice {
   readonly providerId: string
   readonly label: string
   readonly model: string
+  readonly verification?: Provider['verification']
   readonly modelName?: string
   readonly reasoningCapabilities?: ModelReasoningCapabilities
 }
@@ -30,7 +31,7 @@ export function configuredModels(providers: readonly Provider[]): ModelChoice[] 
     return [...ids].map(model => {
       const metadata = provider.models.find(item => item.id === model)
       const capabilities = metadata?.reasoningCapabilities ?? provider.reasoningCapabilities
-      return { id: `${provider.id}/${model}`, providerId: provider.id, label: provider.label, model, modelName: metadata?.name ?? model,
+      return { id: `${provider.id}/${model}`, providerId: provider.id, verification: provider.verification, label: provider.label, model, modelName: metadata?.name ?? model,
         ...(capabilities === undefined ? {} : { reasoningCapabilities: capabilities }) }
     })
   })

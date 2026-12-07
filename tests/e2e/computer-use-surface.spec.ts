@@ -43,3 +43,44 @@ test('AH-CU-01: preview, guidance and refusal paths through real IPC', async () 
     await closeApp(running)
   }
 })
+
+test('chat requests desktop consent and verifies a real Notepad window', async () => {
+  test.setTimeout(300_000)
+  const running = await launchApp()
+  try {
+    const { page } = running
+    await enterApp(page)
+    const draft = page.locator('.chat-pane textarea').last()
+    await draft.fill('Open Notepad')
+    await draft.press('Enter')
+    const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByRole('button', { name: 'Enable Computer Use and review task' }).click()
+    await page.locator('.approval-actions .secondary-button').click()
+    await expect(panel.getByRole('alert')).toContainText('did not approve')
+    await expect(draft).toHaveValue('Open Notepad')
+    await panel.getByRole('button', { name: 'Review and start task' }).click()
+    await page.locator('.approval-actions .primary-button').click()
+    await expect(panel.getByRole('status')).toContainText('Notepad is open', { timeout: 40_000 })
+    await expect(draft).toHaveValue('')
+  } finally {
+    await closeApp(running)
+  }
+})
+
+test('opens installed PowerPoint through the approved native application path', async () => {
+  test.skip(!process.env.SXCLAW_TEST_POWERPOINT, 'Requires an installed copy of Microsoft PowerPoint')
+  test.setTimeout(90_000)
+  const running = await launchApp()
+  try {
+    const { page } = running
+    await enterApp(page)
+    const draft = page.locator('.chat-pane textarea').last()
+    await draft.fill('Open PowerPoint')
+    await draft.press('Enter')
+    const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByRole('checkbox', { name: 'PowerPoint', exact: true }).check()
+    await panel.getByRole('button', {name: /review task/i}).click()
+    await page.locator('.approval-actions .primary-button').click()
+    await expect(panel.getByRole('status')).toContainText('PowerPoint is open', { timeout: 45_000 })
+  } finally { await closeApp(running) }
+})

@@ -92,7 +92,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
     // The IDE's passive prompt-on-mount; a shell-level host (autoOpen=false) stays
     // quiet here and only opens through the trust-request event below.
     if (autoOpen) void readTrust()
-    const reopen = (): void => { void readTrust(true) }
+    const reopen = (): void => { sessionStorage.removeItem(depsDismissedKey(workspacePath)); void readTrust(true) }
     const onTrustRequest = (): void => {
       // A tool just failed with E-WORKSPACE-UNTRUSTED: open the trust step only if
       // the workspace is still untrusted (never the dependencies review), even if the
@@ -140,12 +140,12 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
       pending = true
       void window.desktopApi.projectSetup.status({ planId: plan.id }).then((result) => {
         if (disposed || !alive.current) return
-        if (result.ok) { setPlan(result.data); if (result.data.state !== 'running') window.dispatchEvent(new Event('openassist:project-setup-changed')) }
+        if (result.ok) { setPlan(result.data); if (result.data.state !== 'running') window.dispatchEvent(new CustomEvent('openassist:project-setup-changed', {detail:{workspace:workspacePath,ready:result.data.state === 'completed' && result.data.entries.every(entry => entry.tier === 'optional' || entry.state === 'ready')}})) }
         else setError(result.error.message)
       }).catch((caught: unknown) => { if (!disposed && alive.current) setError(caught instanceof Error ? caught.message : String(caught)) }).finally(() => { pending = false })
     }, 500)
     return () => { disposed = true; window.clearInterval(timer) }
-  }, [plan?.id, plan?.state, step])
+  }, [plan?.id, plan?.state, step, workspacePath])
 
   const action = async (operation: () => Promise<ProjectSetupResult>): Promise<void> => {
     const request = ++generation.current

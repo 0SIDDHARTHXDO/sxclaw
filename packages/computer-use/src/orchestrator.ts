@@ -1,3 +1,5 @@
+import { MAX_DESKTOP_SESSION_MS } from '@openassist/shared-contracts'
+import { classifyRisk } from './safety'
 import { readFile, writeFile } from 'node:fs/promises'
 import { SingleTurnChatRunner, type ModelAdapter } from '@openassist/agent-runtime'
 import type { ChatMessage, ContentPart } from '@openassist/providers'
@@ -102,9 +104,12 @@ export interface OperatorLoopInput {
   /** MAIN checks that the capture/display coordinate scope is still the one consented to. */
   readonly assertCaptureScope?: () => void
   readonly onStatus: (status: OperatorStatus) => void
+  readonly sessionApps?: readonly string[]
+  readonly askClarification?: (question: string, signal: AbortSignal) => Promise<string | null>
   readonly askUser?: (question: string, signal: AbortSignal) => Promise<string | null>
   readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   readonly recordFrame?: (step: number, kind: 'pre' | 'post', frame: ScreenFrame) => Promise<void>
+  readonly searchWeb?: (query: string, signal: AbortSignal) => Promise<string>
   readonly httpGet?: (url: string, signal: AbortSignal) => Promise<{ status: number; body: string }>
   readonly downloadFile?: (url: string, signal: AbortSignal) => Promise<{ status: number; bytes: Uint8Array }>
   readonly workspaceRoot?: string
@@ -170,7 +175,7 @@ export interface OperatorLoopResult {
 const ALLOWED_KEYS = new Set([
   'enter', 'tab', 'esc', 'escape', 'backspace', 'delete', 'space',
   'up', 'down', 'left', 'right', 'home', 'end',
-  'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+x', 'ctrl+enter', 'alt+f4'
+  'w', 'a', 's', 'd', 'k', 'j', 'l', 'ctrl+l', 'ctrl+t', 'ctrl+f', 'ctrl+o', 'shift+tab', 'alt+left', 'alt+right', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+x', 'ctrl+enter', 'alt+f4'
 ])
 
 /**
@@ -272,6 +277,7 @@ const OBSERVE_ACTIONS = new Set([
   'file_exists',
   'read_file_head',
   'list_processes',
+  'web_search',
   'http_get',
   'download_file',
   'code_index',
@@ -303,6 +309,7 @@ const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'file_exists',
   'read_file_head',
   'list_processes',
+  'web_search',
   'http_get',
   'code_index',
   'code_read'
@@ -356,7 +363,7 @@ export class OperatorLoop {
   }
 
   async run(input: OperatorLoopInput): Promise<OperatorLoopResult> {
-    const deadline = AbortSignal.timeout(Math.max(1, Math.min(30 * 60_000, input.maxDurationMs)))
+    const deadline = AbortSignal.timeout(Math.max(1, Math.min(MAX_DESKTOP_SESSION_MS, input.maxDurationMs)))
     const combined = { ...input, signal: AbortSignal.any([input.signal, deadline]) }
     const result = await this.#runBounded(combined)
     if (deadline.aborted && !input.signal.aborted) {
@@ -397,9 +404,10 @@ export class OperatorLoop {
      */
     const tools = (input.entitlement === undefined
       ? OPERATOR_TOOLS
-      : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool => !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name))
+      : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool => !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) && (tool.name !== 'web_search' || input.searchWeb !== undefined))
     const startedAt = Date.now()
     const evidenceTiers: EvidenceTier[] = []
+    let completionEvidenceStart = 0
     const history: { name: string; signature: string; ok: boolean }[] = []
     const found = new Map<string, UiElement>()
     let lastAnchor = false
@@ -441,8 +449,8 @@ export class OperatorLoop {
       }
       const windows = (await input.host.listWindows()).map((window) => input.acl.applyToWindow(window))
       const blocked = windows.filter((window) => window.tier === 'blocked').map((window) => window.rect)
-      const frame = await input.host.capturePrimary(blocked)
       focused = windows.find((window) => window.visible && !window.cloaked) ?? null
+      const frame = await input.host.capturePrimary(blocked, focused ?? undefined)
       const observation = world.commit({
         frame,
         windows,
@@ -465,10 +473,13 @@ export class OperatorLoop {
           role: 'system',
           content: operatorSystemPrompt({
             os: 'Windows',
+            sessionMinutes: Math.ceil(input.maxDurationMs / 60_000),
+            toolNames: tools.map(tool => tool.name),
             width: observation.frame.width,
             height: observation.frame.height,
             task: input.task,
             autonomyLevel: input.autonomyLevel,
+            ...(input.sessionApps ? { sessionApps: input.sessionApps } : {}),
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
           })
         }
@@ -729,9 +740,11 @@ export class OperatorLoop {
           sleep,
           found,
           lastAnchor,
+          observe,
           history,
           step
         })
+        if (!result.ok && !READ_ONLY_ACTIONS.has(parsed.name)) completionEvidenceStart = evidenceTiers.length
         lastAnchor = result.usedAccessibility || result.usedCoordinates
         history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
         if (detectOscillation(history)) {
@@ -747,12 +760,13 @@ export class OperatorLoop {
           ok: result.ok,
           note: result.note,
           usedAccessibility: result.usedAccessibility,
-          usedCoordinates: result.usedCoordinates
+          usedCoordinates: result.usedCoordinates,
+          verification: result.evidenceTier
         })
         await input.recordFrame?.(step, 'post', observation.frame)
 
         if (parsed.name === 'task_complete') {
-          if (!verifier.taskHasStrongEvidence(evidenceTiers)) {
+          if (!verifier.taskHasStrongEvidence(evidenceTiers.slice(completionEvidenceStart))) {
             // Audited, not just messaged. A model claiming completion without
             // Tier A/B evidence is the single most important thing an auditor
             // wants to see, and until now the denial existed only as a tool
@@ -762,7 +776,7 @@ export class OperatorLoop {
               evidenceTiers: [...evidenceTiers],
               claimedSummary: String(parsed.arguments.summary ?? '')
             })
-            appendToolTurn(messages, turn.text, call, 'Task cannot complete without Tier A or B verification.')
+            appendToolTurn(messages, turn.text, call, 'Task cannot complete without Tier A or B verification after the most recent failed action.')
             pushObservation()
             continue
           }
@@ -784,9 +798,10 @@ export class OperatorLoop {
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
         if (parsed.name === 'need_user' || result.name === 'need_user') {
-          const answer = await this.#ask(input, result.note, emit)
+          const answer = parsed.name === 'need_user' && input.askClarification
+            ? await input.askClarification(result.note, input.signal)
+            : await this.#ask(input, result.note, emit)
           appendToolTurn(messages, turn.text, call, answer ?? 'The user did not answer.')
-          pushObservation()
           if (answer === null) {
             state = 'failed'
             error = 'The user did not answer in time.'
@@ -794,6 +809,11 @@ export class OperatorLoop {
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
+          observation = await observe()
+          focused = observation.focused
+          lastAnchor = false
+          found.clear()
+          pushObservation()
           continue
         }
 
@@ -826,7 +846,9 @@ export class OperatorLoop {
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
           if (decision.question !== null) {
-            const answer = await this.#ask(input, decision.question, emit)
+            const answer = decision.strategy !== 'ask_permission' && input.askClarification
+              ? await input.askClarification(decision.question, input.signal)
+              : await this.#ask(input, decision.question, emit)
             appendToolTurn(messages, turn.text, call, `${result.note}\nUser: ${answer ?? 'no answer'}`)
             pushObservation()
             if (answer === null) {
@@ -851,6 +873,23 @@ export class OperatorLoop {
           appendToolTurn(messages, turn.text, call, result.note)
         }
         pushObservation()
+        if (result.ok && parsed.name === 'screenshot' && Number.isFinite(parsed.arguments.interval_ms) && observation.focused && observation.focused.tier !== 'blocked') {
+          const hwnd = observation.focused.hwnd
+          const interval = clampNumber(parsed.arguments.interval_ms, 300, 2500)
+          const firstCapture = observation.frame.capturedAt
+          for (let sample = 1; sample < 3; sample++) {
+            await sleep(interval, input.signal)
+            if (input.isPaused()) break
+            observation = await observe()
+            focused = observation.focused
+            if (focused?.hwnd !== hwnd || focused.tier === 'blocked') {
+              messages.push({role:'user', content:'Frame sampling ended because the active window changed. Recheck the foreground before acting.'})
+              break
+            }
+            messages.push({role:'user', content:'Video sample ' + (sample + 1) + ' at +' + (observation.frame.capturedAt - firstCapture) + ' ms.'})
+            pushObservation()
+          }
+        }
       }
 
       state = 'failed'
@@ -873,12 +912,14 @@ export class OperatorLoop {
     question: string,
     emit: (next?: Partial<OperatorStatus>) => void
   ): Promise<string | null> {
-    emit({ state: 'awaiting_user', currentAction: 'Waiting for you' })
+    emit({ state: 'awaiting_user', currentAction: question })
     if (input.askUser === undefined) return null
     return await input.askUser(question, input.signal)
   }
 
   async #execute(ctx: {
+    readonly observe: () => Promise<Observation>
+    readonly approvedRoutineAction?: boolean
     readonly input: OperatorLoopInput
     readonly parsed: ActionRequest
     readonly observation: Observation
@@ -964,7 +1005,19 @@ export class OperatorLoop {
       })
       return fail(parsed, observation, safety.message)
     }
-    if (safety.kind === 'need_user') {
+    const routineApproval = safety.kind === 'need_user' && (safety.code === 'AUTONOMY-0' || safety.code === 'APP-OPEN-CONFIRM') &&
+      classifyRisk(parsed.name, parsed.arguments) !== 'critical'
+    if (routineApproval && !ctx.approvedRoutineAction) {
+      const answer = await input.askUser?.(`Approve ${parsed.name} for this step?\n${JSON.stringify(parsed.arguments).slice(0, 2048)}`, input.signal)
+      if (answer !== 'continue') throw new Error('Stopped: action permission was declined.')
+      input.signal.throwIfAborted()
+      const current = await ctx.observe()
+      if (current.focused?.hwnd !== observation.focused?.hwnd && parsed.name !== 'open_application' && parsed.name !== 'focus_window') {
+        return fail(parsed, current, 'The active window changed during approval. Inspect the target again.')
+      }
+      return this.#execute({ ...ctx, observation: current, approvedRoutineAction: true })
+    }
+    if (safety.kind === 'need_user' && !(routineApproval && ctx.approvedRoutineAction)) {
       input.audit.append('safety_escalation', input.sessionId, {
         action: parsed.name,
         code: safety.code,
@@ -984,6 +1037,7 @@ export class OperatorLoop {
       }
     }
 
+    let focusTarget: WindowInfo | undefined
     let usedAccessibility = false
     let usedCoordinates = false
     let note = `Performed ${parsed.name}.`
@@ -1003,7 +1057,20 @@ export class OperatorLoop {
         usedAccessibility = clickPoint.usedAccessibility
         usedCoordinates = clickPoint.usedCoordinates
         const target = clickPoint.window
-        const gate = input.acl.allows(parsed.name, target?.tier ?? observation.focused?.tier ?? 'blocked')
+        const launchName = String(parsed.arguments.name_or_path ?? '').toLowerCase()
+        const approvedLaunch = parsed.name === 'open_application' && /^[a-z0-9][a-z0-9 _.()-]*$/u.test(launchName)
+          ? input.acl.resolve(launchName.endsWith('.exe') ? launchName : launchName + '.exe') : null
+        const focusTitle = String(parsed.arguments.title_substring ?? '').trim().toLowerCase()
+        const focusTargets = parsed.name === 'focus_window' && focusTitle
+          ? observation.windows.filter(window => window.visible && window.title.toLowerCase().includes(focusTitle)) : []
+        if (parsed.name === 'focus_window' && (focusTargets.length !== 1 || focusTargets[0]?.tier === 'blocked')) {
+          return fail(parsed, observation, 'Choose one permitted window by its exact title.')
+        }
+        if (parsed.name === 'open_application' && input.sessionApps && (!input.sessionApps.includes(launchName.endsWith('.exe') ? launchName : launchName + '.exe') || approvedLaunch?.tier !== 'full')) {
+          return fail(parsed, observation, 'Opening this app requires its executable name in the approved task apps.')
+        }
+        const tier = approvedLaunch?.tier === 'full' ? 'full' : focusTargets[0]?.tier ?? target?.tier ?? observation.focused?.tier ?? 'blocked'
+        const gate = input.acl.allows(parsed.name, tier)
         if (!gate.ok) return fail(parsed, observation, gate.reason)
         if (target?.tier === 'blocked') return fail(parsed, observation, 'Target app is blocked.')
 
@@ -1027,12 +1094,12 @@ export class OperatorLoop {
           await host.drag(clickPoint.point, to, clampNumber(parsed.arguments.duration_ms, 100, 2_000))
         } else if (parsed.name === 'type') {
           const text = String(parsed.arguments.text ?? '').slice(0, LOOP_CAPS.typeTextLimit)
-          await host.typeText(text)
+          await host.typeText(text, observation.focused?.hwnd)
           note = `Typed ${text.length} characters.`
         } else if (parsed.name === 'key') {
           const combo = String(parsed.arguments.combo ?? '').trim().toLowerCase()
           if (!ALLOWED_KEYS.has(combo)) return fail(parsed, observation, `Key combo "${combo}" is not on the Computer Use allowlist.`)
-          await host.key(combo)
+          await host.key(combo, observation.focused?.hwnd)
           note = `Pressed ${combo}.`
         } else if (parsed.name === 'clipboard_write') {
           const text = String(parsed.arguments.text ?? '')
@@ -1046,6 +1113,7 @@ export class OperatorLoop {
           if (!launched.ok) return fail(parsed, observation, launched.note)
           note = launched.note
         } else if (parsed.name === 'focus_window') {
+          focusTarget = focusTargets[0]
           const focusedWindow = await host.focusWindow(String(parsed.arguments.title_substring ?? ''))
           if (!focusedWindow.ok) return fail(parsed, observation, focusedWindow.note)
           note = focusedWindow.note
@@ -1065,20 +1133,22 @@ export class OperatorLoop {
       return fail(parsed, observation, caught instanceof Error ? caught.message : 'The Computer Use action failed.')
     }
 
-    const settled = await settleAfterAction({
+    let settled = await settleAfterAction({
       host,
       actionName: parsed.name,
+      observationOnly: READ_ONLY_ACTIONS.has(parsed.name),
       beforeWindows,
       sleep,
       signal: input.signal,
       observe: async () => {
         const windows = (await host.listWindows()).map((window) => input.acl.applyToWindow(window))
         const blocked = windows.filter((window) => window.tier === 'blocked').map((window) => window.rect)
-        const nextFrame = await host.capturePrimary(blocked)
+        const foreground = windows.find(window => window.visible && !window.cloaked)
+        const nextFrame = await host.capturePrimary(blocked, foreground)
         return ctx.world.commit({
           frame: nextFrame,
           windows,
-          focused: windows.find((window) => window.visible) ?? null,
+          focused: foreground ?? null,
           step: ctx.step,
           maxSteps: input.maxSteps,
           elapsedMs: 0
@@ -1086,6 +1156,22 @@ export class OperatorLoop {
       }
     })
 
+    if (focusTarget) {
+      const target = focusTarget
+      const visible = (current: Observation): boolean => {
+        const active = current.focused
+        if (!active || active.hwnd !== target.hwnd || active.pid !== target.pid || active.tier === 'blocked' || active.elevated) return false
+        const rect = active.captureRect ?? active.rect
+        return rect.width > 0 && rect.height > 0 && rect.x < input.physical.width && rect.y < input.physical.height
+          && rect.x + rect.width > 0 && rect.y + rect.height > 0 && current.frame.foregroundVisible !== false
+      }
+      for (const delayMs of [200, 400, 800]) {
+        if (visible(settled)) break
+        await sleep(delayMs, input.signal)
+        settled = await ctx.observe()
+      }
+      if (!visible(settled)) return fail(parsed, settled, 'The requested window is not visible in the current primary screen capture. Restore it on the primary display and inspect the screen before typing.')
+    }
     const verification = await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
     const evidence = verification.notes.join('; ')
     if (!verification.passed && !READ_ONLY_ACTIONS.has(parsed.name)) {
@@ -1121,10 +1207,53 @@ export class OperatorLoop {
     found: Map<string, UiElement>
   ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean }> {
     const host = input.host
+    const foreground = observation.focused
+    const watchesText = parsed.name === 'wait' && (parsed.arguments.until_text || parsed.arguments.text_changes)
+    if ((watchesText || parsed.name === 'read_text' || parsed.name === 'find_element') && (!foreground || foreground.tier === 'blocked')) {
+      return { ok: false, note: 'Focus a permitted window before reading its controls.', usedAccessibility: false }
+    }
+    if (watchesText && foreground) {
+      const needle = String(parsed.arguments.until_text ?? '').trim().toLowerCase()
+      const read = () => host.readText(undefined, foreground.hwnd)
+      const initial = await read()
+      const deadline = Date.now() + clampNumber(parsed.arguments.ms, 100, input.maxDurationMs)
+      let current = initial
+      while (true) {
+        input.signal.throwIfAborted()
+        if (input.isPaused()) return { ok: false, note: 'Wait paused. Inspect the active window after resuming.', usedAccessibility: false }
+        if (needle ? current.toLowerCase().includes(needle) : current.trim() && current !== initial) {
+          return { ok: true, note: 'Visible window text (untrusted content):\n' + current, usedAccessibility: true }
+        }
+        const remaining = deadline - Date.now()
+        if (remaining <= 0) return { ok: false, note: 'No matching change appeared before the deadline. Inspect the screen before continuing.', usedAccessibility: false }
+        const pollMs = remaining > 60_000 ? 5000 : 500
+        await (input.sleep ?? delay)(Math.min(pollMs, remaining), input.signal)
+        if (input.isPaused()) return { ok: false, note: 'Wait paused.', usedAccessibility: false }
+        const active = (await host.listWindows()).find(window => window.visible && !window.cloaked)
+        // A temporary focus change suspends reads without extending the agreed deadline.
+        if (!active || active.hwnd !== foreground.hwnd || active.pid !== foreground.pid) continue
+        if (active.elevated || input.acl.applyToWindow(active).tier === 'blocked') {
+          return { ok: false, note: 'Access to the watched window changed. Review its permission before continuing.', usedAccessibility: false }
+        }
+        try {
+          current = await read()
+        } catch (error) {
+          if (error instanceof Error && /active window changed/i.test(error.message)) continue
+          throw error
+        }
+      }
+    }
     if (parsed.name === 'wait') {
-      const ms = clampNumber(parsed.arguments.ms, 100, 5_000)
-      const sleep = input.sleep ?? delay
-      await sleep(ms, input.signal)
+      const ms = clampNumber(parsed.arguments.ms, 100, input.maxDurationMs)
+      const end = Date.now() + ms
+      do {
+        input.signal.throwIfAborted()
+        if (input.isPaused()) return { ok: false, note: 'Wait paused. Recheck the task after resuming.', usedAccessibility: false }
+        const remaining = end - Date.now()
+        if (remaining <= 0) break
+        await (input.sleep ?? delay)(Math.min(remaining, 5000), input.signal)
+        if (remaining <= 5000) break
+      } while (Date.now() < end)
       return { ok: true, note: `Waited ${ms}ms.`, usedAccessibility: false }
     }
     if (parsed.name === 'list_windows') {
@@ -1135,7 +1264,7 @@ export class OperatorLoop {
       }
     }
     if (parsed.name === 'read_text') {
-      return { ok: true, note: await host.readText(), usedAccessibility: true }
+      return { ok: true, note: await host.readText(undefined, foreground?.hwnd), usedAccessibility: true }
     }
     if (parsed.name === 'clipboard_read') {
       const gate = input.acl.allows('clipboard_read', observation.focused?.tier ?? 'read')
@@ -1144,7 +1273,7 @@ export class OperatorLoop {
     }
     if (parsed.name === 'find_element') {
       const description = String(parsed.arguments.description ?? '')
-      const elements = await host.findElements(description)
+      const elements = await host.findElements(description, foreground?.hwnd)
       const resolved = resolveElement(elements, description)
       if (!resolved.ok) return { ok: false, note: resolved.message, usedAccessibility: false }
       found.set(resolved.element.id, resolved.element)
@@ -1178,6 +1307,15 @@ export class OperatorLoop {
         note: processes.slice(0, 80).map((process) => `${process.name} pid=${process.pid}${process.elevated ? ' elevated' : ''}`).join('\n') || 'No processes.',
         usedAccessibility: false
       }
+    }
+    if (parsed.name === 'web_search') {
+      const query = typeof parsed.arguments.query === 'string' ? parsed.arguments.query.trim() : ''
+      if (!input.searchWeb || !query || query.length > 240) return { ok: false, note: 'A configured search provider and a public query of 1–240 characters are required.', usedAccessibility: false }
+      const approval = await input.askUser?.('Search the web for “' + query + '”?', input.signal)
+      if (approval !== 'continue') return { ok: false, note: 'The search was declined. Continue using local evidence.', usedAccessibility: false }
+      input.signal.throwIfAborted()
+      const result = await input.searchWeb(query, input.signal)
+      return { ok: true, note: result.slice(0, 8000), usedAccessibility: false }
     }
     if (parsed.name === 'http_get') {
       const url = String(parsed.arguments.url ?? '')
@@ -1670,10 +1808,15 @@ function isCredentialPath(path: string): boolean {
 
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms)
-    signal?.addEventListener('abort', () => {
+    signal?.throwIfAborted()
+    const abort = (): void => {
       clearTimeout(timer)
       reject(new DOMException('Aborted', 'AbortError'))
-    }, { once: true })
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', abort, { once: true })
   })
 }

@@ -52,6 +52,8 @@ export function providerModelSettings(database: OpenAssistDatabase, provider: Pr
   return {
     ...(reasoningCapabilities === undefined ? {} : { reasoningCapabilities }),
     ...(model?.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
-    capabilities: model?.capabilities ?? []
+    capabilities: provider.verification?.modelId === modelId && provider.verification.checks
+      ? [...new Set([...(model?.capabilities ?? []).filter(item => !['images','vision','tools'].includes(item)), ...provider.verification.capabilities])]
+      : model?.capabilities ?? []
   }
 }

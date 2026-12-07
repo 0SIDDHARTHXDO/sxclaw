@@ -1,3 +1,4 @@
+import { ProjectRepair } from './ProjectRepair'
 /**
  * CodeTasksPanel — detected tasks + run control (PRDIDE FR-CODE-040…043).
  *
@@ -49,12 +50,13 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const workspacePath = useCodeStore(state => state.workspace?.path ?? null)
   useEffect(() => { setDependencyRetry(null); setDependencyReview(false) }, [workspacePath])
   useEffect(() => {
-    const changed = (): void => {
+    const changed = (event: Event): void => {
+      if (!(event instanceof CustomEvent) || event.detail?.ready !== true || event.detail.workspace !== workspacePath) return
       setDependencyRetry(current => current && current.workspace === useCodeStore.getState().workspace?.path ? { ...current, ready: true } : current)
     }
     window.addEventListener('openassist:project-setup-changed', changed)
     return () => window.removeEventListener('openassist:project-setup-changed', changed)
-  }, [])
+  }, [workspacePath])
   const networkReturnFocus = useRef<HTMLElement | null>(null)
   const shellReturnFocus = useRef<HTMLElement | null>(null)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
@@ -425,6 +427,14 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           })}
         </div>
         <div className="code-tasks-output" ref={outputRef} aria-label={text.codeTasksOutput}>
+          {selectedRun?.state === 'failed' && (() => {
+            const task = tasks.find(item => item.id === selectedRun.taskId)
+            return task && <ProjectRepair key={selectedRun.id} taskId={task.id} root={task.cwd} output={selectedRun.missingTool ? 'Missing compiler or runtime: ' + selectedRun.missingTool : selectedOutput ?? ''} retry={async () => {
+              const latest = await window.desktopApi.codetasks.detect()
+              if (latest.ok && latest.data.tasks.some(item=>JSON.stringify(item) === JSON.stringify(task))) requestRun(task)
+              else setError(opError('run', {code:'E-TASK-CHANGED',message:'Task changed. Select the current task again.'}))
+            }} />
+          })()}
           {dependencyRetry && <div role="status"><p>{dependencyRetry.reason}</p><button type="button" className="code-text-button" onClick={() => setDependencyReview(true)}>Review dependencies / retry</button></div>}
           {selectedRun !== undefined && taskRunReason(selectedRun, text) !== null && <p role="status">{taskRunReason(selectedRun, text)}{selectedRun.reason === 'spawn-error' ? ` ${text.codeTaskLaunchNext}` : ''}</p>}
           {selectedRun !== undefined && selectedOutput !== null && (
@@ -437,7 +447,12 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         </div>
       </div>
       {dependencyReview && dependencyRetry && <div className="code-dialog-overlay"><div ref={dependencyDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Project dependencies required" className="code-dialog">
-        <h2>Project dependencies required</h2><p>{dependencyRetry.reason}</p><code>{dependencyRetry.task.commandPreview}</code>
+        <h2>Project dependencies required</h2><p>{dependencyRetry.reason}</p>
+        <ProjectRepair key={dependencyRetry.task.id} output={'Toolchain setup: ' + dependencyRetry.reason} root={dependencyRetry.task.cwd} taskId={dependencyRetry.task.id} retry={async ()=>{
+          const result = await window.desktopApi.codetasks.detect()
+          if (!result.ok || useCodeStore.getState().workspace?.path !== dependencyRetry.workspace || !result.data.tasks.some(task => JSON.stringify(task) === JSON.stringify(dependencyRetry.task))) throw Error('Project or task changed. Review the current task.')
+          setDependencyReview(false); setDependencyRetry(null); requestRun(dependencyRetry.task)
+        }}/><code>{dependencyRetry.task.commandPreview}</code>
         <p>Set Up Project reviews sources, versions and licences. It does not approve this project task. Retrying requires a separate click and an unchanged task definition.</p>
         <div className="code-dialog-actions"><button type="button" className="code-text-button" onClick={() => setDependencyReview(false)}>Not now</button>
           <button type="button" className="code-primary-button" onClick={() => { setDependencyReview(false); window.dispatchEvent(new Event(OPEN_PROJECT_SETUP_EVENT)) }}>Set Up Project</button>

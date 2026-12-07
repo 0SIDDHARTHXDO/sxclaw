@@ -56,6 +56,7 @@ export function describeAdapterError(error: unknown): string {
     case 'ABORTED':
       return 'The request was cancelled.'
     case 'NETWORK_ERROR':
+      if (error.detail === 'Catalog connection failed after three attempts.') return 'No model catalog response after three attempts. Check your connection and the provider API base URL, then retry.'
       return 'The provider could not be reached. Check the network connection and the base URL.'
     case 'INVALID_RESPONSE': {
       // The optional `detail` is a STATIC sentence set at the throw site (an HTML

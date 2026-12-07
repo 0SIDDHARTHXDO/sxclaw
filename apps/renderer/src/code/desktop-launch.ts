@@ -17,6 +17,7 @@ function owningProject(models: DevelopmentModel[], file: string | null): Develop
 
 async function waitForTask(run: CodeTaskRun, verifyWorkspace: () => void): Promise<void> {
   let current = run
+  let detail = ''
   while (current.state === 'running' || current.state === 'queued') {
     await new Promise(resolve => setTimeout(resolve, 350))
     verifyWorkspace()
@@ -25,8 +26,9 @@ async function waitForTask(run: CodeTaskRun, verifyWorkspace: () => void): Promi
     const next = state.data.runs.find(item => item.id === run.id)
     if (!next) throw new Error('The build task is no longer available. See Tasks for its output.')
     current = next
+    detail = state.data.diagnostics.filter(item=>item.taskId === run.taskId).map(item=>item.message).slice(0, 3).join('\n')
   }
-  if (current.state !== 'passed') throw new Error(`${current.label} ended with ${current.state}. See Tasks for compiler output.`)
+  if (current.state !== 'passed') throw new Error(`${current.label} ended with ${current.state}. ${current.missingTool ? "Missing compiler or runtime: " + current.missingTool : detail} See Tasks for compiler output.`)
 }
 
 export async function launchDesktop(action: 'run' | 'debug', file: string | null): Promise<void> {
@@ -110,7 +112,7 @@ export async function launchDesktop(action: 'run' | 'debug', file: string | null
       await step('run')
     }
   } catch (cause) {
-    if (useCodeStore.getState().workspaceRevision === revision) state.setRunFileError(cause instanceof Error ? cause.message : String(cause))
+    if (useCodeStore.getState().workspaceRevision === revision) state.setRunFileError(cause instanceof Error ? cause.message : String(cause), () => { verifyWorkspace(); return launchDesktop(action, file) })
   } finally {
     launching = false
   }

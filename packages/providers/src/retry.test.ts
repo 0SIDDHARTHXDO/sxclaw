@@ -189,12 +189,20 @@ describe('fetchWithRetry', () => {
     expect(cancelled).toBe(1)
     expect(delays).toEqual([250])
   })
-  it('wraps a fetch throw as NETWORK_ERROR', async () => {
+  it('does not replay a generation POST after an ambiguous network failure', async () => {
     const { fetch, callCount } = fetchScript([new TypeError('connection refused')])
     const { sleep } = sleepRecorder()
-    const error = await capture(fetchWithRetry(url, {}, { fetch, sleep }))
+    const error = await capture(fetchWithRetry(url, { method: 'POST' }, { fetch, sleep }))
     expect((error as AdapterError).code).toBe('NETWORK_ERROR')
     expect(callCount()).toBe(1)
+  })
+
+  it('recovers on the third catalog attempt and stops on definitive errors', async () => {
+    const { fetch, callCount } = fetchScript([new TypeError('offline'), fakeResponse(408), fakeResponse(200)])
+    const { sleep, delays } = sleepRecorder()
+    expect((await fetchWithRetry(url, {}, { fetch, sleep })).status).toBe(200)
+    expect(callCount()).toBe(3)
+    expect(delays).toEqual([250, 500])
   })
 
   it('reports ABORTED when the request signal is already aborted', async () => {

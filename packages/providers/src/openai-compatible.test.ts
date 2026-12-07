@@ -86,17 +86,23 @@ describe('OpenAICompatibleAdapter', () => {
     await expect(collect(adapter.streamChat({ model: 'm', messages: [] }))).resolves.toEqual([{ type: 'finish', reason: 'done' }])
   })
 
-  it('retries 429 and 5xx at most three times and honors Retry-After', async () => {
+  it('uses at most three attempts for 429 and 5xx and honors Retry-After', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '2' } }))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
-      .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockResolvedValueOnce(jsonResponse({ data: [] }))
     const sleep = vi.fn(async (_milliseconds: number, _signal?: AbortSignal) => undefined)
     const adapter = new OpenAICompatibleAdapter({ provider: 'openai', apiKey: key, fetch, sleep })
     await expect(adapter.listModels()).resolves.toEqual([])
-    expect(fetch).toHaveBeenCalledTimes(4)
-    expect(sleep.mock.calls.map(([delay]) => delay)).toEqual([2000, 500, 1000])
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(sleep.mock.calls.map(([delay]) => delay)).toEqual([2000, 500])
+  })
+
+  it('retries an empty catalog body within the same attempt budget', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(new Response('')).mockResolvedValueOnce(jsonResponse({ data: [{ id: 'custom' }] }))
+    const adapter = new OpenAICompatibleAdapter({ provider: 'openai', apiKey: key, fetch, sleep: async () => {} })
+    expect(await adapter.listModels()).toEqual([{ id: 'custom', name: 'custom' }])
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it('does not retry 401 and never exposes the key in errors', async () => {
@@ -160,7 +166,8 @@ describe('OpenAICompatibleAdapter', () => {
   it('forwards abort signals and reports a stable aborted error', async () => {
     const controller = new AbortController()
     const fetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-      expect(init?.signal).toBe(controller.signal)
+      controller.abort()
+      expect(init?.signal?.aborted).toBe(true)
       throw new DOMException('request including secret details', 'AbortError')
     })
     const adapter = new OpenAICompatibleAdapter({ provider: 'openai', apiKey: key, fetch })

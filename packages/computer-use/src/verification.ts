@@ -20,6 +20,7 @@ const OBSERVE_ACTIONS = new Set([
   'file_exists',
   'read_file_head',
   'list_processes',
+  'web_search',
   'http_get',
   'code_index',
   'code_read'

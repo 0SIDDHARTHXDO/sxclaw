@@ -1,10 +1,12 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { BrowserWindow, globalShortcut, screen } from 'electron'
+import { randomInt, randomUUID } from 'node:crypto'
+import { Notification, BrowserWindow, globalShortcut, nativeImage, screen } from 'electron'
 import { SkillStoreAdapter, type OpenAssistDatabase } from '@openassist/database'
 import { HeldInputRegistry, MachineSessionLock } from '@openassist/sentinel'
 import {
   ActuationLease,
+  CapabilityProbeCache,
   AppAccessControl,
   AuditChain,
   type AuditEvent,
@@ -30,9 +32,11 @@ import {
   type OperatorStatus,
   type ScreenFrame,
   type Rect,
+  type WindowInfo,
   type SkillRecord
 } from '@openassist/computer-use'
 import {
+  MAX_DESKTOP_SESSION_MS,
   computerUseControlSchema,
   computerUseEventSchema,
   computerUseGuideSchema,
@@ -71,6 +75,7 @@ const SESSION_OWNER = 'computer-use'
 const EMERGENCY_STOP_KEYS = ['Escape', 'F4'] as const
 
 export interface ComputerUseServiceOptions {
+  readonly getWebSearch?: () => ((query: string, signal: AbortSignal) => Promise<string>) | undefined
   readonly database: OpenAssistDatabase
   readonly approvals: ApprovalGateway
   readonly sessionsRoot: string
@@ -102,10 +107,33 @@ export interface ComputerUseServiceOptions {
    * Test seam: the frame source for user-initiated screen previews. Production
    * omits this and captures through the same Electron path sessions use.
    */
-  readonly captureFrame?: (blocked: readonly Rect[]) => Promise<ScreenFrame>
+  readonly captureFrame?: (blocked: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
+}
+
+// Only a complete, single launch command uses the model-free path. Compound tasks go to the operator.
+function requestedDesktopApp(task: string): { exe: string; label: string } | null {
+  const command = task.trim().toLowerCase().replace(/[.! ]+$/u, '').replace(/^(?:please |can you )/u, '').replace(/^mere (?:pc|computer|laptop) (?:me|mein) /u, '')
+  const name = /^(?:open|launch|start) (.+)$/u.exec(command)?.[1] ?? /^(.+?) (?:kholo|open (?:karo|kro|kar do))$/u.exec(command)?.[1]
+  if (!name) return null
+  const apps: Record<string, [string, string]> = {
+    notepad: ['notepad.exe', 'Notepad'], 'windows notepad': ['notepad.exe', 'Notepad'],
+    powerpoint: ['powerpnt.exe', 'PowerPoint'], 'microsoft powerpoint': ['powerpnt.exe', 'PowerPoint'],
+    wordpad: ['wordpad.exe', 'WordPad'], 'microsoft word': ['winword.exe', 'Microsoft Word'],
+    chrome: ['chrome.exe', 'Chrome'], 'google chrome': ['chrome.exe', 'Chrome'],
+    edge: ['msedge.exe', 'Edge'], firefox: ['firefox.exe', 'Firefox'], whatsapp: ['whatsapp.exe', 'WhatsApp']
+  }
+  const known = apps[name.replace(/\.exe$/u, '')]
+  if (known) return { exe: known[0], label: known[1] }
+  return /^[a-z0-9][a-z0-9_.-]{0,85}\.exe$/u.test(name) ? { exe: name, label: name } : null
 }
 
 interface Session {
+  lastVerifiedAction?: string
+  readonly actions: string[]
+  readonly operatorModel: string | null
+  readonly autonomyLevel: number
+  readonly scopedApps: boolean
+  readonly allowedApps: readonly string[]
   readonly maxDurationMs: number
   readonly maxSteps: number
   readonly completion: Promise<string>
@@ -115,6 +143,7 @@ interface Session {
   readonly task: string
   readonly startedAt: number
   /** Live user guidance for this session, drained by the loop at step boundaries. */
+  answerQuestion?: (answer: string | null) => void
   guidance: string[]
   step: number
   currentAction: string | null
@@ -171,11 +200,13 @@ export class ComputerUseService {
   readonly #selection = createDesktopHost()
   readonly #host: DesktopHost
   readonly #composite: CompositeDesktopHost
-  readonly #captureFrame: (blocked: readonly Rect[]) => Promise<ScreenFrame>
+  readonly #captureFrame: (blocked: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
   #captureDisplayIdentity: string | null = null
   readonly #held = new HeldInputRegistry(async () => {
     await this.#host.releaseHeld()
   })
+  readonly #getWebSearch: ComputerUseServiceOptions['getWebSearch']
+  #lastReport: string | null = null
   readonly #loop = new OperatorLoop()
   readonly #capture = new SkillCapture()
   /**
@@ -207,6 +238,7 @@ export class ComputerUseService {
   #lastProviderConfigured: boolean | undefined = undefined
 
   constructor(options: ComputerUseServiceOptions) {
+    this.#getWebSearch = options.getWebSearch
     this.#database = options.database
     this.#approvals = options.approvals
     this.#sessionsRoot = options.sessionsRoot
@@ -216,16 +248,16 @@ export class ComputerUseService {
     // Injectable so hermetic tests can exercise capture paths without touching
     // the real desktop; production always uses the platform selection.
     this.#host = options.host ?? this.#selection.host
-    this.#captureFrame = options.captureFrame ?? (async blocked => {
+    this.#captureFrame = options.captureFrame ?? (async (blocked, foreground) => {
       const display = screen.getPrimaryDisplay()
       const identity = JSON.stringify([display.id, display.bounds, display.scaleFactor])
       if (this.#session !== null) {
         if (this.#captureDisplayIdentity !== null && this.#captureDisplayIdentity !== identity) throw new Error('Display configuration changed during the task. Stop and start a new task before acting.')
         this.#captureDisplayIdentity = identity
       }
-      return await captureElectronPrimary(blocked ?? [])
+      return await captureElectronPrimary(blocked ?? [], foreground)
     })
-    this.#composite = new CompositeDesktopHost(this.#host, (blocked) => this.#captureFrame(blocked ?? []))
+    this.#composite = new CompositeDesktopHost(this.#host, (blocked, foreground) => this.#captureFrame(blocked ?? [], foreground))
     this.#skills = new PersistentSkillStore(new SkillStoreAdapter(options.database.skills))
     const stored = options.database.settings.get(SETTINGS_KEY, computerUseSettingsSchema)
     this.#settings = stored === undefined
@@ -248,6 +280,7 @@ export class ComputerUseService {
       state,
       enabled,
       platformSupported,
+      taskReport: session && !session.ledgerTerminal ? null : this.#lastReport,
       visionAvailable: session?.visionAvailable ?? true,
       sessionId: session?.id ?? null,
       task: session?.task ?? null,
@@ -256,9 +289,11 @@ export class ComputerUseService {
       currentAction: session?.currentAction ?? null,
       summary: session?.summary ?? null,
       error: session?.error ?? null,
+      deadlineAt: session ? session.startedAt + session.maxDurationMs : null,
+      lastVerifiedAction: session?.lastVerifiedAction ?? null,
       startedAt: session?.startedAt ?? null,
       elapsedMs: session === null ? 0 : Date.now() - session.startedAt,
-      autonomyLevel: this.#settings.autonomyLevel,
+      autonomyLevel: session?.autonomyLevel ?? this.#settings.autonomyLevel,
       appAccessMode: this.#settings.appAccessMode,
       operatorModel: this.#settings.operatorModel,
       standingNote: this.#settings.standingNote,
@@ -355,19 +390,23 @@ export class ComputerUseService {
     if (session === null) {
       return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'No Computer Use session can receive that guidance.' } }
     }
+    if (session.answerQuestion) {
+      session.answerQuestion(parsed.data.text)
+      return { ok: true as const, data: { accepted: 1 } }
+    }
     session.guidance.push(parsed.data.text)
     if (session.guidance.length > 5) session.guidance.splice(0, session.guidance.length - 5)
     return { ok: true as const, data: { accepted: session.guidance.length } }
   }
 
   async start(input: unknown, options: { alreadyApproved?: boolean; maxDurationMs?: number; maxSteps?: number } = {}) {
-    const maxDurationMs = options.maxDurationMs ?? this.#settings.maxDurationMs
-    const maxSteps = options.maxSteps ?? this.#settings.maxSteps
-    if (!Number.isInteger(maxDurationMs) || maxDurationMs < 10_000 || maxDurationMs > 30 * 60_000 || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 200) return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'Task budgets must be 10 seconds to 30 minutes and 1 to 200 steps.' } }
     const parsed = computerUseTaskSchema.safeParse(input)
     if (!parsed.success) {
       return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'The Computer Use task is invalid.' } }
     }
+    const maxDurationMs = options.maxDurationMs ?? parsed.data.maxDurationMs ?? this.#settings.maxDurationMs
+    const maxSteps = options.maxSteps ?? parsed.data.maxSteps ?? this.#settings.maxSteps
+    if (!Number.isInteger(maxDurationMs) || maxDurationMs < 10_000 || maxDurationMs > MAX_DESKTOP_SESSION_MS || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 200) return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'Task budgets must be 10 seconds to 120 minutes and 1 to 200 steps.' } }
     if (!this.#settings.enabled) {
       return { ok: false as const, error: { code: 'E-CU-001', message: 'Computer Use is disabled. Enable it in Settings first.' } }
     }
@@ -380,7 +419,14 @@ export class ComputerUseService {
     // Desktop tasks need a model that can act on screenshots. Without an explicit
     // Operator model the run would silently borrow a provider default and then
     // refuse mid-task — asking HERE, before consent, is the fix for that journey.
-    if (this.#settings.operatorModel === null) {
+    const requested = requestedDesktopApp(parsed.data.task)
+    const directLaunch = requested && (parsed.data.allowedApps !== undefined || requested.exe === 'notepad.exe')
+    if (requested && parsed.data.allowedApps && !parsed.data.allowedApps.includes(requested.exe)) {
+      this.#lock.release(SESSION_OWNER)
+      return { ok: false as const, error: { code: 'E-CU-APP-SCOPE', message: `Select ${requested.label} (${requested.exe}) in the task permissions to allow this launch.` } }
+    }
+    const operatorModel = parsed.data.operatorModel ?? this.#settings.operatorModel
+    if (operatorModel === null && !directLaunch) {
       this.#lock.release(SESSION_OWNER)
       this.#emit()
       return {
@@ -401,7 +447,7 @@ export class ComputerUseService {
           'The agent wants to see your screen and control the mouse and keyboard for this task. Press Esc or F4 at any time to stop it instantly. Password fields, payments, and blocked apps stay off-limits.',
         scopes: ['computer_use'],
         paths: [],
-        preview: parsed.data.task
+        preview: [parsed.data.task, `Session limit: ${Math.ceil(maxDurationMs / 60_000)} minutes · ${maxSteps} steps`, directLaunch && requested ? `Windows will launch ${requested.label} locally.` : `Screen operator: ${operatorModel}\nAction approvals: ${(parsed.data.autonomyLevel ?? this.#settings.autonomyLevel) === 0 ? "ask" : "routine actions allowed"}\nApps with input access for this task: ${parsed.data.allowedApps?.join(", ") || "existing permissions"}`].join('\n')
       },
       consent.signal
     )
@@ -424,7 +470,8 @@ export class ComputerUseService {
     let complete!: (summary: string) => void
     const completion = new Promise<string>(resolve => { complete = resolve })
     const session: Session = {
-      maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
+      actions: [], maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
+      operatorModel, autonomyLevel: parsed.data.autonomyLevel ?? this.#settings.autonomyLevel, allowedApps: parsed.data.allowedApps ?? [], scopedApps: parsed.data.allowedApps !== undefined,
       id: sessionId,
       task: parsed.data.task,
       startedAt,
@@ -455,6 +502,7 @@ export class ComputerUseService {
       ledgerStepStarted: 0,
       controller: new AbortController()
     }
+    this.#lastFrame = null
     this.#session = session
     this.#captureDisplayIdentity = null
     this.#paused = false
@@ -493,9 +541,9 @@ export class ComputerUseService {
     return { ok: true as const, data: this.snapshot() }
   }
 
-  async runToolTask(task: string, signal: AbortSignal): Promise<string> {
+  async runToolTask(task: string, signal: AbortSignal, sessionMinutes?: number): Promise<string> {
     if (signal.aborted) return 'Computer Use was cancelled before starting.'
-    const started = await this.start({ task }, { alreadyApproved: true })
+    const started = await this.start({ task, ...(sessionMinutes === undefined ? {} : { maxDurationMs: sessionMinutes * 60_000 }) }, { alreadyApproved: true })
     if (!started.ok) return `Computer Use did not start: ${started.error.message}`
     const session = this.#session
     if (session === null) return 'Computer Use ended before it could start.'
@@ -785,11 +833,43 @@ export class ComputerUseService {
 
   async #run(session: Session): Promise<void> {
     const audit = new AuditChain({ onAppend: (event) => this.#projectAudit(session, event) })
-    const acl = new AppAccessControl()
+    const acl = new AppAccessControl([], session.scopedApps ? session.allowedApps : undefined)
+    for (const app of session.allowedApps) {
+      const base = acl.resolve(app).tier
+      if (base === 'prompt' || base === 'read') acl.grant(app, 'full', false)
+    }
     const recorder = new SessionRecorder(join(this.#sessionsRoot, session.id))
     try {
       await recorder.init()
-      const selected = await this.#createAdapter(this.#settings.operatorModel)
+      const requested = requestedDesktopApp(session.task)
+      if (requested && (session.scopedApps || requested.exe === 'notepad.exe')) {
+        const signal = session.controller.signal
+        signal.throwIfAborted()
+        if (await this.#host.isWorkstationLocked()) throw new Error('Unlock Windows before starting a desktop task.')
+        this.#lease.assert(session.id)
+        if (session.scopedApps && (!session.allowedApps.includes(requested.exe) || acl.resolve(requested.exe).tier !== 'full')) throw new Error('This app is outside the approved input scope.')
+        session.currentAction = 'Opening ' + requested.label
+        session.step = 1
+        this.#emit()
+        const launched = await this.#host.openApplication(requested.exe === 'notepad.exe' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'notepad.exe') : requested.exe)
+        if (!launched.ok) throw new Error(launched.note)
+        for (let attempt = 0; attempt < 20; attempt++) {
+          signal.throwIfAborted()
+          const windows = await this.#host.listWindows()
+          if (windows.some(w => w.visible && !w.cloaked && w.exe.split(/[\\/]/u).at(-1)?.toLowerCase() === requested.exe)) {
+            signal.throwIfAborted()
+            session.evidence = 'Visible ' + requested.label + ' window'
+            session.state = 'completed'
+            session.summary = requested.label + ' is open. Its window was verified on this desktop.'
+            this.#appendTerminal(session, 'run.completed', { steps: 1 })
+            return
+          }
+          await delay(250, undefined, { signal })
+        }
+        throw new Error('Windows accepted the launch, but no visible ' + requested.label + ' window could be verified.')
+      }
+      const searchWeb = this.#getWebSearch?.()
+      const selected = await this.#createAdapter(session.operatorModel)
       if (selected === null) {
         if (!session.ledgerTerminal) {
           session.state = 'failed'
@@ -800,20 +880,30 @@ export class ComputerUseService {
         }
         return
       }
-      // A text-only operator would refuse mid-task after consent was granted —
-      // fail BEFORE any screen capture or input lease is taken instead.
-      if (selected.advertisedCapabilities !== undefined &&
-          selected.advertisedCapabilities.length > 0 &&
-          !selected.advertisedCapabilities.some((item) => /vision|image|multimodal/iu.test(item)) &&
-          /gpt-4o|gpt-4\.1|gpt-5|o3|o4|claude|gemini|sonnet|haiku|opus|qwen.*vl|llava|computer-use|ui-tars|vision|vlm|internvl|minicpm-v|glm-4v|pixtral/iu.test(selected.model) === false) {
-        if (!session.ledgerTerminal) {
-          session.state = 'failed'
-          session.visionAvailable = false
-          session.error = `The Operator model "${selected.model}" does not report vision support. Choose a vision-capable Operator Model in Settings, then start the task again.`
-          session.summary = session.error
-          this.#appendTerminal(session, 'run.failed', { reason: 'model_no_vision' })
+      let capabilities = selected.advertisedCapabilities
+      if (!new CapabilityProbeCache().infer(selected.model, capabilities).vision) {
+        session.currentAction = 'Checking whether this model can read images'
+        this.#emit()
+        // Two randomly chosen stripes qualify custom model IDs without exposing a desktop frame.
+        const colors = ['red', 'green', 'blue', 'yellow'] as const
+        const bgr = [[0, 0, 255], [0, 180, 0], [255, 0, 0], [0, 255, 255]] as const
+        const left = randomInt(4)
+        const right = (left + 1 + randomInt(3)) % 4
+        const pixels = Buffer.alloc(96 * 64 * 4)
+        for (let pixel = 0; pixel < 96 * 64; pixel++) pixels.set([...bgr[pixel % 96 < 48 ? left : right]!, 255], pixel * 4)
+        const data = nativeImage.createFromBitmap(pixels, { width: 96, height: 64 }).toPNG().toString('base64')
+        const signal = AbortSignal.any([session.controller.signal, AbortSignal.timeout(30_000)])
+        let answer = ''
+        for await (const event of selected.adapter.streamChat({ model: selected.model, signal, maxTokens: 256, messages: [{
+          role: 'user', content: [{ type: 'text', text: 'Name the left and right stripe colors, in order. Reply with only the two English color names.' }, { type: 'image', mediaType: 'image/png', data }]
+        }] })) {
+          if (event.type === 'text_delta') answer += event.text
         }
-        return
+        if (answer.toLowerCase().match(/red|green|blue|yellow/gu)?.join(' ') !== [colors[left], colors[right]].join(' ')) {
+          session.visionAvailable = false
+          throw new Error('This model could not identify the test image. Choose a vision-capable screen operator and retry.')
+        }
+        capabilities = [...(capabilities ?? []), 'vision']
       }
       if (session.ledgerTerminal) return
 
@@ -844,16 +934,14 @@ export class ComputerUseService {
         ...(selected.contextWindowTokens === undefined ? {} : { contextWindowTokens: selected.contextWindowTokens }),
         ...(selected.reasoning === undefined ? {} : { reasoning: selected.reasoning }),
         ...(selected.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: selected.reasoningCapabilities }),
-        ...(selected.advertisedCapabilities === undefined
-          ? {}
-          : { advertisedCapabilities: selected.advertisedCapabilities }),
+        ...(capabilities === undefined ? {} : { advertisedCapabilities: capabilities }),
         host: this.#composite,
         lease: this.#lease,
         acl,
         audit,
         maxSteps: session.maxSteps,
         maxDurationMs: session.maxDurationMs,
-        autonomyLevel: this.#settings.autonomyLevel as AutonomyLevel,
+        autonomyLevel: session.autonomyLevel as AutonomyLevel,
         appAccessMode: this.#settings.appAccessMode,
         ...(this.#settings.standingNote.trim().length === 0
           ? {}
@@ -877,7 +965,24 @@ export class ComputerUseService {
           if (JSON.stringify([display.id, display.bounds, display.scaleFactor]) !== captureIdentity) throw new Error('Display configuration changed. Start a new task before acting.')
         },
         onStatus: (status) => this.#applyStatus(session, status),
+        ...(session.scopedApps ? { sessionApps: session.allowedApps } : {}),
+        askClarification: (question, signal) => new Promise(resolve => {
+          const abort = (): void => settle(null)
+          const settle = (answer: string | null): void => {
+            delete session.answerQuestion
+            signal.removeEventListener('abort', abort)
+            resolve(answer)
+          }
+          session.answerQuestion = settle
+          signal.addEventListener('abort', abort, { once: true })
+          if (signal.aborted) { abort(); return }
+          session.state = 'awaiting_user'
+          session.currentAction = question.slice(0, 1000)
+          this.#notifyQuestion()
+          this.#emit()
+        }),
         askUser: (question, signal) => this.#askUser(session, question, signal),
+        ...(searchWeb ? { searchWeb } : {}),
         httpGet: (url, signal) => guardedHttpGet(url, signal),
         downloadFile: (url, signal) => guardedDownload(url, signal),
         // Skill recording: the port existed on the loop input from Phase 10 but
@@ -950,6 +1055,14 @@ export class ComputerUseService {
     // Set the guard before calling into SQLite: terminal paths can race with a
     // stop signal and must never produce two terminal rows for one run.
     session.ledgerTerminal = true
+    const outcome = type === 'run.completed' ? 'Completed' : type === 'run.failed' ? 'Failed' : 'Stopped'
+    this.#lastReport = [
+      'SXCLAW desktop task report', session.task, '',
+      outcome + ' · ' + new Date().toLocaleString(),
+      session.error || session.summary || outcome,
+      ...(session.lastVerifiedAction ? ['Last verified action: ' + session.lastVerifiedAction] : []),
+      '', 'Observed actions', ...(session.actions.length ? session.actions : [session.evidence || 'No verified action recorded.'])
+    ].join('\n')
     appendLedgerEvent(this.#database, session.id, type, payload)
   }
 
@@ -957,6 +1070,11 @@ export class ComputerUseService {
     if (session.ledgerTerminal || event.type !== 'action') return
     const payload = event.payload
     const action = typeof payload.name === 'string' ? payload.name.slice(0, 96) : 'unknown'
+    if (!['task_complete','need_user','task_failed'].includes(action)) {
+      const proof = payload.verification === 'A' || payload.verification === 'B' ? ' · verified' : ''
+      if (payload.ok === true && proof) session.lastVerifiedAction = 'Step ' + session.step + ' · ' + action.replaceAll('_', ' ')
+      session.actions.push(String(session.step) + '. ' + action.replaceAll('_',' ') + (payload.ok === true ? ' · ran' + proof : ' · failed'))
+    }
     appendLedgerEvent(this.#database, session.id, 'action.completed', {
       action,
       ok: payload.ok === true,
@@ -966,7 +1084,16 @@ export class ComputerUseService {
     }, event.at)
   }
 
+  #notifyQuestion(): void {
+    try {
+      if (Notification?.isSupported() && !BrowserWindow.getFocusedWindow()) {
+        new Notification({title:'SXCLAW needs your input', body:'Return to your desktop task to continue.'}).show()
+      }
+    } catch { /* The in-app question remains available when Windows notifications are disabled. */ }
+  }
+
   async #askUser(session: Session, question: string, signal: AbortSignal): Promise<string | null> {
+    this.#notifyQuestion()
     if (!session.ledgerTerminal) appendLedgerEvent(this.#database, session.id, 'question.asked', { step: session.step })
     this.#onEvent(computerUseEventSchema.parse({ type: 'need_user', question }))
     const approved = await this.#approvals.request(
@@ -1196,7 +1323,7 @@ function stopCause(reason: string): 'user' | 'emergency_key' | 'disabled' | 'shu
 
 function overlayHtml(): string {
   return `<!doctype html><html><body style="margin:0;font:13px/1.3 system-ui,sans-serif;color:#eef2ff;background:rgba(9,11,16,.92);border:1px solid #334;border-radius:14px;display:flex;align-items:center;gap:12px;padding:0 16px;height:72px">
-  <strong style="letter-spacing:.04em">NOVA</strong>
+  <strong style="letter-spacing:.04em">SXCLAW</strong>
   <span id="action">Starting</span>
   <span id="app" style="color:#9aa4c2"></span>
   <span id="step" style="margin-left:auto;color:#9aa4c2">0/40</span>

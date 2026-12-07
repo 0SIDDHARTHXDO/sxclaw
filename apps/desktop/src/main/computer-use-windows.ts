@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer'
-import { stampFrame, type Rect, type ScreenFrame } from '@openassist/computer-use'
+import { stampFrame, type Rect, type ScreenFrame, type WindowInfo } from '@openassist/computer-use'
 import { desktopCapturer, nativeImage, screen } from 'electron'
 
 /** Source ordering is unspecified. Never substitute a different display when the requested ID is absent. */
@@ -10,13 +10,14 @@ export function selectDisplaySource<T extends { display_id: string }>(sources: r
 }
 
 /** Electron thumbnails are pixels, UIA/GetWindowRect coordinates are physical virtual-desktop pixels. */
-export async function captureElectronPrimary(blocked: readonly Rect[] = []): Promise<ScreenFrame> {
+export async function captureElectronPrimary(blocked: readonly Rect[] = [], foreground?: WindowInfo): Promise<ScreenFrame> {
   const display = screen.getPrimaryDisplay()
   const physical = physicalBounds(display)
+  const permittedForeground = blocked.length > 0 && foreground && foreground.tier !== 'blocked' && !foreground.elevated && foreground.hwnd > 0 ? foreground : undefined
   const sources = await desktopCapturer.getSources({
-    types: ['screen'], thumbnailSize: { width: physical.width, height: physical.height }
+    types: permittedForeground ? ['screen', 'window'] : ['screen'], thumbnailSize: { width: physical.width, height: physical.height }
   })
-  const source = selectDisplaySource(sources, display.id)
+  const source = selectDisplaySource(permittedForeground ? sources.filter(item => item.id.startsWith('screen:')) : sources, display.id)
   // A display/DPI change during capture invalidates all coordinate and masking assumptions.
   const current = screen.getPrimaryDisplay()
   if (current.id !== display.id || current.scaleFactor !== display.scaleFactor || JSON.stringify(current.bounds) !== JSON.stringify(display.bounds)) {
@@ -24,8 +25,72 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = []): Pro
   }
   const size = source.thumbnail.getSize()
   if (size.width < 1 || size.height < 1 || source.thumbnail.isEmpty()) throw new Error('The selected screen capture is empty.')
-  const png = Buffer.from(maskBlockedRects(source.thumbnail, blocked, physical).toPNG())
-  return stampFrame(png, size.width, size.height, display.scaleFactor)
+  let masked = maskBlockedRects(source.thumbnail, blocked, physical)
+  let foregroundVisible: boolean | undefined
+  if (permittedForeground) {
+    foregroundVisible = false
+    const isolated = sources.find(candidate => candidate.id.split(':')[0] === 'window' && candidate.id.split(':')[1] === String(permittedForeground.hwnd))
+    if (isolated && !isolated.thumbnail.isEmpty()) {
+      // A blocked window behind the active app can cover the entire display rectangle.
+      // Only restore pixels independently present in the permitted window capture at
+      // the same screen location. Window resampling on Windows can shift RGB by a
+      // few levels. Always emit the isolated window color for a match.
+      const rect = permittedForeground.captureRect ?? permittedForeground.rect
+      const x = Math.round((rect.x - physical.x) * size.width / physical.width)
+      const y = Math.round((rect.y - physical.y) * size.height / physical.height)
+      const width = Math.round(rect.width * size.width / physical.width)
+      const height = Math.round(rect.height * size.height / physical.height)
+      if (width > 0 && height > 0 && width * height <= 12_000_000) {
+        const app = isolated.thumbnail.resize({ width, height }).toBitmap()
+        const desktop = source.thumbnail.toBitmap()
+        const output = masked.toBitmap()
+        let visiblePixels = 0
+        const minVisible = Math.max(1, Math.min(256, width * height / 100))
+        for (let row = Math.max(0, -y); row < Math.min(height, size.height - y); row++) {
+          for (let col = Math.max(0, -x); col < Math.min(width, size.width - x); col++) {
+            const local = (row * width + col) * 4
+            const global = ((row + y) * size.width + col + x) * 4
+            if (app[local + 3] === 255 && Math.abs(app[local]! - desktop[global]!) <= 3 &&
+                Math.abs(app[local + 1]! - desktop[global + 1]!) <= 3 && Math.abs(app[local + 2]! - desktop[global + 2]!) <= 3) {
+              if (app[local]! > 12 || app[local + 1]! > 12 || app[local + 2]! > 12) visiblePixels++
+              output[global] = app[local]!
+              output[global + 1] = app[local + 1]!
+              output[global + 2] = app[local + 2]!
+            }
+          }
+        }
+        foregroundVisible = visiblePixels >= minVisible
+        masked = nativeImage.createFromBitmap(output, size)
+        // Windows may update the screen and window thumbnails in different compositor
+        // frames during activation. Recover from the approved window surface alone.
+        // Cover every window above it, including the capture badge and system dialogs.
+        if (!foregroundVisible && permittedForeground.occludedBy !== undefined) {
+          const scoped = Buffer.alloc(output.length)
+          for (let i = 3; i < scoped.length; i += 4) scoped[i] = 255
+          for (let row = Math.max(0, -y); row < Math.min(height, size.height - y); row++) {
+            for (let col = Math.max(0, -x); col < Math.min(width, size.width - x); col++) {
+              const local = (row * width + col) * 4
+              if (app[local + 3] !== 255) continue
+              const pixel = ((row + y) * size.width + col + x) * 4
+              scoped[pixel] = app[local]!
+              scoped[pixel + 1] = app[local + 1]!
+              scoped[pixel + 2] = app[local + 2]!
+            }
+          }
+          masked = maskBlockedRects(nativeImage.createFromBitmap(scoped, size), permittedForeground.occludedBy, physical)
+          const pixels = masked.toBitmap()
+          let painted = 0
+          for (let i = 0; i < pixels.length && painted < minVisible; i += 4) {
+            if (pixels[i]! > 12 || pixels[i + 1]! > 12 || pixels[i + 2]! > 12) painted++
+          }
+          foregroundVisible = painted >= minVisible
+        }
+      }
+    }
+  }
+  const png = Buffer.from(masked.toPNG())
+  const frame = stampFrame(png, size.width, size.height, display.scaleFactor)
+  return foregroundVisible === undefined ? frame : { ...frame, foregroundVisible }
 }
 
 function physicalBounds(display: Electron.Display): Rect {

@@ -1,3 +1,4 @@
+import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
 import { NativeSelect, Select } from '../primitives/Select'
 /**
@@ -453,16 +454,22 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
             <p>{text.codeAIEmpty}</p>
           </div>
         )}
-        {messages.map((message) => (
+        {messages.map((message, index) => {
+          const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
+          return (
           <div key={message.id} className="code-ai-message" data-role={message.role} data-interrupted={message.interrupted}>
             <span className="code-ai-author">{message.role === 'user' ? text.you : text.codeAI}</span>
             <div className="code-ai-body">
-              {renderMessage(message.content, text, onOpenFile)}
+              {renderMessage(choices?.prose ?? message.content, text, onOpenFile)}
             </div>
+            {choices && index === messages.length - 1 && !streaming && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
+              {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerRef.current?.focus() }}>{choice}</button>)}
+              <button type="button" className="choice-chip other" onClick={() => composerRef.current?.focus()}>{text.choiceOther}</button>
+            </div>}
             {messageErrors[message.id] !== undefined && <p role="alert">{messageErrors[message.id]}</p>}
             {message.interrupted && <span className="code-ai-interrupted">{text.codeAIInterrupted}</span>}
           </div>
-        ))}
+        )})}
         {streaming && (
           <div className="code-ai-message" data-role="assistant" data-streaming="true">
             <span className="code-ai-author">{text.codeAI}</span>

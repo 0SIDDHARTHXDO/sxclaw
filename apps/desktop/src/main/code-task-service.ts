@@ -550,6 +550,19 @@ export class CodeTaskService {
           ...task,
           ...(cwd === undefined ? {} : { cwd })
         })
+        if (project.kind === 'php' && existsSync(join(root, project.root, 'composer.json'))) {
+          tasks.push(withCwd({id:'composer:install' + suffix, label:'Restore Composer dependencies', argv:['composer','install'], commandPreview:'composer install', source:'composer', network:true}))
+        }
+        if (project.kind === 'ruby' && existsSync(join(root, project.root, 'Gemfile'))) {
+          tasks.push(withCwd({id:'bundle:install' + suffix, label:'Restore Bundler dependencies', argv:['bundle','install'], commandPreview:'bundle install', source:'bundler', network:true}))
+        }
+        if (project.kind === 'node' && project.root) {
+          try {
+            const install = await deriveInstallCommand(join(root, project.root))
+            const argv = [install.command, ...install.args]
+            tasks.push(withCwd({id:'deps:install' + suffix, label:'Restore project packages', argv, commandPreview:argv.join(' '), source:'package.json', network:true}))
+          } catch { /* Only offer a restore for a recognized project manifest. */ }
+        }
         const buildSystems = new Set(project.buildSystems)
         if (buildSystems.has('msbuild')) {
           const native = project.kind === 'cpp'
@@ -678,6 +691,7 @@ export class CodeTaskService {
           // Detected tasks never perform an implicit NuGet restore. The project
           // tools surface offers an explicit, warned Restore action instead.
           tasks.push(
+            withCwd({ id: `dotnet:restore${suffix}`.slice(0, 120), label: 'dotnet restore', argv: ['dotnet', 'restore'], commandPreview: 'dotnet restore', source: 'dotnet', network: true }),
             withCwd({ id: `dotnet:build${suffix}`.slice(0, 120), label: 'dotnet build', argv: ['dotnet', 'build', '--no-restore'], commandPreview: 'dotnet build --no-restore', source: 'dotnet' }),
             withCwd({ id: `dotnet:build-release${suffix}`.slice(0, 120), label: 'dotnet build (Release)', argv: ['dotnet', 'build', '--configuration', 'Release', '--no-restore'], commandPreview: 'dotnet build --configuration Release --no-restore', source: 'dotnet' }),
             ...(testProject ? [withCwd({ id: `dotnet:test${suffix}`.slice(0, 120), label: 'dotnet test', argv: ['dotnet', 'test', '--no-restore'], commandPreview: 'dotnet test --no-restore', source: 'dotnet' })] : []),
@@ -687,6 +701,7 @@ export class CodeTaskService {
 
         if (project.kind === 'rust' && project.root.length > 0) {
           tasks.push(
+            withCwd({ id: `cargo:fetch${suffix}`.slice(0, 120), label: 'cargo fetch', argv: ['cargo', 'fetch'], commandPreview: 'cargo fetch', source: 'cargo', network: true }),
             withCwd({ id: `cargo:build${suffix}`.slice(0, 120), label: 'cargo build', argv: ['cargo', 'build'], commandPreview: 'cargo build', source: 'cargo' }),
             withCwd({ id: `cargo:build-release${suffix}`.slice(0, 120), label: 'cargo build --release', argv: ['cargo', 'build', '--release'], commandPreview: 'cargo build --release', source: 'cargo' }),
             withCwd({ id: `cargo:test${suffix}`.slice(0, 120), label: 'cargo test', argv: ['cargo', 'test'], commandPreview: 'cargo test', source: 'cargo' })
@@ -695,6 +710,7 @@ export class CodeTaskService {
 
         if (project.kind === 'go' && project.root.length > 0) {
           tasks.push(
+            withCwd({ id: `go:download${suffix}`.slice(0, 120), label: 'go mod download', argv: ['go', 'mod', 'download'], commandPreview: 'go mod download', source: 'go', network: true }),
             withCwd({ id: `go:build${suffix}`.slice(0, 120), label: 'go build', argv: ['go', 'build', './...'], commandPreview: 'go build ./...', source: 'go' }),
             withCwd({ id: `go:test${suffix}`.slice(0, 120), label: 'go test', argv: ['go', 'test', './...'], commandPreview: 'go test ./...', source: 'go' })
           )

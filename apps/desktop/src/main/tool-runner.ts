@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ToolCallOutcome, ToolCallRequest } from '@openassist/agent-runtime'
 import type { ToolDefinition } from '@openassist/providers'
 import {
+  MAX_DESKTOP_SESSION_MS,
   evaluateActionPolicy,
   evaluateModeCapability,
   type ExecutionMode,
@@ -58,7 +59,7 @@ export interface ToolRunnerDependencies {
   /** Created lazily so the browser engine only starts when a tool actually needs it. */
   readonly getBrowser?: () => ToolBrowser
   readonly getSearchBackend?: () => ToolSearchBackend | undefined
-  readonly computerUse?: (task: string, signal: AbortSignal) => Promise<string>
+  readonly computerUse?: (task: string, signal: AbortSignal, sessionMinutes?: number) => Promise<string>
   /**
    * The composed environment for the current workspace, from the Environment Service.
    *
@@ -396,9 +397,9 @@ export class ToolRunner {
 
     // computer_use and deps_install are long by nature; everything else keeps the
     // runner's default timeout.
-    const timeoutMs = prepared.tool.name === 'computer_use' || prepared.tool.name === 'deps_install'
-      ? 10 * 60 * 1_000
-      : this.#timeoutMs
+    const timeoutMs = prepared.tool.name === 'computer_use'
+      ? MAX_DESKTOP_SESSION_MS + 60_000
+      : prepared.tool.name === 'deps_install' ? 10 * 60_000 : this.#timeoutMs
     const timeout = AbortSignal.timeout(timeoutMs)
     const signal = AbortSignal.any([options.signal, timeout])
 

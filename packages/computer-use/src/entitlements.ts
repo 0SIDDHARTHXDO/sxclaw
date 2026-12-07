@@ -82,7 +82,7 @@ const BASIC_TOOLS: ReadonlySet<string> = new Set([
   'screenshot', 'left_click', 'right_click', 'middle_click', 'move', 'drag',
   'type', 'key', 'scroll', 'open_application', 'focus_window', 'list_windows',
   'wait', 'clipboard_write', 'clipboard_read', 'read_text', 'find_element',
-  'element_click', 'file_exists', 'read_file_head', 'list_processes', 'http_get',
+  'element_click', 'file_exists', 'read_file_head', 'list_processes', 'web_search', 'http_get',
   'code_index', 'code_read', 'code_patch', 'code_run',
   'need_user', 'task_complete', 'task_failed',
   'capability_report'

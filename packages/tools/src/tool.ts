@@ -69,7 +69,7 @@ export interface ToolExecutionContext {
   readonly fetch?: ToolFetch
   readonly dnsLookup?: ToolDnsLookup
   readonly searchBackend?: ToolSearchBackend
-  readonly computerUse?: (task: string, signal: AbortSignal) => Promise<string>
+  readonly computerUse?: (task: string, signal: AbortSignal, sessionMinutes?: number) => Promise<string>
   /** Called immediately before a filesystem-mutating tool is allowed to run. */
   readonly checkpointBeforeWrite?: (paths: readonly string[]) => Promise<void>
   /**

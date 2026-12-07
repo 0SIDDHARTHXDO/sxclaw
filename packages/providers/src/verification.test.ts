@@ -138,3 +138,18 @@ describe('verifyModelGeneration', () => {
     await expect(verifyModelGeneration(signalAware, 'test-model', controller.signal)).rejects.toMatchObject({ code: 'ABORTED' })
   })
 })
+
+it('keeps tool success when an image response is incorrect or temporarily rate-limited', async () => {
+  for (const limited of [true,false]) {
+    const base=adapter([{type:'text_delta',text:'OK'},{type:'finish',reason:'stop'}],'calls-tool')
+    const checked=await verifyModelGeneration({...base,streamChat:async function*(request) {
+      if(Array.isArray(request.messages[0]?.content)) {
+        if(limited) throw new AdapterError('RATE_LIMITED','Try again')
+        yield {type:'text_delta',text:'0000'}
+        yield {type:'finish',reason:'stop'}
+      } else yield* base.streamChat(request)
+    }},'test-model',undefined,Date.now,{answer:'1234',png:'fixture'})
+    expect(checked.checks).toEqual({tools:'Verified',vision:limited?'RATE_LIMITED':'Not demonstrated'})
+    expect(checked.capabilities).not.toContain('vision')
+  }
+})

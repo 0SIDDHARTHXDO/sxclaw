@@ -985,7 +985,7 @@ function assertUnlinkedStore(path: string): void {
 }
 
 export interface ProjectToolInstallation {
-  readonly tool: PortableToolManifestEntry['tool']
+  readonly tool: PortableToolManifestEntry['tool'] | 'ruby'
   readonly home: string
   readonly executable: string
   readonly version: string

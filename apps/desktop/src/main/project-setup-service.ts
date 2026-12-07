@@ -142,6 +142,12 @@ export class ProjectSetupService {
           if (lstatSync(file).size > 512 * 1024) continue
           const xml = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/gu, '')
           for (const match of xml.matchAll(/<TargetFrameworkVersion>\s*v(4\.\d(?:\.\d)?)\s*<\/TargetFrameworkVersion>/giu)) netfxVersions.add(match[1]!)
+          for (const target of xml.matchAll(/<TargetFrameworks?>\s*([^<]+)\s*<\/TargetFrameworks?>/giu)) {
+            for (const tfm of target[1]!.split(';')) {
+              const legacy = /^net(4)(\d)(\d)?$/iu.exec(tfm.trim())
+              if (legacy) netfxVersions.add(legacy.slice(1).filter(Boolean).join('.'))
+            }
+          }
         }
       }
       for (const version of netfxVersions) {
@@ -181,9 +187,9 @@ export class ProjectSetupService {
       const savedPath = saved && existsSync(saved.executable) && (language !== 'dotnet' || hasDotnetSdk(saved.executable)) && !saved.archive ? language === 'java' ? saved.home : saved.executable : null
       const existing = savedPath ?? managedExisting(language) ?? (this.#options.discoverExisting === undefined ? discoverExisting(language) : this.#options.discoverExisting(language, canonical.workspacePath))
       const failedProbe = previous.history.some(plan => plan.entries.some(row =>
-        row.action === 'probe' && row.tool === 'dotnet' && row.state === 'failed' && row.destination === existing))
-      const canReplace = language === 'dotnet' && failedProbe && PORTABLE_TOOL_MANIFEST.some(row =>
-        row.tool === 'dotnet' && row.platform === platform && compatible(row.tool, row.version))
+        row.action === 'probe' && row.tool === (language === 'java' ? 'jdk' : language) && row.state === 'failed' && row.destination === existing))
+      const canReplace = failedProbe && PORTABLE_TOOL_MANIFEST.some(row =>
+        row.tool === (language === 'java' ? 'jdk' : language) && row.platform === platform && compatible(row.tool, row.version))
       if (existing !== null && !canReplace) {
         const id = `existing-${language}`
         paths.set(id, existing)
@@ -435,7 +441,7 @@ export class ProjectSetupService {
     const paths: string[] = []
     for (const installation of tools?.values() ?? []) {
       if (installation.tool === 'jdk') { env.JAVA_HOME = installation.home; paths.push(join(installation.home, 'bin')) }
-      if (['node', 'cmake', 'cpp', 'rust', 'php', 'flutter'].includes(installation.tool)) paths.push(dirname(installation.executable))
+      if (['node', 'cmake', 'cpp', 'rust', 'php', 'ruby', 'flutter'].includes(installation.tool)) paths.push(dirname(installation.executable))
       if (installation.tool === 'cpp') {
         env.CXX = installation.executable
         env.CC = join(dirname(installation.executable), process.platform === 'win32' ? 'gcc.exe' : 'gcc')
@@ -473,11 +479,11 @@ function discoverExisting(language: LanguageId): string | null {
     const found = findJdk({ env: process.env, userHome: process.env.USERPROFILE ?? '', resolve: () => null })
     return found.home !== null && readJdkRelease(found.home) ? found.home : null
   }
-  if (language === 'node' || language === 'dotnet' || language === 'cmake') {
+  if (['node','dotnet','cmake','php','ruby','python'].includes(language)) {
     for (const directory of (process.env.PATH ?? '').split(delimiter)) {
       if (!isAbsolute(directory)) continue
       const file = join(directory, `${language}${process.platform === 'win32' ? '.exe' : ''}`)
-      if (existsSync(file) && (language !== 'dotnet' || hasDotnetSdk(file))) return file
+      if (existsSync(file) && lstatSync(file).isFile() && (language !== 'dotnet' || hasDotnetSdk(file))) return file
     }
   }
   return null
@@ -495,9 +501,17 @@ async function probeExistingTool(language: LanguageId, path: string, signal: Abo
       }
       return { tool: 'jdk', home: path, executable: release.javaPath, version: release.version }
     }
-    if (language !== 'node' && language !== 'dotnet' && language !== 'cmake') throw new Error('No approved local probe for this tool.')
     const canonical = await realpath(path)
     if ((await lstat(path)).isSymbolicLink() || !isAbsolute(canonical)) throw new Error('Select an exact native executable, not a link or shim.')
+    if (language === 'python' || language === 'php' || language === 'ruby') {
+      const argv = language === 'python' ? ['-I','-c','import sys, venv, pip; print(sys.version.split()[0])'] :
+        language === 'php' ? ['-n','-r','echo PHP_VERSION;'] : ['--disable-gems','-e','print RUBY_VERSION']
+      const probe = await spawnTool(canonical, argv, 20_000, env, signal, scratch)
+      const version = probe.stdout.trim()
+      if (probe.exitCode !== 0 || !/^\d+\.\d+\.\d+[\w.-]*$/u.test(version)) throw Error('Local ' + language + ' failed its isolated runtime check.')
+      return {tool:language, executable:canonical, home:dirname(canonical), version}
+    }
+    if (language !== 'node' && language !== 'dotnet' && language !== 'cmake') throw Error('No approved local probe for this tool.')
     const home = language === 'cmake' || (language === 'node' && process.platform !== 'win32') ? dirname(dirname(canonical)) : dirname(canonical)
     return await probeNativeProjectTool(language, home, scratch, signal, undefined, canonical)
   } finally { await rm(scratch, { recursive: true, force: true }) }

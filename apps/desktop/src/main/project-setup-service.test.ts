@@ -248,3 +248,34 @@ describe('manifest and wrapper repair', () => {
     expect(spawn).not.toHaveBeenCalled()
   })
 })
+
+it('offers the exact legacy targeting packs from SDK-style multi-target projects', async () => {
+  const f=await fixture([])
+  await writeFile(join(f.root,'Demo.csproj'),'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net472;net48;net8.0</TargetFrameworks></PropertyGroup></Project>')
+  const {detect: _mockDetection,...options}=f.options
+  const service=new ProjectSetupService(options)
+  const original=process.env['ProgramFiles(x86)']
+  process.env['ProgramFiles(x86)']=join(f.root,'empty-reference-store')
+  try {
+    const plan=await service.plan(f.scope(),{workspacePath:f.root})
+    for (const version of ['4.7.2','4.8']) {
+      expect(plan.entries.some(entry=>entry.tool==='netfx'+version.replaceAll('.','') && entry.action==='download')).toBe(true)
+    }
+  } finally {
+    if(original===undefined) delete process.env['ProgramFiles(x86)']
+    else process.env['ProgramFiles(x86)']=original
+  }
+})
+
+it.runIf(process.env.SXCLAW_VERIFY_PYTHON === '1')('discovers the actual system Python and reuses its verified interpreter', async () => {
+  const f=await fixture(['python'])
+  const {discoverExisting: _fixturePath, ...options}=f.options
+  const service=new ProjectSetupService(options)
+  const plan=await service.plan(f.scope(),{workspacePath:f.root})
+  const python=plan.entries.find(entry=>entry.language==='python')
+  expect(python?.action).toBe('probe')
+  await service.approve(f.scope(),approval(plan))
+  const result=await settle(service,f.scope(),plan)
+  expect(result.entries.find(entry=>entry.language==='python')).toMatchObject({state:'ready'})
+  expect((await service.environment(f.scope())).PATH).toContain('Python')
+})

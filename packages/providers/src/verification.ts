@@ -1,11 +1,12 @@
 import { AdapterError } from './errors'
 import type { ChatRequest, ModelAdapter, ToolDefinition } from './types'
 
-export type VerifiedCapability = 'generation' | 'streaming' | 'tools'
+export type VerifiedCapability = 'generation' | 'streaming' | 'tools' | 'vision'
 
 export interface GenerationVerification {
   readonly modelId: string
   readonly verifiedAt: number
+  readonly checks?: { tools: string; vision: string }
   readonly latencyMs: number
   readonly capabilities: readonly VerifiedCapability[]
 }
@@ -23,7 +24,8 @@ export async function verifyModelGeneration(
   adapter: ModelAdapter,
   modelId: string,
   signal?: AbortSignal,
-  now: () => number = () => Date.now()
+  now: () => number = () => Date.now(),
+  challenge?: { png: string; answer: string }
 ): Promise<GenerationVerification> {
   const startedAt = now()
   let sawText = false
@@ -50,6 +52,7 @@ export async function verifyModelGeneration(
   // A provider that rejects tools simply does not advertise the capability — the
   // generation verification above still stands, so the model stays usable for chat.
   let tools = false
+  let toolsStatus = 'Not demonstrated'
   try {
     const probeStream = adapter.streamChat({
       model: modelId,
@@ -88,13 +91,40 @@ export async function verifyModelGeneration(
     })
   } catch (error) {
     if (signal?.aborted || (error instanceof AdapterError && error.code === 'ABORTED')) throw new AdapterError('ABORTED', 'Provider request was aborted')
+    toolsStatus = error instanceof AdapterError ? error.code : 'Request failed'
     // Tools unsupported or the probe errored: capability omitted, honestly.
   }
 
+  const capabilities: VerifiedCapability[] = ['generation', 'streaming']
+  if (tools) capabilities.push('tools')
+  let vision = 'Not demonstrated'
+  if (challenge) {
+    try {
+      let answer = ''
+      let finished = false
+      for await (const event of adapter.streamChat({
+        ...baseRequest, messages: [{role:'user', content:[
+          {type:'text', text:'Read the four digits shown. Reply with only those four digits.'},
+          {type:'image', mediaType:'image/png', data:challenge.png}
+        ]}]
+      })) {
+        if (event.type === 'text_delta') answer += event.text
+        if (event.type === 'finish') finished = event.reason !== 'eof'
+      }
+      if (finished && answer.trim() === challenge.answer) {
+        vision = 'Verified'
+        capabilities.push('vision')
+      }
+    } catch (error) {
+      if (signal?.aborted) throw new AdapterError('ABORTED', 'Model verification timed out')
+      vision = error instanceof AdapterError ? error.code : 'Request failed'
+    }
+  }
   return {
+    ...(challenge ? {checks:{tools: tools ? 'Verified' : toolsStatus, vision}} : {}),
     modelId,
     verifiedAt: Date.now(),
     latencyMs: Math.max(0, now() - startedAt),
-    capabilities: tools ? ['generation', 'streaming', 'tools'] : ['generation', 'streaming']
+    capabilities
   }
 }

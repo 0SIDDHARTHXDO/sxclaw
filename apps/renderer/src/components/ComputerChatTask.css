@@ -1,0 +1,9 @@
+.computer-chat-task { margin: 0 0 8px; padding: 12px 16px; max-height: min(42vh, 350px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: grid; gap: 8px; font-size: 13px; }
+.computer-chat-task header, .computer-task-actions, .computer-chat-task form, .computer-chat-task label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.computer-chat-task header button { margin-inline-start: auto; }
+.computer-chat-task p { margin: 0; }
+.computer-chat-task img { max-width: 100%; max-height: 210px; object-fit: contain; }
+.computer-chat-task select { max-width: 100%; min-width: 0; }
+.computer-chat-task button { justify-self: start; }
+
+.desktop-task-report { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; font: inherit; user-select: text; }

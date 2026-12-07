@@ -31,6 +31,34 @@ describe('primary display identity and physical-coordinate masking (fixtures onl
     expect([...output.subarray((1 * 4 + 2) * 4, (1 * 4 + 3) * 4)]).toEqual([0, 0, 0, 255])
     expect([...output.subarray(0, 4)]).toEqual([255, 255, 255, 255])
   })
+  it('restores an approved foreground pixel behind overlapping masks only when the isolated window matches the desktop', async () => {
+    const screenBitmap = Buffer.alloc(8 * 6 * 4, 255)
+    const appBitmap = Buffer.from(screenBitmap)
+    appBitmap[0] = 253 // DirectComposition thumbnail resampling can shift a channel slightly
+    appBitmap[4] = 0 // an overlay covers this pixel in the full desktop frame
+    const foreground = { hwnd: 17, title: 'Test', className: 'Test', pid: 2, exe: 'test.exe', rect: { x: 0, y: 0, width: 8, height: 6 }, visible: true, elevated: false, cloaked: false, tier: 'full' as const }
+    fixture.sources = [
+      { id: 'window:17:0', display_id: '9', thumbnail: { ...image(8, 6, appBitmap), resize: () => image(8, 6, appBitmap) } },
+      { id: 'screen:0:0', display_id: '9', thumbnail: image(8, 6, screenBitmap) }
+    ]
+    const frame = await captureElectronPrimary([foreground.rect], foreground)
+    expect(frame.foregroundVisible).toBe(true)
+    expect([...frame.png.subarray(0, 8)]).toEqual([253, 255, 255, 255, 0, 0, 0, 255])
+  })
+  it('reports when the focused window is absent from an overlapping desktop capture', async () => {
+    const foreground = { hwnd: 17, title: 'Test', className: 'Test', pid: 2, exe: 'test.exe', rect: { x: 0, y: 0, width: 8, height: 6 }, visible: true, elevated: false, cloaked: false, tier: 'full' as const }
+    fixture.sources = [
+      { id: 'window:17:0', display_id: '', thumbnail: { ...image(8, 6), resize: () => image(8, 6) } },
+      { id: 'screen:0:0', display_id: '9', thumbnail: image(8, 6, Buffer.alloc(8 * 6 * 4)) }
+    ]
+    expect((await captureElectronPrimary([foreground.rect], foreground)).foregroundVisible).toBe(false)
+    const occluded = { x: 0, y: 0, width: 1, height: 1 }
+    const recovered = await captureElectronPrimary([foreground.rect], { ...foreground, occludedBy: [occluded] })
+    expect(recovered.foregroundVisible).toBe(true)
+    expect([...recovered.png.subarray(0, 8)]).toEqual([0, 0, 0, 255, 255, 255, 255, 255])
+    const covered = await captureElectronPrimary([foreground.rect], { ...foreground, occludedBy: [foreground.rect] })
+    expect(covered.foregroundVisible).toBe(false)
+  })
   it('rounds privacy masks outward, clips external rectangles and refuses invalid bounds', () => {
     const output = maskBlockedRects(image(4, 3), [{ x: -1, y: -1, width: 1.2, height: 1.2 }], { x: 0, y: 0, width: 4, height: 3 }).toBitmap()
     expect([...output.subarray(0, 4)]).toEqual([0, 0, 0, 255])

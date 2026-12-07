@@ -1,0 +1,48 @@
+import { expect, it, vi } from 'vitest'
+import type { ModelAdapter } from '@openassist/agent-runtime'
+import { OperatorLoop } from './orchestrator'
+import { FixtureDesktopHost } from './bench-fixture'
+import { AppAccessControl } from './acl'
+import { AuditChain } from './audit'
+import { ActuationLease } from './lease'
+import { settleAfterAction } from './settle'
+import type { Observation } from './types'
+
+it.each([true, false])('reviews the public search query before dispatch (approved=%s)', async approved => {
+  const query = 'official documentation for preview settings'
+  const resultText = 'Fixture documentation https://example.test/manual'
+  const searchWeb = vi.fn(async () => resultText)
+  const askUser = vi.fn(async () => approved ? 'continue' : null)
+  let calls = 0
+  let sawResults = false
+  const adapter: ModelAdapter = {
+    id:'search-test', label:'Local test', baseUrl:'memory://fixture', listModels:async()=>[],
+    streamChat: async function* (request) {
+      expect(request.tools?.some(tool => tool.name === 'web_search')).toBe(true)
+      sawResults ||= request.messages.some(msg=>msg.role==='tool' && typeof msg.content==='string' && msg.content.includes(resultText))
+      const name = ++calls === 1 ? 'web_search' : 'task_failed'
+      const args = name === 'web_search' ? {query, expected_state:{summary:'Get references',predicates:[]}} : {reason:'Qualification finished.'}
+      yield {type:'tool_call_delta',index:0,id:'t'+calls,name,argumentsDelta:JSON.stringify(args)}
+      yield {type:'finish',reason:'tool_calls'}
+    }
+  }
+  const lease=new ActuationLease()
+  lease.acquire('research')
+  await new OperatorLoop().run({sessionId:'research',task:'Look up a public error message',model:'fixture',adapter,
+    host:new FixtureDesktopHost({id:'research',description:'Test',width:40,height:40,windows:[]}),
+    acl:new AppAccessControl(), audit:new AuditChain(), lease, autonomyLevel:1,
+    advertisedCapabilities:['vision','tools'], maxSteps:3,maxDurationMs:10000,signal:new AbortController().signal,
+    physical:{width:40,height:40},isPaused:()=>false,onStatus:()=>{},sleep:async()=>{},searchWeb,askUser})
+  expect(askUser.mock.calls[0]).toEqual([expect.stringContaining(query),expect.anything()])
+  expect(searchWeb).toHaveBeenCalledTimes(approved ? 1 : 0)
+  expect(sawResults).toBe(approved)
+})
+
+it('captures a fresh observation immediately after a read-only action', async () => {
+  const observe=vi.fn(async()=>({} as Observation))
+  const sleep=vi.fn()
+  const host=new FixtureDesktopHost({id:'read',description:'Test',width:40,height:40,windows:[]})
+  await settleAfterAction({host, beforeWindows:[], actionName:'read_text', observationOnly:true, observe,sleep,signal:new AbortController().signal})
+  expect(observe).toHaveBeenCalledTimes(1)
+  expect(sleep).not.toHaveBeenCalled()
+})

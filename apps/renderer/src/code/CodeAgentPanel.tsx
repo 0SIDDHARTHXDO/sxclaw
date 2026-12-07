@@ -1,3 +1,4 @@
+import { parseChoices } from '../chat-choices'
 import { NativeSelect } from '../primitives/Select'
 import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
 /**
@@ -15,7 +16,7 @@ import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
  */
 
 import { CirclePause, CirclePlay, History, Loader, Mic, Play, ShieldAlert, ShieldCheck, StopCircle } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { CodeAgentActivity, CodeAgentAuditEvent, CodeAgentPlanItem, CodePermissionLevel } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { useVoice } from '../useVoice'
@@ -138,6 +139,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const errorRecord = useMemo(() => (error === null ? null : agentErrorToSx(error, text)), [error, text])
   const auditErrorRecord = useMemo(() => (auditError === null ? null : agentErrorToSx(auditError, text)), [auditError, text])
 
+  const composerElement = useRef<HTMLTextAreaElement>(null)
   const [composer, setComposer] = useState('')
   const [showTimeline, setShowTimeline] = useState(false)
 
@@ -250,11 +252,17 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
       <section aria-label="Agent conversation history" className="code-agent-history">
         {messagesCursor && <button type="button" disabled={historyLoading} onClick={() => void loadMessages(true)}>Load older messages</button>}
-        {messages.map(message => <article key={message.id} className="code-agent-summary" data-role={message.role}>
+        {messages.map((message, index) => {
+          const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
+          return <article key={message.id} className="code-agent-summary" data-role={message.role}>
           <strong>{message.role === 'user' ? 'You' : 'Agent'}</strong>
-          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.content || (message.interrupted ? 'No completed response was saved.' : '')}</p>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{(choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : '')}</p>
+          {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
+            {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
+            <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
+          </div>}
           {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
-        </article>)}
+        </article>})}
       </section>
       <div className="code-agent-activity" aria-live="polite" aria-label={text.codeAgentActivity}>
         {activities.length === 0 && !active && summary.length === 0 && (
@@ -377,7 +385,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           </>
         ) : (
           <div className="code-agent-composer">
-            <textarea
+            <textarea ref={composerElement}
               className="code-ai-input"
               value={composer}
               placeholder={text.codeAgentPlaceholder}

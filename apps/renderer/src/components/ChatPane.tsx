@@ -1,3 +1,5 @@
+import { ComputerChatTask } from './ComputerChatTask'
+import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
 import { NativeSelect } from '../primitives/Select'
 import type { ChatAttachmentDraft, ChatReference, ExecutionMode, PermissionMode, PromptOrigin, Skill } from '@openassist/shared-contracts'
@@ -259,26 +261,6 @@ interface ChatPaneProps {
   }
 }
 
-/**
- * Pull an explicit choice block out of an assistant reply. The model is asked
- * (in the chat system prompt) to offer discrete options as a fenced ```choose
- * block, one per line, when it needs the user to pick. Requiring the fence keeps
- * this from false-firing on ordinary lists in prose — the failure the codebase
- * has learned to guard against. Returns null when there is no such block.
- */
-function parseChoices(content: string): { readonly prose: string; readonly choices: readonly string[] } | null {
-  const match = /```choose\s*\n([\s\S]*?)```/.exec(content)
-  if (match === null) return null
-  const choices = (match[1] ?? '')
-    .split('\n')
-    .map((line) => line.replace(/^[-*\d.)\s]+/, '').trim())
-    .filter((line) => line.length > 0)
-    .slice(0, 8)
-  if (choices.length === 0) return null
-  const prose = content.replace(match[0], '').trim()
-  return { prose, choices }
-}
-
 function splitToolContent(content: string): { title: string; detail: string } {
   const breakIndex = content.indexOf('\n')
   if (breakIndex === -1) return { title: content, detail: '' }
@@ -465,7 +447,9 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   const selectedProvider = chat.usableProviders.find(
     (provider) => provider.id === chat.selectedProviderId
   )
-  const canSend = (draft.trim().length > 0 || attachments.length > 0 || references.length > 0) && selectedProvider !== undefined && !chat.running
+  const desktopRequest = /^(?:(?:please |can you )?(?:open|launch|start|use|control) (?:my (?:pc|computer|browser)|(?:windows )?notepad|wordpad|microsoft word|(?:microsoft )?powerpoint|gmail|whatsapp|chrome|edge|firefox|(?:the |my )?browser|[\w.-]+\.exe)\b|(?:mere (?:pc|computer|laptop) (?:me|mein) )(?:.{1,80}?\b(?:open|kholo|chalao|launch)\b)|(?:notepad|wordpad|chrome|gmail|whatsapp|powerpoint|edge|firefox) (?:open|kholo)\b|(?:please )?(?:make|create|build|prepare)\b.{0,90}\bpowerpoint\b|(?:please )?(?:send|message|browse|check)\b.{0,80}\b(?:whatsapp|(?:my )?gmail)\b|(?:powerpoint|whatsapp|gmail)\s+(?:me|mein|pe|par)\b.{0,100}\b(?:banao|banana|bnao|bhejo|bhejna|kholo|kro)\b)/iu.test(draft.trim())
+  const desktopTurn = (chat.profile === 'computer' || (desktopRequest && chat.profile === 'chat')) && attachments.length === 0 && references.length === 0
+  const canSend = (draft.trim().length > 0 || attachments.length > 0 || references.length > 0) && (desktopTurn || selectedProvider !== undefined) && !chat.running
   const groupedProviders = useMemo(() => {
     const groups = new Map<string, typeof chat.usableProviders>()
     for (const provider of chat.usableProviders) {
@@ -659,6 +643,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
 
   const submit = (): void => {
     if (!canSend) return
+    if (desktopTurn) { setComputerFlowOpen(true); return }
     const content = draft
     const origin = draftOrigin
     const pendingAttachments = attachments
@@ -1233,6 +1218,9 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
            composer anchored inside it physically moved, so the Stop click missed
            (reported: reply completes after pressing Stop). */}
       <div className="composer-wrap" ref={composerWrapRef}>
+        {computerFlowOpen && <ComputerChatTask onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
+          models={chat.usableProviders} modelRef={chat.selectedProviderId} readOnly={chat.permissionMode === 'read-only'}
+          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => setComputerFlowOpen(false)} />}
         <div className="composer-context">
         {offline && (
           <div className="composer-offline" role="status">
@@ -1240,12 +1228,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
             <span><strong>{text.statusOffline}</strong> {text.statusOfflineHint}</span>
           </div>
         )}
-        {computerFlowOpen && <div className="chat-notice" role="group" aria-label="Computer Use">
-          <span>Computer Use can interact with apps. Existing computer permissions and action approvals still apply.</span>
-          <button disabled={computerAccessOff} onClick={() => { chat.selectProfile('computer'); setComputerFlowOpen(false) }}>Use Computer</button>
-          {computerAccessOff && <button onClick={() => { const shell = useShellStore.getState(); shell.setPrimarySection('computer'); setComputerFlowOpen(false) }}>Open computer permissions</button>}
-          <button onClick={() => setComputerFlowOpen(false)}>{text.cancelEdit}</button>
-        </div>}
         {chat.error !== null ? (
           // §31: a real failure renders the full error-anatomy card (What → Why → What
           // SXCLAW tried → expandable copyable Details). Keyed on what\u0000why so a fresh,
@@ -1599,8 +1581,8 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                   value={CHAT_SECTION_PROFILES.includes(chat.profile as (typeof CHAT_SECTION_PROFILES)[number]) ? chat.profile : 'chat'}
                   onChange={(event) => {
                     const profile = event.target.value as ChatProfile
-                    if (profile === 'computer') setComputerFlowOpen(true)
-                    else chat.selectProfile(profile)
+                    setComputerFlowOpen(profile === 'computer')
+                    chat.selectProfile(profile)
                   }}
                 >
                   {/* Conversation, read-only planning and Computer Use: the code/debug

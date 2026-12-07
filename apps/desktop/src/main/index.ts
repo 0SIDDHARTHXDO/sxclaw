@@ -1,3 +1,4 @@
+import { makeVisionChallenge } from './vision-challenge'
 import { projectHierarchyResultSchema, nativeReadinessRequestSchema, nativeReadinessResultSchema, cppIntelligenceInputSchema, cppIntelligenceResultSchema } from '@openassist/shared-contracts'
 import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@openassist/shared-contracts'
 import { rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
@@ -7539,7 +7540,7 @@ function registerIpcHandlers(
             code: authenticationFailed ? 'E-PROVIDER-AUTH' : 'E-PROVIDER-CONNECTION',
             // The specific, safe cause (auth / rate limit / HTTP status / network)
             // instead of one generic sentence that discarded it.
-            message: describeAdapterError(error)
+            message: error instanceof AdapterError && error.code === 'ABORTED' ? 'Model discovery timed out. Check the API base URL or try again when the provider is available.' : describeAdapterError(error)
           }
         }
       }
@@ -7565,7 +7566,7 @@ function registerIpcHandlers(
       let apiKey = request.apiKey
       if (apiKey === undefined && request.providerId !== undefined) {
         const stored = database.providers.get(request.providerId)
-        if (stored?.keyRef != null) {
+        if (stored?.keyRef != null && stored.kind === request.kind && (stored.baseUrl ?? null) === (request.baseUrl ?? null)) {
           apiKey = await secretStore.get(createSecretReference(stored.keyRef))
         }
       }
@@ -7577,7 +7578,7 @@ function registerIpcHandlers(
           ...(request.baseUrl === undefined ? {} : { baseUrl: request.baseUrl }),
           ...(apiKey === undefined ? {} : { apiKey })
         })
-        const models = await adapter.listModels(AbortSignal.timeout(15_000))
+        const models = await adapter.listModels(AbortSignal.timeout(50_000))
         return providerModelsResultSchema.parse({
           ok: true,
           data: { models, latencyMs: performance.now() - startedAt }
@@ -7590,7 +7591,7 @@ function registerIpcHandlers(
           ok: false,
           error: {
             code: authenticationFailed ? 'E-PROVIDER-AUTH' : 'E-PROVIDER-CONNECTION',
-            message: describeAdapterError(error)
+            message: error instanceof AdapterError && error.code === 'ABORTED' ? 'Model discovery timed out. Check the API base URL or try again when the provider is available.' : describeAdapterError(error)
           }
         }
       }
@@ -7622,29 +7623,12 @@ function registerIpcHandlers(
         const controller = new AbortController()
         // Verification performs generation and an optional tool probe. Keep a
         // bounded deadline that permits both on reasoning/custom endpoints.
-        const timeout = setTimeout(() => controller.abort(), 45_000)
+        const timeout = setTimeout(() => controller.abort(), 120_000)
         let verification
         try {
-          verification = await verifyModelGeneration(adapter, selection.data.model, controller.signal, () => performance.now())
+          verification = await verifyModelGeneration(adapter, selection.data.model, controller.signal, () => performance.now(), makeVisionChallenge())
         } finally {
           clearTimeout(timeout)
-        }
-        const cachedModel = Array.isArray(provider.modelsCache)
-          ? provider.modelsCache.find((entry) => {
-              if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return false
-              return entry.id === selection.data.model
-            })
-          : undefined
-        const advertisedCapabilities =
-          typeof cachedModel === 'object' && cachedModel !== null && !Array.isArray(cachedModel) && Array.isArray(cachedModel.capabilities)
-            ? cachedModel.capabilities.filter((capability: unknown): capability is string => typeof capability === 'string')
-            : []
-        verification = {
-          ...verification,
-          capabilities: [
-            ...verification.capabilities,
-            ...(advertisedCapabilities.some((capability: string) => capability.toLowerCase().includes('tool')) ? ['tools'] : [])
-          ]
         }
         providerRegistry.saveVerification(snapshot, verification)
         return providerVerificationResultSchema.parse({ ok: true, data: verification })
@@ -7655,7 +7639,7 @@ function registerIpcHandlers(
           ok: false,
           error: {
             code,
-            message: timedOut ? 'Model verification timed out after 45 seconds. The configured model remains available; try verification again later.' : describeAdapterError(error)
+            message: timedOut ? 'Model verification timed out after two minutes. The configured model remains available; try verification again later.' : describeAdapterError(error)
           }
         }
       }
@@ -9375,7 +9359,16 @@ if (!hasSingleInstanceLock) {
     // Phase 11 host adapters. No event stream: these are request/response probes
     // with no background state, so there is nothing to push at the renderer.
     const phase11 = new Phase11Service()
+    const desktopSearchTool = createDefaultToolRegistry().get('web_search')
     const computerUse = new ComputerUseService({
+      getWebSearch: () => {
+        const backend = search.backend
+        if (!backend || !desktopSearchTool) return undefined
+        return async (query, signal) => {
+          const output = await desktopSearchTool.execute({query, limit: 5}, {signal, workspaceRoot: '', searchBackend: backend})
+          return output.content
+        }
+      },
       database,
       approvals,
       sessionsRoot: join(userDataPath, 'computer-use'),
@@ -9409,6 +9402,7 @@ if (!hasSingleInstanceLock) {
           // name qualifies. Models with NO metadata either way are treated as
           // CAPABLE: the real task error surfaces in the session if they are not,
           // and a false refusal blocks the user harder than a recoverable failure.
+          if (record.verification?.modelId === modelId && record.verification.checks) return record.verification.capabilities.includes('vision') && record.verification.capabilities.includes('tools')
           return advertised.length === 0 ||
             advertised.some((item) => /vision|image|multimodal/iu.test(item)) ||
             /gpt-4o|gpt-4\.1|gpt-5|o3|o4|claude|gemini|sonnet|haiku|opus|qwen.*vl|llava|computer-use|ui-tars|vision|vlm|internvl|minicpm-v|glm-4v|pixtral/iu.test(modelId)
@@ -9419,6 +9413,7 @@ if (!hasSingleInstanceLock) {
           const [providerId, ...rest] = operatorModel.split('/')
           model = rest.join('/')
           provider = providers.find((record) => record.id === providerId) ?? undefined
+          if (!provider || !model) return null
         }
         if (provider === undefined || model === null) {
           provider = providers.find((record) => {
@@ -9428,13 +9423,15 @@ if (!hasSingleInstanceLock) {
           model = provider === undefined ? null : modelOf(provider)
         }
         if (provider === undefined || model === null) return null
+        if (provider.verification?.modelId === model && provider.verification.checks && !visionHint(provider, model)) throw Error('The last capability test did not verify both screen reading and tool calling. Retest the model in the desktop task panel or select another operator.')
         const metadata = Array.isArray(provider.modelsCache)
           ? provider.modelsCache.find((candidate) => {
               if (typeof candidate !== 'object' || candidate === null || Array.isArray(candidate)) return false
               return candidate.id === model
             })
           : undefined
-        const advertisedCapabilities =
+        const advertisedCapabilities = provider.verification?.modelId === model && provider.verification.checks
+          ? [...provider.verification.capabilities] :
           typeof metadata === 'object' && metadata !== null && !Array.isArray(metadata) && Array.isArray(metadata.capabilities)
             ? metadata.capabilities.filter((capability: unknown): capability is string => typeof capability === 'string')
             : undefined
@@ -9486,7 +9483,7 @@ if (!hasSingleInstanceLock) {
       trashItem: (absolutePath) => shell.trashItem(absolutePath),
       getBrowser: () => browser,
       getSearchBackend: () => search.backend,
-      computerUse: (task, signal) => computerUse.runToolTask(task, signal)
+      computerUse: (task, signal, minutes) => computerUse.runToolTask(task, signal, minutes)
     })
     const memoryControls: MemoryControlsService = new MemoryControlsService(database, () => readWorkspace(database)?.path ?? null, (text) => memory.redact(text))
     const memory: MemoryService = new MemoryService({

@@ -1,0 +1,16 @@
+import { expect, it } from 'vitest'
+import type { CodeTask } from '@openassist/shared-contracts'
+import { diagnoseRepair, restoreCandidates } from './repair-diagnosis'
+
+it('distinguishes a missing library, a compiler SDK and a missing project source file', () => {
+  expect(diagnoseRepair("Error: Cannot find module 'express'")?.kind).toBe('packages')
+  expect(diagnoseRepair("Cannot find module './router'\ncode: 'MODULE_NOT_FOUND'")).toBeNull()
+  expect(diagnoseRepair('MSB3644: The reference assemblies for .NETFramework v4.8 were not found')?.kind).toBe('tools')
+  expect(diagnoseRepair("error CS1002: ; expected")).toBeNull()
+  expect(diagnoseRepair('NETSDK1004: Assets file not found')?.kind).toBe('packages')
+})
+it('selects the same subproject restore and excludes a user shell task', () => {
+  const make=(id:string,cwd:string,shell=false):CodeTask=>({id,cwd,shell,argv:['dotnet','restore'],label:'Restore',commandPreview:'dotnet restore',source:'dotnet'})
+  const correct=make('dotnet:restore@app','app')
+  expect(restoreCandidates([make('dotnet:restore',''),correct,make('dotnet:restore@app','app',true)],'app')).toEqual([correct])
+})

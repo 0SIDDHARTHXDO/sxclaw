@@ -313,7 +313,8 @@ interface CodeStoreState {
   readonly requestTasksRefresh: () => void
   /** The last "Run current file" refusal, shown in the editor (null = none). */
   readonly runFileError: string | null
-  readonly setRunFileError: (message: string | null) => void
+  readonly retryRun: (() => void | Promise<void>) | null
+  readonly setRunFileError: (message: string | null, retryRun?: () => void | Promise<void>) => void
   /** Ask the editor host to close the active tab through its dirty-guard. */
   readonly requestCloseActive: () => void
   /** Ask the editor host to toggle a breakpoint on the active editor's cursor line. */
@@ -599,7 +600,7 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
     saveNonce: 0,
   runFileNonce: 0,
   tasksRefreshNonce: 0,
-  runFileError: null,
+  runFileError: null, retryRun: null,
     closeActiveNonce: 0,
     toggleBreakpointNonce: 0,
 
@@ -1149,7 +1150,7 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
     requestSaveActive: () => set((state) => ({ saveNonce: state.saveNonce + 1 })),
     requestRunFile: () => set((state) => ({ runFileNonce: state.runFileNonce + 1 })),
     requestTasksRefresh: () => set((state) => ({ tasksRefreshNonce: state.tasksRefreshNonce + 1 })),
-    setRunFileError: (runFileError) => set({ runFileError }),
+    setRunFileError: (runFileError, retryRun) => set({ runFileError, retryRun:retryRun ?? null }),
 
     requestCloseActive: () => set((state) => ({ closeActiveNonce: state.closeActiveNonce + 1 })),
 

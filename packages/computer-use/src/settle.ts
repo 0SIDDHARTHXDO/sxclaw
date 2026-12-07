@@ -8,12 +8,17 @@ const NOT_RESPONDING_GRACE_POLLS = 3
 
 export async function settleAfterAction(input: {
   readonly host: DesktopHost
+  readonly observationOnly?: boolean
   readonly actionName: string
   readonly beforeWindows: readonly WindowInfo[]
   readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>
   readonly signal: AbortSignal
   readonly observe: () => Promise<Observation>
 }): Promise<Observation> {
+  if (input.observationOnly) {
+    input.signal.throwIfAborted()
+    return input.observe()
+  }
   const budget =
     input.actionName === 'left_click' || input.actionName === 'element_click' || input.actionName === 'open_application'
       ? LOOP_CAPS.settleClickMs

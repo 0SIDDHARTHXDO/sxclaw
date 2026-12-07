@@ -23,7 +23,7 @@ export interface CostLedgerEntry {
   readonly usdEstimate: number
 }
 
-const VISION_HINT = /gpt-4o|gpt-4\.1|claude|gemini|sonnet|haiku|opus|qwen.*vl|llava|computer-use|ui-tars|vision/iu
+const VISION_HINT = /gpt-4o|gpt-4\.1|gpt-5|o3|o4|internvl|minicpm-v|pixtral|glm-4v|vlm|claude|gemini|sonnet|haiku|opus|qwen.*vl|llava|computer-use|ui-tars|vision/iu
 
 export class CapabilityProbeCache {
   readonly #cache = new Map<string, ModelCapabilities>()
@@ -43,7 +43,7 @@ export class CapabilityProbeCache {
   infer(modelId: string, advertised: readonly string[] = [], versionHash = 'advertised'): ModelCapabilities {
     const cached = this.get(modelId, versionHash)
     if (cached !== undefined) return cached
-    const advertisedVision = advertised.some((item) => /vision|image/iu.test(item))
+    const advertisedVision = advertised.some((item) => /vision|image|multimodal/iu.test(item))
     const capabilities: ModelCapabilities = {
       modelId,
       vision: advertisedVision || VISION_HINT.test(modelId),

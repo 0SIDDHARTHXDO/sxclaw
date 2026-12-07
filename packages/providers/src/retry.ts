@@ -1,3 +1,4 @@
+import { parseJsonResponse } from './common'
 import { AdapterError, httpError, isAbort } from './errors'
 import type { FetchLike, Sleep } from './types'
 
@@ -44,29 +45,47 @@ export async function fetchWithRetry(
   url: string,
   init: RequestInit,
   dependencies: RetryDependencies,
-  maxRetries = 3
+  maxRetries = 2
 ): Promise<Response> {
+  return requestWithRetry(url, init, dependencies, maxRetries, response => response)
+}
+
+export function fetchCatalogJson(url: string, init: RequestInit, dependencies: RetryDependencies): Promise<unknown> {
+  return requestWithRetry(url, init, dependencies, 2, parseJsonResponse)
+}
+
+async function requestWithRetry<T>(url: string, init: RequestInit, dependencies: RetryDependencies, maxRetries: number,
+  read: (response: Response, signal?: AbortSignal) => T | Promise<T>): Promise<T> {
   const signal = init.signal ?? undefined
   for (let attempt = 0; ; attempt += 1) {
-    let response: Response
+    const catalog = (init.method ?? 'GET').toUpperCase() === 'GET'
+    const deadline = catalog ? AbortSignal.timeout(15_000) : undefined
+    const attemptSignal = deadline && signal ? AbortSignal.any([signal, deadline]) : deadline ?? signal
+    let response: Response | undefined
     try {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       // Do not forward provider credentials through an upstream redirect.
-      response = await dependencies.fetch(url, { ...init, redirect: 'error' })
+      response = await dependencies.fetch(url, { ...init, ...(attemptSignal ? { signal: attemptSignal } : {}), redirect: 'error' })
+      if (response.ok) return await read(response, attemptSignal)
     } catch (error) {
-      if (isAbort(error, signal)) throw new AdapterError('ABORTED', 'Provider request was aborted')
-      throw new AdapterError('NETWORK_ERROR', 'Provider request failed')
+      if (error instanceof AdapterError && error.code === 'INVALID_RESPONSE' && error.detail !== 'The endpoint returned an empty response') throw error
+      if (signal?.aborted || (!deadline?.aborted && isAbort(error))) throw new AdapterError('ABORTED', 'Provider request was aborted')
+      if (!deadline?.aborted && error instanceof AdapterError && error.code === 'ABORTED') throw error
+      if (!catalog || attempt >= maxRetries) {
+        if (error instanceof AdapterError && error.code === 'INVALID_RESPONSE') throw error
+        throw new AdapterError('NETWORK_ERROR', 'Provider request failed', undefined,
+          catalog && attempt === 2 ? 'Catalog connection failed after three attempts.' : undefined)
+      }
     }
 
-    if (response.ok) return response
-    const retryable = response.status === 429 || response.status >= 500
+    const retryable = !response || response.ok || response.status === 429 || response.status === 408 || response.status >= 500
     // Discard every rejected body, even the final attempt. Never read or echo it.
-    try { await response.body?.cancel() } catch { /* best-effort resource cleanup */ }
+    try { await response?.body?.cancel() } catch { /* best-effort resource cleanup */ }
     if (signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
-    if (!retryable || attempt >= maxRetries) throw httpError(response.status)
+    if (response && (!retryable || attempt >= maxRetries)) throw httpError(response.status)
 
     try {
-      await dependencies.sleep(retryDelay(response, attempt), signal)
+      await dependencies.sleep(response ? retryDelay(response, attempt) : 250 * (2 ** attempt), signal)
     } catch (error) {
       if (isAbort(error, signal)) throw new AdapterError('ABORTED', 'Provider request was aborted')
       throw new AdapterError('NETWORK_ERROR', 'Provider retry delay failed')

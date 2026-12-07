@@ -1,7 +1,7 @@
 import { anthropicReasoning, remainingOutputTokens } from './model-options'
 import { AdapterError } from './errors'
-import { declaredReasoningCapabilities, parseJsonResponse, systemText, textContent, trimBaseUrl } from './common'
-import { createDependencies, fetchWithRetry } from './retry'
+import { declaredReasoningCapabilities, systemText, textContent, trimBaseUrl } from './common'
+import { createDependencies, fetchCatalogJson, fetchWithRetry } from './retry'
 import { isRecord, optionalNumber, parseEventJson, parseSse } from './sse'
 import type { AdapterDependencies, ChatMessage, ChatRequest, ModelAdapter, ModelMetadata, StreamEvent, ToolDefinition } from './types'
 
@@ -60,8 +60,7 @@ export class AnthropicAdapter implements ModelAdapter {
   async listModels(signal?: AbortSignal): Promise<ModelMetadata[]> {
     const init: RequestInit = { headers: this.headers() }
     if (signal) init.signal = signal
-    const response = await fetchWithRetry(`${this.baseUrl}/models`, init, this.dependencies)
-    const value = await parseJsonResponse(response, signal)
+    const value = await fetchCatalogJson(`${this.baseUrl}/models`, init, this.dependencies)
     if (!isRecord(value) || !Array.isArray(value.data)) throw new AdapterError('INVALID_RESPONSE', 'Anthropic returned an invalid model list')
     return value.data.map((item) => {
       if (!isRecord(item) || typeof item.id !== 'string') throw new AdapterError('INVALID_RESPONSE', 'Anthropic returned an invalid model entry')

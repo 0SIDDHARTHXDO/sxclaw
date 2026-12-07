@@ -1,3 +1,4 @@
+import { ProjectRepair } from './ProjectRepair'
 import { NativeSelect } from "../primitives/Select"
 /**
  * Build panel (Master PRD §17.1 UX-07). Consumes ONLY the scheduler's real state stream:
@@ -107,11 +108,11 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     if (next.state !== 'running') void load()
   }), [load])
 
-  const start = async (): Promise<void> => {
+  const start = async (requested = configuration): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      const result = await window.desktopApi.build.start({ configuration })
+      const result = await window.desktopApi.build.start({ configuration: requested })
       if (result.ok) setRun(result.data)
       else setError(`${result.error.code}: ${result.error.message}`)
     } catch (caught) {
@@ -250,6 +251,7 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
               const location = firstBuildLocation(node.output)
               return (
                 <li key={node.id} className="code-build-node" data-state={node.state} data-tone={nodeTone(node.state)}>
+                  {node.state === 'failed' && !viewing && !running && <ProjectRepair key={shown.id + node.id} root={node.root} taskId={node.taskId ?? undefined} output={[node.error,node.output].join('\n')} retry={() => start(shown.configuration)} />}
                   <div className="code-build-node-head">
                     <span className="code-build-order">{index + 1}</span>
                     <strong>{node.label}</strong>

@@ -14,7 +14,7 @@ const cleanupSchema = z.array(z.string().regex(/^provider-[a-zA-Z0-9_-]+$/u))
 const revisionKey = (id: string): string => `provider.registry.revision.${id}`
 
 export class ProviderRegistryError extends Error {
-  constructor(readonly code: 'E-PROVIDER-NOT-FOUND' | 'E-PROVIDER-STALE', message: string) {
+  constructor(readonly code: 'E-PROVIDER-NOT-FOUND' | 'E-PROVIDER-STALE' | 'E-PROVIDER-KEY-REQUIRED', message: string) {
     super(message)
     this.name = 'ProviderRegistryError'
   }
@@ -146,6 +146,10 @@ export class ProviderRegistryService {
   async update(input: UpdateProviderInput): Promise<ProviderRecord> {
     return this.#serialize(input.id, async () => {
       const existing = this.#require(input.id)
+      if (existing.keyRef && input.apiKey === undefined && input.baseUrl && input.baseUrl !== existing.baseUrl &&
+          (!existing.baseUrl || new URL(input.baseUrl).origin !== new URL(existing.baseUrl).origin)) {
+        throw new ProviderRegistryError('E-PROVIDER-KEY-REQUIRED', 'Enter the API key for the new provider address before saving.')
+      }
       const reference = await this.#stageSecret(existing.id, input.apiKey)
       const identityChanged = reference !== undefined || (input.baseUrl !== undefined && input.baseUrl !== existing.baseUrl)
       let provider: ProviderRecord
@@ -217,7 +221,7 @@ export class ProviderRegistryService {
     const loadModels = this.#loadModels
     const request = (async () => {
       this.#database.settings.set(discoveryKey(id), { revision: snapshot.revision, attemptedAt: this.#now(), succeeded: false })
-      const models = this.saveModels(snapshot, await loadModels(snapshot.provider, AbortSignal.timeout(15_000)))
+      const models = this.saveModels(snapshot, await loadModels(snapshot.provider, AbortSignal.timeout(50_000)))
       this.#database.settings.set(discoveryKey(id), { revision: snapshot.revision, attemptedAt: this.#now(), succeeded: true })
       return models
     })()

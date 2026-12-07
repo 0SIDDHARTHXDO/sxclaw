@@ -1,6 +1,6 @@
 import { AdapterError } from './errors'
 import { parseJsonResponse, parseOpenAiModels, trimBaseUrl } from './common'
-import { createDependencies, fetchWithRetry } from './retry'
+import { createDependencies, fetchCatalogJson, fetchWithRetry } from './retry'
 import { isRecord, parseEventJson, parseSse } from './sse'
 import { openAiReasoning, remainingOutputTokens, resolveReasoning, shouldSendTemperature } from './model-options'
 import type { AdapterDependencies, ChatMessage, ChatRequest, ContentPart, ModelAdapter, StreamEvent, ToolDefinition } from './types'
@@ -188,12 +188,12 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     let lastError: unknown = undefined
     for (let attempt = 0; attempt < candidates.length; attempt++) {
       try {
-        const response = await fetchWithRetry(candidates[attempt]!, init, this.dependencies)
-        const models = parseOpenAiModels(await parseJsonResponse(response, signal))
+        const models = parseOpenAiModels(await fetchCatalogJson(candidates[attempt]!, init, this.dependencies))
         this.rememberRoute('/models', candidates[attempt]!, candidates)
         return models
       } catch (error) {
         lastError = error
+        if (error instanceof AdapterError && error.detail === 'The endpoint returned an empty response') throw error
         if (attempt === candidates.length - 1 || !OpenAICompatibleAdapter.isFallbackWorthwhile(error)) throw error
       }
     }

@@ -50,6 +50,7 @@ export interface ScreenFrame {
   readonly scaleFactor: number
   readonly frameId: string
   readonly capturedAt: number
+  readonly foregroundVisible?: boolean
   readonly monitorIndex: number
 }
 
@@ -64,6 +65,8 @@ export interface CoordinateFrame {
 
 export interface WindowInfo {
   readonly hwnd: number
+  readonly captureRect?: Rect
+  readonly occludedBy?: readonly Rect[]
   readonly title: string
   readonly className: string
   readonly pid: number
@@ -176,10 +179,10 @@ export interface RecoveryDecision {
 }
 
 export interface DesktopHost {
-  capturePrimary(blocked?: readonly Rect[]): Promise<ScreenFrame>
+  capturePrimary(blocked?: readonly Rect[], foreground?: WindowInfo): Promise<ScreenFrame>
   listWindows(): Promise<readonly WindowInfo[]>
   windowFromPoint(point: Point): Promise<WindowInfo | null>
-  findElements(query: string): Promise<readonly UiElement[]>
+  findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]>
   invokeElement(elementId: string): Promise<{ ok: boolean; note: string }>
   focusWindow(titleSubstring: string): Promise<{ ok: boolean; note: string }>
   openApplication(nameOrPath: string): Promise<{ ok: boolean; note: string }>
@@ -190,14 +193,14 @@ export interface DesktopHost {
   middleClick(point: Point): Promise<void>
   drag(from: Point, to: Point, durationMs: number): Promise<void>
   scroll(point: Point, amount: number): Promise<void>
-  typeText(text: string): Promise<void>
-  key(combo: string): Promise<void>
+  typeText(text: string, expectedHwnd?: number): Promise<void>
+  key(combo: string, expectedHwnd?: number): Promise<void>
   releaseHeld(): Promise<void>
   clipboardRead(): Promise<string>
   clipboardWrite(text: string): Promise<void>
   fileExists(path: string): Promise<boolean>
   readFileHead(path: string, maxBytes: number): Promise<string>
-  readText(region?: Rect): Promise<string>
+  readText(region?: Rect, expectedHwnd?: number): Promise<string>
   /**
    * The UI element that currently owns keyboard focus, when the platform can
    * report it. Optional because not every host can: a host without it simply

@@ -1,3 +1,4 @@
+import { MAX_DESKTOP_SESSION_MINUTES } from '@openassist/shared-contracts'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
@@ -482,7 +483,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
     }
   }
 
-  const running = snapshot?.state === 'running' || snapshot?.state === 'paused' || snapshot?.state === 'consent'
+  const running = snapshot != null && ['running', 'planning', 'paused', 'awaiting_user', 'recovering', 'consent'].includes(snapshot.state)
 
   const previewScreen = (): void => {
     setPreviewBusy(true)
@@ -626,7 +627,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
         />
       </label>
       <div className="settings-field">
-        <label>Task time limit (minutes)<input type="number" min={1} max={30} value={taskMinutes} disabled={running} onChange={(event) => setTaskMinutes(Math.max(1, Math.min(30, Number(event.target.value) || 1)))} /></label>
+        <label>Task time limit (minutes)<input type="number" min={1} max={MAX_DESKTOP_SESSION_MINUTES} value={taskMinutes} disabled={running} onChange={(event) => setTaskMinutes(Math.max(1, Math.min(MAX_DESKTOP_SESSION_MINUTES, Number(event.target.value) || 1)))} /></label>
         <label>Maximum action steps<input type="number" min={1} max={200} value={taskSteps} disabled={running} onChange={(event) => setTaskSteps(Math.max(1, Math.min(200, Number(event.target.value) || 1)))} /></label>
         <small>Primary screen only. Screen sharing and app actions still require your selected permissions. Stop, Esc or F4 cancels immediately.</small>
       </div>

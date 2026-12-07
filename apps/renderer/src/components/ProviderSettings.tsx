@@ -1,7 +1,7 @@
+import { ModelCapabilityCheck } from './ModelCapabilityCheck'
 import { NativeSelect } from '../primitives/Select'
 import type { ModelMetadata, Provider, ProviderKind, ModelReasoningCapabilities } from '@openassist/shared-contracts'
 import { ReasoningOverride } from './ReasoningOverride'
-import { toSxError } from '@openassist/shared-contracts'
 import { Cloud, KeyRound, LoaderCircle, Monitor, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -160,6 +160,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
         setProviderModels(current => ({ ...current, [editingId]: result.data.models }))
         announceProvidersChanged()
         if (dialog === dialogVersion.current) closeDialog()
+        if (enabled) void discoverModels(editingId)
         return
       }
       const result = await window.desktopApi.providers.create({
@@ -177,7 +178,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
       setProviders((current) => [...current, result.data])
       announceProvidersChanged()
       if (dialog === dialogVersion.current) closeDialog()
-      // Saving config never tests credentials, discovers models, or generates tokens.
+      void discoverModels(result.data.id)
     } catch {
       if (dialog === dialogVersion.current) setError(opError('save', text.provValidateFailed))
     } finally {
@@ -217,7 +218,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
       } else {
         // A per-provider test status is a one-line row state, not a §31 card: it shows the
         // normalized specific cause (never the raw backend field, never a generic phrase).
-        setConnectionStatus((current) => ({ ...current, [id]: toSxError(result.error).why }))
+        setConnectionStatus((current) => ({ ...current, [id]: result.error.message }))
         setConnectionTone((current) => ({ ...current, [id]: 'error' }))
       }
     } catch {
@@ -255,7 +256,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
           tone: result.data.models.length === 0 ? 'error' : 'ok'
         })
       } else {
-        setPreviewStatus({ text: toSxError(result.error).why, tone: 'error' })
+        setPreviewStatus({ text: result.error.message, tone: 'error' })
       }
     } catch {
       if (version === previewVersion.current) setPreviewStatus({ text: text.provVerifyFailed, tone: 'error' })
@@ -277,7 +278,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
       const result = await window.desktopApi.providers.setDefaultModel({ id, model })
       if (providerVersions.current[id] !== version) return
       if (!result.ok) {
-        setConnectionStatus((current) => ({ ...current, [id]: toSxError(result.error).why }))
+        setConnectionStatus((current) => ({ ...current, [id]: result.error.message }))
         setConnectionTone((current) => ({ ...current, [id]: 'error' }))
         return
       }
@@ -341,6 +342,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
               <button onClick={() => void remove(provider.id)} data-confirm={confirmDelete === provider.id} aria-label={fill(text.provRemoveAria, { label: provider.label })}>{confirmDelete === provider.id ? text.provConfirm : <Trash2 size={13} />}</button>
             </span>
           </div>
+          {provider.defaultModel && <ModelCapabilityCheck key={provider.id + provider.defaultModel} id={provider.id} model={provider.defaultModel} saved={provider.verification} />}
           {options.length > 0 && <label className="provider-model"><span>{fill(text.provDefaultModelFor, { label: provider.label })}</span><NativeSelect value={provider.defaultModel ?? ''} onChange={(event) => void selectDefaultModel(provider.id, event.target.value)}><option value="" disabled>{text.provSelectDefaultModel}</option>{options.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}</NativeSelect></label>}
         </div>
       })}</div>}

@@ -99,6 +99,7 @@ export function classifyRisk(action: string, args: Record<string, unknown>): 'lo
     action === 'file_exists' ||
     action === 'read_file_head' ||
     action === 'list_processes' ||
+    action === 'web_search' ||
     action === 'http_get' ||
     action === 'code_index' ||
     action === 'code_read' ||
@@ -280,7 +281,7 @@ export function inspectSafety(input: {
     return {
       kind: 'need_user',
       code: 'APP-OPEN-CONFIRM',
-      question: `Open ${String(action.arguments.name ?? action.arguments.path ?? 'an application')}? ${action.reasoning}`
+      question: `Open ${String(action.arguments.name_or_path ?? 'an application')}? ${action.reasoning}`
     }
   }
 

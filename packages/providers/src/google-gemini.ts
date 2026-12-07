@@ -1,7 +1,7 @@
 import { geminiReasoning, remainingOutputTokens, resolveReasoning, shouldSendTemperature } from './model-options'
 import { AdapterError } from './errors'
-import { declaredReasoningCapabilities, parseJsonResponse, systemText, textContent, trimBaseUrl } from './common'
-import { createDependencies, fetchWithRetry } from './retry'
+import { declaredReasoningCapabilities, systemText, textContent, trimBaseUrl } from './common'
+import { createDependencies, fetchCatalogJson, fetchWithRetry } from './retry'
 import { isRecord, optionalNumber, parseEventJson, parseSse } from './sse'
 import type { AdapterDependencies, ChatMessage, ChatRequest, ModelAdapter, ModelMetadata, StreamEvent, ToolDefinition } from './types'
 
@@ -64,8 +64,7 @@ export class GoogleGeminiAdapter implements ModelAdapter {
   async listModels(signal?: AbortSignal): Promise<ModelMetadata[]> {
     const init: RequestInit = { headers: this.headers() }
     if (signal) init.signal = signal
-    const response = await fetchWithRetry(`${this.baseUrl}/models`, init, this.dependencies)
-    const value = await parseJsonResponse(response, signal)
+    const value = await fetchCatalogJson(`${this.baseUrl}/models`, init, this.dependencies)
     if (!isRecord(value) || !Array.isArray(value.models)) throw new AdapterError('INVALID_RESPONSE', 'Google returned an invalid model list')
     return value.models.map((item) => {
       if (!isRecord(item) || typeof item.name !== 'string') throw new AdapterError('INVALID_RESPONSE', 'Google returned an invalid model entry')
