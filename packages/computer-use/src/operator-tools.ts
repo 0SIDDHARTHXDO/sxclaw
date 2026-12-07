@@ -559,11 +559,12 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'focus_window',
-    description: 'Focus a window whose title contains the given substring.',
+    description: 'Focus the reviewed window. When titles overlap, select its window_id from list_windows and include its title.',
     inputSchema: {
       type: 'object',
       properties: {
         title_substring: { type: 'string' },
+        window_id: { type: 'integer', minimum: 1, description: 'Windows window ID from the current session.' },
         reasoning: { type: 'string' },
         expected_state: expectedStateSchema
       },

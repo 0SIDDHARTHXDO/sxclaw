@@ -237,3 +237,29 @@ test('detects native MSBuild, compiles a C++ desktop project and runs its execut
     expect(result).toBe(true)
   } finally {await closeApp(running);await rm(workspace,{recursive:true,force:true,maxRetries:3})}
 })
+
+
+test('shows the remedy beside a failed build and lets the corrected project rebuild', async () => {
+  const workspace = await workspaceWith({
+    'package.json': JSON.stringify({name:'repair-example',private:true,scripts:{build:'node build.cjs'}}),
+    'build.cjs': "console.error('error LNK1168: cannot open demo.exe for writing'); process.exit(1)"
+  }, 'sxclaw-failure-advice-')
+  const running = await launchApp({env:{OPENASSIST_E2E_WORKSPACE:workspace}})
+  try {
+    await enterApp(running.page)
+    await trust(running.page)
+    await openBuildTab(running.page,workspace)
+    const panel = running.page.locator('.code-build')
+    const build = panel.getByRole('button',{name:'Build all',exact:true})
+    await build.click()
+    await expect(panel.locator('.code-build-summary')).toHaveAttribute('data-state','failed',{timeout:60000})
+    await expect(panel.locator('.project-repair')).toContainText('process holding the output file')
+    await writeFile(join(workspace,'build.cjs'),"require('node:fs').writeFileSync('result.txt','completed')")
+    await build.click()
+    await expect(panel.locator('.code-build-summary')).toHaveAttribute('data-state','passed',{timeout:60000})
+    expect(await readFile(join(workspace,'result.txt'),'utf8')).toBe('completed')
+  } finally {
+    await closeApp(running)
+    await rm(workspace,{recursive:true,force:true,maxRetries:3})
+  }
+})

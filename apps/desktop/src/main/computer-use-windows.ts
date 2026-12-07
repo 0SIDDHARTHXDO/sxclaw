@@ -14,10 +14,15 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = [], fore
   const display = screen.getPrimaryDisplay()
   const physical = physicalBounds(display)
   const permittedForeground = blocked.length > 0 && foreground && foreground.tier !== 'blocked' && !foreground.elevated && foreground.hwnd > 0 ? foreground : undefined
-  const sources = await desktopCapturer.getSources({
-    types: permittedForeground ? ['screen', 'window'] : ['screen'], thumbnailSize: { width: physical.width, height: physical.height }
-  })
-  const source = selectDisplaySource(permittedForeground ? sources.filter(item => item.id.startsWith('screen:')) : sources, display.id)
+  // Windows may serve a stale window thumbnail in a combined screen/window
+  // enumeration immediately after restoring a minimized app. Request the
+  // window list independently and match the reviewed native window handle.
+  const thumbnailSize = { width: physical.width, height: physical.height }
+  const [screens, windows] = await Promise.all([
+    desktopCapturer.getSources({ types: ['screen'], thumbnailSize }),
+    permittedForeground ? desktopCapturer.getSources({ types: ['window'], thumbnailSize }) : Promise.resolve([])
+  ])
+  const source = selectDisplaySource(screens.filter(item => !item.id || item.id.startsWith('screen:')), display.id)
   // A display/DPI change during capture invalidates all coordinate and masking assumptions.
   const current = screen.getPrimaryDisplay()
   if (current.id !== display.id || current.scaleFactor !== display.scaleFactor || JSON.stringify(current.bounds) !== JSON.stringify(display.bounds)) {
@@ -29,7 +34,7 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = [], fore
   let foregroundVisible: boolean | undefined
   if (permittedForeground) {
     foregroundVisible = false
-    const isolated = sources.find(candidate => candidate.id.split(':')[0] === 'window' && candidate.id.split(':')[1] === String(permittedForeground.hwnd))
+    const isolated = windows.find(candidate => candidate.id.split(':')[0] === 'window' && candidate.id.split(':')[1] === String(permittedForeground.hwnd))
     if (isolated && !isolated.thumbnail.isEmpty()) {
       // A blocked window behind the active app can cover the entire display rectangle.
       // Only restore pixels independently present in the permitted window capture at

@@ -175,7 +175,7 @@ export interface OperatorLoopResult {
 const ALLOWED_KEYS = new Set([
   'enter', 'tab', 'esc', 'escape', 'backspace', 'delete', 'space',
   'up', 'down', 'left', 'right', 'home', 'end',
-  'w', 'a', 's', 'd', 'k', 'j', 'l', 'ctrl+l', 'ctrl+t', 'ctrl+f', 'ctrl+o', 'shift+tab', 'alt+left', 'alt+right', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+x', 'ctrl+enter', 'alt+f4'
+  'w', 'a', 's', 'd', 'k', 'j', 'l', 'i', 'o', 'm', 'ctrl+l', 'ctrl+t', 'ctrl+f', 'ctrl+o', 'shift+tab', 'alt+left', 'alt+right', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+y', 'ctrl+shift+z', 'ctrl+shift+s', 'ctrl+x', 'ctrl+enter', 'alt+f4'
 ])
 
 /**
@@ -1062,7 +1062,8 @@ export class OperatorLoop {
           ? input.acl.resolve(launchName.endsWith('.exe') ? launchName : launchName + '.exe') : null
         const focusTitle = String(parsed.arguments.title_substring ?? '').trim().toLowerCase()
         const focusTargets = parsed.name === 'focus_window' && focusTitle
-          ? observation.windows.filter(window => window.visible && window.title.toLowerCase().includes(focusTitle)) : []
+          ? observation.windows.filter(window => (window.visible && !window.cloaked && window.title.toLowerCase().includes(focusTitle)
+            && (parsed.arguments.window_id === undefined || parsed.arguments.window_id === window.hwnd))) : []
         if (parsed.name === 'focus_window' && (focusTargets.length !== 1 || focusTargets[0]?.tier === 'blocked')) {
           return fail(parsed, observation, 'Choose one permitted window by its exact title.')
         }
@@ -1114,7 +1115,7 @@ export class OperatorLoop {
           note = launched.note
         } else if (parsed.name === 'focus_window') {
           focusTarget = focusTargets[0]
-          const focusedWindow = await host.focusWindow(String(parsed.arguments.title_substring ?? ''))
+          const focusedWindow = await host.focusWindow(String(parsed.arguments.title_substring ?? ''), focusTarget)
           if (!focusedWindow.ok) return fail(parsed, observation, focusedWindow.note)
           note = focusedWindow.note
         } else if (parsed.name === 'element_click') {
@@ -1259,7 +1260,7 @@ export class OperatorLoop {
     if (parsed.name === 'list_windows') {
       return {
         ok: true,
-        note: observation.windows.map((window) => `${window.exe} [${window.tier}] ${window.title}`).join('\n') || 'No windows.',
+        note: observation.windows.filter(window => window.visible && !window.cloaked && window.tier !== 'blocked').map((window) => `#${window.hwnd} ${window.exe} [${window.tier}] ${window.title}`).join('\n') || 'No windows.',
         usedAccessibility: false
       }
     }

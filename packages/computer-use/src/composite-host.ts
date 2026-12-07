@@ -30,8 +30,8 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.invokeElement(elementId)
   }
 
-  focusWindow(titleSubstring: string): Promise<{ ok: boolean; note: string }> {
-    return this.#inner.focusWindow(titleSubstring)
+  focusWindow(titleSubstring: string, expected?: Pick<WindowInfo, 'hwnd' | 'pid'>): Promise<{ ok: boolean; note: string }> {
+    return this.#inner.focusWindow(titleSubstring, expected)
   }
 
   openApplication(nameOrPath: string): Promise<{ ok: boolean; note: string }> {

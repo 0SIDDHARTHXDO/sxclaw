@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CodeTask, ProjectSetupPlan } from '@openassist/shared-contracts'
 import { useCodeStore } from './code-store'
-import { diagnoseRepair, restoreCandidates } from './repair-diagnosis'
+import { buildFailureAdvice, diagnoseRepair, restoreCandidates } from './repair-diagnosis'
 import { OPEN_PROJECT_SETUP_EVENT } from './WorkspaceTrustFlow'
 
 export function ProjectRepair({ output, root = '', taskId, retry }: {
@@ -25,7 +25,10 @@ export function ProjectRepair({ output, root = '', taskId, retry }: {
     catch (error) { if (current()) setNote(error instanceof Error ? error.message : String(error)) }
     finally { if (current()) setBusy(false) }
   }
-  if (!diagnosis) return null
+  if (!diagnosis) {
+    const advice = buildFailureAdvice(output)
+    return advice ? <p className="project-repair"><strong>Suggested fix</strong> {advice}</p> : null
+  }
   const entries = plan?.entries.filter(entry => entry.tier !== 'optional' && entry.state !== 'ready') ?? []
   const licenses = [...new Map(entries.flatMap(entry => entry.licenses.filter(license => license.requiresAcceptance)).map(license => [license.id, license])).values()]
   const review = async () => {
@@ -92,7 +95,7 @@ export function ProjectRepair({ output, root = '', taskId, retry }: {
   }
   return <div className="project-repair">
     <button type="button" disabled={busy} onClick={()=>void invoke(review)}>Fix setup &amp; retry</button>
-    {(plan || restores.length > 0) && <p>{diagnosis.detail}</p>}
+    <p>{diagnosis.detail}</p>
     {entries.map(entry=><p key={entry.id}><strong>{entry.label}</strong> · {entry.state} {entry.message}<br/><small>{entry.source} {entry.destination}</small></p>)}
     {licenses.map(license=><label key={license.id}><input type="checkbox" disabled={busy} checked={accepted.includes(license.id)} onChange={event=>setAccepted(ids=>event.target.checked ? [...ids,license.id] : ids.filter(id=>id!==license.id))}/>{license.label} · {license.url}</label>)}
     {plan?.state === 'review' && entries.length > 0 && !entries.some(entry=>entry.action === 'manual') && <button disabled={busy || licenses.some(license=>!accepted.includes(license.id))} onClick={()=>void invoke(install)}>Approve setup and retry</button>}

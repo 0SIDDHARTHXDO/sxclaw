@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { CodeTask } from '@openassist/shared-contracts'
-import { diagnoseRepair, restoreCandidates } from './repair-diagnosis'
+import { buildFailureAdvice, diagnoseRepair, restoreCandidates } from './repair-diagnosis'
 
 it('distinguishes a missing library, a compiler SDK and a missing project source file', () => {
   expect(diagnoseRepair("Error: Cannot find module 'express'")?.kind).toBe('packages')
@@ -13,4 +13,12 @@ it('selects the same subproject restore and excludes a user shell task', () => {
   const make=(id:string,cwd:string,shell=false):CodeTask=>({id,cwd,shell,argv:['dotnet','restore'],label:'Restore',commandPreview:'dotnet restore',source:'dotnet'})
   const correct=make('dotnet:restore@app','app')
   expect(restoreCandidates([make('dotnet:restore',''),correct,make('dotnet:restore@app','app',true)],'app')).toEqual([correct])
+})
+
+it('matches actionable guidance to failed builds', () => {
+  expect(buildFailureAdvice('fatal error LNK1168: cannot open app.exe for writing')).toContain('process holding')
+  expect(buildFailureAdvice('ld: undefined reference to main')).toContain('startup project')
+  expect(buildFailureAdvice('fatal error: JavaScript heap out of memory')).toContain('parallel workers')
+  expect(buildFailureAdvice('error NU1301: unable to load the service index')).toContain('package source')
+  expect(buildFailureAdvice('Build succeeded')).toBeUndefined()
 })

@@ -118,7 +118,9 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
   // Manifest changes appear via the watcher — re-detect.
   useEffect(() => {
-    if (treeVersion > 0) void detect()
+    if (treeVersion === 0) return
+    const timer = window.setTimeout(() => void detect(), 350)
+    return () => window.clearTimeout(timer)
   }, [treeVersion, detect])
 
   useEffect(() => {

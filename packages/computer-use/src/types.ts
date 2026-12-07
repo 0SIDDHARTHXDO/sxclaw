@@ -184,7 +184,7 @@ export interface DesktopHost {
   windowFromPoint(point: Point): Promise<WindowInfo | null>
   findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]>
   invokeElement(elementId: string): Promise<{ ok: boolean; note: string }>
-  focusWindow(titleSubstring: string): Promise<{ ok: boolean; note: string }>
+  focusWindow(titleSubstring: string, expected?: Pick<WindowInfo, 'hwnd' | 'pid'>): Promise<{ ok: boolean; note: string }>
   openApplication(nameOrPath: string): Promise<{ ok: boolean; note: string }>
   listProcesses(): Promise<readonly ProcessInfo[]>
   move(point: Point): Promise<void>

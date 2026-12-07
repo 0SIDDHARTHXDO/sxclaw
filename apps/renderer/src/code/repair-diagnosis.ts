@@ -17,6 +17,23 @@ export function diagnoseRepair(output: string): { kind: 'packages' | 'tools'; de
   return null
 }
 
+/** Explanations for failures that reinstalling a toolchain would not resolve. */
+const buildAdvice: readonly [RegExp, string][] = [
+  [/ENOSPC|no space left on device|not enough (?:space|disk space)/i, 'Free disk space on the drive used for build output and temporary files, then retry the same build.'],
+  [/heap out of memory|Java heap space|GC overhead limit exceeded|fatal error C1060|running out of heap space/i, 'Close other build processes and reduce parallel workers. For a JVM or Node build, check its heap limit against the available RAM before retrying.'],
+  [/NU1301|PKIX path building failed|certificate verify failed|EAI_AGAIN|ETIMEDOUT|Could not resolve host/i, 'Check network access to the package source named in the output. Verify its URL, proxy and certificate settings, then retry the restore.'],
+  [/LNK1168|MSB3027|EBUSY|being used by another process/i, 'Close the running copy of the app or the process holding the output file. Retry the build after the file is released.'],
+  [/CS5001|LNK1561|undefined reference to .?(?:WinMain|main)\b/i, 'Check the startup project and its entry point. Build a library on its own, or select the executable project that uses it to run the app.'],
+  [/LNK2019|LNK2001|undefined reference to|unresolved external symbol/i, 'Find the first unresolved symbol in the linker output. Check that its implementation or library is linked for the selected target and architecture.'],
+  [/unsupported class file major version|invalid source release|release version .+ not supported/i, 'Compare the project Java version with the JDK selected for the compiler and Gradle. Select a compatible JDK in Project setup and rerun the build.'],
+  [/TS2307|Cannot find (?:module|package) ['"]\.{1,2}[/\\]/i, 'Check the import path, filename casing and project configuration at the reported source line. For a package import, check the dependency in this project’s manifest.'],
+  [/\berror (?:CS\d{4}|TS\d{4}|C\d{4}|E\d{4})\b|SyntaxError:|: error:|^e: file:/im, 'Open the first source error in Problems or the compiler output. Fix the reported line, save the file and rebuild to check the remaining errors.']
+]
+
+export function buildFailureAdvice(output: string): string | undefined {
+  return buildAdvice.find(([pattern]) => pattern.test(output))?.[1]
+}
+
 export function restoreCandidates(tasks: readonly CodeTask[], root: string, taskId?: string): CodeTask[] {
   return tasks.filter(task => {
     if ((task.cwd ?? '') !== root || task.shell) return false

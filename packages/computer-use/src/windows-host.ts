@@ -128,8 +128,8 @@ public static class CuNative {
 try { [void][CuNative]::SetThreadDpiAwarenessContext([IntPtr](-4)) }
 catch { [void][CuNative]::SetProcessDPIAware() }
 
-$elements = @{}
-$nextId = 1
+$script:elements = @{}
+$script:nextId = 1
 $stopped = $false
 
 function Out-Json($id, $ok, $data, $error) {
@@ -339,7 +339,7 @@ function Invoke-Find($query, $expectedHwnd) {
 $vk = @{
   enter = 0x0D; tab = 0x09; esc = 0x1B; escape = 0x1B; backspace = 0x08; delete = 0x2E; space = 0x20
   up = 0x26; down = 0x28; left = 0x25; right = 0x27; home = 0x24; end = 0x23
-  w = 0x57; d = 0x44; k = 0x4B; j = 0x4A; l = 0x4C; t = 0x54; f = 0x46; o = 0x4F; a = 0x41; c = 0x43; s = 0x53; v = 0x56; x = 0x58; z = 0x5A; f4 = 0x73
+  w = 0x57; d = 0x44; k = 0x4B; j = 0x4A; l = 0x4C; t = 0x54; f = 0x46; o = 0x4F; a = 0x41; c = 0x43; s = 0x53; v = 0x56; x = 0x58; z = 0x5A; y = 0x59; i = 0x49; m = 0x4D; f4 = 0x73
   ctrl = 0x11; shift = 0x10; alt = 0x12; win = 0x5B
 }
 
@@ -452,12 +452,12 @@ while ($true) {
         $matchesFound = @([CuNative]::VisibleWindows() | ForEach-Object {
           $title = New-Object System.Text.StringBuilder 512
           [void][CuNative]::GetWindowText($_, $title, $title.Capacity)
-          if ($title.ToString().IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $_ }
+          if ((-not $req.expectedHwnd -or $_.ToInt64() -eq [long]$req.expectedHwnd) -and $title.ToString().IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $_ }
         })
         if ($matchesFound.Count -ne 1) { throw 'Choose one visible window with a unique title.' }
         $targetHandle = $matchesFound[0]
         $hit = Convert-Window $targetHandle
-        if ($null -eq $hit -or $hit.elevated) { throw 'This window cannot receive desktop input.' }
+        if ($null -eq $hit -or $hit.elevated -or ($req.expectedPid -and $hit.pid -ne $req.expectedPid)) { throw 'This window cannot receive desktop input.' }
         if ([CuNative]::IsIconic($targetHandle)) { [void][CuNative]::ShowWindow($targetHandle, 9) }
         [CuNative]::ActivateReviewedWindow($targetHandle)
         for ($check = 0; $check -lt 10 -and [CuNative]::GetForegroundWindow() -ne $targetHandle; $check++) {
@@ -551,10 +551,19 @@ while ($true) {
         Assert-NotStopped
         [void][CuNative]::SetCursorPos([int]$req.fromX, [int]$req.fromY)
         [CuNative]::Send(@([CuNative]::Mouse(2,0)))
-        Start-Sleep -Milliseconds ([Math]::Max(40, [int]$req.durationMs / 8))
-        [void][CuNative]::SetCursorPos([int]$req.toX, [int]$req.toY)
-        Start-Sleep -Milliseconds 40
-        [CuNative]::Send(@([CuNative]::Mouse(4,0)))
+        try {
+          $duration = [Math]::Min(2000, [Math]::Max(100, [int]$req.durationMs))
+          $steps = [int][Math]::Ceiling($duration / 25)
+          for ($step = 1; $step -le $steps; $step++) {
+            $ratio = $step / $steps
+            $nextX = [int][Math]::Round($req.fromX + ($req.toX - $req.fromX) * $ratio)
+            $nextY = [int][Math]::Round($req.fromY + ($req.toY - $req.fromY) * $ratio)
+            if (-not [CuNative]::SetCursorPos($nextX, $nextY)) { throw 'Windows stopped the drag.' }
+            Start-Sleep -Milliseconds 25
+          }
+        } finally {
+          [CuNative]::Send(@([CuNative]::Mouse(4,0)))
+        }
         Out-Json $id $true @{ ok = $true } $null
       }
       'typeText' {
@@ -728,8 +737,8 @@ export class PowerShellDesktopHost implements DesktopHost {
     return { ok: data.ok === true, note: data.note ?? 'invoked' }
   }
 
-  async focusWindow(titleSubstring: string): Promise<{ ok: boolean; note: string }> {
-    const data = await this.#request<{ ok: boolean; note: string }>('focusWindow', { title: titleSubstring })
+  async focusWindow(titleSubstring: string, expected?: Pick<WindowInfo, 'hwnd' | 'pid'>): Promise<{ ok: boolean; note: string }> {
+    const data = await this.#request<{ ok: boolean; note: string }>('focusWindow', { title: titleSubstring, expectedHwnd: expected?.hwnd, expectedPid: expected?.pid })
     return { ok: data.ok === true, note: data.note ?? titleSubstring }
   }
 
@@ -867,7 +876,10 @@ export class PowerShellDesktopHost implements DesktopHost {
       return
     }
     this.#ready = new Promise<void>((resolve, reject) => {
-      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', HOST_SCRIPT], {
+      // Send the bundled program on the private pipe. Windows limits the complete
+      // command line to 32K characters, including quoting added by CreateProcess.
+      const bootstrap = '& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine()))))'
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', bootstrap], {
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'pipe']
       })
@@ -877,6 +889,7 @@ export class PowerShellDesktopHost implements DesktopHost {
       child.stderr.setEncoding('utf8')
       child.stdout.on('data', (chunk: string) => this.#onData(chunk))
       child.on('error', reject)
+      child.stdin.on('error', reject)
       child.on('close', () => {
         for (const pending of this.#pending.values()) pending.reject(new Error('Computer Use host exited.'))
         this.#pending.clear()
@@ -891,6 +904,7 @@ export class PowerShellDesktopHost implements DesktopHost {
         },
         reject
       })
+      child.stdin.write(Buffer.from(HOST_SCRIPT, 'utf8').toString('base64') + '\n')
     })
     await this.#ready
   }

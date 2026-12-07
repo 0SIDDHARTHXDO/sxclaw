@@ -6,8 +6,8 @@ import type { ComputerUseSnapshot } from '@openassist/shared-contracts'
 import type { ModelChoice } from '../chat-options'
 import './ComputerChatTask.css'
 
-const apps = ['notepad.exe', 'msedge.exe', 'chrome.exe', 'firefox.exe', 'wordpad.exe', 'winword.exe', 'whatsapp.exe', 'powerpnt.exe'] as const
-const labels = ['Notepad', 'Edge', 'Chrome', 'Firefox', 'WordPad', 'Microsoft Word', 'WhatsApp', 'PowerPoint']
+const apps = ['notepad.exe', 'msedge.exe', 'chrome.exe', 'firefox.exe', 'wordpad.exe', 'winword.exe', 'whatsapp.exe', 'powerpnt.exe', 'mspaint.exe', 'photoshop.exe', 'resolve.exe'] as const
+const labels = ['Notepad', 'Edge', 'Chrome', 'Firefox', 'WordPad', 'Microsoft Word', 'WhatsApp', 'PowerPoint', 'Paint', 'Photoshop', 'DaVinci Resolve']
 const activeStates = new Set(['consent', 'planning', 'running', 'paused', 'awaiting_user', 'recovering'])
 
 export function ComputerChatTask({ open, commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {

@@ -6,6 +6,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, expect, test } from 'playwright/test'
+import { PowerShellDesktopHost } from '../../packages/computer-use/src/windows-host'
 import { closeApp, enterApp, enterCode, launchApp, openFolder } from './harness'
 
 test('desktop operator receives frames, asks a question and focuses a test browser with permission', async () => {
@@ -261,5 +262,49 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     server.closeAllConnections()
     server.close()
     await rm(workspace,{ recursive: true, force: true })
+  }
+})
+
+
+test('selects one of two same-title Chrome windows and draws a stroke in its editor', async () => {
+  test.skip(process.platform !== 'win32')
+  test.setTimeout(90_000)
+  const title = 'SXCLAW drawing test ' + process.pid
+  const host = new PowerShellDesktopHost()
+  const editors: import('playwright').Browser[] = []
+  try {
+    for (let i = 0; i < 2; i++) {
+      const browser = await chromium.launch({ channel: 'chrome', headless: false })
+      editors.push(browser)
+      const page = await browser.newPage()
+      await page.setContent(`<title>${title}</title><style>*{margin:0}canvas{display:block}</style><canvas></canvas>
+        <script>
+          const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+          canvas.width=innerWidth; canvas.height=innerHeight
+          canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(e.offsetX,e.offsetY)}
+          canvas.onpointermove=e=>{if(e.buttons===1){ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke()}}
+        </script>`)
+    }
+    const windows = (await host.listWindows()).filter(win => win.title.includes(title))
+    expect(windows).toHaveLength(2)
+    const target = windows[1]!
+    expect((await host.focusWindow(title, target)).ok).toBe(true)
+    const focused = (await host.listWindows())[0]!
+    expect([focused.hwnd, focused.pid]).toEqual([target.hwnd, target.pid])
+    const rect = focused.captureRect ?? focused.rect
+    const start = {x: Math.round(rect.x + rect.width * .4), y: Math.round(rect.y + rect.height * .55)}
+    const end = {...start, x: start.x + 120}
+    expect((await host.windowFromPoint(start))?.pid).toBe(target.pid)
+    expect((await host.windowFromPoint(end))?.pid).toBe(target.pid)
+    await host.drag(start, end, 450)
+    const pixelCounts = await Promise.all(editors.map(browser => browser.contexts()[0]!.pages()[0]!.evaluate(() => {
+      const canvas = document.querySelector('canvas')!
+      return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.filter((v,i) => i % 4 === 3 && v > 0).length
+    })))
+    expect(pixelCounts.filter(count => count > 50)).toHaveLength(1)
+    expect(pixelCounts).toContain(0)
+  } finally {
+    await host.dispose()
+    await Promise.all(editors.map(browser => browser.close()))
   }
 })
