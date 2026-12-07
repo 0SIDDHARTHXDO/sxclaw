@@ -5603,3 +5603,8 @@ html, body,
   :is(.profile-edit-actions,.profile-overview,.settings-groups,.auth-form) button:not(:disabled):hover { box-shadow:0 2px 9px #0003; }
 }
 :is(.profile-edit-actions,.profile-overview,.settings-groups,.auth-form) button:not(:disabled):active { box-shadow:inset 0 1px 4px #0004; }
+
+.account-popover .account-identity { display: grid; min-width: 0; gap: 3px; line-height: 1.4; overflow-wrap: anywhere; }
+.account-popover header > button { flex: none; }
+.account-popover label.schedule-checkbox { display: flex; align-items: center; gap: 8px; }
+.account-popover .schedule-checkbox input { width: 16px; height: 16px; padding: 0; margin: 0; flex: none; }

@@ -7,6 +7,7 @@ import {
   readLoopbackPort
 } from './auth-return.js'
 
+const ticket = new URL(window.location.href).searchParams.get('ticket')
 const result = readAuthReturn(window.location.href)
 // The app advertises where it is listening for the code. Present only when the
 // app that started this flow is still running with its receiver up.
@@ -42,6 +43,14 @@ function render() {
   document.getElementById('status').textContent = view.title
 
   if (!view.openApp || link === null) return
+  if (loopbackPort !== null && result.kind === 'code' && result.flow === 'google' && /^[0-9a-f]{64}$/.test(ticket ?? '')) {
+    const target = new URL('/auth/return', `http://127.0.0.1:${loopbackPort}`)
+    target.searchParams.set('ticket', ticket)
+    target.searchParams.set('code', result.code)
+    open.href = target.href
+    window.location.replace(target.href)
+    return
+  }
   if (loopbackPort !== null) {
     void deliverToApp(link, loopbackPort)
     return

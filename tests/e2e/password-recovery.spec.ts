@@ -1,5 +1,5 @@
 import { expect, test } from 'playwright/test'
-import { closeApp, launchApp } from './harness'
+import { closeApp, enterApp, launchApp } from './harness'
 
 test('password recovery directs the user to an email link', async () => {
   const running = await launchApp()
@@ -21,6 +21,53 @@ test('password recovery directs the user to an email link', async () => {
     await expect(page.locator('input[autocomplete="one-time-code"]')).toHaveCount(0)
     await page.getByRole('button', { name: 'Back to sign in' }).click()
     await expect(forgotPassword).toBeVisible()
+  } finally {
+    await closeApp(running)
+  }
+})
+
+test('signup follows the email confirmation link and account identity has separate lines', async () => {
+  const running = await launchApp()
+  const { app, page } = running
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      const signedOut = () => ({ ok: true, data: { state: 'signed-out' } })
+      for (const channel of ['auth:get-status', 'auth:sign-up-password']) {
+        ipcMain.removeHandler(channel)
+        ipcMain.handle(channel, signedOut)
+      }
+    })
+    await page.reload()
+    await page.getByRole('tab', { name: 'Sign up' }).click()
+    await page.locator('input[type=email]').fill('profile.fixture@example.com')
+    await page.locator('input[type=password]').fill('synthetic-fixture-passphrase')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible()
+    await expect(page.getByText(/confirmation link to profile.fixture@example.com/)).toBeVisible()
+    await expect(page.locator('input[autocomplete=one-time-code]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Back to sign in' }).click()
+    await enterApp(page)
+    await expect(page.locator('.avatar-button')).toBeVisible()
+    await app.evaluate(({ BrowserWindow, ipcMain }) => {
+      const signedIn = {
+        ok: true, data: { state: 'signed-in', user: { id: 'fixture', name: 'A long profile display name', email: 'profile.fixture@example.com', avatarUrl: null } }
+      }
+      ipcMain.removeHandler('auth:get-status')
+      ipcMain.handle('auth:get-status', () => signedIn)
+      BrowserWindow.getAllWindows()[0].webContents.send('auth:event', signedIn)
+    })
+    const finish = page.locator('.onboarding-continue')
+    await finish.click()
+    await page.locator('.avatar-button').click()
+    const identity = page.locator('.account-identity')
+    await expect(identity.getByText('profile.fixture@example.com')).toBeVisible()
+    const rows = await identity.locator(':scope > *').evaluateAll(elements => elements.map(element => {
+      const rect = element.getBoundingClientRect()
+      return [rect.top, rect.bottom]
+    }))
+    expect(rows).toHaveLength(3)
+    expect(rows[1][0]).toBeGreaterThanOrEqual(rows[0][1])
+    expect(rows[2][0]).toBeGreaterThanOrEqual(rows[1][1])
   } finally {
     await closeApp(running)
   }

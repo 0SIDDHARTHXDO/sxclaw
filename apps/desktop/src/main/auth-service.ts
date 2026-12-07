@@ -70,6 +70,7 @@ export interface AuthServiceOptions {
    * over 127.0.0.1, so sign-in completes even on a machine where the
    * `axiom://` protocol handler is missing or refused by the browser.
    */
+  readonly navigationTicket?: string
   readonly loopbackPort?: number | null
   readonly onStatusChange: (result: AuthStatusResult) => void
   readonly fetchImpl?: typeof fetch
@@ -204,6 +205,7 @@ export class AuthService {
   readonly #redirectUri: string
   readonly #siteUrl: string | null
   readonly #googleReturnOrigin: string | undefined
+  readonly #navigationTicket: string | undefined
   readonly #loopbackPort: number | null
   readonly #onStatusChange: (result: AuthStatusResult) => void
   readonly #fetch: typeof fetch
@@ -225,6 +227,7 @@ export class AuthService {
     this.#supabaseAnonKey = options.supabaseAnonKey
     this.#redirectUri = options.redirectUri
     this.#siteUrl = options.siteUrl === undefined ? null : options.siteUrl.replace(/\/+$/, '')
+    this.#navigationTicket = options.navigationTicket
     this.#googleReturnOrigin = options.googleReturnOrigin
     this.#loopbackPort = typeof options.loopbackPort === 'number' ? options.loopbackPort : null
     this.#onStatusChange = options.onStatusChange
@@ -926,6 +929,7 @@ export class AuthService {
       const url = new URL('/auth/callback/', this.#googleReturnOrigin)
       url.searchParams.set('flow', flow)
       if (this.#loopbackPort !== null) url.searchParams.set('port', String(this.#loopbackPort))
+      if (this.#loopbackPort !== null && this.#navigationTicket) url.searchParams.set('ticket', this.#navigationTicket)
       return url.href
     }
     if (this.#siteUrl === null) return this.#redirectUri

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 
 /**
@@ -67,6 +68,7 @@ export interface AuthLoopbackOptions {
  * auth website on 127.0.0.1 and hands the validated code to the auth service.
  */
 export class AuthLoopbackServer {
+  readonly navigationTicket = randomBytes(32).toString('hex')
   readonly #allowedOrigins: ReadonlySet<string>
   readonly #onDelivery: (delivery: AuthLoopbackDelivery) => Promise<AuthLoopbackOutcome>
   readonly #basePort: number
@@ -142,6 +144,24 @@ export class AuthLoopbackServer {
   }
 
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    // A top-level navigation can reach the app without a custom protocol prompt
+    // or a cross-origin fetch permission. Bind it to this app instance.
+    if (request.method === 'GET' && request.url?.startsWith('/auth/return?')) {
+      const url = new URL(request.url, 'http://127.0.0.1')
+      const code = url.searchParams.get('code') ?? ''
+      if (request.headers.host !== `127.0.0.1:${this.#port}` ||
+          url.searchParams.get('ticket') !== this.navigationTicket || !CODE_PATTERN.test(code)) {
+        this.#send(response, 403, { ok: false }, null)
+        return
+      }
+      const outcome = await this.#onDelivery({ flow: 'google', code, error: null }).catch(() => 'ignored')
+      response.writeHead(outcome === 'signed-in' ? 200 : 409, {
+        'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff'
+      })
+      response.end(outcome === 'signed-in' ? 'Signed in to SXCLAW. You can close this tab.' : 'Sign-in could not be completed. Return to SXCLAW and start Google sign-in again.')
+      return
+    }
     const origin = typeof request.headers.origin === 'string' ? request.headers.origin : null
     const allowed = origin !== null && this.#allowedOrigins.has(origin.replace(/\/+$/, ''))
     // The website is the only legitimate caller; anything else gets no CORS

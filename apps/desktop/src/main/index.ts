@@ -9618,6 +9618,7 @@ if (!hasSingleInstanceLock) {
       redirectUri: AUTH_REDIRECT_URI,
       siteUrl: GOOGLE_RETURN_ORIGIN,
       loopbackPort: authLoopbackPort,
+      navigationTicket: authLoopback.navigationTicket,
       onStatusChange: sendAuthEvent
     })
     deliverLoopback = async (delivery) => {

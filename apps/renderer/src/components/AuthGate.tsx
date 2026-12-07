@@ -1,6 +1,6 @@
 import { BrandMark } from './BrandMark'
 import type { AuthCredentials, AuthNotice } from '@openassist/shared-contracts'
-import { ArrowLeft, ArrowRight, KeyRound, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   authErrorText,
@@ -27,7 +27,7 @@ import { OnboardingGate } from './Onboarding'
  * domain's certificate is live. Google + link-based flows stay behind
  * DOMAIN_AUTH_FLOWS_ENABLED.
  */
-type Mode = 'sign-in' | 'sign-up' | 'verify-otp' | 'reset-request' | 'reset-confirm'
+type Mode = 'sign-in' | 'sign-up' | 'confirm-email' | 'reset-request' | 'reset-confirm'
 type LocalizedText = Record<keyof typeof en, string>
 
 /**
@@ -111,13 +111,11 @@ interface AuthScreenProps {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** Supabase email codes are 6–10 digits; matches the shared-contracts schema. */
-const OTP_PATTERN = /^\d{6,10}$/u
 
 function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }: AuthScreenProps): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -140,7 +138,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
 
   const switchMode = (next: Mode): void => {
     setMode(next)
-    setOtp('')
     setError(null)
     setInfo(null)
     setNoticeDismissed(true)
@@ -179,42 +176,14 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
           ? await window.desktopApi.auth.signInWithPassword(credentials)
           : await window.desktopApi.auth.signUpWithPassword(credentials)
       if (result.ok) {
-        // With email confirmation off, sign-up (like sign-in) returns a session
-        // and the auth event flips the gate — nothing else to do. If the project
-        // still requires confirmation (no session), move to the code screen: the
-        // confirmation email carries a numeric code the user types in here.
         if (result.data.state !== 'signed-in') {
-          setInfo(fill(text.authSignupCodePrompt, { email: trimmed }))
-          setOtp('')
           setPassword('')
           setCooldown(EMAIL_RESEND_COOLDOWN_SECONDS)
-          setMode('verify-otp')
+          setMode('confirm-email')
         }
       } else {
         showFailure(result.error.code)
       }
-    } catch {
-      setError(text.authGenericError)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const submitOtp = async (event: FormEvent): Promise<void> => {
-    event.preventDefault()
-    clearMessages()
-    const trimmed = email.trim()
-    const code = otp.trim()
-    if (!OTP_PATTERN.test(code)) {
-      setError(text.authErrInvalidOtp)
-      return
-    }
-    setBusy(true)
-    try {
-      // On success the main process calls #setSignedIn, whose auth event flips
-      // the gate to the app — there is nothing more to do here.
-      const result = await window.desktopApi.auth.verifyEmailOtp({ email: trimmed, token: code })
-      if (!result.ok) showFailure(result.error.code)
     } catch {
       setError(text.authGenericError)
     } finally {
@@ -235,7 +204,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
           ? await window.desktopApi.auth.startPasswordReset({ email: trimmed })
           : await window.desktopApi.auth.resendConfirmation({ email: trimmed })
       if (result.ok) {
-        setInfo(fill(mode === 'reset-confirm' ? text.authResetCodeSent : text.authCodeResent, { email: trimmed }))
+        setInfo(fill(mode === 'reset-confirm' ? text.authResetCodeSent : text.authConfirmResent, { email: trimmed }))
         setCooldown(EMAIL_RESEND_COOLDOWN_SECONDS)
       } else {
         showFailure(result.error.code)
@@ -264,7 +233,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
       const result = await window.desktopApi.auth.startPasswordReset({ email: trimmed })
       if (result.ok) {
         setInfo(fill(text.authResetCodeSent, { email: trimmed }))
-        setOtp('')
         setPassword('')
         setCooldown(EMAIL_RESEND_COOLDOWN_SECONDS)
         setMode('reset-confirm')
@@ -283,13 +251,13 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   const isPasswordMode = mode === 'sign-in' || mode === 'sign-up'
   const heading =
     mode === 'sign-up' ? text.authCreateAccount
-      : mode === 'verify-otp' ? text.authVerifyTitle
+      : mode === 'confirm-email' ? text.authVerifyTitle
         : mode === 'reset-request' ? text.authResetCodeTitle
           : mode === 'reset-confirm' ? text.authResetConfirmTitle
             : text.authWelcomeBack
   const subheading =
     mode === 'sign-up' ? text.authSignUpSub
-      : mode === 'verify-otp' ? fill(text.authVerifySub, { email: trimmedEmail })
+      : mode === 'confirm-email' ? fill(text.authConfirmSent, { email: trimmedEmail })
         : mode === 'reset-request' ? text.authResetCodeSub
           : mode === 'reset-confirm' ? fill(text.authResetConfirmSub, { email: trimmedEmail })
             : text.authSignInSub
@@ -321,27 +289,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
     </label>
   )
 
-  const otpField = (label: string): React.JSX.Element => (
-    <label className="auth-field">
-      <span>{label}</span>
-      <div className="auth-input auth-otp-input">
-        <KeyRound size={16} />
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder={text.authOtpPlaceholder}
-          value={otp}
-          onChange={(event) => setOtp(event.target.value.replace(/\D/gu, '').slice(0, 10))}
-          disabled={busy}
-          maxLength={10}
-          required
-          autoFocus
-        />
-      </div>
-    </label>
-  )
-
   const backLink = (
     <button type="button" className="auth-link" disabled={busy} onClick={() => switchMode('sign-in')}>
       <ArrowLeft size={14} /> {text.authBackToSignIn}
@@ -351,7 +298,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   const resendRow = (
     <div className="auth-form-actions">
       <button type="button" className="auth-link" disabled={busy || cooldown > 0} onClick={() => void resend()}>
-        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : mode === 'reset-confirm' ? text.authResendLink : text.authVerifyResend}
+        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : text.authResendLink}
       </button>
       {backLink}
     </div>
@@ -499,16 +446,6 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
                 {text.authFineprint}
               </p>
             </>
-          ) : mode === 'verify-otp' ? (
-                        <form className="auth-form" onSubmit={(event) => void submitOtp(event)} noValidate>
-              {otpField(text.authOtpLabel)}
-              {messages}
-              <button type="submit" className="auth-primary" disabled={busy}>
-                {busy ? <Loader2 size={16} className="spin" /> : <ShieldCheck size={16} />}
-                {text.authVerifySubmit}
-              </button>
-              {resendRow}
-            </form>
           ) : mode === 'reset-request' ? (
                         <form className="auth-form" onSubmit={(event) => void submitResetRequest(event)} noValidate>
               {emailField}

@@ -19,3 +19,15 @@ The Google provider keeps its existing Supabase OAuth callback in Google Cloud.
 After consent the branded SXCLAW page delivers the authorization code to the
 running app, which restores and focuses its window. The browser can ask for
 local-network access. When delivery is blocked, the page offers Open SXCLAW.
+
+For link-based signup, turn on Confirm email in Authentication settings, and
+use confirm-signup.html as the Confirm signup email body. An email/password
+account uses the link to confirm ownership. The desktop app can then sign in
+with the password. For ten-minute links set Email OTP expiration to 600
+seconds under Authentication → Sign In / Providers → Email. Supabase also
+uses this expiry for password recovery and other email action links.
+
+Google sign-in on Windows 0.1.7 adds a per-instance ticket to the HTTPS
+callback. Deploy the website from the same release. The callback navigates to
+the running app on loopback, which exchanges the PKCE code before focusing
+the window. Older app releases continue using the previous delivery route.

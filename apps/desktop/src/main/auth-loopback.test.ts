@@ -55,6 +55,17 @@ describe('auth loopback receiver', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(SITE)
   })
 
+  it('accepts a browser navigation only with the ticket from this instance', async () => {
+    const { server, port, delivered } = await start()
+    const path = '/auth/return?code=' + CODE + '&ticket='
+    expect((await request(port, path + 'wrong', null)).status).toBe(403)
+    expect(delivered).toHaveLength(0)
+    const response = await request(port, path + server.navigationTicket, null)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Signed in')
+    expect(delivered).toEqual([{ flow: 'google', code: CODE, error: null }])
+  })
+
   it('delivers a Google code to the auth service and tells the page it is signed in', async () => {
     const { port, delivered } = await start()
     const response = await request(port, `/auth/callback?flow=google&code=${CODE}`, SITE)

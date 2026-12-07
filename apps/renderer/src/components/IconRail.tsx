@@ -145,14 +145,14 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
       {open && createPortal(
         <div className="account-popover" role="dialog" aria-label={text.account} ref={popoverRef} tabIndex={-1}>
           <header>
-            <div>
+            <div className="account-identity">
               <strong>{auth.state === 'signed-in' && auth.user.name !== null ? auth.user.name : settings?.displayName ?? text.railLocalUser}</strong>
               <small>
                 {auth.state === 'signed-in' && auth.user.email !== null
                   ? auth.user.email
                   : text.freeByok}
-                {info ? ` · v${info.version}` : ''}
               </small>
+              {info && <small>v{info.version}</small>}
             </div>
             <button aria-label={text.railCloseAccount} onClick={() => setOpen(false)}><X size={14} /></button>
           </header>
