@@ -1166,12 +1166,25 @@ export class OperatorLoop {
         return rect.width > 0 && rect.height > 0 && rect.x < input.physical.width && rect.y < input.physical.height
           && rect.x + rect.width > 0 && rect.y + rect.height > 0 && current.frame.foregroundVisible !== false
       }
+      // Popovers and the consent window can briefly regain focus while Windows
+      // restores Chrome. Retry the approved window once, pinned to its handle.
+      if (settled.focused?.hwnd !== target.hwnd && !input.signal.aborted) {
+        const same = settled.windows.find(window => window.hwnd === target.hwnd && window.pid === target.pid)
+        if (same?.visible && !same.cloaked && !same.elevated && same.tier !== 'blocked' && same.title === target.title) {
+          input.lease.assert(input.sessionId)
+          input.assertCaptureScope?.()
+          await host.focusWindow(target.title, target)
+          settled = await ctx.observe()
+        }
+      }
       for (const delayMs of [200, 400, 800]) {
         if (visible(settled)) break
         await sleep(delayMs, input.signal)
         settled = await ctx.observe()
       }
-      if (!visible(settled)) return fail(parsed, settled, 'The requested window is not visible in the current primary screen capture. Restore it on the primary display and inspect the screen before typing.')
+      if (!visible(settled)) {
+        return { ...fail(parsed, settled, 'Bring the selected window onto the primary screen, then continue. SXCLAW will inspect the screen again before sending input.'), name: 'need_user' }
+      }
     }
     const verification = await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
     const evidence = verification.notes.join('; ')

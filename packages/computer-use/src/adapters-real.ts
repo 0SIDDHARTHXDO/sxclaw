@@ -152,12 +152,40 @@ export async function ffmpegRunEdl(segments: readonly EdlSegment[], outputPath: 
   if (!(await toolOnPath(exec, 'ffmpeg'))) {
     return { ok: false, usedAdapter: true, fallback: false, note: 'ffmpeg is not installed. Install it or use the generic path.' }
   }
-  const filterParts = segments.map((segment, index) =>
-    `[${index}:v]trim=start=${segment.startSec}:end=${segment.endSec},setpts=PTS-STARTPTS[v${index}];[${index}:a]asetpts=PTS-STARTPTS[a${index}]`
-  )
-  const filter = `${filterParts.join(';')};${segments.map((_, index) => `[v${index}][a${index}]`).join('')}concat=n=${segments.length}:v=1:a=1[out][aout] -map "[out]" -map "[aout]" ${outputPath}`
-  const args = segments.flatMap((segment) => ['-ss', String(segment.startSec), '-to', String(segment.endSec), '-i', segment.input])
-  args.push('-filter_complex', filter, '-y')
+  // Streams must be inspected before building the graph. Screen recordings often
+  // have no audio, while camera footage in the same edit usually does.
+  const streams = new Map<string, {width: number; height: number; audio: boolean}>()
+  for (const input of new Set(segments.map(segment => segment.input))) {
+    const metadata = await exec('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,width,height', '-of', 'json', '-i', input], {timeoutMs: 30_000})
+    if (metadata.code !== 0) return {ok:false, usedAdapter:true, fallback:false, note:'Cannot inspect input streams: ' + metadata.stderr.slice(-300)}
+    const entries = JSON.parse(metadata.stdout).streams as {codec_type:string; width?:number; height?:number}[]
+    const video = entries.find(stream => stream.codec_type === 'video')
+    if (!video?.width || !video.height) return {ok:false, usedAdapter:true, fallback:false, note:'No video stream in ' + input}
+    streams.set(input, {width:video.width, height:video.height, audio:entries.some(stream => stream.codec_type === 'audio')})
+  }
+  const first = streams.get(segments[0]!.input)!
+  const width = 2 * Math.ceil(first.width / 2)
+  const height = 2 * Math.ceil(first.height / 2)
+  const audio = [...streams.values()].some(stream => stream.audio)
+  const filters: string[] = []
+  const pads: string[] = []
+  const args: string[] = ['-nostdin', '-hide_banner', '-v', 'error']
+  segments.forEach((segment, index) => {
+    const duration = String(segment.endSec - segment.startSec)
+    args.push('-ss', String(segment.startSec), '-t', duration, '-i', segment.input)
+    filters.push(`[${index}:v:0]scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,setpts=PTS-STARTPTS[v${index}]`)
+    pads.push(`[v${index}]`)
+    if (audio) {
+      const source = streams.get(segment.input)!.audio
+        ? `[${index}:a:0]aresample=48000,aformat=channel_layouts=stereo,apad` : 'anullsrc=r=48000:cl=stereo'
+      filters.push(`${source},atrim=duration=${duration},asetpts=PTS-STARTPTS[a${index}]`)
+      pads.push(`[a${index}]`)
+    }
+  })
+  filters.push(`${pads.join('')}concat=n=${segments.length}:v=1:a=${audio ? 1 : 0}[out]${audio ? '[aout]' : ''}`)
+  args.push('-filter_complex', filters.join(';'), '-map', '[out]')
+  if (audio) args.push('-map', '[aout]')
+  args.push('-y', outputPath)
   const outcome = await exec('ffmpeg', args, { timeoutMs: 600_000 })
   return {
     ok: outcome.code === 0,

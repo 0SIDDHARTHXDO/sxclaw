@@ -222,7 +222,7 @@ export async function planEdl(
   let total = 0
   for (const [index, segment] of segments.entries()) {
     const duration = durations.get(segment.input) ?? null
-    if (segment.endSec <= segment.startSec) {
+    if (!Number.isFinite(segment.startSec) || !Number.isFinite(segment.endSec) || segment.endSec <= segment.startSec) {
       problems.push(`Segment ${index + 1}: end (${segment.endSec}s) must be after start (${segment.startSec}s).`)
       continue
     }
@@ -286,7 +286,7 @@ export async function renderEdl(
   // the artifact is real before calling this a success.
   const probe = await probeMedia(outputPath, exec)
   if (!probe.ok) {
-    return { ok: true, outputPath, note: `${result.note} The file was written but could not be re-probed to confirm it: ${probe.note}` }
+    return { ok: false, outputPath, note: `Could not verify the rendered file: ${probe.note}` }
   }
   if (probe.durationSec === null || probe.durationSec <= 0) {
     return { ok: false, outputPath, note: `ffmpeg reported success but ${outputPath} has no readable duration — treating this as a failure.` }
