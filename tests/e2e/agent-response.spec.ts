@@ -143,6 +143,29 @@ async function configureProvider(page: import('playwright/test').Page, baseUrl: 
   await expect(page.locator('.composer-toolbar')).not.toContainText('Set up a model', { timeout: 30_000 })
 }
 
+test('Talk answers a browser request in chat and Web Search keeps its own provider setup', async () => {
+  const {server, baseUrl} = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    const {page} = running
+    await configureProvider(page, baseUrl, 'fixture-ok')
+    const draft = page.locator('.composer textarea')
+    const computer = page.getByRole('button',{name:'Computer Use',exact:true})
+    await draft.fill('Open YouTube in my browser')
+    await draft.press('Enter')
+    await expect(page.locator('.message-row[data-role="assistant"] .message-bubble h4')).toHaveText('Done')
+    await expect(computer).toHaveAttribute('aria-pressed','false')
+    const mode = page.locator('.composer-preferences .mode-chip').first().getByRole('button')
+    await mode.click()
+    await page.getByRole('option',{name:'Web Search',exact:true}).click()
+    await draft.fill('Find the documentation')
+    await draft.press('Enter')
+    await expect(page.getByText(/connect a search provider in Settings/i).first()).toBeVisible()
+    await expect(draft).toHaveValue('Find the documentation')
+    await expect(computer).toHaveAttribute('aria-pressed','false')
+  } finally { await closeApp(running); server.close() }
+})
+
 test('a task streams a real reply through the local provider and renders it fully', async () => {
   test.setTimeout(240_000)
   const { server, baseUrl } = await startFixtureProvider()

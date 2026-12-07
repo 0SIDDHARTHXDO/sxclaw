@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { ExecutionMode } from './sentinel/modes'
 
 /** UI profiles do not grant permissions; the execution mode remains a hard ceiling. */
-export const agentProfileSchema = z.enum(['chat', 'plan', 'code', 'debug', 'computer'])
+export const agentProfileSchema = z.enum(['chat', 'plan', 'code', 'debug', 'computer', 'web'])
 export const codingProfileSchema = z.enum(['chat', 'plan', 'code', 'debug'])
 export type AgentProfile = z.infer<typeof agentProfileSchema>
 export type CodingProfile = z.infer<typeof codingProfileSchema>
@@ -10,6 +10,7 @@ export type CodingProfile = z.infer<typeof codingProfileSchema>
 export function executionModeForProfile(profile: AgentProfile): ExecutionMode {
   switch (profile) {
     case 'chat': return 'ask'
+    case 'web':
     case 'plan': return 'plan'
     case 'code': return 'code'
     case 'debug': return 'debug'

@@ -1098,7 +1098,11 @@ export class ChatService {
 
     const workspace = this.#getWorkspace()
     const requestedMode = options.profile === undefined ? options.executionMode : executionModeForProfile(options.profile)
-    const tools = options.toolsAllowed && options.profile !== 'chat' && requestedMode !== 'ask' && options.execution?.parent.mode !== 'ask' ? this.#toolRunner?.definitions() ?? [] : []
+    const availableTools = options.toolsAllowed && options.profile !== 'chat' && requestedMode !== 'ask' && options.execution?.parent.mode !== 'ask' ? this.#toolRunner?.definitions() ?? [] : []
+    const tools = options.profile === 'web'
+      ? availableTools.filter(tool => tool.name === 'web_search' || tool.name === 'web_fetch')
+      : availableTools
+    if (options.profile === 'web') history.unshift({ role: 'system', content: 'The user selected Web Search. Use web_search for the question and cite the returned source URLs. If search is unavailable, explain the provider error. Only report information you could verify.' })
     // A profile can only select the execution ceiling, never bypass ToolRunner policy.
     const executionMode = requestedMode ?? resolveExecutionMode(tools.length > 0 ? 'act' : 'ask')
     // The §30.1 permission mode the user chose, or Ask (today's default). Read-only is a hard
@@ -1421,6 +1425,9 @@ export class ChatService {
     const executeTool = toolRunner === undefined || options.tools.length === 0
       ? undefined
       : (call: ToolCallRequest, signal: AbortSignal) => {
+          if (!options.tools.some(tool => tool.name === call.name)) {
+            return Promise.resolve({ content: 'This tool is unavailable in the selected chat mode.', isError: true })
+          }
           const decision = preAuthorized.get(call.id)
           return toolRunner.execute(call, {
             signal,
@@ -1449,6 +1456,7 @@ export class ChatService {
                 }
                 const candidates: Candidate[] = []
                 for (const call of requests) {
+                  if (!options.tools.some(tool => tool.name === call.name)) continue
                   try {
                     candidates.push({ call, prepared: toolRunner.prepareCall(call, workspaceRoot) })
                   } catch {

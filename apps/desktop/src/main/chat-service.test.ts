@@ -596,6 +596,58 @@ describe('ChatService attachment, model and history integration', () => {
   })
   const requestText = (request: ChatRequest | undefined): string => JSON.stringify(request?.messages ?? [])
 
+  it('sends desktop-sounding Talk requests without tools and restricts Web Search to web sources', async () => {
+    const database = openTestDatabase()
+    const providerId = createProvider(database)
+    const requests: ChatRequest[] = []
+    const service = new ChatService({
+      database, createAdapter: async () => capturedAdapter(requests),
+      toolRunner: new ToolRunner({ registry: createDefaultToolRegistry(), approvals: new ApprovalGateway({send: () => false}), getWorkspace: () => null })
+    })
+    for (const profile of ['chat','web'] as const) {
+      const events: ChatEvent[] = []
+      const reply = await service.send({providerId, model:'local-model', content:'Open YouTube in my browser', profile}, event => events.push(event))
+      expect(reply.ok).toBe(true)
+      await waitForCompletion(events)
+    }
+    expect(requests[0]?.tools ?? []).toEqual([])
+    expect(requests[1]?.tools?.map(tool => tool.name).sort()).toEqual(['web_fetch','web_search'])
+  })
+
+  it('passes an approved Web Search query to the search backend and returns its source to the model', async () => {
+    const database = openTestDatabase()
+    const providerId = createProvider(database)
+    const queries: string[] = []
+    const requests: ChatRequest[] = []
+    const approvals = new ApprovalGateway({send: request => {
+      queueMicrotask(() => approvals.respond({requestId:request.id, response:'approve'}))
+      return true
+    }})
+    const service = new ChatService({ database,
+      toolRunner: new ToolRunner({registry:createDefaultToolRegistry(), approvals, getWorkspace:() => null,
+        getSearchBackend: () => ({ label:'Search fixture', search:async query => {
+          queries.push(query)
+          return [{title:'Reference', url:'https://example.org/reference', snippet:'Search fixture source.'}]
+        }}) }),
+      createAdapter:async () => ({ ...capturedAdapter([]), streamChat:async function* (request: ChatRequest) {
+        requests.push(request)
+        if (requests.length === 1) {
+          yield {type:'tool_call_delta', index:0, id:'lookup', name:'web_search', argumentsDelta:'{"query":"local reference"}'}
+          yield {type:'finish', reason:'tool_calls'}
+        } else {
+          yield {type:'text_delta', text:'Reference found.'}
+          yield {type:'finish', reason:'stop'}
+        }
+      } })
+    })
+    const events: ChatEvent[] = []
+    const result = await service.send({providerId, model:'local-model', profile:'web', content:'Find the local reference'}, event => events.push(event))
+    expect(result.ok).toBe(true)
+    await waitForCompletion(events)
+    expect(queries).toEqual(['local reference'])
+    expect(requestText(requests[1])).toContain('https://example.org/reference')
+  })
+
   it('deletes only the selected conversation and its unreferenced managed files', async () => {
     const database = openTestDatabase(); const providerId = createProvider(database)
     const directory = temporaryDirectories.at(-1)!

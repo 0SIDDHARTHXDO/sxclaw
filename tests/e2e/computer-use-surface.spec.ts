@@ -88,7 +88,7 @@ test('opens installed PowerPoint through the approved native application path', 
   } finally { await closeApp(running) }
 })
 
-test('the YouTube prompt opens the desktop operator in chat', async () => {
+test('desktop words keep Talk selected until the user clicks Computer Use', async () => {
   const running = await launchApp()
   try {
     const {page} = running
@@ -97,7 +97,15 @@ test('the YouTube prompt opens the desktop operator in chat', async () => {
     const task = 'open youtube in my browser in a new tab'
     await draft.fill(task)
     await draft.press('Enter')
-    await expect(page.getByRole('button',{name:'Computer Use',exact:true})).toHaveAttribute('aria-pressed','true')
+    const toggle = page.getByRole('button',{name:'Computer Use',exact:true})
+    await expect(toggle).toHaveAttribute('aria-pressed','false')
+    await expect(page.getByRole('region', {name:'Desktop task'})).toHaveCount(0)
+    const mode = page.locator('.composer-preferences .mode-chip').first().getByRole('button')
+    await mode.click()
+    await page.getByRole('option',{name:'Web Search',exact:true}).click()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed','true')
+    await draft.press('Enter')
     await expect(page.locator('.computer-chat-status')).toContainText(/operator model/i)
     await page.getByRole('button',{name:'Operator settings'}).click()
     const panel = page.getByRole('region', {name:'Desktop task'})
@@ -107,5 +115,12 @@ test('the YouTube prompt opens the desktop operator in chat', async () => {
     await expect(draft).toHaveValue(task)
     await expect(panel.getByLabel('Screen operator')).toBeVisible()
     await expect(page.locator('.composer-wrap')).toBeVisible()
+    await panel.getByRole('button',{name:'Close',exact:true}).click()
+    await toggle.click()
+    await expect(mode).toContainText('Web Search')
+    await toggle.click()
+    await page.reload()
+    await enterApp(page)
+    await expect(toggle).toHaveAttribute('aria-pressed','false')
   } finally { await closeApp(running) }
 })

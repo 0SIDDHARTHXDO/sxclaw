@@ -69,6 +69,11 @@ export interface ChatLabels {
 }
 const PAGE_SIZE = 50
 
+function readChatOptions(sessionId: string | null) {
+  const saved = readComposerOptions('chat', sessionId)
+  return { ...saved, profile: saved.profile === 'plan' || saved.profile === 'web' ? saved.profile : 'chat' as const }
+}
+
 export function useChat(labels: ChatLabels): ChatController {
   const labelsRef = useRef(labels)
   labelsRef.current = labels
@@ -77,7 +82,7 @@ export function useChat(labels: ChatLabels): ChatController {
   const activeSessionRef = useRef<string | null>(null)
   const [messages, setMessages] = useState<readonly Message[]>([])
   const [usableProviders, setUsableProviders] = useState<readonly UsableProvider[]>([])
-  const [options, setOptions] = useState(() => readComposerOptions('chat', null))
+  const [options, setOptions] = useState<ReturnType<typeof readComposerOptions>>(() => readChatOptions(null))
   const selectedProviderId = options.modelRef
   const profile = options.profile
   const reasoning = validReasoning(options.reasoning, usableProviders.find(model => model.id === selectedProviderId)?.reasoningCapabilities)
@@ -114,12 +119,12 @@ export function useChat(labels: ChatLabels): ChatController {
   }, [activeSessionId, options])
   // A choice made on another surface (IDE dock, agent panel) propagates here live:
   // the model is applied only when this surface can resolve it, and the dock's
-  // code-oriented profiles map back into the chat profile vocabulary.
+  // chat keeps its own task mode.
   useEffect(() => onComposerOptions(({ source, options: next }) => {
     if (source !== 'dock') return
     setOptions(current => {
       const model = usableProviders.find(item => item.id === next.modelRef)
-      const profile = next.profile === 'computer' ? 'code' as const : next.profile
+      const profile = current.profile
       return { modelRef: model !== undefined ? next.modelRef : current.modelRef, profile,
         reasoning: validReasoning(next.reasoning, model?.reasoningCapabilities) }
     })
@@ -264,7 +269,7 @@ export function useChat(labels: ChatLabels): ChatController {
     activeSessionRef.current = sessionId
     setActiveSessionId(sessionId)
     setMessages([]); setMessagesCursor(null); setSearchHits([])
-    const saved = readComposerOptions('chat', sessionId)
+    const saved = readChatOptions(sessionId)
     setOptions(current => ({ ...saved, modelRef: usableProviders.some(model => model.id === saved.modelRef) ? saved.modelRef : current.modelRef }))
     await loadMessages(sessionId)
   }, [loadMessages, usableProviders])
@@ -283,6 +288,13 @@ export function useChat(labels: ChatLabels): ChatController {
     sendingRef.current = true
     setError(null)
     try {
+      if (profile === 'web') {
+        const search = await window.desktopApi.search.get()
+        if (!search.ok || !search.data.configured) {
+          setError(toSxError(search.ok ? 'To use Web Search, connect a search provider in Settings → Models.' : search.error))
+          return false
+        }
+      }
       const result = await window.desktopApi.chat.send({
         ...(activeSessionId === null ? {} : { sessionId: activeSessionId }), providerId: provider.providerId, model: provider.model, content: trimmed,
         profile, executionMode: PROFILE_EXECUTION_MODE[profile], reasoning, permissionMode,

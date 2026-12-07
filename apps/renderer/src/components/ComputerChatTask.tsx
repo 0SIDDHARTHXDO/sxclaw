@@ -10,10 +10,8 @@ const apps = ['notepad.exe', 'msedge.exe', 'chrome.exe', 'firefox.exe', 'wordpad
 const labels = ['Notepad', 'Edge', 'Chrome', 'Firefox', 'WordPad', 'Microsoft Word', 'WhatsApp', 'PowerPoint']
 const activeStates = new Set(['consent', 'planning', 'running', 'paused', 'awaiting_user', 'recovering'])
 
-export function ComputerChatTask({ open, submitOnReady, onSubmitted, commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
+export function ComputerChatTask({ open, commandRef, hasFiles, draft, models, modelRef, readOnly, onStarted, onClose, onDraft }: {
   open: boolean
-  submitOnReady: boolean
-  onSubmitted: () => void
   commandRef: Ref<{ send: () => void }>
   hasFiles: boolean
   draft: string
@@ -120,9 +118,6 @@ export function ComputerChatTask({ open, submitOnReady, onSubmitted, commandRef,
     }).catch(() => setError('Could not send guidance.')).finally(() => { busy.current = false })
   }
   useImperativeHandle(commandRef, () => ({ send }))
-  useEffect(() => {
-    if (submitOnReady && snapshot) { onSubmitted(); send() }
-  }, [submitOnReady, snapshot])
   const control = async (action: 'stop' | 'pause' | 'resume'): Promise<void> => {
     try {
       const reply = await window.desktopApi.computerUse.control({ action })

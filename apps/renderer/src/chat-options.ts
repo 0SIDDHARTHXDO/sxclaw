@@ -1,17 +1,17 @@
 import type { AgentProfile, ExecutionMode, ModelReasoningCapabilities, ModelReasoningOptions, Provider } from '@openassist/shared-contracts'
 import { modelReasoningOptionsSchema } from '@openassist/shared-contracts'
 
-export const CHAT_PROFILES = ['chat', 'plan', 'code', 'debug', 'computer'] as const
+export const CHAT_PROFILES = ['chat', 'plan', 'code', 'debug', 'computer', 'web'] as const
 export type ChatProfile = AgentProfile
 /** The first section (Agent chat) is for conversation and Computer Use; its read-only
  *  planning stays here too. The code-oriented CODE/DEBUG profiles belong to the IDE
  *  surfaces where those tools actually live — they are not offered in this composer. */
-export const CHAT_SECTION_PROFILES = ['chat', 'plan', 'computer'] as const
+export const CHAT_SECTION_PROFILES = ['chat', 'web', 'plan'] as const
 export const PROFILE_EXECUTION_MODE: Record<ChatProfile, ExecutionMode> = {
-  chat: 'ask', plan: 'plan', code: 'code', debug: 'debug', computer: 'agent'
+  chat: 'ask', web: 'plan', plan: 'plan', code: 'code', debug: 'debug', computer: 'agent'
 }
 export const PROFILE_LABELS: Record<ChatProfile, string> = {
-  chat: 'Chat — talk only', plan: 'Plan — read-only tools', code: 'Code', debug: 'Debug', computer: 'Computer Use'
+  chat: 'Chat — talk only', web: 'Web Search', plan: 'Plan — read-only tools', code: 'Code', debug: 'Debug', computer: 'Computer Use'
 }
 export interface ModelChoice {
   readonly id: string

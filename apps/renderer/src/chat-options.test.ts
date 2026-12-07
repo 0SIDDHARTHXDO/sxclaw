@@ -35,7 +35,7 @@ describe('composer models and reasoning', () => {
     expect(validReasoning({ mode: 'budget', budgetTokens: 1024 }, caps)).toEqual({ mode: 'budget', budgetTokens: 1024 })
   })
   it('maps profiles to policy execution modes rather than permissive aliases', () => {
-    expect(PROFILE_EXECUTION_MODE).toEqual({ chat: 'ask', plan: 'plan', code: 'code', debug: 'debug', computer: 'agent' })
+    expect(PROFILE_EXECUTION_MODE).toEqual({ chat: 'ask', web: 'plan', plan: 'plan', code: 'code', debug: 'debug', computer: 'agent' })
   })
   it('persists per-session selection, handles corrupt/legacy options and never writes providers', () => {
     const storage = new Map<string, string>()
