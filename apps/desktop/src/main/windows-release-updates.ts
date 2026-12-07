@@ -24,7 +24,9 @@ export class WindowsReleaseUpdates {
     client.disableDifferentialDownload = true
     client.on('error', () => { /* The initiating operation handles its rejection. */ })
     client.on('download-progress', progress => {
-      if (this.state.phase === 'downloading') this.state.percent = Math.max(0, Math.min(100, Math.round(progress.percent)))
+      if (this.state.phase !== 'downloading') return
+      this.state = { ...this.state, percent: Math.max(0, Math.min(100, Math.round(progress.percent))),
+        transferred: progress.transferred, ...(progress.total ? {total: progress.total} : {}), bytesPerSecond: progress.bytesPerSecond }
     })
     this.client = client
     return client
@@ -43,14 +45,14 @@ export class WindowsReleaseUpdates {
       const installer = files.find(file => file.url.toLowerCase().endsWith('.exe'))
       if (!installer || !/^[A-Za-z0-9+/]{86}==$/.test(installer.sha512)) throw new Error('Invalid installer metadata')
       this.checksum = installer.sha512
-      this.state = { phase: 'available', version, upToDate: false, ...(typeof releaseNotes === 'string' ? { releaseNotes: releaseNotes.slice(0, 4000) } : {}), message: 'A new Windows update is available.' }
+      this.state = { phase: 'available', version, ...(installer.size ? {total:installer.size} : {}), upToDate: false, ...(typeof releaseNotes === 'string' ? { releaseNotes: releaseNotes.slice(0, 4000) } : {}), message: 'A new Windows update is available.' }
     } catch {
       this.state = { phase: 'failed', version: app.getVersion(), upToDate: false, message: 'Could not check the release website. Try again later.' }
     }
   }
 
   private async download() {
-    this.state = { ...this.state, phase: 'downloading', percent: 0, message: 'Downloading the Windows installer.' }
+    this.state = { ...this.state, phase: 'downloading', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'Downloading the Windows installer.' }
     try {
       const files = await this.updater().downloadUpdate()
       this.installer = files.find(file => file.toLowerCase().endsWith('.exe'))

@@ -19,7 +19,7 @@ import { useAuth } from '../useAuth'
 import { useDialogFocus } from '../useDialogFocus'
 import { useShellStore, type RightTab } from '../store'
 import { TASK_GROUPS, TASK_TEMPLATES } from '../taskTemplates'
-import { ChannelsComingLater, HomeStatusCard } from './HomeSettingsPanels'
+import { ApplicationSettings, ChannelsComingLater, HomeStatusCard } from './HomeSettingsPanels'
 import { AdaptersPanel } from './AdaptersPanel'
 import { CodePanel } from './CodePanel'
 import { DebugPanel } from './DebugPanel'
@@ -55,6 +55,7 @@ const tutorialIcons: Record<string, typeof Users> = {
 interface PanelContentProps { activeTab: PanelTab; text: LocalizedText }
 
 export function PanelContent({ activeTab, text }: PanelContentProps): React.JSX.Element {
+  if (activeTab === 'settingsAbout') return <ApplicationSettings text={text} about />
   if (activeTab === 'home') return <HomePanel text={text} />
   if (activeTab === 'runs') return <RunLedgerPanel text={text} />
   if (activeTab === 'profile') return <ProfilePanelHost text={text} />

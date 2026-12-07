@@ -21,14 +21,23 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
   let version = '0.0.1'
   let corrupt = true
   let requests = 0
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     if (req.url?.includes('latest.yml')) {
       requests++
       const filename = 'SXCLAW-Setup-' + version + '-x64.exe'
       res.end(JSON.stringify({ version, releaseNotes: 'Open large files in the editor.', path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
-      if (!corrupt && artifact) createReadStream(join(output, artifact.url)).pipe(res)
+      if (!corrupt && artifact) {
+        const stream = createReadStream(join(output, artifact.url), {highWaterMark:1024*1024})
+        let chunks = 0
+        for await (const chunk of stream) {
+          if (res.destroyed) break
+          res.write(chunk)
+          if (++chunks <= 8) await new Promise(resolve => setTimeout(resolve, 325))
+        }
+        res.end()
+      }
       else res.end(corrupt ? Buffer.alloc(payload.length) : payload)
     } else { res.writeHead(404); res.end() }
   })
@@ -45,6 +54,18 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
       shell.openPath = async path => { (globalThis as { openedInstaller?: string }).openedInstaller = path; return 'Test desktop has no installer handler' }
     }, (server.address() as AddressInfo).port)
     await enterApp(page)
+    const side = page.locator('.right-panel')
+    if (!(await side.getByRole('tab', {name:'About',exact:true}).isVisible())) await side.locator('button').first().click()
+    await side.getByRole('tab', {name:'About',exact:true}).click()
+    await expect(side.getByRole('button',{name:/Check for updates/i})).toBeVisible()
+    await side.getByRole('tab', {name:'Profile',exact:true}).click()
+    await expect(side.getByRole('tabpanel',{name:'Profile'})).toBeVisible()
+    await side.getByRole('tab', {name:'Settings',exact:true}).click()
+    const categories = side.locator('.settings-categories')
+    await categories.getByRole('button',{name:'Appearance'}).click()
+    await expect(side.getByRole('heading',{name:'Appearance',exact:true})).toBeVisible()
+    await categories.getByRole('button',{name:'Advanced'}).click()
+    await expect(side.getByRole('heading',{name:'Appearance',exact:true})).toHaveCount(0)
     await expect.poll(() => requests).toBeGreaterThan(0)
     const check = () => page.evaluate(async () => {
       const result = await window.desktopApi.app.checkUpdates()
@@ -57,9 +78,11 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     await page.evaluate(() => window.desktopApi.profile.update({ displayName: 'Morgan' }))
     version = '9.0.0'
     expect(await check()).toBe('available')
-    await badge.click()
     const panel = page.getByRole('dialog', { name: 'Windows update' })
     await expect(panel).toContainText(version)
+    await expect(panel).toContainText('MB')
+    await panel.getByRole('button', {name:'Close Windows update'}).or(panel.locator('header button')).first().click()
+    await badge.click()
     await expect(panel).toContainText('Morgan,')
     await expect(panel).toContainText('Open large files in the editor.')
     await page.screenshot({ path: info.outputPath('update-available.png') })
@@ -67,6 +90,13 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     await expect(panel).toContainText('Download it again')
     corrupt = false
     await panel.getByRole('button', { name: 'Download update' }).click()
+    if (artifact) {
+      await expect(panel.locator('.update-transfer')).toContainText(/MB.*MB.*MB\/s/)
+      await expect.poll(() => page.evaluate(async () => {
+        const result = await window.desktopApi.app.checkUpdates('status')
+        return result.ok && (result.data.transferred ?? 0) > 0 && (result.data.bytesPerSecond ?? 0) > 0
+      })).toBe(true)
+    }
     const install = panel.getByRole('button', { name: 'Close SXCLAW and open installer' })
     await expect(install).toBeVisible({ timeout: 90_000 })
     await page.screenshot({ path: info.outputPath('update-ready.png') })

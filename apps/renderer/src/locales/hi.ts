@@ -448,6 +448,8 @@ export const hi: Record<keyof typeof en, string> = {
   settingsAppearance: 'दिखावट',
   settingsNotifications: 'सूचनाएँ',
   settingsAdvanced: 'उन्नत',
+  settingsModels: 'मॉडल',
+  settingsPermissions: 'अनुमतियाँ',
   settingsAbout: 'परिचय',
   displayName: 'प्रदर्शन नाम',
   launchAtLogin: 'लॉगिन पर खोलें',

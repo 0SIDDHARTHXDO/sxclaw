@@ -1,5 +1,5 @@
 import type { GatewayHealth } from '@openassist/shared-contracts'
-import { BrainCircuit, ChevronLeft, ChevronRight, Home, ListChecks, Settings2, UserRound, WandSparkles } from 'lucide-react'
+import { BrainCircuit, ChevronLeft, ChevronRight, Home, Info, ListChecks, Settings2, UserRound, WandSparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { en } from '../locales/en'
 import { useShellStore, type RightTab } from '../store'
@@ -24,7 +24,8 @@ const tabs: Array<{ id: RightTab; icon: typeof Home }> = [
   { id: 'memory', icon: BrainCircuit },
   { id: 'tutorial', icon: WandSparkles },
   { id: 'profile', icon: UserRound },
-  { id: 'settings', icon: Settings2 }
+  { id: 'settings', icon: Settings2 },
+  { id: 'settingsAbout', icon: Info }
 ]
 
 
@@ -39,6 +40,8 @@ export function RightPanel({ text }: RightPanelProps): React.JSX.Element {
   useEffect(() => {
     if (!tabs.some((tab) => tab.id === activeTab)) setTab(tabs[0]?.id ?? 'runs')
   }, [activeTab, setTab])
+  const settingsPage = ['settings', 'settingsAbout', 'profile'].includes(activeTab)
+  const panelWidth = settingsPage ? Math.max(width, 460) : width
   const setWidth = useShellStore((state) => state.setRightPanelWidth)
   const dragStart = useRef<{ x: number; width: number } | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -54,7 +57,7 @@ export function RightPanel({ text }: RightPanelProps): React.JSX.Element {
   }, [])
 
   const beginResize = (event: React.PointerEvent<HTMLDivElement>): void => {
-    dragStart.current = { x: event.clientX, width }
+    dragStart.current = { x: event.clientX, width: panelWidth }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -98,12 +101,12 @@ export function RightPanel({ text }: RightPanelProps): React.JSX.Element {
   // element rendered wider — the panel then extended past the window and the
   // Settings content was cut at the screen edge. Mirror the width at the root.
   useEffect(() => {
-    document.documentElement.style.setProperty('--panel-width', `${width}px`)
+    document.documentElement.style.setProperty('--panel-width', `min(${panelWidth}px, 56vw)`)
     return () => { document.documentElement.style.removeProperty('--panel-width') }
-  }, [width])
+  }, [panelWidth])
 
   return (
-    <aside className="right-panel" aria-label={text.detailsLandmark} data-collapsed={collapsed} tabIndex={-1} style={{ '--panel-width': `${width}px` } as React.CSSProperties}>
+    <aside className="right-panel" aria-label={text.detailsLandmark} data-collapsed={collapsed} tabIndex={-1} style={{ '--panel-width': `min(${panelWidth}px, 56vw)` } as React.CSSProperties}>
       {!collapsed && <div className="resize-handle" role="separator" aria-orientation="vertical" aria-label={text.rightResizeHandle} aria-valuemin={320} aria-valuemax={520} aria-valuenow={width} tabIndex={0} onPointerDown={beginResize} onPointerMove={resize} onPointerUp={() => { dragStart.current = null }} onKeyDown={resizeByKey} />}
       <button className="panel-toggle" onClick={toggle} aria-keyshortcuts="Control+J" aria-label={collapsed ? text.rightPanelOpenDetails : text.rightPanelCollapseDetails} title={`${collapsed ? text.rightPanelOpenDetails : text.rightPanelCollapseDetails} (Ctrl+J)`}>{collapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
       {!collapsed && <>

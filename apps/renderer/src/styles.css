@@ -5583,3 +5583,8 @@ html, body,
 
 .code-git-sync-row { flex-wrap: wrap; height: auto; row-gap: 4px; }
 .code-git-sync-row button { white-space: nowrap; }
+
+.settings-categories { display:flex; flex-wrap:wrap; gap:6px; padding-block:4px 12px; }
+.settings-categories button { font:inherit; padding:6px 10px; color:inherit; background:transparent; border:1px solid color-mix(in srgb,currentColor 18%,transparent); border-radius:7px; }
+.settings-categories button[aria-pressed=true] { background:color-mix(in srgb,currentColor 13%,transparent); font-weight:600; }
+.update-transfer { display:flex; justify-content:space-between; gap:16px; font-variant-numeric:tabular-nums; }

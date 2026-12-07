@@ -24,7 +24,8 @@ export const rightTabSchema = z.enum([
   'code',
   'debug',
   'adapters',
-  'settings'
+  'settings',
+  'settingsAbout'
 ])
 
 /** The Run Ledger status filter; persisted so the tab reopens on the same view. */

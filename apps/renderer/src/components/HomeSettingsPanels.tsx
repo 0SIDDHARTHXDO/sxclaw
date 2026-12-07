@@ -789,7 +789,7 @@ function ComputerUseEngine({ text }: { text: LocalizedText }): React.JSX.Element
   )
 }
 
-export function ApplicationSettings({ text }: { text: LocalizedText }): React.JSX.Element {
+export function ApplicationSettings({ text, about = false, permissions }: { text: LocalizedText; about?: boolean; permissions?: React.ReactNode }): React.JSX.Element {
   const language = useShellStore((state) => state.language)
   const themePreference = useShellStore((state) => state.themePreference)
   const setThemePreference = useShellStore((state) => state.setThemePreference)
@@ -813,14 +813,46 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
     }
   }
 
+  const [category, setCategory] = useState('models')
+  const categories = [
+    ['models', text.settingsModels], ['computer', text.computerUseTitle], ['agent', text.settingsAgent],
+    ['account', text.settingsAccount], ['appearance', text.settingsAppearance], ['notifications', text.settingsNotifications],
+    ['permissions', text.settingsPermissions], ['advanced', text.settingsAdvanced]
+  ] as const
+
   return (
     <div className="settings-groups">
+      {about ? (<>      <section>
+        <h3>{text.settingsAbout}</h3>
+        <div className="setting-row"><span><strong>SXCLAW</strong><small>v{info?.version ?? '—'}</small></span></div>
+        <button
+          className="setting-link"
+          onClick={() => {
+            void window.desktopApi.app.checkUpdates().then((result) => {
+              setUpdateMessage(result.ok ? result.data.message : result.error.message)
+              window.dispatchEvent(new Event('sxclaw:update-checked'))
+            })
+          }}
+        ><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
+        {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
+        {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
+        <p className="made-by">Made with ❤️ by Siddharth</p>
+      </section>
+</>) : <>
+      <nav className="settings-categories" aria-label={text.settings}>
+        {categories.map(([id,label]) => <button key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
+      </nav>
+      {category === 'models' && <>
       <ProviderSettings text={text} />
       <SearchProviderSettings text={text} />
+      </>}
+      {category === 'computer' && <>
       <section>
         <h3><ShieldCheck size={15} /> {text.computerUseTitle}</h3>
         <ComputerUseSettings text={text} />
       </section>
+      </>}
+      {category === 'agent' && <>
       <section>
         <h3><Bot size={15} /> {text.settingsAgent}</h3>
         <p className="panel-description">{text.settingsAgentIntro}</p>
@@ -902,6 +934,8 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
           )}
         </div>
       </section>
+      </>}
+      {category === 'account' && <>
       <section>
         <h3><Settings2 size={15} /> {text.settingsAccount}</h3>
         <label className="settings-field">
@@ -921,6 +955,8 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
           {text.launchAtLogin}
         </label>
       </section>
+      </>}
+      {category === 'appearance' && <>
       <section>
         <h3>{text.settingsAppearance}</h3>
         <div className="settings-field">
@@ -974,6 +1010,8 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
           </NativeSelect>
         </label>
       </section>
+      </>}
+      {category === 'notifications' && <>
       <section>
         <h3>{text.settingsNotifications}</h3>
         <label className="schedule-checkbox">
@@ -1014,6 +1052,8 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
         )}
         <small>{text.settingsQuietHoursHint}</small>
       </section>
+      </>}
+      {category === 'advanced' && <>
       <section>
         <h3>{text.settingsAdvanced}</h3>
         <button className="setting-link" onClick={() => void window.desktopApi.app.openLogs()}><span><strong>{text.openLogs}</strong><small>{text.settingsLogsHint}</small></span></button>
@@ -1033,22 +1073,9 @@ export function ApplicationSettings({ text }: { text: LocalizedText }): React.JS
           >{text.resetApp}</button>
         </div>
       </section>
-      <section>
-        <h3>{text.settingsAbout}</h3>
-        <div className="setting-row"><span><strong>SXCLAW</strong><small>v{info?.version ?? '—'}</small></span></div>
-        <button
-          className="setting-link"
-          onClick={() => {
-            void window.desktopApi.app.checkUpdates().then((result) => {
-              setUpdateMessage(result.ok ? result.data.message : result.error.message)
-              window.dispatchEvent(new Event('sxclaw:update-checked'))
-            })
-          }}
-        ><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
-        {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
-        {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
-        <p className="made-by">Made with ❤️ by Siddharth</p>
-      </section>
+      </>}
+      {category === 'permissions' && permissions}
+      </>}
       <section className="danger-note"><KeyRound size={16} /><span><strong>{text.settingsKeysLocal}</strong><small>{text.settingsKeysLocalHint}</small></span></section>
     </div>
   )

@@ -1204,7 +1204,7 @@ export function SettingsPanel({ text }: { text: LocalizedText }): React.JSX.Elem
           WHEN it is shown and never duplicates its rows. */}
       {section === 'environment'
         ? <EnvironmentPanel text={text} />
-        : <><ApplicationSettings text={text} /><PermissionsPanel text={text} /></>}
+        : <ApplicationSettings text={text} permissions={<PermissionsPanel text={text} />} />}
     </div>
   )
 }

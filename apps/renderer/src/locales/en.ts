@@ -438,6 +438,8 @@ export const en = {
   settingsAppearance: 'Appearance',
   settingsNotifications: 'Notifications',
   settingsAdvanced: 'Advanced',
+  settingsModels: 'Models',
+  settingsPermissions: 'Permissions',
   settingsAbout: 'About',
   displayName: 'Display name',
   launchAtLogin: 'Launch at login',

@@ -56,6 +56,9 @@ export const appSettingsPatchSchema = appSettingsSchema.partial().extend({
 
 export const updateCheckSchema = z.object({
   phase: z.enum(['idle','current','available','downloading','ready','failed']).optional(),
+  transferred: z.number().nonnegative().optional(),
+  total: z.number().nonnegative().optional(),
+  bytesPerSecond: z.number().nonnegative().optional(),
   releaseNotes: z.string().max(4000).optional(),
   percent: z.number().min(0).max(100).optional(),
   upToDate: z.boolean(),
