@@ -1,8 +1,8 @@
 {
-  "version": "0.1.10",
-  "assetId": 845772983,
-  "filename": "SXCLAW-Setup-0.1.10-x64.exe",
-  "releaseNotes": "- Select Computer Use directly in the chat composer. Send a task from the regular input and approve it in the app.\n- Configure the screen operator, allowed apps, approvals, time and step limits, and instructions in chat. Send follow-up guidance during a running session.\n- Readable controls in Settings and visible feedback when checking for updates.\n- Signup asks for a username and a verification method. With the updated Supabase template the email contains the selected method only.",
-  "size": 285522330,
-  "sha512": "mOTdzefUtbuYi7l20kX3x2lbbDYUH/JNzKfT9bV53WiiVMH1bh/ZUt0sZ4jmZH7faYNU892RieqXtNakeuiXOw=="
+  "version": "0.1.11",
+  "assetId": 846005686,
+  "filename": "SXCLAW-Setup-0.1.11-x64.exe",
+  "releaseNotes": "Computer Use now starts from the chat composer. Open the sliders beside Computer Use for the screen model, app access, and session limits. Task status and errors appear above the message field.\nThe IDE has three modes: Chat, Plan, and Code. Context and conversation settings collapse to leave room for replies. Long conversations scroll separately from the composer. Copy messages and code directly to the Windows clipboard.\nAccounts without a photo display a colored initial. New email-link signups return to the running desktop app on the same PC after confirmation when the updated website callback is deployed.\nRun and Debug recognize the sole runnable .NET project in a mixed workspace and the default executable output of the Web SDK. Explicit library selection remains available for Build.",
+  "size": 285521838,
+  "sha512": "iV4rOSPch7IQg+YXy65TtvkrMjYCusbsHTWbCa7Ro38xPbVj2tLwCWWGwPVsL6RzZWwTkZr7nwRu2T9Sis9+jQ=="
 }
