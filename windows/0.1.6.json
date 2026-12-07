@@ -1,0 +1,8 @@
+{
+  "version": "0.1.6",
+  "assetId": 845249767,
+  "filename": "SXCLAW-Setup-0.1.6-x64.exe",
+  "releaseNotes": "- Reset your password using a secure email link on the SXCLAW website. The desktop app guides you back to sign in after changing your password.\n- After Google sign-in, SXCLAW restores its window when the browser connects to the running app.\n- View and edit your profile details and use the native right-click menu to cut, copy, paste, or select text in supported fields.\n- Find the refresh control in About and see clearer hover and press feedback on buttons.",
+  "size": 285512227,
+  "sha512": "rB9RX0JZFmyVI30Eod+APSg2DM3Ci2nMdaeSn1vrtj6/W62N6HkO+0P6w6gqJ5RCHsR1kYqp2U2dFtCJf8aqnQ=="
+}
