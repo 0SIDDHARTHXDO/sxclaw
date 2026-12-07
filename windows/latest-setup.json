@@ -1,8 +1,8 @@
 {
-  "version": "0.1.13",
-  "assetId": 846735682,
-  "filename": "SXCLAW-Setup-0.1.13-x64.exe",
-  "releaseNotes": "SXCLAW 0.1.13 for Windows\n\nComputer Use can select a particular permitted Windows window by its ID, even when several browser windows have the same title. Paint, Photoshop and DaVinci Resolve are available in the app picker. Drawing, trimming and timeline adjustments use a gradual mouse drag. Editor shortcuts include Save As, redo and timeline marks. Desktop control remains off until selected in chat.\n\nThe IDE now suggests specific next steps for common compiler, linker, package-network, memory, disk-space and locked-file failures. Project changes are grouped before task discovery to reduce unnecessary rescans during builds.\n\nThis update includes Windows desktop-helper startup and accessibility fixes. A desktop task can pause if another window takes focus. Keep the selected window visible on your primary screen for visual tasks.",
-  "size": 285524849,
-  "sha512": "IHTWL8k612Zo5lM9DzsoV8zoi1h29JrjoQjNKUFnEsBY4uQ5RHOOOmamnwml1SAn/xoFNGwHoRDL8rBljCxuLQ=="
+  "version": "0.1.14",
+  "assetId": 846782854,
+  "filename": "SXCLAW-Setup-0.1.14-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.14 for Windows\n\nComputer Use can identify individual browser and editor windows with the same title. Paint, Photoshop and DaVinci Resolve are available in the app picker. Gradual mouse drags, Save As, redo and timeline shortcuts support visual editing. Desktop tasks start only when you select Computer Use in chat.\n\nVideo export can trim and join clips of different sizes and mix silent recordings with footage that has audio. Rendering and verification use FFmpeg and FFprobe installed on the PC.\n\nWindows desktop-helper startup and accessibility handling have been repaired. After restoring a window, SXCLAW checks its identity and visibility before continuing. Keep the chosen window on the primary screen during a visual task.\n\nThe IDE suggests remedies for common source, linker, package-network, disk, memory and locked-file failures. The task panel groups rapid filesystem changes before scanning for tasks.",
+  "size": 285525562,
+  "sha512": "webULtUdsaXf54M565Dm8xR0nY5OuMICV9ARBZrNFPYgOKRqShVbp6+KEv6DDYUfsv3gl/fpn4JiAdcrqrvCCA=="
 }
