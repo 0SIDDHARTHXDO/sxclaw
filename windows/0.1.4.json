@@ -1,0 +1,8 @@
+{
+  "version": "0.1.4",
+  "assetId": 844817265,
+  "filename": "SXCLAW-Setup-0.1.4-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.4 for Windows\n\n• Open About beside Settings and Profile to see the installed version and check for updates.\n• Choose one settings category at a time, including Models, Computer Use, Agent, Account, Appearance, Notifications, Permissions and Advanced.\n• See the installer size, downloaded MB, transfer speed in MB/s and release notes in the update panel.\n• On this version, new releases open a notification panel automatically. SXCLAW also checks when you return to the app and while it stays open.",
+  "size": 285514319,
+  "sha512": "auwC11dvh3kQx4xMNxuoE6BpjJI0gb6cuYzqLfDFp1Xgx6Lbq3WThxB2DSvm9z0zOwucIy3ZIHU7dORQy1y2Og=="
+}
