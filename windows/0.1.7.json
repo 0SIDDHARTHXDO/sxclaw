@@ -1,0 +1,8 @@
+{
+  "version": "0.1.7",
+  "assetId": 845513771,
+  "filename": "SXCLAW-Setup-0.1.7-x64.exe",
+  "releaseNotes": "- Account names, email addresses, and app versions have separate lines. The launch-at-login checkbox aligns with its label.\n- Google sign-in can return directly to the running Windows app without an external app prompt when the updated SXCLAW callback website is deployed.\n- Email signup uses a confirmation link. Open the newest confirmation email and return to SXCLAW to sign in.",
+  "size": 285520106,
+  "sha512": "PCdXcWt6Gqd81MY4LG78hmm6HebGQny/+/1+vvgUbv69bhDNnKA9Mqu/b92Oq/R6Afe68eMDG/O0fn3wlioElA=="
+}
