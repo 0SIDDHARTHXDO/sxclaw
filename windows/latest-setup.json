@@ -1,8 +1,8 @@
 {
-  "version": "0.1.12",
-  "assetId": 846447127,
-  "filename": "SXCLAW-Setup-0.1.12-x64.exe",
-  "releaseNotes": "SXCLAW 0.1.12 for Windows\n\nChat has three choices: Talk, Web Search, and Plan. Computer Use is separate and starts only when you select it and send a task. Turning it off restores your previous chat mode. Opening another conversation or restarting the app leaves desktop control off.\nWeb Search uses the configured search provider and returns sources through chat. If setup is needed, the composer keeps your draft and points you to Settings > Models.\nIncludes the 0.1.11 improvements to the operator side panel, profile initials, IDE conversation scrolling and clipboard, mixed .NET projects, and email signup return.",
-  "size": 285518331,
-  "sha512": "LcQTbMvd95r5RvfjbR9WudNleiRIWGI4LECrKMkqOzV/v7ZDgy+YYT9hhlhaXEBuf5O2S6XvErWGSBxqQOUiTw=="
+  "version": "0.1.13",
+  "assetId": 846735682,
+  "filename": "SXCLAW-Setup-0.1.13-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.13 for Windows\n\nComputer Use can select a particular permitted Windows window by its ID, even when several browser windows have the same title. Paint, Photoshop and DaVinci Resolve are available in the app picker. Drawing, trimming and timeline adjustments use a gradual mouse drag. Editor shortcuts include Save As, redo and timeline marks. Desktop control remains off until selected in chat.\n\nThe IDE now suggests specific next steps for common compiler, linker, package-network, memory, disk-space and locked-file failures. Project changes are grouped before task discovery to reduce unnecessary rescans during builds.\n\nThis update includes Windows desktop-helper startup and accessibility fixes. A desktop task can pause if another window takes focus. Keep the selected window visible on your primary screen for visual tasks.",
+  "size": 285524849,
+  "sha512": "IHTWL8k612Zo5lM9DzsoV8zoi1h29JrjoQjNKUFnEsBY4uQ5RHOOOmamnwml1SAn/xoFNGwHoRDL8rBljCxuLQ=="
 }
