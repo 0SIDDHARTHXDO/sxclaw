@@ -156,7 +156,7 @@ export class AuthLoopbackServer {
       'Cache-Control': 'no-store'
     }
     if (request.method === 'OPTIONS') {
-      this.#send(response, 204, null, { ...headers, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'none' })
+      this.#send(response, 204, null, { ...headers, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'none', 'Access-Control-Allow-Private-Network': 'true' })
       return
     }
     if (request.method !== 'GET') {

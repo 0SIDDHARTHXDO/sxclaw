@@ -71,7 +71,8 @@ async function deliverToApp(link, port) {
     })
     if (response.ok) {
       const body = await response.json().catch(() => null)
-      showDelivered(body === null || body.signedIn !== false)
+      if (body?.ok === true) showDelivered(body.signedIn === true)
+      else openApp(link)
     } else openApp(link)
   } catch {
     openApp(link)

@@ -810,6 +810,7 @@ const AUTH_REDIRECT_URI = 'axiom://auth-callback'
  * Only a bare https origin is accepted (http is allowed for localhost during
  * development); anything else falls back to the axiom:// redirect.
  */
+const GOOGLE_RETURN_ORIGIN = 'https://www.sxclawai.com'
 const AUTH_SITE_URL = ((): string | undefined => {
   const raw = (import.meta.env.MAIN_VITE_AUTH_SITE_URL ?? '').trim()
   if (raw.length === 0) return undefined
@@ -9582,7 +9583,7 @@ if (!hasSingleInstanceLock) {
     // by the browser, which used to leave the user waiting forever.
     let deliverLoopback: ((delivery: AuthLoopbackDelivery) => Promise<AuthLoopbackOutcome>) | undefined
     const authLoopback = new AuthLoopbackServer({
-      allowedOrigins: AUTH_SITE_URL === undefined ? [] : [AUTH_SITE_URL],
+      allowedOrigins: AUTH_SITE_URL === undefined ? [GOOGLE_RETURN_ORIGIN] : [GOOGLE_RETURN_ORIGIN, AUTH_SITE_URL],
       onDelivery: async (delivery) =>
         deliverLoopback === undefined ? 'ignored' : deliverLoopback(delivery),
       log: (message, detail) => logStartup('info', message, detail ?? {})
@@ -9597,6 +9598,7 @@ if (!hasSingleInstanceLock) {
       void authLoopback.stop()
     })
     const auth = new AuthService({
+      googleReturnOrigin: GOOGLE_RETURN_ORIGIN,
       database,
       secretStore,
       supabaseUrl: SUPABASE_URL,

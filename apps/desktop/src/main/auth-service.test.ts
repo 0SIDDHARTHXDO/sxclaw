@@ -155,6 +155,23 @@ describe('AuthService', () => {
     expect(calledUrl.searchParams.get('redirect_to')).toBe(`${SITE}/auth/callback?flow=google&port=47832`)
   })
 
+  it('redeems simultaneous browser and app-link deliveries once and broadcasts the signed-in session', async () => {
+    const { fetchImpl, requests } = scriptedFetch(() => jsonResponse(sessionPayload))
+    const origin = 'https://www.sxclawai.com'
+    const { service } = createService(fetchImpl, { googleReturnOrigin: origin, loopbackPort: 47832 })
+    await service.signInWithGoogle()
+    const { shell } = await import('electron')
+    const authorize = new URL(String(vi.mocked(shell.openExternal).mock.calls.at(-1)?.[0]))
+    expect(authorize.searchParams.get('redirect_to')).toBe(origin + '/auth/callback/?flow=google&port=47832')
+    const [outcome] = await Promise.all([
+      service.handleLoopbackDelivery({flow:'google',code:'fixture-google-01',error:null}),
+      service.handleDeepLink('axiom://auth-callback?flow=google&code=fixture-google-01')
+    ])
+    expect(outcome).toBe('signed-in')
+    expect(requests).toHaveLength(1)
+    expect(service.status()).toMatchObject({ok:true,data:{state:'signed-in'}})
+  })
+
   it('signs in from a code delivered over loopback, exactly like the deep link', async () => {
     const { fetchImpl, requests } = scriptedFetch(() => jsonResponse(sessionPayload))
     const { service } = createService(fetchImpl, { siteUrl: SITE, loopbackPort: 47832 })

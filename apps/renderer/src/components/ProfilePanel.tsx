@@ -99,6 +99,8 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [interests, setInterests] = useState<ProfileInterest[]>([])
   const [accent, setAccent] = useState<ProfileAccent>('volt')
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<OpError<ProfileOp> | null>(null)
   const errorChrome = buildErrorChrome(text)
@@ -123,30 +125,34 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
     })
   }, [hydrate])
 
-  const persist = async (patch: Parameters<typeof window.desktopApi.profile.update>[0]): Promise<void> => {
-    const result = await window.desktopApi.profile.update(patch)
+  const saveProfile = async (): Promise<void> => {
+    if (saving || !displayName.trim()) return
+    setSaving(true)
+    try {
+    const result = await window.desktopApi.profile.update({ displayName:displayName.trim(), headline:headline.trim() || null, dateOfBirth:dateOfBirth || null, interests, accent })
     if (result.ok) {
       hydrate(result.data)
+      setEditing(false)
       setSaved(true)
       window.setTimeout(() => setSaved(false), 1600)
       setError(null)
     } else {
       setError(opError('save', result.error))
     }
+    } finally { setSaving(false) }
   }
 
   const toggleInterest = (id: ProfileInterest): void => {
     const next = interests.includes(id) ? interests.filter((value) => value !== id) : [...interests, id]
     setInterests(next)
-    void persist({ interests: next })
+
   }
 
   // Picking an accent re-skins the app instantly (optimistic) and persists it;
   // if the write fails the error surfaces and the next hydrate corrects the skin.
   const chooseAccent = (id: ProfileAccent): void => {
     setAccent(id)
-    applyAccent(id)
-    void persist({ accent: id })
+
   }
 
   // Left/Right/Up/Down rove the swatches like native radios (moving selects, and
@@ -223,6 +229,12 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
       </div>
     </section>
 
+    {!editing && profile && <div className="profile-overview">
+      <dl><dt>{text.profInterestsQuestion}</dt><dd>{profile.interests.map(id => text[INTEREST_LABEL.get(id)!]).join(' · ') || '—'}</dd></dl>
+      <button className="secondary-button" onClick={() => setEditing(true)}><PenLine size={15}/>{text.profEditProfile}</button>
+    </div>}
+    {editing && <fieldset className="profile-edit-form" disabled={saving}>
+    <legend>{text.profEditProfile}</legend>
     <section className="profile-appearance">
       <span className="section-label profile-appearance-label"><Palette size={13} /> {text.profAppearance}</span>
       <p className="panel-description">{text.profAccentHint}</p>
@@ -251,14 +263,6 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
       </div>
     </section>
 
-    {errorRecord !== null && (
-      <ErrorAnatomy
-        key={`${errorRecord.what}\u0000${errorRecord.why}`}
-        error={errorRecord}
-        chrome={errorChrome}
-      />
-    )}
-
     <section className="profile-fields">
       <label className="profile-field">
         <span>{text.profDisplayName}</span>
@@ -266,7 +270,6 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
           value={displayName}
           maxLength={80}
           onChange={(event) => setDisplayName(event.target.value)}
-          onBlur={() => { if (displayName.trim().length > 0 && displayName !== profile?.displayName) void persist({ displayName: displayName.trim() }) }}
           placeholder={text.profDisplayNamePlaceholder}
         />
       </label>
@@ -277,7 +280,6 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
           value={headline}
           maxLength={120}
           onChange={(event) => setHeadline(event.target.value)}
-          onBlur={() => { if (headline !== (profile?.headline ?? '')) void persist({ headline: headline.trim().length > 0 ? headline.trim() : null }) }}
           placeholder={text.profHeadlinePlaceholder}
         />
       </label>
@@ -290,7 +292,6 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
           max={new Date().toISOString().slice(0, 10)}
           onChange={(event) => {
             setDateOfBirth(event.target.value)
-            void persist({ dateOfBirth: event.target.value.length > 0 ? event.target.value : null })
           }}
         />
       </label>
@@ -324,6 +325,18 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
         </p>
       )}
     </section>
+
+    <div className="profile-edit-actions">
+      <button className="secondary-button" onClick={() => { if (profile) hydrate(profile); setEditing(false); setError(null) }}>{text.profCancelEdit}</button>
+      <button className="primary-button" disabled={saving || !displayName.trim()} onClick={() => void saveProfile()}>{text.profSaveProfile}</button>
+    </div></fieldset>}
+    {errorRecord !== null && (
+      <ErrorAnatomy
+        key={`${errorRecord.what}\u0000${errorRecord.why}`}
+        error={errorRecord}
+        chrome={errorChrome}
+      />
+    )}
 
     {signedIn && <ChangeEmailSection currentEmail={email} text={text} />}
 

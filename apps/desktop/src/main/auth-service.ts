@@ -62,6 +62,7 @@ export interface AuthServiceOptions {
    * `<site>/auth/reset`. When absent, redirects go straight to `redirectUri`
    * and password reset is unavailable.
    */
+  readonly googleReturnOrigin?: string
   readonly siteUrl?: string
   /**
    * Port of the loopback receiver (see auth-loopback.ts). When together with
@@ -202,12 +203,14 @@ export class AuthService {
   readonly #supabaseAnonKey: string
   readonly #redirectUri: string
   readonly #siteUrl: string | null
+  readonly #googleReturnOrigin: string | undefined
   readonly #loopbackPort: number | null
   readonly #onStatusChange: (result: AuthStatusResult) => void
   readonly #fetch: typeof fetch
   readonly #generatePkce: () => { verifier: string; challenge: string }
   readonly #googleTimeoutMs: number
   readonly #retryDelaysMs: readonly number[]
+  readonly #exchanging = new Map<string, Promise<AuthCallbackOutcome>>()
   readonly #pending = new Map<FlowKind, PendingPkce>()
   #googleTimer: ReturnType<typeof setTimeout> | undefined
   #retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -222,6 +225,7 @@ export class AuthService {
     this.#supabaseAnonKey = options.supabaseAnonKey
     this.#redirectUri = options.redirectUri
     this.#siteUrl = options.siteUrl === undefined ? null : options.siteUrl.replace(/\/+$/, '')
+    this.#googleReturnOrigin = options.googleReturnOrigin
     this.#loopbackPort = typeof options.loopbackPort === 'number' ? options.loopbackPort : null
     this.#onStatusChange = options.onStatusChange
     this.#fetch = options.fetchImpl ?? fetch
@@ -302,7 +306,14 @@ export class AuthService {
     authorizeUrl.searchParams.set('code_challenge', challenge)
     authorizeUrl.searchParams.set('code_challenge_method', 's256')
 
-    await shell.openExternal(authorizeUrl.toString())
+    try {
+      await shell.openExternal(authorizeUrl.toString())
+    } catch {
+      if (this.#pending.get('google') === pending) {
+        this.#cancelGoogle()
+        this.#setStatus({ state: 'signed-out', notice: 'google-failed' })
+      }
+    }
     return this.status()
   }
 
@@ -361,6 +372,15 @@ export class AuthService {
     const code = query.get('code')
     if (code === null || code.length === 0 || code.length > 256) return 'ignored'
 
+    const exchangeKey = JSON.stringify([flow, code])
+    const existing = this.#exchanging.get(exchangeKey)
+    if (existing) return existing
+    const exchange = this.#redeemCallback(flow, code)
+    this.#exchanging.set(exchangeKey, exchange)
+    try { return await exchange } finally { this.#exchanging.delete(exchangeKey) }
+  }
+
+  async #redeemCallback(flow: FlowKind | null, code: string): Promise<AuthCallbackOutcome> {
     this.#prunePending()
     const kinds = flow === null ? FLOW_KINDS : [flow]
     for (const kind of kinds) {
@@ -372,6 +392,7 @@ export class AuthService {
       } catch {
         continue
       }
+      if (this.#pending.get(kind) !== pending) return 'ignored'
       this.#pending.delete(kind)
       try {
         await this.#persistSession(session)
@@ -899,6 +920,12 @@ export class AuthService {
    * straight to this process even if the OS will not open `axiom://`.
    */
   #callbackUrl(flow: FlowKind): string {
+    if (flow === 'google' && this.#googleReturnOrigin) {
+      const url = new URL('/auth/callback/', this.#googleReturnOrigin)
+      url.searchParams.set('flow', flow)
+      if (this.#loopbackPort !== null) url.searchParams.set('port', String(this.#loopbackPort))
+      return url.href
+    }
     if (this.#siteUrl === null) return this.#redirectUri
     const port = this.#loopbackPort === null ? '' : `&port=${String(this.#loopbackPort)}`
     return `${this.#siteUrl}/auth/callback?flow=${flow}${port}`
