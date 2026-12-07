@@ -115,6 +115,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }: AuthScreenProps): React.JSX.Element {
   const [mode, setMode] = useState<Mode>('sign-in')
   const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [enterCode, setEnterCode] = useState(false)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -137,6 +139,8 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   }, [cooldown])
 
   const switchMode = (next: Mode): void => {
+    setEnterCode(false)
+    setCode('')
     setMode(next)
     setError(null)
     setInfo(null)
@@ -191,6 +195,21 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
     }
   }
 
+  const confirmCode = async (event: FormEvent): Promise<void> => {
+    event.preventDefault()
+    if (busy || !/^\d{6,10}$/u.test(code)) return
+    clearMessages()
+    setBusy(true)
+    try {
+      const result = await window.desktopApi.auth.verifyEmailOtp({ email: email.trim(), token: code })
+      if (!result.ok) showFailure(result.error.code)
+    } catch {
+      setError(text.authGenericError)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const resend = async (): Promise<void> => {
     if (busy || cooldown > 0) return
     clearMessages()
@@ -204,6 +223,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
           ? await window.desktopApi.auth.startPasswordReset({ email: trimmed })
           : await window.desktopApi.auth.resendConfirmation({ email: trimmed })
       if (result.ok) {
+        setCode('')
         setInfo(fill(mode === 'reset-confirm' ? text.authResetCodeSent : text.authConfirmResent, { email: trimmed }))
         setCooldown(EMAIL_RESEND_COOLDOWN_SECONDS)
       } else {
@@ -298,7 +318,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   const resendRow = (
     <div className="auth-form-actions">
       <button type="button" className="auth-link" disabled={busy || cooldown > 0} onClick={() => void resend()}>
-        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : text.authResendLink}
+        {cooldown > 0 ? fill(text.authWaitSeconds, { seconds: String(cooldown) }) : mode === 'confirm-email' ? text.authResendConfirmation : text.authResendLink}
       </button>
       {backLink}
     </div>
@@ -457,7 +477,26 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
               <div className="auth-form-actions auth-form-actions-center">{backLink}</div>
             </form>
           ) : (
-                        <div className="auth-form">
+            <div className="auth-form">
+              {mode === 'confirm-email' && (enterCode ? (
+                <form className="auth-form" onSubmit={confirmCode}>
+                  <label className="auth-field">
+                    <span>{text.authOtpLabel}</span>
+                    <div className="auth-input">
+                      <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code"
+                        value={code} disabled={busy}
+                        onChange={event => setCode(event.target.value.replace(/\D/gu, '').slice(0, 10))} />
+                    </div>
+                  </label>
+                  <button className="auth-primary" type="submit" disabled={busy || code.length < 6}>
+                    {text.authVerifySubmit}
+                  </button>
+                </form>
+              ) : (
+                <button className="auth-secondary" type="button" onClick={() => setEnterCode(true)}>
+                  {text.authUseCode}
+                </button>
+              ))}
               {messages}
               {resendRow}
             </div>

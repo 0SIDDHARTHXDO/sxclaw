@@ -1,5 +1,5 @@
 import { expect, test } from 'playwright/test'
-import { closeApp, enterApp, launchApp } from './harness'
+import { closeApp, launchApp } from './harness'
 
 test('password recovery directs the user to an email link', async () => {
   const running = await launchApp()
@@ -26,7 +26,7 @@ test('password recovery directs the user to an email link', async () => {
   }
 })
 
-test('signup follows the email confirmation link and account identity has separate lines', async () => {
+test('signup offers a link or code, rejects a wrong code and opens the profile after verification', async () => {
   const running = await launchApp()
   const { app, page } = running
   try {
@@ -43,21 +43,37 @@ test('signup follows the email confirmation link and account identity has separa
     await page.locator('input[type=password]').fill('synthetic-fixture-passphrase')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible()
-    await expect(page.getByText(/confirmation link to profile.fixture@example.com/)).toBeVisible()
+    await expect(page.getByText(/confirmation link sent to profile.fixture@example.com/)).toBeVisible()
     await expect(page.locator('input[autocomplete=one-time-code]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Back to sign in' }).click()
-    await enterApp(page)
-    await expect(page.locator('.avatar-button')).toBeVisible()
-    await app.evaluate(({ BrowserWindow, ipcMain }) => {
-      const signedIn = {
-        ok: true, data: { state: 'signed-in', user: { id: 'fixture', name: 'A long profile display name', email: 'profile.fixture@example.com', avatarUrl: null } }
-      }
-      ipcMain.removeHandler('auth:get-status')
-      ipcMain.handle('auth:get-status', () => signedIn)
-      BrowserWindow.getAllWindows()[0].webContents.send('auth:event', signedIn)
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('auth:verify-email-otp')
+      ipcMain.handle('auth:verify-email-otp', (event, input) => {
+        if (input.token !== '234567' || input.email !== 'profile.fixture@example.com') {
+          return { ok: false, error: { code: 'invalid-otp', message: 'Invalid code' } }
+        }
+        const signedIn = {
+          ok: true, data: { state: 'signed-in', user: { id: 'fixture', name: 'A long profile display name', email: input.email, avatarUrl: null } }
+        }
+        ipcMain.removeHandler('auth:get-status')
+        ipcMain.handle('auth:get-status', () => signedIn)
+        event.sender.send('auth:event', signedIn)
+        return signedIn
+      })
     })
+    await page.getByRole('button', { name: 'Enter email code' }).click()
+    const code = page.getByLabel('Confirmation code')
+    const verify = page.getByRole('button', { name: 'Confirm email', exact: true })
+    await code.fill('123')
+    await expect(verify).toBeDisabled()
+    await code.fill('123456')
+    await verify.click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await code.fill('234567')
+    await verify.click()
     const finish = page.locator('.onboarding-continue')
     await finish.click()
+    const setup = page.locator('.setup-progress-card')
+    if (process.env.SXCLAW_PACKAGED_EXECUTABLE) await setup.getByRole('button', { name: 'Continue', exact: true }).click({timeout: 40000})
     await page.locator('.avatar-button').click()
     const identity = page.locator('.account-identity')
     await expect(identity.getByText('profile.fixture@example.com')).toBeVisible()
