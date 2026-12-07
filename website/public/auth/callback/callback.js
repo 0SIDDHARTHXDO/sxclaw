@@ -35,9 +35,9 @@ function render() {
   document.getElementById('body').textContent = view.body
 
   const open = document.getElementById('open-app')
-  if (link !== null) {
-    open.href = link
-    open.hidden = false
+  open.href = link ?? 'axiom://auth-callback'
+  if (result.kind === 'code' && loopbackPort !== null) {
+    document.getElementById('body').textContent = 'Keep SXCLAW open. Your desktop app is confirming the request from this browser.'
   }
   document.getElementById('status').textContent = view.title
 
@@ -90,7 +90,12 @@ function showDelivered(appSignedIn) {
   document.getElementById('body').textContent = view.body
   document.getElementById('status').textContent = view.title
   const open = document.getElementById('open-app')
-  if (open !== null) open.hidden = true
+  // The one-time code has already been consumed. Only bring the app forward.
+  open.href = 'axiom://auth-callback'
+  if (appSignedIn) {
+    document.getElementById('body').textContent = 'Your account is connected on this computer. If your browser asks, choose Open SXCLAW to return to the app.'
+    openApp(open.href)
+  }
 }
 
 function openApp(link) {
