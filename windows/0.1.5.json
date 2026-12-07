@@ -1,0 +1,8 @@
+{
+  "version": "0.1.5",
+  "assetId": 845112048,
+  "filename": "SXCLAW-Setup-0.1.5-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.5 for Windows\n• Profile now has a separate editing view. Save your name, headline, birthday, interests and accent together, or cancel to keep the previous profile.\n• Google sign-in returns through the SXCLAW website to the running desktop app. Browser and app-link callbacks share a single code exchange.\n• Sign-in shows a failure if Windows cannot launch the browser. Password and email recovery keep their existing routes.",
+  "size": 285519284,
+  "sha512": "EcK8QR/cHCWD6gOEMvxhP/2LzDNX98AIvBIsq2MMms2uRdPx3+gl4e/O30OkyMONfqKu5i8XvjLv1sWTRp+zNQ=="
+}
