@@ -1,8 +1,8 @@
 {
-  "version": "0.1.15",
-  "assetId": 848135245,
-  "filename": "SXCLAW-Setup-0.1.15-x64.exe",
-  "releaseNotes": "SXCLAW 0.1.15 for Windows\n\n• Google sign-in and email confirmation now finish on a branded SXCLAW page. The desktop app still receives the result automatically. Refreshing the page does not replay the one-time code.\n• Computer Use can collect visible text across browser tabs, revisit individual sources, and include source excerpts in a downloadable task report.\n• Inspect Windows storage, memory, display configuration, driver errors, automatic service states and recent application errors.\n• Survey the selected trusted project for file counts, large files and duplicates confirmed by SHA-256. The report identifies skipped files and coverage limits.\n• In a trusted project, the operator can list detected build and test tasks, show the actual command for approval, and report the IDE runner's exit code and output.\n• Talk and Web Search remain available. Desktop control starts only when you choose Computer Use.",
-  "size": 285537764,
-  "sha512": "aXFdn1wqBECe/pMpkcCo7RzV5vTNcJhtu5SwjZxogJ5+mEyameCgol9vHTVlp2D1jL9DtaB7DDF4e3PzX3y2sw=="
+  "version": "0.1.16",
+  "assetId": 849637343,
+  "filename": "SXCLAW-Setup-0.1.16-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.16 for Windows\n\n• Select Computer Use in chat to check the chosen model automatically. SXCLAW tests screen reading and action support with synthetic inputs, then uses the supported controls for the session.\n• Models that can follow structured JSON instructions can use a smaller set of accessible controls and managed operations. Text-only sessions send text observations.\n• Search across captured research sources. Results include source numbers and positions so you can return to the original passage.\n• Index a trusted project or copy its files to a folder you choose. SXCLAW verifies file contents, resumes previous work and reports conflicts while preserving existing files.\n• Computer Use can recall locally verified action sequences for similar work. The saved sequence contains action names and outcome counts. Repeated failures reduce its standing.\n• Task-specific guidance covers research, builds, Android testing, file inventories, migration, spreadsheets, media export, Windows diagnostics, correspondence, application QA, creative apps and demonstrated workflows.",
+  "size": 285546226,
+  "sha512": "RQcVr/UHyVDlvhUgw1JL3uX+W3LqRBTDiMYyjR2gds10Nksyiul+5q7wP6PunBGIACW8Nn+b5nJYRvDIbTJ0fQ=="
 }

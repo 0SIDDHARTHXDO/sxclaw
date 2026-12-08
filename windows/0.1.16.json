@@ -1,0 +1,8 @@
+{
+  "version": "0.1.16",
+  "assetId": 849637343,
+  "filename": "SXCLAW-Setup-0.1.16-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.16 for Windows\n\n• Select Computer Use in chat to check the chosen model automatically. SXCLAW tests screen reading and action support with synthetic inputs, then uses the supported controls for the session.\n• Models that can follow structured JSON instructions can use a smaller set of accessible controls and managed operations. Text-only sessions send text observations.\n• Search across captured research sources. Results include source numbers and positions so you can return to the original passage.\n• Index a trusted project or copy its files to a folder you choose. SXCLAW verifies file contents, resumes previous work and reports conflicts while preserving existing files.\n• Computer Use can recall locally verified action sequences for similar work. The saved sequence contains action names and outcome counts. Repeated failures reduce its standing.\n• Task-specific guidance covers research, builds, Android testing, file inventories, migration, spreadsheets, media export, Windows diagnostics, correspondence, application QA, creative apps and demonstrated workflows.",
+  "size": 285546226,
+  "sha512": "RQcVr/UHyVDlvhUgw1JL3uX+W3LqRBTDiMYyjR2gds10Nksyiul+5q7wP6PunBGIACW8Nn+b5nJYRvDIbTJ0fQ=="
+}
