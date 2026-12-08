@@ -307,7 +307,7 @@ export function inspectSafety(input: {
   }
 
   // project_run always presents the actual managed command after task resolution.
-  if (input.autonomyLevel <= 0 && action.name !== 'project_run' && classifyRisk(action.name, action.arguments) !== 'low') {
+  if (input.autonomyLevel <= 0 && !['project_run','team_work','remember_preference'].includes(action.name) && classifyRisk(action.name, action.arguments) !== 'low') {
     return {
       kind: 'need_user',
       code: 'AUTONOMY-0',

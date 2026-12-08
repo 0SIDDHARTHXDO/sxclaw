@@ -1,3 +1,4 @@
+import {teamDesktop} from './team-desktop'
 import { runFileJob } from './operator-file-job'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
@@ -941,6 +942,23 @@ export class ComputerUseService {
         httpGet: (url, signal) => guardedHttpGet(url, signal),
         downloadFile: (url, signal) => guardedDownload(url, signal),
         practice,
+        teamWork:teamDesktop({
+          root:this.#sessionsRoot,model:selected,canSee:measured?.vision ?? true,
+          choices:()=>this.#database.providers.list().filter(p=>p.enabled && p.defaultModel && (p.id+'/'+p.defaultModel)!==session.operatorModel).slice(0,8).map(p=>({value:p.id+'/'+p.defaultModel,label:p.label+' / '+p.defaultModel})),
+          connect:value=>this.#createAdapter(value),
+          paused:()=>this.#pauseRequested,
+          approve:async(text,signal)=>await this.#askUser(session,text,signal)==='continue',
+          progress:text=>{session.currentAction=text;this.#emit()},
+          search:searchWeb,preferences:()=>this.#settings.standingNote
+        }),
+        rememberPreference:async(raw,signal)=>{
+          const note=raw.trim()
+          if(!note || note.length>240 || /[\r\n]/u.test(note)) return false
+          if(this.#settings.standingNote.split('\n').includes(note))return true
+          if(await this.#askUser(session,'Save this standing instruction for future tasks?\n'+note,signal)!=='continue')return false
+          signal.throwIfAborted()
+          return this.updateSettings({standingNote:[this.#settings.standingNote,note].filter(Boolean).join('\n')}).ok
+        },
         ...(measured ? {operatorCapabilities:measured} : {}),
         ...(session.project ? {runFileJob: async (mode:'index'|'copy', signal:AbortSignal) => {
           const project = session.project!

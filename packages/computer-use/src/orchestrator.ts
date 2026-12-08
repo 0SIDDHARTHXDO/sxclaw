@@ -86,6 +86,8 @@ export interface OperatorProject {
 export interface OperatorLoopInput {
   readonly operatorCapabilities?: OperatorCapabilities
   readonly practice?: WorkflowPractice
+  readonly teamWork?: (args:Record<string,unknown>,signal:AbortSignal)=>Promise<{ok:boolean;note:string}>
+  readonly rememberPreference?: (note:string,signal:AbortSignal)=>Promise<boolean>
   readonly runFileJob?: (mode: 'index' | 'copy', signal: AbortSignal) => Promise<{done:number; failures:number; excluded:number; reused:number; report:string}>
   readonly project?: OperatorProject
   readonly sessionId: string
@@ -300,6 +302,8 @@ const OBSERVE_ACTIONS = new Set([
   'research_find',
   'research_review',
   'desktop_diagnostics',
+  'team_work',
+  'remember_preference',
   'workspace_batch',
   'workspace_survey',
   'project_tasks',
@@ -442,6 +446,8 @@ export class OperatorLoop {
       : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool =>
         !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) &&
         (!assisted || assistedTools.has(tool.name)) &&
+        (tool.name !== 'team_work' || !!input.teamWork) &&
+        (tool.name !== 'remember_preference' || !!input.rememberPreference) &&
         (tool.name !== 'workspace_batch' || !!input.runFileJob) &&
         (tool.name !== 'web_search' || input.searchWeb !== undefined) &&
         (tool.name !== 'workspace_survey' || !!(input.project || input.workspaceRoot)) &&
@@ -524,6 +530,7 @@ export class OperatorLoop {
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
           }) + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
             '\n' + (input.practice?.hints(new Set(tools.map(tool => tool.name))) ?? '') +
+            (input.teamWork ? '\nFor compound tasks, use team_work to run independent workers and collect saved results. Use its photo/video/inspect actions for text-driven edits; express all requested edits as action fields. Only request a vision reviewer when the task needs visual judgment. If a requested edit has no matching field, describe the limitation. For content-based cuts first inspect, use the actual timestamps, then plan the render. Read previous jobs with list before resuming. Preferences apply to new plans. Report the job ID and output folder.' : '') +
             (assisted ? '\nUse accessible controls and managed operations. Use focus_is, window_title or window_exists for visible state checks, or an empty predicate list for managed results. Ask the user if accessible information is insufficient.' : '')
         }
       ]
@@ -809,7 +816,7 @@ export class OperatorLoop {
         input.audit.append('action', input.sessionId, {
           name: parsed.name,
           ok: result.ok,
-          note: ['workspace_batch','research_find','research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
+          note: ['team_work','remember_preference','workspace_batch','research_find','research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
             ? (result.ok ? 'Result returned to the operator.' : 'Action did not complete.') : result.note,
           usedAccessibility: result.usedAccessibility,
           usedCoordinates: result.usedCoordinates,
@@ -1105,7 +1112,7 @@ export class OperatorLoop {
         const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         usedAccessibility = observed.usedAccessibility
-        verifiedManagedResult = ['project_run','workspace_batch','research_capture','workspace_survey','desktop_diagnostics'].includes(parsed.name) && observed.ok
+        verifiedManagedResult = observed.ok && ((parsed.name === 'team_work' && parsed.arguments.operation !== 'list') || parsed.name === 'remember_preference') || ['project_run','workspace_batch','research_capture','workspace_survey','desktop_diagnostics'].includes(parsed.name) && observed.ok
         note = observed.note
       } else {
         const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
@@ -1396,6 +1403,14 @@ export class OperatorLoop {
     }
     if (parsed.name === 'research_review') {
       return { ok: true, note: sources.review(parsed.arguments.source_id, parsed.arguments.offset), usedAccessibility: false }
+    }
+    if (parsed.name === 'team_work' && input.teamWork) {
+      const result=await input.teamWork(parsed.arguments,input.signal)
+      return {ok:result.ok,note:fenceUntrusted(result.note,'verified worker receipts'),usedAccessibility:false}
+    }
+    if (parsed.name === 'remember_preference' && input.rememberPreference) {
+      const ok=await input.rememberPreference(String(parsed.arguments.note??''),input.signal)
+      return {ok,note:ok?'Saved to editable standing instructions.':'Preference was not saved.',usedAccessibility:false}
     }
     if (parsed.name === 'workspace_batch') {
       if (!input.runFileJob || !['index','copy'].includes(String(parsed.arguments.mode))) return {ok:false, note:'Select a trusted project and operation.', usedAccessibility:false}

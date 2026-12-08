@@ -22,6 +22,8 @@ export const assistedTools = new Set([
   'workspace_survey',
   'project_tasks',
   'project_run',
+  'team_work',
+  'remember_preference',
   'workspace_batch',
   'need_user',
   'task_complete',

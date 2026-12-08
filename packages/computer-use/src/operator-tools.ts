@@ -740,6 +740,25 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
     inputSchema: { type: 'object', properties: { task_id:{type:'string'}, reasoning: {type:'string'}, expected_state:expectedStateSchema }, required:['task_id','reasoning','expected_state'], additionalProperties:false }
   },
   {
+    name: 'team_work',
+    description: 'Delegate independent background research, writing and media work. No keyboard or mouse is used by workers. Start with up to eight ordered tasks. Reference an earlier media result as output-ID and list ID in after. User picks each named media input. List and resume saved plans after interruptions. Use feedback only for explicit user acceptance or request for revision. Supply baseline_seconds only when the user gives their actual time for the same task. Put briefing and final review after the workers they depend on. Drafts are local files. Use empty expected predicates for a verified team run.',
+    inputSchema: {type:'object',properties:{
+      operation:{type:'string',enum:['start','list','resume','feedback']},job_id:{type:'string'},decision:{type:'string',enum:['accepted','revise']},baseline_seconds:{type:'number'},
+      tasks:{type:'array',maxItems:8,items:{type:'object',properties:{
+        id:{type:'string'},kind:{type:'string',enum:['research','draft','review','inspect','photo','video','vision']},
+        instruction:{type:'string'},after:{type:'array',items:{type:'string'}},source:{type:'string'},
+        start:{type:'number'},seconds:{type:'number'},width:{type:'integer'},height:{type:'integer'},
+        fit:{type:'string',enum:['cover','contain']},rotate:{type:'string',enum:['left','right']},grayscale:{type:'boolean'},normalizeAudio:{type:'boolean'},caption:{type:'string'},captionPosition:{type:'string',enum:['top','center','bottom']},cues:{type:'array',maxItems:40,description:'Timed captions in seconds relative to the output clip.',items:{type:'object',properties:{start:{type:'number'},end:{type:'number'},text:{type:'string'}},required:['start','end','text'],additionalProperties:false}}
+      },required:['id','kind','instruction'],additionalProperties:false}},
+      reasoning:{type:'string'},expected_state:expectedStateSchema
+    },required:['operation','reasoning','expected_state'],additionalProperties:false}
+  },
+  {
+    name:'remember_preference',
+    description:'When the user asks you to remember a workflow or editing preference, propose a short instruction. The user reviews it and can edit it later under Operator settings.',
+    inputSchema:{type:'object',properties:{note:{type:'string',maxLength:240},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['note','reasoning','expected_state'],additionalProperties:false}
+  },
+  {
     name: 'workspace_batch',
     description: 'Create a SHA-256 inventory or verified copy of the trusted project in a folder the user selects. Repeating the same job resumes completed files. Reports conflicts without overwriting them.',
     inputSchema: {type:'object', properties:{mode:{type:'string',enum:['index','copy']},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['mode','reasoning','expected_state'],additionalProperties:false}
@@ -957,7 +976,7 @@ export function actionSignature(name: string, args: Record<string, unknown>): st
     // make two different edits look identical.
     'app', 'script', 'operations', 'sheets', 'segments', 'values', 'labels',
     'output_path', 'workbook_path', 'project_path', 'comp_name', 'script_path',
-    'workspace', 'task_id', 'topic', 'duplicates', 'source_id', 'offset', 'cursor', 'mode', 'window_id', 'query', 'good', 'bad', 'check_command', 'mode'
+    'workspace', 'task_id', 'topic', 'duplicates', 'operation', 'job_id', 'tasks', 'source_id', 'offset', 'cursor', 'mode', 'window_id', 'query', 'good', 'bad', 'check_command', 'mode'
   ]
   const parts = keys
     .map((key) => (key in args ? `${key}=${serializeSignatureValue(args[key])}` : null))
