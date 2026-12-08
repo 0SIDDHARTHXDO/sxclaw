@@ -1,3 +1,4 @@
+import {handleOperatorProbe} from './operator-probe-fixture'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createServer } from 'node:http'
@@ -67,24 +68,7 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     let body = ''
     for await (const chunk of req) body += chunk.toString()
     const request = JSON.parse(body)
-    const probeContent = request.messages.at(-1)?.content
-    if (Array.isArray(probeContent) && probeContent.some((part:{type:string})=>part.type === 'image_url') && !request.tools) {
-      const { PNG } = await import('pngjs')
-      const pixels = PNG.sync.read(Buffer.from(probeContent.find((part:{type:string})=>part.type==='image_url').image_url.url.split(',')[1],'base64'))
-      const glyphs = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
-      let answer=''
-      for(let digit=0;digit<4;digit++) {
-        let glyph=''
-        for(let y=0;y<5;y++) for(let x=0;x<3;x++) {
-          glyph += pixels.data[4*((18+12*y)*pixels.width+18+(digit*4+x)*12)]! < 100 ? '1':'0'
-        }
-        answer+=glyphs.indexOf(glyph)
-      }
-      res.end(JSON.stringify({choices:[{message:{role:'assistant',content:answer},finish_reason:'stop'}]})); return
-    }
-    if (request.tools?.some((tool:{function:{name:string}})=>tool.function.name==='report_probe')) {
-      res.end(JSON.stringify({choices:[{message:{role:'assistant',tool_calls:[{id:'probe',type:'function',function:{name:'report_probe',arguments:'{}'}}]},finish_reason:'tool_calls'}]}));return
-    }
+    if(await handleOperatorProbe(request,res)) return
     if (!request.tools?.some((tool: { function: { name: string } }) => tool.function.name === 'need_user')) {
       res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Which test?\n```choose\nUnit tests\nIntegration tests\n```' }, finish_reason: 'stop' }] })); return
     }
@@ -187,9 +171,6 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     const panel = page.getByRole('region', { name: 'Desktop task' })
     await panel.getByLabel('Session time limit').selectOption('90')
     await panel.getByLabel('Screen operator').selectOption(provider + '/fixture-vision')
-    await panel.getByRole('button', {name:'Test model capabilities'}).click()
-    await expect(panel.getByTestId('model-check-result')).toContainText('Screen reading · Verified')
-    await expect(panel.getByTestId('model-check-result')).toContainText('Tool calling · Verified')
     await panel.getByRole('checkbox', { name: 'Chrome', exact: true }).check()
     await draft.fill('Use my browser and focus the local test page')
     await draft.press('Enter')

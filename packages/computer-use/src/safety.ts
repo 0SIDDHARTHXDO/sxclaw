@@ -102,6 +102,7 @@ export function classifyRisk(action: string, args: Record<string, unknown>): 'lo
     action === 'research_capture' ||
     action === 'research_review' ||
     action === 'desktop_diagnostics' ||
+    action === 'research_find' ||
     action === 'workspace_survey' ||
     action === 'project_tasks' ||
     action === 'web_search' ||

@@ -85,6 +85,8 @@ const BASIC_TOOLS: ReadonlySet<string> = new Set([
   'research_capture',
   'research_review',
   'desktop_diagnostics',
+  'workspace_batch',
+  'research_find',
   'workspace_survey',
   'project_tasks','project_run',
   'element_click', 'file_exists', 'read_file_head', 'list_processes', 'web_search', 'http_get',

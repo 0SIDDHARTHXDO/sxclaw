@@ -1,3 +1,4 @@
+import {handleOperatorProbe} from './operator-probe-fixture'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -38,6 +39,7 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     let body=''
     for await (const chunk of req) body += chunk.toString()
     const request=JSON.parse(body)
+    if(await handleOperatorProbe(request,res)) return
     const last=String(request.messages.filter((m:{role:string})=>m.role==='tool').at(-1)?.content ?? '')
     const id=/Found \[(\d+)\]/u.exec(last)?.[1]
     const buttons:Record<number,string>={2:'Collect a star',4:'Enable preview',6:'Play lesson',9:'Description and comments',12:'Download lesson notes'}

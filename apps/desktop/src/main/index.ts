@@ -1,3 +1,4 @@
+import { probeJsonActions, type OperatorCapabilities } from '@openassist/computer-use'
 import { makeVisionChallenge } from './vision-challenge'
 import { projectHierarchyResultSchema, nativeReadinessRequestSchema, nativeReadinessResultSchema, cppIntelligenceInputSchema, cppIntelligenceResultSchema } from '@openassist/shared-contracts'
 import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@openassist/shared-contracts'
@@ -9380,6 +9381,7 @@ if (!hasSingleInstanceLock) {
     // with no background state, so there is nothing to push at the renderer.
     const phase11 = new Phase11Service()
     const desktopSearchTool = createDefaultToolRegistry().get('web_search')
+    const operatorChecks = new Map<string, {until:number; result:OperatorCapabilities}>()
     const computerUse = new ComputerUseService({
       getProject: () => {
         const owner = activeWorkspaceRuntime?.current()
@@ -9452,7 +9454,6 @@ if (!hasSingleInstanceLock) {
           model = provider === undefined ? null : modelOf(provider)
         }
         if (provider === undefined || model === null) return null
-        if (provider.verification?.modelId === model && provider.verification.checks && !visionHint(provider, model)) throw Error('The last capability test did not verify both screen reading and tool calling. Retest the model in the desktop task panel or select another operator.')
         const metadata = Array.isArray(provider.modelsCache)
           ? provider.modelsCache.find((candidate) => {
               if (typeof candidate !== 'object' || candidate === null || Array.isArray(candidate)) return false
@@ -9474,8 +9475,33 @@ if (!hasSingleInstanceLock) {
          * entitled by the default rather than mis-gated.
          */
         const parsedKind = providerKindSchema.safeParse(provider.kind)
+        const adapter = await createModelAdapter(provider, secretStore)
+        const chosen = model
+        const key = JSON.stringify([provider.id,provider.kind,provider.baseUrl,provider.keyRef,chosen])
         return {
-          adapter: await createModelAdapter(provider, secretStore),
+          adapter,
+          qualify: async signal => {
+            const cached = operatorChecks.get(key)
+            if (cached && Date.now() < cached.until) return cached.result
+            const check = async ():Promise<OperatorCapabilities> => {
+              const report = await verifyModelGeneration(adapter, chosen, signal, () => performance.now(), makeVisionChallenge())
+              signal.throwIfAborted()
+              const native = report.capabilities.includes('tools')
+              if (!native && !await probeJsonActions(adapter,chosen,signal)) throw new Error('This model could not produce a desktop action. Select a model supporting tool calls or structured JSON.')
+              return {vision:report.capabilities.includes('vision'),actions:native?'native':'json'}
+            }
+            let result:OperatorCapabilities
+            try { result = await check() } catch (error) {
+              signal.throwIfAborted()
+              const failure = error as {code?:string;status?:number}
+              if (!['NETWORK_ERROR','RATE_LIMITED'].includes(failure.code ?? '') && !(failure.status && failure.status >= 500)) throw error
+              await import('node:timers/promises').then(timers=>timers.setTimeout(1250,undefined,{signal}))
+              result = await check()
+            }
+            if (operatorChecks.size >= 128) operatorChecks.clear()
+            operatorChecks.set(key,{result,until:Date.now()+(result.actions === 'native' && result.vision ? 4*3600000 : 600000)})
+            return result
+          },
           model,
           // Entitlement is decided from the provider the user configured: a
           // provider with a stored credential (or a self-hosted base URL) is

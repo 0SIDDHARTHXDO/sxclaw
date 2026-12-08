@@ -1,3 +1,5 @@
+import { assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
+import { applicableWorkflows, type WorkflowPractice } from './workflow-learning'
 import { MAX_DESKTOP_SESSION_MS } from '@openassist/shared-contracts'
 import { classifyRisk } from './safety'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -82,6 +84,9 @@ export interface OperatorProject {
 }
 
 export interface OperatorLoopInput {
+  readonly operatorCapabilities?: OperatorCapabilities
+  readonly practice?: WorkflowPractice
+  readonly runFileJob?: (mode: 'index' | 'copy', signal: AbortSignal) => Promise<{done:number; failures:number; excluded:number; reused:number; report:string}>
   readonly project?: OperatorProject
   readonly sessionId: string
   readonly task: string
@@ -292,8 +297,10 @@ const OBSERVE_ACTIONS = new Set([
   'read_file_head',
   'list_processes',
   'research_capture',
+  'research_find',
   'research_review',
   'desktop_diagnostics',
+  'workspace_batch',
   'workspace_survey',
   'project_tasks',
   'project_run',
@@ -331,6 +338,7 @@ const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'read_file_head',
   'list_processes',
   'research_capture',
+  'research_find',
   'research_review',
   'desktop_diagnostics',
   'workspace_survey',
@@ -406,7 +414,7 @@ export class OperatorLoop {
       ...(input.advertisedCapabilities === undefined ? {} : { advertisedCapabilities: input.advertisedCapabilities }),
       probe
     })
-    if ('error' in routed) {
+    if ('error' in routed && !input.operatorCapabilities) {
       input.onStatus(statusOf({ state: 'failed', error: routed.error, visionAvailable: false }))
       return { status: 'failed', summary: routed.error, error: routed.error, evidenceTiers: [], graph: seedDesktopPlan(input.task) }
     }
@@ -418,7 +426,8 @@ export class OperatorLoop {
     const ledger = new CostLedger()
     const egress = this.#egress
     const graph = seedDesktopPlan(input.task)
-    const runner = new SingleTurnChatRunner(input.adapter)
+    const runner = new SingleTurnChatRunner(input.operatorCapabilities?.actions === 'json' ? jsonActionAdapter(input.adapter) : input.adapter)
+    const assisted = input.operatorCapabilities && (!input.operatorCapabilities.vision || input.operatorCapabilities.actions === 'json')
     const breaker = new CircuitBreaker()
     /**
      * The tool list this run may use.
@@ -432,6 +441,8 @@ export class OperatorLoop {
       ? OPERATOR_TOOLS
       : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool =>
         !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) &&
+        (!assisted || assistedTools.has(tool.name)) &&
+        (tool.name !== 'workspace_batch' || !!input.runFileJob) &&
         (tool.name !== 'web_search' || input.searchWeb !== undefined) &&
         (tool.name !== 'workspace_survey' || !!(input.project || input.workspaceRoot)) &&
         (!['project_tasks', 'project_run'].includes(tool.name) || !!input.project))
@@ -468,7 +479,7 @@ export class OperatorLoop {
         evidence: evidenceTiers.join(',') || null,
         recovery: recoveryIndex > 0 ? `R${Math.min(recoveryIndex, 10)}` : null,
         tokensUsed: ledger.totalTokens,
-        visionAvailable: true,
+        visionAvailable: input.operatorCapabilities?.vision ?? true,
         ...next
       }))
     }
@@ -511,7 +522,9 @@ export class OperatorLoop {
             autonomyLevel: input.autonomyLevel,
             ...(input.sessionApps ? { sessionApps: input.sessionApps } : {}),
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
-          })
+          }) + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
+            '\n' + (input.practice?.hints(new Set(tools.map(tool => tool.name))) ?? '') +
+            (assisted ? '\nUse accessible controls and managed operations. Use focus_is, window_title or window_exists for visible state checks, or an empty predicate list for managed results. Ask the user if accessible information is insufficient.' : '')
         }
       ]
 
@@ -527,7 +540,7 @@ export class OperatorLoop {
        * AuditChain is a second line, not the first.
        */
       const pushObservation = (): void => {
-        const { message, scan } = screenshotMessage(input.task, observation)
+        const { message, scan } = screenshotMessage(input.task, observation, input.operatorCapabilities?.vision ?? true)
         messages.push(message)
         if (scan.suspicious) {
           input.audit.append('injection_suspected', input.sessionId, {
@@ -749,6 +762,12 @@ export class OperatorLoop {
           emit({ state: 'failed', error, summary: error })
           return { status: 'failed', summary: error, error, evidenceTiers, graph }
         }
+        if (!tools.some(tool => tool.name === parsed.name) ||
+            (assisted && parsed.expectedState.predicates.some(predicate => !['window_title','window_exists','focus_is'].includes(predicate.kind)))) {
+          const reason = 'The action or verification is unavailable for this model and session.'
+          input.audit.append('safety_block', input.sessionId, { action: parsed.name })
+          return {status:'failed', summary:reason, error:reason, evidenceTiers, graph}
+        }
         // A validated action clears the counter: the model is acting again.
         barrenTurns = 0
 
@@ -775,6 +794,7 @@ export class OperatorLoop {
           history,
           step
         })
+        input.practice?.observe(parsed.name, result.ok, result.evidenceTier)
         if (!result.ok && !READ_ONLY_ACTIONS.has(parsed.name)) completionEvidenceStart = evidenceTiers.length
         lastAnchor = result.usedAccessibility || result.usedCoordinates
         history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
@@ -789,7 +809,7 @@ export class OperatorLoop {
         input.audit.append('action', input.sessionId, {
           name: parsed.name,
           ok: result.ok,
-          note: ['research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
+          note: ['workspace_batch','research_find','research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
             ? (result.ok ? 'Result returned to the operator.' : 'Action did not complete.') : result.note,
           usedAccessibility: result.usedAccessibility,
           usedCoordinates: result.usedCoordinates,
@@ -1074,7 +1094,7 @@ export class OperatorLoop {
     let usedAccessibility = false
     let usedCoordinates = false
     let note = `Performed ${parsed.name}.`
-    let verifiedProcessExit = false
+    let verifiedManagedResult = false
     const beforeWindows = observation.windows
     const frame = observation.frame
     const coordFrame = frameFromScreenshot(frame, input.physical.width, input.physical.height)
@@ -1085,7 +1105,7 @@ export class OperatorLoop {
         const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         usedAccessibility = observed.usedAccessibility
-        verifiedProcessExit = parsed.name === 'project_run' && observed.ok
+        verifiedManagedResult = ['project_run','workspace_batch','research_capture','workspace_survey','desktop_diagnostics'].includes(parsed.name) && observed.ok
         note = observed.note
       } else {
         const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
@@ -1221,8 +1241,8 @@ export class OperatorLoop {
         return { ...fail(parsed, settled, 'Bring the selected window onto the primary screen, then continue. SXCLAW will inspect the screen again before sending input.'), name: 'need_user' }
       }
     }
-    const verification = verifiedProcessExit && !parsed.expectedState.predicates.length
-      ? { passed: true, tier: 'A' as const, notes: ['Managed project task exited successfully.'], failedPredicates: [] }
+    const verification = verifiedManagedResult && !parsed.expectedState.predicates.length
+      ? { passed: true, tier: 'A' as const, notes: ['The managed operation returned its verified result.'], failedPredicates: [] }
       : await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
     const evidence = verification.notes.join('; ')
     if (!verification.passed && !READ_ONLY_ACTIONS.has(parsed.name)) {
@@ -1371,8 +1391,16 @@ export class OperatorLoop {
       const id = sources.capture(foreground.title + ' · ' + foreground.exe, content)
       return { ok: true, note: sources.review(id), usedAccessibility: true }
     }
+    if (parsed.name === 'research_find') {
+      return {ok:true,note:sources.find(parsed.arguments.query,parsed.arguments.cursor),usedAccessibility:false}
+    }
     if (parsed.name === 'research_review') {
       return { ok: true, note: sources.review(parsed.arguments.source_id, parsed.arguments.offset), usedAccessibility: false }
+    }
+    if (parsed.name === 'workspace_batch') {
+      if (!input.runFileJob || !['index','copy'].includes(String(parsed.arguments.mode))) return {ok:false, note:'Select a trusted project and operation.', usedAccessibility:false}
+      const report = await input.runFileJob(parsed.arguments.mode as 'index'|'copy', input.signal)
+      return {ok:report.failures===0, note:fenceUntrusted(JSON.stringify(report),'file inventory'),usedAccessibility:false}
     }
     if (parsed.name === 'workspace_survey') {
       input.project?.check()
@@ -1805,16 +1833,17 @@ export class OperatorLoop {
  */
 function screenshotMessage(
   task: string,
-  observation: Observation
+  observation: Observation,
+  vision: boolean
 ): { readonly message: ChatMessage; readonly scan: InjectionScan } {
   const { text, scan } = frameObservation({ task, stateText: observation.stateText })
   return {
     message: {
       role: 'user',
-      content: [
+      content: vision ? [
         { type: 'text', text: `Task: ${task}\n${text}` },
         { type: 'image', mediaType: 'image/png', data: observation.frame.png.toString('base64') }
-      ]
+      ] : `Task: ${task}\n${text}`
     },
     scan
   }

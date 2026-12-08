@@ -1,7 +1,8 @@
+import { runFileJob } from './operator-file-job'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
 import { randomInt, randomUUID } from 'node:crypto'
-import { Notification, BrowserWindow, globalShortcut, nativeImage, screen } from 'electron'
+import { dialog, Notification, BrowserWindow, globalShortcut, nativeImage, screen } from 'electron'
 import { SkillStoreAdapter, type OpenAssistDatabase } from '@openassist/database'
 import { HeldInputRegistry, MachineSessionLock } from '@openassist/sentinel'
 import {
@@ -13,7 +14,7 @@ import {
   CompositeDesktopHost,
   afterEffectsAvailability,
   checkEntitlement,
-  defaultParameterize,
+  type OperatorCapabilities,
   defaultExecVector,
   discoverAdobeHosts,
   lockedToolNames,
@@ -23,7 +24,7 @@ import {
   ResearchSources,
   type OperatorProject,
   PersistentSkillStore,
-  SkillCapture,
+  WorkflowPractice,
   createDesktopHost,
   SessionRecorder,
   wilsonLowerBound,
@@ -86,6 +87,7 @@ export interface ComputerUseServiceOptions {
    *  `null`/absent to auto-pick the first configured vision-capable provider). */
   readonly createAdapter: (operatorModel?: string | null) => Promise<{
     adapter: ModelAdapter
+    qualify?: (signal:AbortSignal)=>Promise<OperatorCapabilities>
     model: string
     contextWindowTokens?: number
     reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
@@ -174,6 +176,7 @@ export class ComputerUseService {
   readonly #sessionsRoot: string
   readonly #createAdapter: (operatorModel?: string | null) => Promise<{
     adapter: ModelAdapter
+    qualify?: (signal:AbortSignal)=>Promise<OperatorCapabilities>
     model: string
     contextWindowTokens?: number
     reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
@@ -214,7 +217,6 @@ export class ComputerUseService {
   readonly #getWebSearch: ComputerUseServiceOptions['getWebSearch']
   #lastReport: string | null = null
   readonly #loop = new OperatorLoop()
-  readonly #capture = new SkillCapture()
   /**
    * Durable skill storage.
    *
@@ -638,73 +640,15 @@ export class ComputerUseService {
     readonly steps: readonly { readonly action: string; readonly args: Readonly<Record<string, unknown>> }[]
   }[]> {
     const needle = query.app.length > 0 ? query.app : query.query
-    const matches = this.#skills.retrieve(needle, 3)
+    const matches = this.#skills.retrieve(needle, 12).filter(skill => skill.id.startsWith('workflow-v1-') && skill.status !== 'quarantined').slice(0,3)
     return matches.map((skill) => ({
       name: skill.name,
       app: skill.app,
       status: skill.status,
       confidence: wilsonLowerBound(skill.successCount, skill.trialCount),
       trialCount: skill.trialCount,
-      steps: skill.steps.map((step) => ({ action: step.action, args: step.args }))
+      steps: skill.steps.map((step) => ({ action: step.action, args: {} }))
     }))
-  }
-
-  /**
-   * Turn a finished session into a learned procedure.
-   *
-   * Only a completed run is recorded. A failed run's action sequence is a
-   * record of what did *not* work, and storing it as a skill would put a broken
-   * procedure into the retrieval pool where its Wilson bound could eventually
-   * promote it.
-   *
-   * Credentials never reach storage: `defaultParameterize` replaces any typed
-   * value that looks like a secret with a `credential` parameter before the
-   * steps are written. That is a hard requirement, not a preference — the
-   * skills table is plain SQLite on the user's disk.
-   */
-  #learnFromSession(session: Session, status: 'completed' | 'failed' | 'aborted'): void {
-    try {
-      if (status !== 'completed') {
-        this.#capture.reset()
-        return
-      }
-      const segments = this.#capture.segments()
-      if (segments.length === 0) {
-        this.#capture.reset()
-        return
-      }
-      const app = session.focusedApp ?? 'desktop'
-      const skill = this.#capture.synthesize({
-        id: randomUUID(),
-        name: session.task.slice(0, 60),
-        app,
-        minTier: 'full',
-        parameterize: defaultParameterize
-      })
-      if (skill === null) {
-        this.#capture.reset()
-        return
-      }
-      /**
-       * A repeated task should reinforce the skill already learned, not pile up
-       * duplicates. Matching on task text against existing skills for the same
-       * application is crude but stable, and a duplicate that gains a trial is
-       * strictly more useful than a second row that starts at zero.
-       */
-      const existing = this.#skills
-        .list()
-        .find((candidate) => candidate.app === app && candidate.name === skill.name)
-      if (existing !== undefined) {
-        this.#skills.recordTrial(existing.id, true, 'Task completed again.')
-      } else {
-        this.#skills.put(skill)
-      }
-      this.#capture.reset()
-    } catch {
-      // Learning is a background improvement. A failure to record a skill must
-      // never turn a task that actually succeeded into a reported failure.
-      this.#capture.reset()
-    }
   }
 
   /**
@@ -884,14 +828,20 @@ export class ComputerUseService {
         if (!session.ledgerTerminal) {
           session.state = 'failed'
           session.visionAvailable = false
-          session.error = 'No vision-capable model is configured. Add a provider with a vision model first.'
+          session.error = 'The selected operator model is unavailable. Select a configured model in the chat.'
           session.summary = session.error
           this.#appendTerminal(session, 'run.failed', { reason: 'model_unavailable' })
         }
         return
       }
+      let measured: OperatorCapabilities | undefined
+      if (selected.qualify) {
+        session.currentAction = 'Checking model capabilities'
+        this.#emit()
+        measured = await selected.qualify(AbortSignal.any([session.controller.signal, AbortSignal.timeout(120_000)]))
+      }
       let capabilities = selected.advertisedCapabilities
-      if (!new CapabilityProbeCache().infer(selected.model, capabilities).vision) {
+      if (!measured && !new CapabilityProbeCache().infer(selected.model, capabilities).vision) {
         session.currentAction = 'Checking whether this model can read images'
         this.#emit()
         // Two randomly chosen stripes qualify custom model IDs without exposing a desktop frame.
@@ -923,14 +873,7 @@ export class ComputerUseService {
       const captureDisplay = screen.getPrimaryDisplay()
       const captureIdentity = JSON.stringify([captureDisplay.id, captureDisplay.bounds, captureDisplay.scaleFactor])
       this.#captureDisplayIdentity = captureIdentity
-      /**
-       * Start recording this session's actions.
-       *
-       * `begin` resets any previous recording, so a second task does not
-       * inherit the first task's steps and synthesize a skill that splices two
-       * unrelated procedures together.
-       */
-      this.#capture.begin()
+      const practice = new WorkflowPractice(session.task, session.allowedApps, this.#skills)
       // Remembered here, before the run, so the Settings report can state the
       // entitlement even if the task is then refused or aborted immediately.
       this.#lastProviderKind = selected.providerKind
@@ -997,9 +940,18 @@ export class ComputerUseService {
         ...(searchWeb ? { searchWeb } : {}),
         httpGet: (url, signal) => guardedHttpGet(url, signal),
         downloadFile: (url, signal) => guardedDownload(url, signal),
-        // Skill recording: the port existed on the loop input from Phase 10 but
-        // was never passed, so nothing was ever captured. This is that wire.
-        skillCapture: this.#capture,
+        practice,
+        ...(measured ? {operatorCapabilities:measured} : {}),
+        ...(session.project ? {runFileJob: async (mode:'index'|'copy', signal:AbortSignal) => {
+          const project = session.project!
+          project.check()
+          const selection = await dialog.showOpenDialog({ title:'Select a destination for the ' + mode + ' of ' + project.root, properties:['openDirectory','createDirectory'] })
+          if (selection.canceled || !selection.filePaths[0]) throw new Error('Folder selection cancelled.')
+          const result = await runFileJob({source:project.root,destination:selection.filePaths[0],mode,signal,
+            isPaused:()=>this.#pauseRequested,stateDirectory:join(this.#sessionsRoot,'file-jobs'),check:()=>{signal.throwIfAborted();project.check()},
+            progress:(count)=>{session.currentAction = 'Verified '+count+' files';this.#emit()} })
+          return {done:result.done,failures:result.failures,excluded:result.excluded,reused:result.reused,report:result.report}
+        }} : {}),
         recallSkills: async (query) => this.#recallSkills(query),
         ...(entitlement === undefined ? {} : { entitlement }),
         ...(this.#getWorkspaceRoot?.() === null || this.#getWorkspaceRoot?.() === undefined
@@ -1028,7 +980,7 @@ export class ComputerUseService {
 
       // Learn from the run: a completed task becomes a draft skill, and a
       // failed one is not recorded as a procedure worth repeating.
-      this.#learnFromSession(session, result.status)
+      try { practice.finish(result.status) } catch { /* An unavailable skill store does not change the observed task outcome. */ }
 
       await writeCheckpoint(join(this.#sessionsRoot, session.id), {
         sessionId: session.id,

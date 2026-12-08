@@ -23,6 +23,7 @@ const OBSERVE_ACTIONS = new Set([
   'research_capture',
   'research_review',
   'desktop_diagnostics',
+  'research_find',
   'workspace_survey',
   'project_tasks',
   'web_search',

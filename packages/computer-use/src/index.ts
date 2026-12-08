@@ -554,3 +554,6 @@ export {
   type WriteVerdict
 } from './self-guard'
 export { ResearchSources } from './research-sources'
+
+export * from './operator-compatibility'
+export * from './workflow-learning'

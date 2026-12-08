@@ -16,6 +16,25 @@ export class ResearchSources {
     return this.#sources.push(source)
   }
 
+  /** Cursor offsets use JavaScript string indices, matching review(). */
+  find(query: unknown, cursor: unknown = 0): string {
+    if (typeof query !== 'string' || !query.trim() || query.length > 160) throw new Error('Enter a search phrase of 1–160 characters.')
+    if (!Number.isSafeInteger(cursor) || typeof cursor !== 'number' || cursor < 0) throw new Error('Invalid source search cursor.')
+    const literal = Array.from(query.trim(), character => '\\u{' + character.codePointAt(0)!.toString(16) + '}').join('')
+    const pattern = new RegExp(literal, 'giu')
+    const page: {source_id:number; offset:number; excerpt:string}[] = []
+    let matches = 0
+    for (const [index, source] of this.#sources.entries()) {
+      for (const match of source.text.matchAll(pattern)) {
+        if (matches++ < cursor) continue
+        if (page.length === 16) return fenceUntrusted(JSON.stringify({matches:page,next:matches-1}), 'source matches')
+        const offset = match.index
+        page.push({source_id:index+1,offset,excerpt:source.text.slice(Math.max(0,offset-48),offset+match[0].length+72)})
+      }
+    }
+    return fenceUntrusted(JSON.stringify({matches:page,next:null}), 'source matches')
+  }
+
   review(id?: unknown, offset: unknown = 0): string {
     if (id === undefined) {
       if (!this.#sources.length) return 'No sources collected in this session.'

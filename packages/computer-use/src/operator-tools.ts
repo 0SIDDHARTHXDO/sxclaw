@@ -740,6 +740,16 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
     inputSchema: { type: 'object', properties: { task_id:{type:'string'}, reasoning: {type:'string'}, expected_state:expectedStateSchema }, required:['task_id','reasoning','expected_state'], additionalProperties:false }
   },
   {
+    name: 'workspace_batch',
+    description: 'Create a SHA-256 inventory or verified copy of the trusted project in a folder the user selects. Repeating the same job resumes completed files. Reports conflicts without overwriting them.',
+    inputSchema: {type:'object', properties:{mode:{type:'string',enum:['index','copy']},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['mode','reasoning','expected_state'],additionalProperties:false}
+  },
+  {
+    name: 'research_find',
+    description: 'Find a literal phrase across collected sources. Returns excerpts, source IDs and offsets for verification, plus the next cursor when more matches exist.',
+    inputSchema: {type:'object',properties:{query:{type:'string'},cursor:{type:'integer',minimum:0},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['query','reasoning','expected_state'],additionalProperties:false}
+  },
+  {
     name: 'workspace_survey',
     description: 'Inventory the selected project folder, largest files and extensions. Set duplicates to compare same-size files by SHA-256. Reports coverage and skipped candidates; files are never modified.',
     inputSchema: {
@@ -947,7 +957,7 @@ export function actionSignature(name: string, args: Record<string, unknown>): st
     // make two different edits look identical.
     'app', 'script', 'operations', 'sheets', 'segments', 'values', 'labels',
     'output_path', 'workbook_path', 'project_path', 'comp_name', 'script_path',
-    'workspace', 'task_id', 'topic', 'duplicates', 'source_id', 'offset', 'window_id', 'query', 'good', 'bad', 'check_command', 'mode'
+    'workspace', 'task_id', 'topic', 'duplicates', 'source_id', 'offset', 'cursor', 'mode', 'window_id', 'query', 'good', 'bad', 'check_command', 'mode'
   ]
   const parts = keys
     .map((key) => (key in args ? `${key}=${serializeSignatureValue(args[key])}` : null))
