@@ -620,6 +620,7 @@ import { LanguageToolchainService, languageDownloadUrl, detectWorkspaceToolchain
 import { ProfileService } from './profile-service'
 import { ChatService } from './chat-service'
 import { ComputerUseService } from './computer-use-service'
+import { computerProjectTasks } from './computer-project-tasks'
 import { EnvironmentService, analyzeWorkspaceRequirements } from './environment-service'
 import { verifyEnvironmentPlan, type SpawnEnvironmentProviders } from './environment-verification'
 import { ProvisioningService } from './provisioning-service'
@@ -9380,6 +9381,15 @@ if (!hasSingleInstanceLock) {
     const phase11 = new Phase11Service()
     const desktopSearchTool = createDefaultToolRegistry().get('web_search')
     const computerUse = new ComputerUseService({
+      getProject: () => {
+        const owner = activeWorkspaceRuntime?.current()
+        const root = owner?.scope.workspace?.path
+        const service = owner?.services?.codeTasks
+        if (!owner || !root || !service) return undefined
+        const current = () => !owner.window.isDestroyed() && owner.scope.workspace?.path === root &&
+          owner.services?.codeTasks === service && readWorkspaceTrustForPath(database, root) === 'trusted'
+        return current() ? computerProjectTasks(root, service, current) : undefined
+      },
       getWebSearch: () => {
         const backend = search.backend
         if (!backend || !desktopSearchTool) return undefined

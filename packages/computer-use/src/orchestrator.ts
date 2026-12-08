@@ -20,6 +20,10 @@ import {
   type AfterEffectsOperation
 } from './after-effects'
 import { AuditChain } from './audit'
+import { ResearchSources } from './research-sources'
+import { desktopDiagnostics } from './desktop-diagnostics'
+import { surveyWorkspace } from './workspace-survey'
+import { fenceUntrusted } from './injection'
 import { CircuitBreaker } from './circuit-breaker'
 import { RepoIndex } from './coding-agent'
 import { frameFromScreenshot, mapScreenshotPoint } from './coordinates'
@@ -70,7 +74,15 @@ export interface OperatorStatus {
   readonly visionAvailable: boolean
 }
 
+export interface OperatorProject {
+  readonly root: string
+  check(): void
+  list(): Promise<readonly { id: string; label: string; directory: string; command: string }[]>
+  run(id: string, confirm: (description: string) => Promise<boolean>, signal: AbortSignal): Promise<{ passed: boolean; result: string }>
+}
+
 export interface OperatorLoopInput {
+  readonly project?: OperatorProject
   readonly sessionId: string
   readonly task: string
   readonly adapter: ModelAdapter
@@ -113,6 +125,7 @@ export interface OperatorLoopInput {
   readonly httpGet?: (url: string, signal: AbortSignal) => Promise<{ status: number; body: string }>
   readonly downloadFile?: (url: string, signal: AbortSignal) => Promise<{ status: number; bytes: Uint8Array }>
   readonly workspaceRoot?: string
+  readonly researchSources?: ResearchSources
   /**
    * The composed environment for the workspace, as plain data.
    *
@@ -175,6 +188,7 @@ export interface OperatorLoopResult {
 const ALLOWED_KEYS = new Set([
   'enter', 'tab', 'esc', 'escape', 'backspace', 'delete', 'space',
   'up', 'down', 'left', 'right', 'home', 'end',
+  'ctrl+tab', 'ctrl+shift+tab', 'pagedown', 'pageup',
   'w', 'a', 's', 'd', 'k', 'j', 'l', 'i', 'o', 'm', 'ctrl+l', 'ctrl+t', 'ctrl+f', 'ctrl+o', 'shift+tab', 'alt+left', 'alt+right', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+s', 'ctrl+z', 'ctrl+y', 'ctrl+shift+z', 'ctrl+shift+s', 'ctrl+x', 'ctrl+enter', 'alt+f4'
 ])
 
@@ -277,6 +291,12 @@ const OBSERVE_ACTIONS = new Set([
   'file_exists',
   'read_file_head',
   'list_processes',
+  'research_capture',
+  'research_review',
+  'desktop_diagnostics',
+  'workspace_survey',
+  'project_tasks',
+  'project_run',
   'web_search',
   'http_get',
   'download_file',
@@ -300,6 +320,7 @@ const OBSERVE_ACTIONS = new Set([
  * appeared must fail rather than report success.
  */
 const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
+  'project_tasks',
   'screenshot',
   'list_windows',
   'wait',
@@ -309,6 +330,10 @@ const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'file_exists',
   'read_file_head',
   'list_processes',
+  'research_capture',
+  'research_review',
+  'desktop_diagnostics',
+  'workspace_survey',
   'web_search',
   'http_get',
   'code_index',
@@ -387,6 +412,7 @@ export class OperatorLoop {
     }
 
     const sleep = input.sleep ?? delay
+    const sources = input.researchSources ?? new ResearchSources()
     const world = new WorldModel()
     const verifier = new VerificationEngine(input.host, input.httpGet)
     const ledger = new CostLedger()
@@ -404,7 +430,11 @@ export class OperatorLoop {
      */
     const tools = (input.entitlement === undefined
       ? OPERATOR_TOOLS
-      : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool => !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) && (tool.name !== 'web_search' || input.searchWeb !== undefined))
+      : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool =>
+        !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) &&
+        (tool.name !== 'web_search' || input.searchWeb !== undefined) &&
+        (tool.name !== 'workspace_survey' || !!(input.project || input.workspaceRoot)) &&
+        (!['project_tasks', 'project_run'].includes(tool.name) || !!input.project))
     const startedAt = Date.now()
     const evidenceTiers: EvidenceTier[] = []
     let completionEvidenceStart = 0
@@ -739,6 +769,7 @@ export class OperatorLoop {
           verifier,
           sleep,
           found,
+          sources,
           lastAnchor,
           observe,
           history,
@@ -758,7 +789,8 @@ export class OperatorLoop {
         input.audit.append('action', input.sessionId, {
           name: parsed.name,
           ok: result.ok,
-          note: result.note,
+          note: ['research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
+            ? (result.ok ? 'Result returned to the operator.' : 'Action did not complete.') : result.note,
           usedAccessibility: result.usedAccessibility,
           usedCoordinates: result.usedCoordinates,
           verification: result.evidenceTier
@@ -926,6 +958,7 @@ export class OperatorLoop {
     readonly world: WorldModel
     readonly verifier: VerificationEngine
     readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>
+    readonly sources: ResearchSources
     readonly found: Map<string, UiElement>
     readonly lastAnchor: boolean
     readonly history: readonly { name: string; signature: string; ok: boolean }[]
@@ -1041,6 +1074,7 @@ export class OperatorLoop {
     let usedAccessibility = false
     let usedCoordinates = false
     let note = `Performed ${parsed.name}.`
+    let verifiedProcessExit = false
     const beforeWindows = observation.windows
     const frame = observation.frame
     const coordFrame = frameFromScreenshot(frame, input.physical.width, input.physical.height)
@@ -1048,9 +1082,10 @@ export class OperatorLoop {
     try {
       input.lease.assert(input.sessionId)
       if (routesThroughObserve(parsed.name)) {
-        const observed = await this.#runObserve(parsed, input, observation, found)
+        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         usedAccessibility = observed.usedAccessibility
+        verifiedProcessExit = parsed.name === 'project_run' && observed.ok
         note = observed.note
       } else {
         const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
@@ -1186,7 +1221,9 @@ export class OperatorLoop {
         return { ...fail(parsed, settled, 'Bring the selected window onto the primary screen, then continue. SXCLAW will inspect the screen again before sending input.'), name: 'need_user' }
       }
     }
-    const verification = await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
+    const verification = verifiedProcessExit && !parsed.expectedState.predicates.length
+      ? { passed: true, tier: 'A' as const, notes: ['Managed project task exited successfully.'], failedPredicates: [] }
+      : await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
     const evidence = verification.notes.join('; ')
     if (!verification.passed && !READ_ONLY_ACTIONS.has(parsed.name)) {
       return {
@@ -1218,7 +1255,8 @@ export class OperatorLoop {
     parsed: ActionRequest,
     input: OperatorLoopInput,
     observation: Observation,
-    found: Map<string, UiElement>
+    found: Map<string, UiElement>,
+    sources: ResearchSources
   ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean }> {
     const host = input.host
     const foreground = observation.focused
@@ -1322,6 +1360,42 @@ export class OperatorLoop {
         usedAccessibility: false
       }
     }
+    if (parsed.name === 'research_capture') {
+      if (!foreground || foreground.tier === 'blocked' || foreground.elevated) return { ok: false, note: 'Focus a permitted source window first.', usedAccessibility: false }
+      if ((await host.focusedElement?.())?.isPassword) return { ok: false, note: 'Leave the password field before collecting a source.', usedAccessibility: false }
+      const content = await host.readText(undefined, foreground.hwnd)
+      const current = (await host.listWindows()).find(window => window.visible && !window.cloaked)
+      if (!current || current.hwnd !== foreground.hwnd || current.pid !== foreground.pid || current.title !== foreground.title || current.elevated || input.acl.applyToWindow(current).tier === 'blocked') {
+        return { ok: false, note: 'The source changed during capture. Inspect the active tab and retry.', usedAccessibility: false }
+      }
+      const id = sources.capture(foreground.title + ' · ' + foreground.exe, content)
+      return { ok: true, note: sources.review(id), usedAccessibility: true }
+    }
+    if (parsed.name === 'research_review') {
+      return { ok: true, note: sources.review(parsed.arguments.source_id, parsed.arguments.offset), usedAccessibility: false }
+    }
+    if (parsed.name === 'workspace_survey') {
+      input.project?.check()
+      const root = input.project?.root ?? input.workspaceRoot
+      if (!root) return { ok: false, note: 'Open the project folder before surveying it.', usedAccessibility: false }
+      const report = await surveyWorkspace(root, parsed.arguments.duplicates === true, input.signal, input.isPaused)
+      input.project?.check()
+      return { ok: true, note: fenceUntrusted(JSON.stringify(report), 'workspace survey'), usedAccessibility: false }
+    }
+    if (parsed.name === 'project_tasks' || parsed.name === 'project_run') {
+      if (!input.project) return { ok: false, note: 'Select a trusted project first.', usedAccessibility: false }
+      if (parsed.name === 'project_tasks') {
+        const tasks = await input.project.list()
+        return { ok: true, note: fenceUntrusted(JSON.stringify(tasks), 'detected project tasks'), usedAccessibility: false }
+      }
+      const result = await input.project.run(String(parsed.arguments.task_id ?? ''), async description =>
+        await input.askUser?.(description, input.signal) === 'continue', input.signal)
+      return { ok: result.passed, note: fenceUntrusted(result.result, 'project runner'), usedAccessibility: false }
+    }
+    if (parsed.name === 'desktop_diagnostics') {
+      const report = await desktopDiagnostics(parsed.arguments.topic, input.execVector ?? defaultExecVector, input.signal)
+      return { ok: true, note: fenceUntrusted(report, 'system diagnostics'), usedAccessibility: false }
+    }
     if (parsed.name === 'web_search') {
       const query = typeof parsed.arguments.query === 'string' ? parsed.arguments.query.trim() : ''
       if (!input.searchWeb || !query || query.length > 240) return { ok: false, note: 'A configured search provider and a public query of 1–240 characters are required.', usedAccessibility: false }
@@ -1329,7 +1403,7 @@ export class OperatorLoop {
       if (approval !== 'continue') return { ok: false, note: 'The search was declined. Continue using local evidence.', usedAccessibility: false }
       input.signal.throwIfAborted()
       const result = await input.searchWeb(query, input.signal)
-      return { ok: true, note: result.slice(0, 8000), usedAccessibility: false }
+      return { ok: true, note: sources.review(sources.capture(query, result)), usedAccessibility: false }
     }
     if (parsed.name === 'http_get') {
       const url = String(parsed.arguments.url ?? '')
@@ -1763,6 +1837,15 @@ function appendToolTurn(
 }
 
 function pruneImages(messages: ChatMessage[]): void {
+  // The full capture is still available through research_review. Keep the ID in
+  // older turns without sending every collected page to the provider on each step.
+  for (let i = 0; i < messages.length - 12; i++) {
+    const item = messages[i]
+    if (item?.role === 'tool' && typeof item.content === 'string' &&
+        /^Source \[\d+\] · /u.test(item.content) && item.content.length > 600) {
+      messages[i] = { ...item, content: item.content.slice(0, item.content.indexOf('\n')) + '\nUse research_review for the original text.' }
+    }
+  }
   const imageIndexes: number[] = []
   for (const [index, message] of messages.entries()) {
     if (message.role !== 'user' || !Array.isArray(message.content)) continue

@@ -62,7 +62,15 @@ describe('auth loopback receiver', () => {
     expect(delivered).toHaveLength(0)
     const response = await request(port, path + server.navigationTicket, null)
     expect(response.status).toBe(200)
-    expect(await response.text()).toContain('Signed in')
+    expect(response.headers.get('content-type')).toContain('text/html')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
+    const page = await response.text()
+    expect(page).toContain('Welcome back.')
+    expect(page).not.toContain(CODE)
+    expect(page).not.toContain(server.navigationTicket)
+    const reload = await request(port, '/auth/return', null)
+    expect(await reload.text()).toContain('Return to SXCLAW.')
     expect(delivered).toEqual([{ flow: 'google', code: CODE, error: null }])
   })
 
@@ -70,8 +78,17 @@ describe('auth loopback receiver', () => {
     const { server, port, delivered } = await start()
     const path = '/auth/return?code=' + CODE + '&ticket=' + server.navigationTicket
     expect((await request(port, path + '&flow=recovery', null)).status).toBe(403)
-    expect((await request(port, path + '&flow=signup', null)).status).toBe(200)
+    const response = await request(port, path + '&flow=signup', null)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Your account is ready.')
     expect(delivered).toEqual([{ flow: 'signup', code: CODE, error: null }])
+  })
+
+  it('shows recovery instructions when the desktop exchange failed', async () => {
+    const { server, port } = await start({ onDelivery: async () => 'handled' })
+    const response = await request(port, '/auth/return?code=' + CODE + '&ticket=' + server.navigationTicket, null)
+    expect(response.status).toBe(409)
+    expect(await response.text()).toContain('Try signing in again.')
   })
 
   it('delivers a Google code to the auth service and tells the page it is signed in', async () => {

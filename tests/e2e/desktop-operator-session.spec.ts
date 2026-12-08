@@ -17,6 +17,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
   let sawFrame = false
   let actedFrame = ''
   let sawSessionTools = false
+  let sawCollectedSource = false
+  let sawRecalledSource = false
   let sawAnswer = false
   let exerciseTyping = false
   const typedText = 'SXCLAW browser input verified'
@@ -110,6 +112,15 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       const target = turns === 2 ? title : 'SXCLAW nonexistent qualification window'
       name = 'focus_window'
       args = { title_substring: target, reasoning: 'Focus the requested browser.', expected_state: { summary: 'Test page exists', predicates: [{ kind: 'window_title', target }] } }
+    } else if (!exerciseTyping && turns === 3) {
+      name = 'research_capture'
+      args = { reasoning: 'Collect the visible browser source.', expected_state: { summary: 'Source visible', predicates: [{kind:'window_title',target:title}] } }
+    } else if (!exerciseTyping && turns === 4) {
+      sawCollectedSource = String(previousTool?.content).includes('Source [1]') && String(previousTool?.content).includes('Send message to Demo Contact')
+      name = 'research_review'
+      args = { source_id: 1, reasoning: 'Retrieve the collected source.', expected_state: { summary: 'Review original', predicates: [] } }
+    } else if (!exerciseTyping && turns === 5) {
+      sawRecalledSource = String(previousTool?.content).includes('Source [1]') && String(previousTool?.content).includes('Send message to Demo Contact')
     } else if (exerciseTyping && turns === 4) {
       args = { summary: 'Premature completion', reasoning: 'Tests rejection after a failed action.' }
     } else if (exerciseTyping && turns === 5 && await browserPage.evaluate(() => document.hasFocus() && document.activeElement?.tagName === 'INPUT')) {
@@ -225,7 +236,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       return count
     }, actedFrame)
     expect(colored).toBeGreaterThan(50)
-    expect(turns).toBe(3)
+    expect(sawCollectedSource && sawRecalledSource).toBe(true)
+    expect(turns).toBe(5)
     turns = 0
     focusRetries = 0
     exerciseTyping = true
@@ -306,5 +318,43 @@ test('selects one of two same-title Chrome windows and draws a stroke in its edi
   } finally {
     await host.dispose()
     await Promise.all(editors.map(browser => browser.close()))
+  }
+})
+
+test('collects and recalls two real Chrome tabs using Windows keyboard navigation', async () => {
+  test.skip(process.platform !== 'win32')
+  test.setTimeout(80000)
+  const { ResearchSources } = await import('../../packages/computer-use/src/research-sources')
+  const host = new PowerShellDesktopHost()
+  const browser = await chromium.launch({channel:'chrome', headless:false, args:['--force-renderer-accessibility']})
+  try {
+    const context = await browser.newContext()
+    const titles = ['First reference ' + process.pid, 'Second reference ' + process.pid]
+    const values = ['Inspect the sample before curing.', 'Cure the sample for seven minutes.']
+    const pages = []
+    for (let index = 0; index < titles.length; index++) {
+      const page = await context.newPage()
+      await page.setContent('<title>' + titles[index] + '</title><main><h1>' + titles[index] + '</h1><p>' + values[index] + '</p></main>')
+      pages.push(page)
+    }
+    await pages[0]!.bringToFront()
+    const first = (await host.listWindows()).find(win => win.title.includes(titles[0]!))!
+    expect(first).toBeDefined()
+    expect((await host.focusWindow(first.title, first)).ok).toBe(true)
+    const sources = new ResearchSources()
+    for (let i = 0; i < 2; i++) {
+      await expect.poll(async () => (await host.listWindows())[0]?.title).toContain(titles[i]!)
+      const text = await host.readText(undefined, first.hwnd)
+      expect(text).toContain(values[i]!)
+      sources.capture(titles[i]!, text)
+      await host.key(i === 0 ? 'ctrl+tab' : 'ctrl+shift+tab', first.hwnd)
+    }
+    await expect.poll(async () => (await host.listWindows())[0]?.title).toContain(titles[0]!)
+    expect(sources.review(2)).toContain(values[1]!)
+    expect(sources.review(1)).toContain(values[0]!)
+    expect(sources.report()).toContain(titles[1]!)
+  } finally {
+    await browser.close()
+    await host.dispose()
   }
 })

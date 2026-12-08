@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { sendAuthReceipt } from './auth-receipt'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 
 /**
@@ -144,6 +145,10 @@ export class AuthLoopbackServer {
   }
 
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    if (request.method === 'GET' && request.url === '/auth/return' && request.headers.host === `127.0.0.1:${this.#port}`) {
+      sendAuthReceipt(response, 'closed')
+      return
+    }
     // A top-level navigation can reach the app without a custom protocol prompt
     // or a cross-origin fetch permission. Bind it to this app instance.
     if (request.method === 'GET' && request.url?.startsWith('/auth/return?')) {
@@ -156,11 +161,7 @@ export class AuthLoopbackServer {
         return
       }
       const outcome = await this.#onDelivery({ flow, code, error: null }).catch(() => 'ignored')
-      response.writeHead(outcome === 'signed-in' ? 200 : 409, {
-        'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
-        'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff'
-      })
-      response.end(outcome === 'signed-in' ? 'Signed in to SXCLAW. You can close this tab.' : 'Sign-in could not be completed. Return to SXCLAW and request a fresh sign-in or confirmation link.')
+      sendAuthReceipt(response, outcome === 'signed-in' ? 'signed-in' : 'failed', flow === 'signup')
       return
     }
     const origin = typeof request.headers.origin === 'string' ? request.headers.origin : null

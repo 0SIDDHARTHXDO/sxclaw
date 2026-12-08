@@ -20,6 +20,8 @@ import {
   mediaTooling,
   OPERATOR_TOOLS,
   OperatorLoop,
+  ResearchSources,
+  type OperatorProject,
   PersistentSkillStore,
   SkillCapture,
   createDesktopHost,
@@ -75,6 +77,7 @@ const SESSION_OWNER = 'computer-use'
 const EMERGENCY_STOP_KEYS = ['Escape', 'F4'] as const
 
 export interface ComputerUseServiceOptions {
+  readonly getProject?: () => OperatorProject | undefined
   readonly getWebSearch?: () => ((query: string, signal: AbortSignal) => Promise<string>) | undefined
   readonly database: OpenAssistDatabase
   readonly approvals: ApprovalGateway
@@ -128,6 +131,8 @@ function requestedDesktopApp(task: string): { exe: string; label: string } | nul
 }
 
 interface Session {
+  readonly project?: OperatorProject
+  readonly researchSources: ResearchSources
   lastVerifiedAction?: string
   readonly actions: string[]
   readonly operatorModel: string | null
@@ -187,6 +192,7 @@ export class ComputerUseService {
   } | null>
   readonly #onEvent: (event: ComputerUseEvent) => void
   readonly #getWorkspaceRoot: (() => string | null) | undefined
+  readonly #getProject: ComputerUseServiceOptions['getProject']
   readonly #lock = new MachineSessionLock()
   readonly #lease = new ActuationLease()
   /**
@@ -245,6 +251,7 @@ export class ComputerUseService {
     this.#createAdapter = options.createAdapter
     this.#onEvent = options.onEvent
     this.#getWorkspaceRoot = options.getWorkspaceRoot
+    this.#getProject = options.getProject
     // Injectable so hermetic tests can exercise capture paths without touching
     // the real desktop; production always uses the platform selection.
     this.#host = options.host ?? this.#selection.host
@@ -435,6 +442,7 @@ export class ComputerUseService {
       }
     }
 
+    const project = this.#getProject?.()
     const consent = new AbortController()
     this.#pendingConsent = consent
     this.#emit()
@@ -473,6 +481,8 @@ export class ComputerUseService {
       actions: [], maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
       operatorModel, autonomyLevel: parsed.data.autonomyLevel ?? this.#settings.autonomyLevel, allowedApps: parsed.data.allowedApps ?? [], scopedApps: parsed.data.allowedApps !== undefined,
       id: sessionId,
+      researchSources: new ResearchSources(),
+      ...(project ? { project } : {}),
       task: parsed.data.task,
       startedAt,
       guidance: [],
@@ -927,6 +937,8 @@ export class ComputerUseService {
       this.#lastProviderConfigured = selected.providerConfigured
       const entitlement = this.#entitlementFor(selected)
       const result = await this.#loop.run({
+        researchSources: session.researchSources,
+        ...(session.project ? { project: session.project } : {}),
         sessionId: session.id,
         task: session.task,
         adapter: selected.adapter,
@@ -1056,12 +1068,14 @@ export class ComputerUseService {
     // stop signal and must never produce two terminal rows for one run.
     session.ledgerTerminal = true
     const outcome = type === 'run.completed' ? 'Completed' : type === 'run.failed' ? 'Failed' : 'Stopped'
+    const sources = session.researchSources.report()
     this.#lastReport = [
       'SXCLAW desktop task report', session.task, '',
       outcome + ' · ' + new Date().toLocaleString(),
       session.error || session.summary || outcome,
       ...(session.lastVerifiedAction ? ['Last verified action: ' + session.lastVerifiedAction] : []),
-      '', 'Observed actions', ...(session.actions.length ? session.actions : [session.evidence || 'No verified action recorded.'])
+      '', 'Observed actions', ...(session.actions.length ? session.actions : [session.evidence || 'No verified action recorded.']),
+      ...(sources ? ['', sources] : [])
     ].join('\n')
     appendLedgerEvent(this.#database, session.id, type, payload)
   }

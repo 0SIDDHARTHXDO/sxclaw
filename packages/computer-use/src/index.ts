@@ -454,7 +454,7 @@ export {
 export { gateGameMode, twoRateController, type GameModeGate } from './game-mode'
 export { VisualIdeFallback, type IdeAdapter, type IdeSymbol } from './ide-adapter'
 export { ObservationCache } from './observation-cache'
-export { OperatorLoop, type OperatorLoopInput, type OperatorLoopResult, type OperatorStatus } from './orchestrator'
+export { OperatorLoop, type OperatorLoopInput, type OperatorLoopResult, type OperatorStatus, type OperatorProject } from './orchestrator'
 export { actionSignature, OPERATOR_TOOLS, parseActionRequest } from './operator-tools'
 export { detectOscillation, detectPingPongFocus } from './oscillation'
 export { nextPerception, type PerceptionDecision, type PerceptionMode } from './perception'
@@ -553,3 +553,4 @@ export {
   verifyReadOnly,
   type WriteVerdict
 } from './self-guard'
+export { ResearchSources } from './research-sources'
