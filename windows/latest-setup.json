@@ -1,8 +1,8 @@
 {
-  "version": "0.1.17",
-  "assetId": 849838751,
-  "filename": "SXCLAW-Setup-0.1.17-x64.exe",
-  "releaseNotes": "SXCLAW 0.1.17 for Windows\n\n• In Computer Use chat, ask for a team delivery. Up to three background workers can run at once. A plan can contain up to eight workers, with dependencies for writing and review. You choose the media inputs and approve the plan.\n• Text-only models can direct local photo resizing, cropping, rotation and grayscale exports, or trim and resize videos, add static or timed captions and normalize audio. SXCLAW reopens exports to verify dimensions, duration and audio.\n• Inspect media locally for metadata, embedded subtitles, silence and approximate scene changes. Windows OCR can read text from images. Installed Windows speech recognition can estimate a transcript of the first two minutes.\n• For visual judgment, optionally approve sharing a sampled preview with a configured vision model. Each image is resized to fit 640 pixels. Video review samples up to three frames.\n• Verified worker outputs and a delivery report are saved to Documents/SXCLAW/Deliveries. Ask Computer Use to list or resume a saved job. It checks source and output hashes before reusing earlier results.\n• Ask Computer Use to remember an editing preference, then review it in Operator settings. You can record acceptance or request revision and compare task time with a human baseline you provide.",
-  "size": 285560108,
-  "sha512": "bOwfdA7roDXHy9tU1kA9/aIWysQ3220sRClEfbj8G24h5QXu5z8nZtl5n+IWmZocuBvdzom7SRMIWQQhI5dMIw=="
+  "version": "0.1.18",
+  "assetId": 849914902,
+  "filename": "SXCLAW-Setup-0.1.18-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.18 for Windows\n\n- The Windows update panel keeps the version and download button in view while you scroll through release notes.\n- Download and install controls use higher contrast in both themes. The panel shows download progress, size and speed, and offers a retry if verification fails.\n- Task cards now separate the action from its description. The chat composer has a clearer focus indicator, and settings categories have larger click targets.\n- The update panel opens with a short transition and respects reduced-motion preferences.",
+  "size": 285559601,
+  "sha512": "AXDXbx90uld16J7Glo+eKK5NEd3L2XoWZ6tzD30sjb/abRKrN0DXGhKF8dq747z0oj91XIwDjaE8NVnS1uqVRQ=="
 }
