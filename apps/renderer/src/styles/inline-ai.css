@@ -517,6 +517,3 @@
 .computer-guide { margin-bottom: 16px; border-bottom: 1px solid var(--border); padding: 8px 0 14px; }
 .computer-guide summary { cursor: pointer; font-weight: 600; }
 .computer-guide p, .cloud-card li { line-height: 1.6; max-width: 75ch; }
-
-.release-update-panel { max-height: min(80vh, 620px); overflow: auto; }
-.release-notes p { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -27,6 +27,7 @@ import './styles/model-setup.css'
 /* Motion suite LAST so its reduced-motion gates win the cascade over earlier sheets. */
 import './motion/motion-suite.css'
 import './styles/studio.css'
+import './styles/update-surface.css'
 
 // Before React mounts: the trace window must include module evaluation, which is
 // where the entry chunk's own cost lands. No-op unless OPENASSIST_STARTUP_TRACE=1.

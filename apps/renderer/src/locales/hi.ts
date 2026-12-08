@@ -2562,6 +2562,8 @@ export const hi: Record<keyof typeof en, string> = {
   settingsExportLogsHint: 'startup.jsonl सहेजें',
   settingsResetDone: 'स्थानीय एप्लिकेशन डेटा रीसेट कर दिया गया।',
   settingsUpdatesHint: 'SXCLAW का नया Windows संस्करण जाँचें',
+  releaseHighlights: 'इस अपडेट में नया',
+  releaseActionFailed: 'अपडेट सेवा से संपर्क नहीं हो सका। दोबारा कोशिश करें।',
   releaseUpdate: 'Windows अपडेट',
   releaseBadge: 'अपडेट',
   releaseAvailable: 'इस पीसी के लिए नया संस्करण उपलब्ध है।',

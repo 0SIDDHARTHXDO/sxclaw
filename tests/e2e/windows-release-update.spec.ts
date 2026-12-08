@@ -25,7 +25,7 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     if (req.url?.includes('latest.yml')) {
       requests++
       const filename = 'SXCLAW-Setup-' + version + '-x64.exe'
-      res.end(JSON.stringify({ version, releaseNotes: 'Open large files in the editor.', path: filename, sha512, files: [{ url: filename, sha512, size }] }))
+      res.end(JSON.stringify({ version, releaseNotes: ['SXCLAW '+version+' for Windows','• Open large files in the editor.',...Array.from({length:24},(_,i)=>'• Change '+(i+1)+' improves the workspace and project editing experience.')].join('\n'), path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
       if (!corrupt && artifact) {
@@ -108,7 +108,42 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     await badge.click()
     await expect(panel).toContainText('Morgan,')
     await expect(panel).toContainText('Open large files in the editor.')
+    const notes = panel.getByRole('region', {name:'What’s new'})
+    await expect(notes.getByRole('listitem')).toHaveCount(25)
+    const action = panel.locator('.release-action')
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+      const contrast = () => action.evaluate(button => {
+        const style = getComputedStyle(button)
+        function luminance(color: string) {
+          const channels = color.match(/[0-9.]+/g)!.slice(0, 3).map(Number).map(value => {
+            const fraction = value / 255
+            return fraction <= 0.04045 ? fraction / 12.92 : ((fraction + 0.055) / 1.055) ** 2.4
+          })
+          return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722
+        }
+        const ink = luminance(style.color)
+        const fill = luminance(style.backgroundColor)
+        return (Math.max(ink, fill) + 0.05) / (Math.min(ink, fill) + 0.05)
+      })
+      await expect.poll(contrast).toBeGreaterThanOrEqual(4.5)
+      await page.screenshot({ path: info.outputPath('update-' + theme + '.png') })
+    }
+    const position = await action.boundingBox()
+    await notes.focus()
+    await notes.press('End')
+    await expect.poll(() => notes.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    expect((await action.boundingBox())?.y).toBeCloseTo(position!.y, 0)
+    await expect(panel.locator('header')).toBeInViewport()
+    await expect(action).toBeInViewport()
     await page.screenshot({ path: info.outputPath('update-available.png') })
+    const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    await page.setViewportSize({ width: 500, height: 420 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(panel).toHaveCSS('animation-name', 'none')
+    await expect(panel.locator('header')).toBeInViewport({ ratio: 1 })
+    await expect(action).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize(viewport)
     await panel.getByRole('button', { name: 'Download update' }).click()
     await expect(panel).toContainText('Download it again')
     corrupt = false

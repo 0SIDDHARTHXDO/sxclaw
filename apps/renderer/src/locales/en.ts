@@ -2557,6 +2557,8 @@ export const en = {
   settingsExportLogsHint: 'Save startup.jsonl',
   settingsResetDone: 'Local application data was reset.',
   settingsUpdatesHint: 'Check the SXCLAW Windows release channel',
+  releaseHighlights: 'What’s new',
+  releaseActionFailed: 'Could not reach the updater. Try again.',
   releaseUpdate: 'Windows update',
   releaseBadge: 'Update',
   releaseAvailable: 'A newer version is available for this PC.',

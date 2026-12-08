@@ -1,0 +1,84 @@
+/* The release dialog has a fixed title and action area. Only the notes scroll. */
+.release-update-panel {
+  --release-fill: #a5e5bc;
+  --release-ink: #10291a;
+  --release-edge: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto auto 42px 68px;
+  width: min(374px, calc(100vw - 84px));
+  max-height: min(540px, calc(100dvh - 100px));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--release-edge);
+  border-radius: 16px;
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 18px 60px #0004, 0 4px 12px #0002;
+  text-align: start;
+}
+.release-update-panel:popover-open { display: flex; flex-direction: column; }
+.release-update-panel > :is(header, footer) { flex: none; padding: 16px 18px; }
+.release-update-panel header { display: flex; align-items: center; gap: 12px; }
+.release-heading { display: grid; gap: 2px; min-width: 0; }
+.release-heading > span { font-size: 12px; font-weight: 550; color: var(--text-secondary); }
+.release-heading strong { font-size: 21px; font-weight: 650; line-height: 1.25; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.release-symbol { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--release-fill); color: var(--release-ink); }
+.release-update-panel .release-close { align-self: flex-start; margin-inline-start: auto; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); border-radius: 8px; cursor: pointer; }
+.release-update-panel .release-close:hover { background: var(--bg-raised); color: var(--text-primary); border-color: var(--release-edge); }
+.release-update-panel .release-notes {
+  min-height: 0; overflow-y: auto; scrollbar-gutter: stable;
+  overscroll-behavior: contain; padding: 16px 14px 16px 18px;
+  border-block: 1px solid var(--release-edge); background: var(--bg-panel);
+  scrollbar-width: thin; scrollbar-color: var(--text-tertiary) transparent;
+}
+.release-notes h3 { margin: 0 0 10px; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.release-notes ul { display: grid; gap: 10px; padding-inline-start: 18px; margin: 0; }
+.release-notes li { padding-inline-start: 2px; font-size: 13px; line-height: 1.55; color: var(--text-secondary); overflow-wrap: anywhere; }
+.release-notes li::marker { color: var(--text-tertiary); }
+.release-meta, .update-transfer { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.release-meta small, .update-transfer { font-variant-numeric: tabular-nums; }
+.release-meta small { flex: none; font-size: inherit; font-weight: 600; }
+.release-update-panel progress { width: 100%; height: 5px; display: block; margin: 9px 0 5px; accent-color: #46865c; }
+.release-update-panel .release-action {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 42px; margin-top: 12px; padding: 8px 12px; border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--release-ink) 22%, transparent);
+  background: var(--release-fill); color: var(--release-ink); cursor: pointer;
+  font-size: 14px; font-weight: 650; line-height: 1.35;
+}
+.release-update-panel .release-action:hover:enabled { background: color-mix(in srgb, var(--release-fill) 84%, white); }
+.release-update-panel .release-action:active:enabled { background: color-mix(in srgb, var(--release-fill) 87%, black); }
+.release-update-panel .release-action:disabled { opacity: 1; cursor: progress; color: var(--text-secondary); background: var(--bg-raised); }
+.release-update-panel :is(button, section):focus-visible { outline: 2px solid var(--text-primary); outline-offset: -3px; }
+html[data-theme="light"] .release-update-panel { --release-fill: #236844; --release-ink: #fff; box-shadow: 0 14px 44px #19291f26, 0 2px 8px #19291f12; }
+html[data-theme="light"] .release-action:hover:enabled { background: #195936; }
+html[data-theme="light"] .release-action:focus-visible { outline-color: white; }
+.icon-rail .release-update-button { display: flex; flex-direction: column; gap: 2px; justify-content: center; height: 44px; color: light-dark(#185433,#b6f1c9); background: light-dark(#daeee1,#203b2a); border: 1px solid light-dark(#accfb9,#355b42); }
+.release-update-button small { font-size: 10px; line-height: 1.15; font-weight: 600; }
+.chat-pane .empty-chat h1 { letter-spacing: -.036em; text-wrap: balance; }
+.chat-pane .starter-grid button { padding: 13px 15px; border-radius: 11px; text-align: start; }
+.chat-pane .starter-grid .starter-copy { display: grid; gap: 3px; }
+.starter-grid .starter-copy strong { color: var(--text-primary); font-size: 14px; line-height: 1.35; font-weight: 600; }
+.starter-grid .starter-copy small { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.chat-pane .composer:focus-within { border-color: var(--text-tertiary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-primary) 9%, transparent); }
+.settings-categories { gap: 5px; }
+.settings-categories button { min-height: 32px; padding-inline: 10px; }
+.provider-row .provider-model > span { font-size: 12px; line-height: 1.45; }
+@media (max-width: 520px) {
+  .release-update-panel { inset: auto 10px 35px; width: auto; max-height: calc(100dvh - 64px); }
+  .chat-pane .starter-grid { grid-template-columns: 1fr; }
+}
+@media (max-height: 440px) {
+  .release-update-panel { inset-block-end: 8px; max-height: calc(100dvh - 16px); }
+  .release-update-panel > :is(header, footer) { padding-block: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] .release-update-panel:popover-open { animation: sx-release-enter 175ms cubic-bezier(.2,.75,.25,1) both; }
+  html[data-motion="full"] .release-update-panel button,
+  html[data-motion="full"] .chat-pane .starter-grid button { transition: transform 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out; }
+  html[data-motion="full"] .release-action:active:enabled, html[data-motion="full"] .starter-grid button:active { transform: translateY(1px); }
+  html[data-motion="full"] .release-spinner { animation: sx-loader-turn .85s linear infinite; }
+}
+@keyframes sx-release-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

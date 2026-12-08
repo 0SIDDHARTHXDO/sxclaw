@@ -961,13 +961,16 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
           <h1>{text.greeting}</h1>
           <p>{text.subtitle}</p>
           <div className="starter-grid">
-            {STARTER_PROMPTS.map((starter) => (
-              <button key={starter.key} onClick={() => { setDraft(text[starter.key]); composerRef.current?.focus() }}>
-                <span className="starter-icon" aria-hidden="true"><starter.icon size={16} /></span>
-                <span className="starter-copy">{text[starter.key]}</span>
-                <ChevronRight size={15} aria-hidden="true" className="starter-chev" />
-              </button>
-            ))}
+            {STARTER_PROMPTS.map((starter) => {
+              const [title, detail] = text[starter.key].split(' — ', 2)
+              return (
+                <button key={starter.key} aria-label={text[starter.key]} onClick={() => { setDraft(text[starter.key]); composerRef.current?.focus() }}>
+                  <span className="starter-icon" aria-hidden="true"><starter.icon size={16} /></span>
+                  <span className="starter-copy"><strong>{title}</strong>{detail && <small>{detail}</small>}</span>
+                  <ChevronRight size={15} aria-hidden="true" className="starter-chev" />
+                </button>
+              )
+            })}
           </div>
           {/* First-open status line (PRD §79: "Model ready · Computer access
               off."). Both halves reflect real state — the model half from the
