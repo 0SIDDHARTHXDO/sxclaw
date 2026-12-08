@@ -1,8 +1,8 @@
 {
-  "version": "0.1.16",
-  "assetId": 849637343,
-  "filename": "SXCLAW-Setup-0.1.16-x64.exe",
-  "releaseNotes": "SXCLAW 0.1.16 for Windows\n\n• Select Computer Use in chat to check the chosen model automatically. SXCLAW tests screen reading and action support with synthetic inputs, then uses the supported controls for the session.\n• Models that can follow structured JSON instructions can use a smaller set of accessible controls and managed operations. Text-only sessions send text observations.\n• Search across captured research sources. Results include source numbers and positions so you can return to the original passage.\n• Index a trusted project or copy its files to a folder you choose. SXCLAW verifies file contents, resumes previous work and reports conflicts while preserving existing files.\n• Computer Use can recall locally verified action sequences for similar work. The saved sequence contains action names and outcome counts. Repeated failures reduce its standing.\n• Task-specific guidance covers research, builds, Android testing, file inventories, migration, spreadsheets, media export, Windows diagnostics, correspondence, application QA, creative apps and demonstrated workflows.",
-  "size": 285546226,
-  "sha512": "RQcVr/UHyVDlvhUgw1JL3uX+W3LqRBTDiMYyjR2gds10Nksyiul+5q7wP6PunBGIACW8Nn+b5nJYRvDIbTJ0fQ=="
+  "version": "0.1.17",
+  "assetId": 849838751,
+  "filename": "SXCLAW-Setup-0.1.17-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.17 for Windows\n\n• In Computer Use chat, ask for a team delivery. Up to three background workers can run at once. A plan can contain up to eight workers, with dependencies for writing and review. You choose the media inputs and approve the plan.\n• Text-only models can direct local photo resizing, cropping, rotation and grayscale exports, or trim and resize videos, add static or timed captions and normalize audio. SXCLAW reopens exports to verify dimensions, duration and audio.\n• Inspect media locally for metadata, embedded subtitles, silence and approximate scene changes. Windows OCR can read text from images. Installed Windows speech recognition can estimate a transcript of the first two minutes.\n• For visual judgment, optionally approve sharing a sampled preview with a configured vision model. Each image is resized to fit 640 pixels. Video review samples up to three frames.\n• Verified worker outputs and a delivery report are saved to Documents/SXCLAW/Deliveries. Ask Computer Use to list or resume a saved job. It checks source and output hashes before reusing earlier results.\n• Ask Computer Use to remember an editing preference, then review it in Operator settings. You can record acceptance or request revision and compare task time with a human baseline you provide.",
+  "size": 285560108,
+  "sha512": "bOwfdA7roDXHy9tU1kA9/aIWysQ3220sRClEfbj8G24h5QXu5z8nZtl5n+IWmZocuBvdzom7SRMIWQQhI5dMIw=="
 }
