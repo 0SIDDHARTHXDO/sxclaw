@@ -113,6 +113,7 @@ export function isAgentActive(state: CodeAgentTurnState | null): boolean {
 
 let unsubscribeEvents: (() => void) | null = null
 const MAX_ACTIVITIES = 200
+let loadedWorkspace: string | null | undefined
 let workspaceGeneration = 0
 let historyRequest = 0
 let auditRequest = 0
@@ -167,12 +168,20 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     rememberSession(null)
   },
   resetForWorkspace: async () => {
+    const path = useCodeStore.getState().workspace?.path ?? null
+    if (path === loadedWorkspace) return
+    loadedWorkspace = path
     workspaceGeneration++; historyRequest++; auditRequest++; queuedEvents = []; starting = false
     set({ sessionId: null, turnId: null, turnState: null, messages: [], sessions: [], messagesCursor: null, sessionsCursor: null, summary: '', streamingText: '', activities: [], plan: [], error: null, auditEvents: [], auditIntegrity: null, auditLoading: false, historyLoading: false, lastUsage: null, lastPatchIds: [] })
+    const generation = workspaceGeneration
+    await get().hydrate()
+    if (generation !== workspaceGeneration) return
     await get().refreshSessions()
+    if (generation !== workspaceGeneration || get().turnId) return
     let saved: string | null = null
     try { saved = window.localStorage.getItem(sessionKey()) } catch { /* No saved selection. */ }
-    if (saved !== null && get().sessions.some(session => session.id === saved)) await get().openSession(saved)
+    const selected = get().sessions.find(session => session.id === saved) ?? get().sessions[0]
+    if (selected) await get().openSession(selected.id)
   },
   turnState: null,
   plan: [],
@@ -247,8 +256,18 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }
     unsubscribeEvents ??= window.desktopApi.codeagent.onEvent(handleEvent)
 
-    const result = await window.desktopApi.codeagent.getPermission()
-    if (result.ok) set({ permissionLevel: result.data.level })
+    const generation = workspaceGeneration
+    const result = await window.desktopApi.codeagent.reconnect()
+    if (generation !== workspaceGeneration) return
+    if (result.ok) {
+      set({ permissionLevel: result.data.level })
+      const live = result.data.activeTurn
+      if (live && !get().turnId && !starting) {
+        set({ turnId: live.turnId, sessionId: live.sessionId, turnState: live.state, streamingText: live.content, plan: live.plan })
+        rememberSession(live.sessionId)
+        await get().loadMessages()
+      }
+    }
     set({ hydrated: true })
   },
 

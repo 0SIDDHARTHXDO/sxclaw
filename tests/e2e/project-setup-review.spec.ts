@@ -50,3 +50,44 @@ test('project setup stays scoped, asks trust first and does nothing on decline',
     if (result.ok) expect(result.data.filter((job) => job.trigger !== 'setup')).toHaveLength(0)
   } finally { await closeApp(running); await rm(root, { recursive: true, force: true }) }
 })
+
+
+test('Languages opens the approved C++ setup for the current calculator project', async ({}, info) => {
+  test.setTimeout(900_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-calculator-'))
+  const app = await launchApp()
+  try {
+    const { page } = app
+    await writeFile(join(root, 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20)\nproject(calculator LANGUAGES CXX)\nadd_executable(calculator main.cpp)\n')
+    await writeFile(join(root, 'main.cpp'), '#include <iostream>\nint main(){std::cout << (6 * 7) << std::endl;}\n')
+    await enterApp(page)
+    await enterCode(page)
+    await page.evaluate(path => window.desktopApi.codefs.openFolder({path}),root)
+    const dialog = page.locator('.trustflow-dialog')
+    await dialog.getByRole('button',{name:'Keep read-only'}).click()
+    await page.locator('.icon-rail').getByRole('button',{name:/^(AI Agent|Chat|Agent)$/i}).click()
+    const side = page.locator('.right-panel')
+    const settings = side.getByRole('tab',{name:'Settings',exact:true})
+    if (!await settings.isVisible()) await side.locator('button').first().click()
+    await settings.click()
+    await page.getByRole('tab',{name:'Environment',exact:true}).click()
+    const languages = page.locator('#env-tabpanel-languages')
+    const cpp = languages.locator('.lang-card').filter({hasText:'C / C++'})
+    await expect(cpp).toBeVisible({timeout:60_000})
+    await languages.getByRole('button',{name:'Project setup',exact:true}).first().click()
+    await dialog.getByRole('button',{name:'Trust folder',exact:true}).click()
+    const compiler = dialog.locator('.trustflow-row').filter({hasText:/WinLibs|C \/ C\+\+ \(GCC/}).first()
+    await expect(compiler).toBeVisible()
+    if (process.env.SXCLAW_VERIFY_CPP_INSTALL === '1') {
+      await compiler.getByRole('checkbox').check()
+      await dialog.getByRole('button',{name:'Approve selected tools'}).click()
+      await expect(compiler).toHaveAttribute('data-state','ready',{timeout:720_000})
+      const result = await page.evaluate(() => window.desktopApi.env.languageToolchains())
+      expect(result.ok && result.data.languages.find(row=>row.id==='cpp')?.state).toBe('ready')
+    }
+    await page.screenshot({path:info.outputPath('calculator-setup.png')})
+  } finally {
+    await closeApp(app)
+    await rm(root,{recursive:true,force:true})
+  }
+})

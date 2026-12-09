@@ -4,9 +4,9 @@ extends: ./electron-builder.yml
 electronDist: build/electron-package-runtime
 afterSign: scripts/check-packaged-runtime.cjs
 directories:
-  output: release/windows-0.1.18-polish
+  output: release/windows-0.1.19-ide
 extraMetadata:
-  version: 0.1.18
+  version: 0.1.19
 files:
   - out/**/*
   - package.json

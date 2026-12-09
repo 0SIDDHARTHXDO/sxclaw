@@ -4798,6 +4798,10 @@ function registerIpcHandlers(
     }
   })
 
+  handle(IPC_CHANNELS.codeAgentReconnect, () => {
+    try { return codeAgentPermissionResultSchema.parse({ ok: true, data: codeAgent.reconnect() }) }
+    catch (error) { return codeAgentPermissionResultSchema.parse({ ok: false, error: codeAgentError(error) }) }
+  })
   handle(IPC_CHANNELS.codeAgentGetPermission, () => {
     try {
       return codeAgentPermissionResultSchema.parse({ ok: true, data: codeAgent.getPermission() })
@@ -6524,8 +6528,17 @@ function registerIpcHandlers(
     })
   }
   handle(IPC_CHANNELS.envCatalogStatus, () => catalogStatusResult())
-  handle(IPC_CHANNELS.languageToolchains, async () =>
-    languageToolchainListResultSchema.parse({ ok: true, data: await languageToolchains.list() }))
+  handle(IPC_CHANNELS.languageToolchains, async event => {
+    const data = await languageToolchains.list()
+    const owner = managedByWebContents.get(event.sender.id)
+    const scope = owner && setupScope(owner.id)
+    const installed = scope ? projectSetup.installedLanguages(scope) : []
+    const languages = data.languages.map(row => {
+      const tool = installed.find(item => item.id === row.id)
+      return tool ? { ...row, state: 'ready', version: tool.version, path: tool.path } : row
+    })
+    return languageToolchainListResultSchema.parse({ ok: true, data: { ...data, languages } })
+  })
   handle(IPC_CHANNELS.languageInstall, async (_event, input: unknown) => {
     const parsed = languageInstallInputSchema.safeParse(input)
     if (!parsed.success) {
@@ -9783,6 +9796,7 @@ if (!hasSingleInstanceLock) {
           return
         }
         for (const state of states) {
+          state.services?.codeAgent.checkpointForQuit()
           state.allowClose = true
           saveWindowBounds(state)
         }

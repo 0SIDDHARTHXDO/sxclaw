@@ -12,7 +12,11 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from 'playwright/test'
-import { closeApp, enterApp, launchApp } from './harness'
+import { closeApp, enterApp, enterCode, openFolder, launchApp } from './harness'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chooseCustomOption } from './custom-select'
 
 /** A reply that exercises headings, a list, a fenced block and a table. */
 const RICH_REPLY = [
@@ -83,7 +87,8 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
         connection: 'keep-alive'
       })
       if (model === 'fixture-slow' && lastMessage.includes('Stream something long')) {
-        const words = Array.from({ length: 40 }, (_, index) => `part${String(index)} `)
+        const separator = lastMessage.includes('calculator') ? '\n\n' : ' '
+        const words = Array.from({ length: 40 }, (_, index) => `part${index}${separator}`)
         let sent = 0
         const timer = setInterval(() => {
           if (sent >= words.length || response.destroyed) {
@@ -256,5 +261,56 @@ test('Stop ends a streaming reply and the UI reports it as stopped', async () =>
   } finally {
     await closeApp(running)
     server.close()
+  }
+})
+
+
+test('IDE Code chat reattaches after reload and retains the finished conversation', async ({}, info) => {
+  test.setTimeout(300_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-calc-history-'))
+  const fixture = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    const page = running.page
+    await writeFile(join(root, 'main.cpp'), 'int main(){return 0;}')
+    await configureProvider(page, fixture.baseUrl, 'fixture-slow')
+    await enterCode(page)
+    await openFolder(page, root)
+    const dock = page.locator('.code-ai-dock')
+    const showDock = async () => { if (!await dock.isVisible()) await page.getByRole('button', {name:'Toggle AI dock'}).click() }
+    await showDock()
+    const mode = dock.getByRole('button', {name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page, mode, 'code')
+    const agent = page.locator('.code-agent-panel')
+    await agent.locator('textarea').fill('Stream something long about this calculator')
+    await agent.locator('.code-agent-run').click()
+    await expect(agent.locator('.code-agent-stream')).toContainText('part0')
+    await expect(agent).not.toContainText('No completed response was saved')
+    await page.reload()
+    const offline = page.getByRole('button', {name:/continue offline/i})
+    await expect(offline.or(page.locator('.app-shell')).first()).toBeVisible({timeout:45_000})
+    if (await offline.isVisible()) await enterApp(page)
+    await enterCode(page)
+    await showDock()
+    await expect(agent.locator('.code-agent-history')).toContainText('part39', {timeout:45_000})
+    await expect(agent.getByRole('button',{name:'Agent conversation',exact:true})).toBeVisible()
+    const transcript = agent.getByRole('region', {name:'Conversation', exact:true})
+    await transcript.focus()
+    await transcript.press('Home')
+    await expect.poll(() => transcript.evaluate(node => node.scrollTop)).toBe(0)
+    await transcript.press('End')
+    await expect.poll(() => transcript.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
+    await expect(agent.locator('textarea')).toBeInViewport()
+    await page.screenshot({path: info.outputPath('restored-conversation.png')})
+    await agent.getByRole('button',{name:'New',exact:true}).click()
+    const history = agent.getByRole('button',{name:'Agent conversation',exact:true})
+    await history.click()
+    await page.getByRole('option',{name:/Stream something long/}).click()
+    await expect(agent.locator('.code-agent-history')).toContainText('part39')
+  } finally {
+    await closeApp(running)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root, {recursive:true,force:true})
   }
 })

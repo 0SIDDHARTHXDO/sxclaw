@@ -834,6 +834,7 @@ export const en = {
   codeProjectLanguage: "Language",
   codeProjectTools: "Tools used by this workflow",
   codeProjectFirstFile: "Starting file",
+  codeProjectSetup: 'Project setup',
   codeProjectSetupNote: "Your workspace adapts to the project. Review missing tools in Project setup before building or debugging.",
   codeProjectCreateFailed: "The project could not be created. Try again.",
   codeNewProjectHint: 'Choose a template, name the folder, then pick where to create it.',

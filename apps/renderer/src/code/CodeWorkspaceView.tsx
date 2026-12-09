@@ -181,7 +181,6 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
         useEditorDraft.setState({ current: event, newPath: event.file.kind === 'create' ? event.file.path : null })
         if (previous?.id !== event.id || previous.file?.path !== event.file.path) {
           setWebPreview(null)
-          code.openAIDock()
           if (event.file.kind !== 'create') {
             code.setFocusedGroup('primary')
             void code.requestReveal(event.file.path, event.file.line, 1)

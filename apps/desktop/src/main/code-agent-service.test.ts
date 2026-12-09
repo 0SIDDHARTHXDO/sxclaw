@@ -244,6 +244,30 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(adapter.requests[0]?.tools?.some(tool => ['run_task', 'verify', 'browser_verify', 'browser_open', 'browser_act'].includes(tool.name))).toBe(false)
   })
 
+  it('reattaches an active turn and consumes a restart checkpoint once for the same owner', async () => {
+    const adapter = new ScriptedModelAdapter([{ kind: 'finish' }, { kind: 'finish' }],
+      async (index, signal) => { if (index === 0) await waitForAbort(signal) })
+    let owner = 'original owner'
+    const { service, events } = createHarness(adapter, {}, {
+      getOwnerIdentity: () => owner, getWorkspaceTrust: () => 'trusted'
+    })
+    const { turnId, sessionId } = service.start(startInput('Finish the calculator'))
+    await waitFor(() => adapter.requests[0])
+    expect(service.reconnect().activeTurn).toMatchObject({ turnId, sessionId })
+    service.checkpointForQuit()
+    service.shutdown()
+    await waitFor(() => findDone(events, turnId))
+    owner = 'different owner'
+    expect(service.reconnect().activeTurn).toBeUndefined()
+    owner = 'original owner'
+    const next = service.reconnect().activeTurn!
+    expect(next.sessionId).toBe(sessionId)
+    expect(next.turnId).not.toBe(turnId)
+    await waitFor(() => findDone(events, next.turnId))
+    expect(service.reconnect().activeTurn).toBeUndefined()
+    expect(adapter.requests).toHaveLength(2)
+  })
+
   it('forwards only guarded registry tools with the exact turn signal and run identity; bounds untrusted output', async () => {
     const execute = vi.fn(async () => ({ content: 'documentation '.repeat(5000), isError: false }))
     const adapter = new ScriptedModelAdapter([{ kind: 'tool', id: 'docs', name: 'web_fetch', args: { url: 'https://docs.example.test/' } }])

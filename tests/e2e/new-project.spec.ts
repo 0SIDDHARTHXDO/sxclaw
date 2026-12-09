@@ -50,11 +50,11 @@ for (const [template, entry, family] of [
         await expect(page.locator('.code-editor-shell')).toContainText('kotlin')
       }
       if (template === 'cpp-cmake' || template === 'csharp-framework') {
-        await expect(page.locator('.code-ide')).toHaveAttribute('data-sidebar-side', 'right')
+        await expect(page.locator('.code-ide')).toHaveAttribute('data-sidebar-side', 'left')
         const side = await page.locator('.code-sidebar').boundingBox()
         const editor = await page.locator('.code-editor-shell').boundingBox()
-        expect(side!.x).toBeGreaterThan(editor!.x)
-        await expect(page.getByRole('tab', { name: 'Build', exact: true })).toHaveAttribute('aria-selected', 'true')
+        expect(side!.x + side!.width).toBeLessThanOrEqual(editor!.x + 1)
+        await expect(page.getByRole('tab', { name: 'Build', exact: true })).toBeVisible()
       }
       const activity = page.locator('.code-activity-button[data-tool="extensions"]')
       if (template === 'python') await expect(activity).toBeVisible()

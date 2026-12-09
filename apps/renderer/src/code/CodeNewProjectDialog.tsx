@@ -32,7 +32,7 @@ export function CodeNewProjectDialog(
   const createProject = useCodeStore((state) => state.createProject)
   const [template, setTemplate] = useState<CodeProjectTemplate>(initialTemplate ?? 'node-ts')
   const [name, setName] = useState(initialName ?? '')
-  const [openInNewWindow, setOpenInNewWindow] = useState(false)
+  const [openInNewWindow, setOpenInNewWindow] = useState(() => useCodeStore.getState().workspace !== null)
   const [busy, setBusy] = useState(false)
   const [family, setFamily] = useState<ProjectFamily | 'all'>('all')
   const [query, setQuery] = useState('')

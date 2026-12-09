@@ -844,6 +844,7 @@ export const hi: Record<keyof typeof en, string> = {
   codeProjectLanguage: "भाषा",
   codeProjectTools: "इस काम के लिए टूल",
   codeProjectFirstFile: "शुरुआती फ़ाइल",
+  codeProjectSetup: 'प्रोजेक्ट सेटअप',
   codeProjectSetupNote: "वर्कस्पेस प्रोजेक्ट के अनुसार तैयार होगा। बिल्ड या डीबग से पहले Project setup में ज़रूरी टूल देखें।",
   codeProjectCreateFailed: "प्रोजेक्ट नहीं बन सका। फिर कोशिश करें।",
   codeNewProjectHint: 'एक टेम्पलेट चुनें, फ़ोल्डर का नाम दें, फिर तय करें कि उसे कहाँ बनाना है।',

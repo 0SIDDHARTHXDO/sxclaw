@@ -19,10 +19,6 @@ export const codeAgentSetPermissionInputSchema = z.object({
   level: codePermissionLevelSchema
 }).strict()
 
-export const codeAgentPermissionSchema = z.object({
-  level: codePermissionLevelSchema
-}).strict()
-
 /** One checklist item in the visible plan (§7.8). */
 export const codeAgentPlanItemSchema = z.object({
   id: z.uuid(),
@@ -99,6 +95,14 @@ export const codeAgentAuditResultSchema = z.object({
 
 /** The agent's run state (§7.7). */
 export const codeAgentTurnStateSchema = z.enum(['planning', 'running', 'awaiting-approval', 'paused', 'stopped', 'completed', 'failed'])
+export const codeAgentPermissionSchema = z.object({
+  level: codePermissionLevelSchema,
+  activeTurn: z.object({
+    turnId: z.uuid(), sessionId: z.uuid(), state: codeAgentTurnStateSchema,
+    content: z.string().max(400_000), plan: z.array(codeAgentPlanItemSchema).max(64)
+  }).optional()
+}).strict()
+
 
 /** Events pushed from main during a turn. */
 export const codeAgentEventSchema = z.discriminatedUnion('type', [

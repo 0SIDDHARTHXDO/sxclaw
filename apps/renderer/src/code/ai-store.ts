@@ -82,6 +82,7 @@ export const useAIDockStore = create<AIDockState>((set, get) => {
   let sessionsTailLoaded = false
   let messageRequest = 0
   let contextRequest = 0
+  let loadedWorkspace: string | null | undefined
   let workspaceGeneration = 0
   let hydrating: Promise<void> | null = null
   let queuedEvents: CodeChatEvent[] = []
@@ -337,11 +338,14 @@ export const useAIDockStore = create<AIDockState>((set, get) => {
     toggleContextOption: key => { contextRequest++; set(state => ({ contextOptions: { ...state.contextOptions, [key]: !state.contextOptions[key] }, review: null })) },
     seedComposer: composerSeed => set({ composerSeed }), clearComposerSeed: () => set({ composerSeed: null }),
     resetForWorkspace: async () => {
+      const path = useCodeStore.getState().workspace?.path ?? null
+      if (loadedWorkspace === path) return
+      loadedWorkspace = path
       workspaceGeneration++; sessionRequest++; messageRequest++; contextRequest++; messagesTailLoaded = false; sessionsTailLoaded = false; queuedEvents = []
       set({ sessionId: null, messages: [], messagesCursor: null, messagesLoading: false, sessions: [], sessionsCursor: null, sessionsQuery: '', streamingText: '', activities: [], turnId: null, sending: false, context: [], review: null, lastUsage: null, error: null })
       await get().refreshSessions()
       const first = get().sessions[0]
-      if (first !== undefined) await get().openSession(first.id)
+      if (first !== undefined && get().mode === 'chat') await get().openSession(first.id)
     },
     stop: async () => { const turnId = get().turnId; if (turnId !== null) await window.desktopApi.codechat.stop({ turnId }) },
     dismissError: () => set({ error: null })

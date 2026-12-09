@@ -427,6 +427,11 @@ export class ProjectSetupService {
     const tools = this.#installations.get(key)
     return tools === undefined ? undefined : new Map([...tools].filter(([, tool]) => this.#healthy(key, tool)))
   }
+  installedLanguages(scope: ProjectSetupScope) {
+    return [...(this.#snapshotTools(scope)?.values() ?? [])].map(({ tool, executable, version }) => ({
+      id: tool === 'jdk' ? 'java' : tool, path: executable, version
+    }))
+  }
   environmentSnapshot(scope: ProjectSetupScope): Record<string, string> {
     return this.#environmentFor(this.#snapshotTools(scope))
   }

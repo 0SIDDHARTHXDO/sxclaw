@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, Download, Loader2, Ref
 import type { CodeProjectDescriptor, LanguageId, LanguageToolchain, LanguageToolchainListData } from '@openassist/shared-contracts'
 import { en } from '../locales/en'
 import { useCodeStore } from '../code/code-store'
+import { OPEN_PROJECT_SETUP_EVENT } from '../code/WorkspaceTrustFlow'
 import { scopeLanguages, type ProjectKind } from '../code/project-toolchains'
 
 /**
@@ -110,7 +111,10 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
   React.useEffect(() => {
     alive.current = true
     void load(true)
+    const refresh = () => { void load(false) }
+    window.addEventListener('openassist:project-setup-changed', refresh)
     return () => {
+      window.removeEventListener('openassist:project-setup-changed', refresh)
       alive.current = false
       if (timer.current !== null) clearTimeout(timer.current)
     }
@@ -128,31 +132,6 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
     }
   }, [anyInstalling, load, state.data])
 
-  const runInstall = async (id: LanguageId): Promise<void> => {
-    setState((current) => ({ ...current, pending: id }))
-    try {
-      const result = await window.desktopApi.env.installLanguage({ id })
-      if (!alive.current) return
-      if (!result.ok) {
-        setState((current) => ({ ...current, pending: null, error: result.error.message }))
-        return
-      }
-      if (result.data.started === false && result.data.reason !== null) {
-        setState((current) => ({ ...current, pending: null, error: result.data.reason }))
-      } else {
-        setState((current) => ({ ...current, pending: null }))
-      }
-      await load(false)
-    } catch (caught) {
-      if (!alive.current) return
-      setState((current) => ({
-        ...current,
-        pending: null,
-        error: caught instanceof Error ? caught.message : text.langInstallFailed
-      }))
-    }
-  }
-
   const cancelInstall = async (id: LanguageId): Promise<void> => {
     setState((current) => ({ ...current, pending: id }))
     try {
@@ -165,42 +144,7 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
     await load(false)
   }
 
-  const installMissing = async (): Promise<void> => {
-    setState((current) => ({ ...current, busy: true }))
-    try {
-      const result = await window.desktopApi.env.installMissingLanguages()
-      if (!alive.current) return
-      if (!result.ok) setState((current) => ({ ...current, busy: false, error: result.error.message }))
-      else if (result.data.started === false && result.data.reason !== null) {
-        setState((current) => ({ ...current, busy: false }))
-      }
-      await load(false)
-    } catch (caught) {
-      if (!alive.current) return
-      setState((current) => ({
-        ...current,
-        busy: false,
-        error: caught instanceof Error ? caught.message : text.langInstallFailed
-      }))
-    }
-  }
-
-  const toggleAuto = async (): Promise<void> => {
-    const enabled = !(state.data?.autoInstall ?? true)
-    setState((current) => ({
-      ...current,
-      data: current.data === null ? null : { ...current.data, autoInstall: enabled }
-    }))
-    try {
-      const result = await window.desktopApi.env.setLanguageAutoInstall({ enabled })
-      if (!result.ok) await load(false)
-    } catch {
-      await load(false)
-    }
-  }
-
   const data = state.data
-  const missing = data?.languages.filter((language) => language.state === 'missing' && language.packageId !== null) ?? []
   const ready = data?.languages.filter((language) => language.state === 'ready').length ?? 0
   const scoped = data === null
     ? null
@@ -212,6 +156,7 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
     : !scoped.scoped || showAll
       ? [...scoped.needed, ...scoped.other]
       : scoped.needed
+  const reviewSetup = () => window.dispatchEvent(new Event(OPEN_PROJECT_SETUP_EVENT))
   const hiddenCount = scoped?.other.length ?? 0
 
   return (
@@ -236,26 +181,16 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
             <button
               type="button"
               className="lang-primary"
-              onClick={() => { void installMissing() }}
-              disabled={missing.length === 0 || state.busy}
+              onClick={() => { reviewSetup() }}
+              disabled={!hasWorkspace || state.busy}
             >
               <Download size={12} aria-hidden="true" />
-              {missing.length === 0 ? text.langAllInstalled : text.langInstallAll.replace('{count}', String(missing.length))}
+              {text.codeProjectSetup}
             </button>
           </div>
         </header>
 
-        <label className="lang-auto">
-          <input
-            type="checkbox"
-            checked={data?.autoInstall ?? true}
-            onChange={() => { void toggleAuto() }}
-          />
-          <span>
-            <strong>{text.langAutoInstall}</strong>
-            <small>{text.langAutoInstallHint}</small>
-          </span>
-        </label>
+
 
         {scoped !== null && scoped.scoped && (
           <p className="lang-scope" data-scope={showAll ? 'all' : 'project'}>
@@ -324,9 +259,7 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
                 <div>
                   <dt>{text.langInstallLabel}</dt>
                   <dd>
-                    {language.installKind === 'winget'
-                      ? text.langViaWinget.replace('{size}', language.sizeMb === null ? '—' : `~${language.sizeMb} MB`)
-                      : text.langViaManual}
+                    {hasWorkspace && scoped?.needed.some(item => item.id === language.id) ? text.codeProjectSetup : text.langViaManual}
                   </dd>
                 </div>
               </dl>
@@ -361,15 +294,15 @@ export function LanguageToolchainsPanel({ text }: LanguageToolchainsPanelProps):
                     {text.langReadyHint}
                   </span>
                 )}
-                {language.state === 'missing' && language.packageId !== null && (
+                {language.state !== 'ready' && language.state !== 'installing' && hasWorkspace && scoped?.needed.some(item => item.id === language.id) && (
                   <button
                     type="button"
                     className="lang-primary"
-                    onClick={() => { void runInstall(language.id) }}
-                    disabled={state.pending !== null || data.installerAvailable === false}
+                    onClick={() => { reviewSetup() }}
+                    disabled={state.busy}
                   >
                     <Download size={12} aria-hidden="true" />
-                    {text.langInstall.replace('{name}', language.label)}
+                    {text.codeProjectSetup}
                   </button>
                 )}
                 {language.state === 'installing' && (

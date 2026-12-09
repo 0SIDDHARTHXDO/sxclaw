@@ -1060,6 +1060,7 @@ export const IPC_CHANNELS = {
   codeAgentStop: 'code-agent:stop',
   codeAgentPause: 'code-agent:pause',
   codeAgentResume: 'code-agent:resume',
+  codeAgentReconnect: 'code-agent:reconnect',
   codeAgentGetPermission: 'code-agent:get-permission',
   codeAgentSetPermission: 'code-agent:set-permission',
   codeAgentListAudit: 'code-agent:list-audit',
@@ -2672,6 +2673,7 @@ export interface DesktopApi {
     stop: (input: CodeAgentTurnIdInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     pause: (input: CodeAgentTurnIdInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     resume: (input: CodeAgentTurnIdInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
+    reconnect: () => Promise<ReturnType<typeof codeAgentPermissionResultSchema.parse>>
     getPermission: () => Promise<ReturnType<typeof codeAgentPermissionResultSchema.parse>>
     setPermission: (input: CodeAgentSetPermissionInput) => Promise<ReturnType<typeof codeAgentPermissionResultSchema.parse>>
     listAudit: (input: CodeAgentAuditListInput) => Promise<ReturnType<typeof codeAgentAuditResultOkSchema.parse>>

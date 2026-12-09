@@ -90,7 +90,6 @@ function auditTime(at: number): string {
 }
 
 export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Element {
-  const models = useAIDockStore((state) => state.models)
   const modelRef = useAIDockStore((state) => state.modelRef)
   const profile = useAIDockStore((state) => state.profile)
   const reasoning = useAIDockStore((state) => state.reasoning)
@@ -208,8 +207,8 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
   return (
     <div className="code-agent-panel" aria-label={text.codeAgentTitle} data-active={active || undefined} data-state={turnState ?? undefined}>
-      <details className="ide-chat-options"><summary>Conversation settings</summary>
-      <div className="code-agent-perm-row">
+      <div className="code-agent-perm-row ide-agent-history-bar">
+        <History size={16} aria-hidden="true" />
         <NativeSelect aria-label="Agent conversation" value={sessionId ?? ''} disabled={active} onChange={event => { if (event.target.value) void openSession(event.target.value); else newSession() }}>
           <option value="">New Agent conversation</option>
           {sessions.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
@@ -217,6 +216,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         <button type="button" disabled={active} onClick={newSession}>New</button>
         {sessionsCursor && <button type="button" disabled={active} onClick={() => void refreshSessions(true)}>Load older conversations</button>}
       </div>
+      <details className="ide-chat-options"><summary>Conversation settings</summary>
       <div className="code-agent-perm-row">
         <ShieldCheck size={13} />
         <span className="code-agent-perm-label">{text.codeAgentPermission}</span>
@@ -236,11 +236,6 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       <p id={permHintId} className="code-agent-perm-hint">{text.codeAgentPermHint}</p>
 
       </details>
-      <div className="code-agent-status" data-state={turnState ?? 'idle'}>
-        {active && <Loader size={12} className="code-spin" />}
-        <span>{stateLabel}</span>
-      </div>
-
       <div className="ide-agent-scroll" role="region" aria-label="Conversation" tabIndex={0} ref={transcript} onScroll={event => {
         const node = event.currentTarget
         follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48
@@ -266,6 +261,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       <section aria-label="Agent conversation history" className="code-agent-history">
         {messagesCursor && <button type="button" disabled={historyLoading} onClick={() => void loadMessages(true)}>Load older messages</button>}
         {messages.map((message, index) => {
+          if (active && index === messages.length - 1 && message.role === 'assistant' && message.interrupted) return null
           const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
           return <article key={message.id} className="code-agent-summary" data-role={message.role}>
           <strong>{message.role === 'user' ? 'You' : 'Agent'}</strong>
@@ -275,6 +271,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
             <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
           </div>}
+          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning })}>Continue task</button>}
           {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
         </article>})}
       </section>
@@ -285,19 +282,21 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             <p>{text.codeAgentEmpty}</p>
           </div>
         )}
+        {activities.length > 0 && <details className="agent-step-list"><summary>{activities.length} steps · {activities.at(-1)?.label}</summary>
         {activities.map((activity) => (
           <div key={activity.id} className="code-agent-activity-row" data-kind={activity.kind}>
             <span className="code-agent-activity-icon" aria-hidden="true"><ActivityGlyph kind={glyphForActivityKind(activity.kind)} size={13} /></span>
             <span className="code-agent-activity-label">{activity.label}</span>
           </div>
         ))}
+        </details>}
         {active && streamingText.length > 0 && (
           <div className="code-agent-stream">
             {streamingText}
             <span className="code-ai-cursor" aria-hidden="true">▍</span>
           </div>
         )}
-        {!active && summary.length > 0 && (
+        {!active && summary.length > 0 && !messages.some(message => message.role === 'assistant' && message.content === summary) && (
           <div className="code-agent-summary">{summary}</div>
         )}
         {!active && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
@@ -382,7 +381,13 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       )}
 
       </div>
+      <div className="code-agent-status" data-state={turnState ?? 'idle'}>
+        {active && <Loader size={12} className="code-spin" />}
+        <span>{stateLabel}</span>
+      </div>
       <div className="code-agent-controls">
+
+
         {active ? (
           <>
             {paused ? (
@@ -455,12 +460,6 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           {text.needsProvider}{' '}
           <button type="button" className="code-ai-setup-link" onClick={openModelSetup}>{text.modelSetup}</button>
         </p>
-      )}
-      {models.length > 0 && modelRef !== null && (
-        <p className="code-agent-model-note">{text.codeAgentModelNote}</p>
-      )}
-      {permissionLevel === 'execute' && (
-        <p className="code-agent-verify-note">{text.codeAgentVerifyNote}</p>
       )}
     </div>
   )

@@ -59,7 +59,7 @@ import type {
   Workspace
 } from '@openassist/shared-contracts'
 import { assertSafeUrl, envCheckTool, resolveWorkspacePath } from '@openassist/tools'
-import { codePatchOpSchema, codeSettingsSchema, defaultCodeSettings, buildTurnUsage } from '@openassist/shared-contracts'
+import { codeAgentStartInputSchema, codePatchOpSchema, codeSettingsSchema, defaultCodeSettings, buildTurnUsage } from '@openassist/shared-contracts'
 import type { ApprovalGateway } from './approval-gateway'
 import type { CodeWorkspaceService } from './code-workspace-service'
 import type { CodePatchService } from './code-patch-service'
@@ -136,6 +136,7 @@ interface TurnInternal {
   readonly controller: AbortController
   readonly sessionId: string
   readonly assistantMessageId: string
+  state: Extract<CodeAgentEvent, { type: 'state' }>['state']
   content: string
   lastPersistedAt: number
   readonly patchIds: string[]
@@ -333,8 +334,50 @@ ${brief}`
 
   // ── Permission level (§7.4) ─────────────────────────────────────────────────
 
-  getPermission(): { level: CodePermissionLevel } {
-    return { level: this.#currentLevel() }
+  checkpointForQuit(): void {
+    const owner = this.#options.getOwnerIdentity?.()
+    if (!owner) return
+    for (const turn of this.#turns.values()) {
+      if (turn.ownerIdentity !== owner || turn.controller.signal.aborted || turn.paused ||
+          !['planning', 'running'].includes(turn.state)) continue
+      const session = this.#options.database.codeChat.getSession(turn.sessionId)
+      if (!session?.modelRef) continue
+      this.#saveTranscript(turn, turn.content, true)
+      this.#options.database.settings.set('codeagent.restart.' + owner, {
+        sessionId: turn.sessionId, modelRef: session.modelRef, profile: turn.profile,
+        reasoning: turn.runOptions.reasoning, context: [],
+        message: 'Continue this task after the application restarted. Inspect current files, build output and pending proposals first. Skip work already completed. Ask before repeating a consequential action with an unknown result.'
+      })
+    }
+  }
+
+  reconnect() {
+    const snapshot = this.getPermission()
+    const owner = this.#options.getOwnerIdentity?.()
+    if (snapshot.activeTurn || !owner || !this.#options.getWorkspace() || this.#options.getWorkspaceTrust?.() !== 'trusted') return snapshot
+    const key = 'codeagent.restart.' + owner
+    const saved = this.#options.database.settings.get(key, { parse: value => codeAgentStartInputSchema.safeParse(value) })
+    if (saved?.success && saved.data.sessionId) {
+      const latest = this.#options.database.codeChat.listMessagesPage(saved.data.sessionId, { limit: 1 }).items[0]
+      this.#options.database.settings.set(key, null)
+      if (latest?.role === 'assistant' && latest.interrupted) {
+        this.start(saved.data, { ...(saved.data.profile ? { profile: saved.data.profile } : {}), ...(saved.data.reasoning ? { reasoning: saved.data.reasoning } : {}) })
+        return this.getPermission()
+      }
+    }
+    return snapshot
+  }
+
+  getPermission() {
+    const level = this.#currentLevel()
+    const workspace = this.#options.getWorkspace()?.path
+    const owner = this.#options.getOwnerIdentity?.() ?? null
+    for (const [turnId, turn] of this.#turns) {
+      if (turn.workspacePath === workspace && turn.ownerIdentity === owner && !turn.controller.signal.aborted) {
+        return { level, activeTurn: { turnId, sessionId: turn.sessionId, state: turn.state, content: turn.content, plan: turn.plan } }
+      }
+    }
+    return { level }
   }
 
   setPermission(level: CodePermissionLevel): { level: CodePermissionLevel } {
@@ -409,6 +452,7 @@ ${brief}`
       controller,
       sessionId,
       assistantMessageId,
+      state: 'planning',
       content: '',
       lastPersistedAt: now,
       patchIds: [],
@@ -566,7 +610,7 @@ ${brief}`
       )
 
       const usage = buildTurnUsage(result.usage, Date.now() - startedAt)
-      this.#saveTranscript(turn, result.text, result.status !== 'completed', usage, result.status === 'failed' ? result.error : undefined)
+      this.#saveTranscript(turn, result.text || turn.content, result.status !== 'completed', usage, result.status === 'failed' ? result.error : undefined)
       const patchIds = this.#turns.get(turnId)?.patchIds ?? []
       if (result.status === 'aborted') {
         this.#audit(turnId, 'turn.done', 'Turn stopped by the user', { outcome: 'stopped', patchCount: patchIds.length })
@@ -1492,6 +1536,8 @@ ${brief}`
 
   #emitEvent(event: CodeAgentEvent): void {
     if (event.type === 'state') {
+      const turn = this.#turns.get(event.turnId)
+      if (turn) turn.state = event.state
       const types = { planning: 'run.planning', running: 'run.resumed', paused: 'run.paused', 'awaiting-approval': 'approval.requested' } as const
       if (event.state in types) this.#ledger(event.turnId, types[event.state as keyof typeof types])
     } else if (event.type === 'plan') {

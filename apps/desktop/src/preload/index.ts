@@ -2499,6 +2499,7 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeAgentResume, validated)
       return emptyOkResultSchema.parse(response)
     },
+    reconnect: async () => codeAgentPermissionResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.codeAgentReconnect)),
     getPermission: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeAgentGetPermission)
       return codeAgentPermissionResultSchema.parse(response)

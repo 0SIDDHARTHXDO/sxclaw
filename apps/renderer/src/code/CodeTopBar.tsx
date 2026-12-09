@@ -17,6 +17,7 @@ import { usePatchStore } from './patch-store'
 import { useCommandPalette } from './command-palette-store'
 import { CodeLayoutMenu } from './CodeLayoutMenu'
 import { CodeWorkspaceSwitcher } from './CodeWorkspaceSwitcher'
+import { CodeNewProjectDialog } from './CodeNewProjectDialog'
 import { CodeProjectMenu } from './CodeProjectMenu'
 import { KIND_LABEL } from './language-tool'
 import { workspaceFamily } from './WorkspaceTools'
@@ -25,6 +26,7 @@ import { focusedEditorPath } from './run-editor-file'
 type LocalizedText = Record<keyof typeof en, string>
 
 export function CodeTopBar({ text, onPreview }: { text: LocalizedText; onPreview: (root: string, url: string) => void }): React.JSX.Element {
+  const [creating, setCreating] = useState(false)
   const workspace = useCodeStore((state) => state.workspace)
   const sidebarSide = useCodeStore((state) => state.sidebarSide)
   const sidebarCollapsed = useCodeStore((state) => state.sidebarCollapsed)
@@ -155,6 +157,7 @@ export function CodeTopBar({ text, onPreview }: { text: LocalizedText; onPreview
           <Command size={15} />
         </button>
         <CodeLayoutMenu text={text} />
+        <button className="code-text-button" onClick={() => setCreating(true)}>{text.codeNewProject}</button>
         <CodeProjectMenu text={text} />
         <button
           className="code-text-button code-run-file"
@@ -210,6 +213,7 @@ export function CodeTopBar({ text, onPreview }: { text: LocalizedText; onPreview
           <X size={15} />
         </button>
       </div>
+      {creating && <CodeNewProjectDialog text={text} onClose={() => setCreating(false)} />}
     </header>
   )
 }
