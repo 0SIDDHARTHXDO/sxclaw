@@ -1,0 +1,8 @@
+{
+  "version": "0.1.19",
+  "assetId": 854661397,
+  "filename": "SXCLAW-Setup-0.1.19-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.19 for Windows\r\n\r\n- The IDE now puts conversation history and New chat above the transcript. Expand the steps when you want tool details. Streamed replies and saved messages appear in the same conversation.\r\n- Return to a running coding task after changing sections or reloading the window. On normal application quit, eligible coding turns save a restart checkpoint for the same owner and trusted workspace.\r\n- Create another project directly from the IDE. Its default opens a separate project window so you can keep working in the first.\r\n- The Languages panel opens the current project's setup review for missing C++ tools. Approved project compilers appear as ready after verification.",
+  "size": 285565571,
+  "sha512": "Qhy+12c9+XTI6jHw/t4LcNAvm/GEQJ5ThVdNUn5gPyM+Sp6fer3ZMXMSxO8FdIsLGpd1wWWK7Aw1AnUji+vKmQ=="
+}
