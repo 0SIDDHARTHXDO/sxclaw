@@ -18,8 +18,48 @@ import { probeNativeProjectTool, projectToolDestination, type ProjectToolInstall
 import { spawnTool } from './android-process'
 import { applyAndroidWrapperRepair, planAndroidWrapperRepair, type AndroidWrapperRepair } from './android-gradle'
 import { generateAndroidWrapperFiles } from './android-wrapper-generation'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+
+// CMake declares a language dialect (for example c++20), independently of the
+// compiler's release number. Verify the requested dialect with the approved compiler.
+function cppDialect(tool: string, constraint: string | null): string | null {
+  return tool === 'cpp' && constraint && /^c\+\+(98|03|11|14|17|20|23|26)$/u.test(constraint) ? constraint : null
+}
+
+function matchesRequirement(tool: string, version: string, constraint: string | null): boolean {
+  return constraint === null || cppDialect(tool, constraint) !== null || compareVersionToConstraint(version, constraint) === 'satisfied'
+}
+
+async function verifyCppDialect(executable: string, dialect: string, signal: AbortSignal): Promise<void> {
+  const scratch = await mkdtemp(join(tmpdir(), 'sxclaw-cpp-standard-'))
+  try {
+    const source = join(scratch, 'standard.cpp')
+    await writeFile(source, '#include <vector>\nint main() { std::vector<int> values; return values.size(); }\n')
+    const result = await spawnTool(executable, ['-std=' + dialect, '-fsyntax-only', source], 30_000,
+      { SystemRoot: process.env.SystemRoot, PATH: dirname(executable), TEMP: scratch, TMP: scratch }, signal, scratch)
+    if (result.exitCode !== 0) throw new Error('The compiler cannot compile the project standard ' + dialect +
+      '. Select a compiler that supports it and retry Project setup. ' + result.stderr.slice(0, 600))
+  } finally { await rm(scratch, { recursive: true, force: true }) }
+}
+
+function cmakeSourceHint(root: string): string[] {
+  const file = join(root, 'CMakeLists.txt')
+  try {
+    const stat = lstatSync(file)
+    if (!stat.isFile() || stat.size > 256_000) return []
+    const source = readFileSync(file, 'utf8').replace(/#[^\r\n]*/gu, '')
+    const missing = new Set<string>()
+    for (const call of source.matchAll(/\b(?:add_library|add_executable)\s*\(\s*[\w.-]+([^()]*)\)/giu)) {
+      for (const token of (call[1] ?? '').matchAll(/(?:^|\s)(?:"([\w ./-]+\.(?:cpp|cxx|cc|c))"|([\w./-]+\.(?:cpp|cxx|cc|c)))(?=\s|$)/giu)) {
+        const path = token[1] ?? token[2]
+        if (path && !isAbsolute(path) && !path.split('/').includes('..') && !existsSync(join(root, path))) missing.add(path)
+      }
+    }
+    return missing.size ? ['Source files referenced by CMake: ' + [...missing].slice(0, 6).join(', ').slice(0, 380) +
+      '. These paths are absent from the source folder. If they are generated, run the generator. Otherwise restore the files or correct CMakeLists.txt, then configure again.'] : []
+  } catch { return [] }
+}
 
 /** Derived only from IPC sender + authenticated session + workspace trust repository. */
 export interface ProjectSetupScope { readonly workspacePath: string; readonly ownerId: string; readonly userId: string; readonly trusted: boolean }
@@ -85,6 +125,7 @@ export class ProjectSetupService {
     if (!stored || stored.scopeKey !== scopedKey(canonical)) return failure('This setup plan belongs to another workspace, window or user.')
     return stored
   }
+  readonly #verifiedDialects = new WeakMap<ProjectToolInstallation, Set<string>>()
   async plan(scope: ProjectSetupScope, input: { workspacePath: string }): Promise<ProjectSetupPlan> {
     const canonical = await this.#scope(scope)
     if (canonical.workspacePath !== await canonicalWorkspace(input.workspacePath)) return failure('Requested workspace does not match the sender.')
@@ -94,7 +135,8 @@ export class ProjectSetupService {
     if (active) return structuredClone(active.plan)
     const needed = [...new Set((this.#options.detect ?? detectWorkspaceToolchains)(canonical.workspacePath))]
     const constraints = this.#options.requirements?.(canonical.workspacePath) ?? []
-    const compatible = (tool: string, version: string): boolean => constraints.filter(requirement => requirement.ecosystem === tool && requirement.runtimeConstraint !== null).every(requirement => compareVersionToConstraint(version, requirement.runtimeConstraint) === 'satisfied')
+    const compatible = (tool: string, version: string): boolean => constraints.filter(requirement => requirement.ecosystem === tool && requirement.runtimeConstraint !== null).every(requirement => matchesRequirement(tool, version, requirement.runtimeConstraint))
+    const dialects = constraints.filter(row => row.ecosystem === 'cpp').map(row => cppDialect('cpp', row.runtimeConstraint)).filter((value): value is string => value !== null)
     const previous = this.#dependencyState.read(canonical.workspacePath)
     const entries: ProjectSetupEntry[] = []
     const installed = this.#installations.get(scopeKey)
@@ -172,7 +214,7 @@ export class ProjectSetupService {
         !projects.some(p => !p.buildSystems.includes('msbuild') && (language === 'cpp' ? p.kind === 'cpp' || p.kind === 'c' : p.kind === 'csharp'))) continue
       const catalog = LANGUAGE_CATALOG.find((row) => row.id === language)!
       const cached = installed?.get(language === 'java' ? 'jdk' : language)
-      if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version)) {
+      if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) {
         entries.push({ id: `existing-${language}`, tool: cached.tool, language, label: catalog.label, version: cached.version, action: 'probe', source: null, checksum: null, sizeBytes: 0, destination: cached.executable, licenses: [], dependencies: [], state: 'ready', bytes: 0, message: 'Already approved and probed in this workspace/window/user session; no reinstall or repeated probe is needed.' })
         continue
       }
@@ -200,9 +242,9 @@ export class ProjectSetupService {
       const candidates = PORTABLE_TOOL_MANIFEST.filter(row => row.tool === manifestTool && row.platform === platform && compatible(row.tool, row.version))
       const entry = candidates.find(row => row.tool !== 'jdk' || row.version.startsWith('21.')) ?? candidates[0]
       if (entry) entries.push(this.#downloadEntry(entry.id, storeKey, language))
-      else entries.push({ id: `manual-${language}`, tool: language, language, label: catalog.label, version: null, action: 'manual', source: catalog.downloadUrl, checksum: null, sizeBytes: null, destination: null, licenses: [], dependencies: [], state: 'unsupported', bytes: 0, message: language === 'python'
-        ? 'Python automatic setup is unsupported: no reviewed per-user official installer with real pip and venv verification is implemented. The embeddable distribution is not a normal project environment. Install full Python from the official source; no installer or Python readiness is claimed here.'
-        : 'No vetted portable artifact/probe for this host yet. Use the official source; no system installer or readiness is claimed.' })
+      else entries.push({ id: `manual-${language}`, tool: language, language, label: catalog.label, version: null, action: 'manual', source: catalog.downloadUrl, checksum: null, sizeBytes: null, destination: null, licenses: [], dependencies: [], state: 'unsupported', bytes: 0, message: 'No compatible automatic installer for ' + catalog.label + ' on ' + platform +
+          (constraints.some(row => row.ecosystem === manifestTool && row.runtimeConstraint) ? ' matching ' + constraints.filter(row => row.ecosystem === manifestTool && row.runtimeConstraint).map(row => row.runtimeConstraint).join(', ') : '') +
+          '. Open the official download, install a compatible version, then reopen Project setup.' })
     }
     // Android physical-device builds need no emulator or virtualization changes.
     const androidRoots = discoverAndroidProjects(canonical.workspacePath)
@@ -213,7 +255,7 @@ export class ProjectSetupService {
       if (java) for (const id of ['gradle-8.9', 'android-cmdline-15859902-win']) {
         const entry = this.#downloadEntry(id, storeKey, null)
         const cached = installed?.get(entry.tool)
-        if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version)) { entry.state = 'ready'; entry.version = cached.version; entry.message = 'Already approved and probed in this session; no repeated extraction is needed.' }
+        if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) { entry.state = 'ready'; entry.version = cached.version; entry.message = 'Already approved and probed in this session; no repeated extraction is needed.' }
         entry.dependencies = [java.id]
         entries.push(entry)
       }
@@ -233,6 +275,7 @@ export class ProjectSetupService {
     }
     const now = this.#now()
     const plan: ProjectSetupPlan = { id: randomUUID(), workspacePath: canonical.workspacePath, createdAt: now, expiresAt: now + TTL, state: 'review', entries, approvedEntryIds: [], notes: [
+      ...(needed.includes('cpp') || needed.includes('cmake') ? cmakeSourceHint(canonical.workspacePath) : []),
       'No automatic downloads or global PATH changes. Installation and probe commands run only for checked entries; project build scripts need separate approval.',
       'Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.',
       ...(android ? ['Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.', 'Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation.'] : []),
@@ -344,11 +387,22 @@ export class ProjectSetupService {
           entry.state = 'probing'
           result = await (this.#options.probeExisting ?? probeExistingTool)(entry.language!, stored.paths.get(entry.id)!, stored.controller.signal)
         } else result = await this.#options.provisioning.installProjectTool({ manifestId: entry.id, scopeKey: storageKey(stored.scope), environment, signal: stored.controller.signal, assertApproved,
-          progress: (patch) => { if (!stored.controller.signal.aborted && plan.state === 'running') Object.assign(entry, patch) } })
+          progress: (patch) => {
+            if (stored.controller.signal.aborted || plan.state !== 'running') return
+            Object.assign(entry, patch)
+            // Extraction and the portable probe can finish before the project dialect probe.
+            if (entry.state === 'ready') entry.state = 'probing'
+          } })
         await assertApproved()
         if (result.tool !== entry.tool || (entry.action === 'download' && result.version !== entry.version)) throw new Error('The tool result did not match the exact approved identity/version.')
         const requirements = this.#options.requirements?.(stored.scope.workspacePath) ?? []
-        if (requirements.some(requirement => requirement.ecosystem === result.tool && requirement.runtimeConstraint !== null && compareVersionToConstraint(result.version, requirement.runtimeConstraint) !== 'satisfied')) throw new Error('The verified tool does not satisfy the project’s current version constraints. No environment override was published.')
+        if (requirements.some(requirement => requirement.ecosystem === result.tool && requirement.runtimeConstraint !== null && !matchesRequirement(result.tool, result.version, requirement.runtimeConstraint))) throw new Error('The verified tool does not satisfy the project’s current version constraints. No environment override was published.')
+        if (result.tool === 'cpp') {
+          const dialects = new Set(requirements.filter(row => row.ecosystem === 'cpp').map(row => cppDialect('cpp', row.runtimeConstraint)).filter((value): value is string => value !== null))
+          for (const dialect of dialects) await verifyCppDialect(result.executable, dialect, stored.controller.signal)
+          await assertApproved()
+          this.#verifiedDialects.set(result, dialects)
+        }
         installed.set(result.tool, result)
         this.#installations.set(stored.scopeKey, installed)
         this.#fingerprints.set(`${stored.scopeKey}/${result.tool}`, projectToolFingerprint(result))

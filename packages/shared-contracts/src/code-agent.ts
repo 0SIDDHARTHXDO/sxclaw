@@ -68,8 +68,13 @@ export const codeAgentTurnIdInputSchema = z.object({
  * kind of action (a tool name, `approval`, `turn`, …). `hash`/`prevHash` link
  * the chain — the renderer shows them so a tampered trail is visible.
  */
+export const agentFileChangesSchema = z.object({
+  messageId: z.uuid(),
+  files: z.array(z.object({path: z.string().max(4096), addedLines: z.number().int().nonnegative(), removedLines: z.number().int().nonnegative()})).max(64)
+})
 export const codeAgentAuditEventSchema = z.object({
   id: z.string().min(1).max(120),
+  changes: agentFileChangesSchema.optional(),
   seq: z.number().int().positive(),
   turnId: z.string().max(120),
   type: z.string().min(1).max(80),

@@ -169,7 +169,12 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
   useEffect(() => {
     return window.desktopApi.codefs.onEvent((event) => {
       if (event.type === 'state') applyState(event.state)
-      else if (event.type === 'tree') noteTreeEvent()
+      else if (event.type === 'tree') {
+        noteTreeEvent()
+        if (event.origin === 'self') setPreviewRevision(value => value + 1)
+      } else if (event.type === 'web-preview') {
+        if (event.workspace === useCodeStore.getState().workspace?.path) setWebPreview({root: event.workspace, url: event.url})
+      }
       else {
         const code = useCodeStore.getState()
         if (event.workspace !== code.workspace?.path) return
@@ -180,7 +185,6 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
         }
         useEditorDraft.setState({ current: event, newPath: event.file.kind === 'create' ? event.file.path : null })
         if (previous?.id !== event.id || previous.file?.path !== event.file.path) {
-          setWebPreview(null)
           if (event.file.kind !== 'create') {
             code.setFocusedGroup('primary')
             void code.requestReveal(event.file.path, event.file.line, 1)
@@ -401,8 +405,8 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
             <CodeActivityBar text={text} />
             {sidebarSide === 'left' && sidebar}
             <div className="code-editor-column">
-            <div className="code-editor-shell">
-              <div style={{display: visiblePreview ? 'none' : 'contents'}}>
+            <div className="code-editor-shell" data-preview-open={!!visiblePreview}>
+              <div className="ide-source-frame">
                 <CodeEditorHost text={text} />
                 <CodeDesignerView text={text} />
               </div>

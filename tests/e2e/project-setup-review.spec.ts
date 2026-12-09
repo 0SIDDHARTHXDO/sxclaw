@@ -58,7 +58,7 @@ test('Languages opens the approved C++ setup for the current calculator project'
   const app = await launchApp()
   try {
     const { page } = app
-    await writeFile(join(root, 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20)\nproject(calculator LANGUAGES CXX)\nadd_executable(calculator main.cpp)\n')
+    await writeFile(join(root, 'CMakeLists.txt'), 'cmake_minimum_required(VERSION 3.20)\nproject(calculator LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 20)\nadd_executable(calculator main.cpp)\n')
     await writeFile(join(root, 'main.cpp'), '#include <iostream>\nint main(){std::cout << (6 * 7) << std::endl;}\n')
     await enterApp(page)
     await enterCode(page)

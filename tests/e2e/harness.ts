@@ -129,7 +129,8 @@ export const closeApp = async ({ app, profile }: Pick<RunningApp, 'app' | 'profi
       child.once('exit', onExit)
       timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)
     })
-    void app.close().catch(() => undefined)
+    // Keep the renderer connected so it can answer the app's unsaved-buffer check.
+    void app.evaluate(({ app }) => { setImmediate(() => app.quit()) }).catch(() => undefined)
     await exited
   }
   if (packagedExecutable && process.env.SXCLAW_PACKAGED_LOGS) {
@@ -191,12 +192,16 @@ export const declineWorkspaceSetup = async (page: Page): Promise<void> => {
   if (!trustBefore.ok) throw new Error(`Cannot read workspace trust: ${trustBefore.error.message}`)
   expect(trustBefore.data.workspaceAvailable).toBe(true)
   const receipt = `sxclaw.${trustBefore.data.trust === 'trusted' ? 'depsPrompt' : 'trustPrompt'}.dismissed.${workspacePath}`
-  await page.waitForFunction(({ path, key }) => {
+  const quietProject = trustBefore.data.trust === 'trusted' && await page.evaluate(async path => {
+    const result = await window.desktopApi.projectSetup.pending({workspacePath:path})
+    return result.ok && !result.data.dependencies.some(row => row.status !== 'deferred' && row.entry.action !== 'manual' && row.entry.state !== 'ready')
+  }, workspacePath)
+  await page.waitForFunction(({ path, key, quietProject }) => {
     const dialog = document.querySelector('.trustflow-dialog')
     const showingThisWorkspace = dialog instanceof HTMLElement && dialog.getClientRects().length > 0 &&
       dialog.querySelector('.trustflow-path code')?.textContent === path
-    return showingThisWorkspace || sessionStorage.getItem(key) === '1'
-  }, { path: workspacePath, key: receipt }, { timeout: 25_000 })
+    return showingThisWorkspace || quietProject || sessionStorage.getItem(key) === '1' || localStorage.getItem(key) === '1'
+  }, { path: workspacePath, key: receipt, quietProject }, { timeout: 25_000 })
 
   const dialog = page.locator('.trustflow-dialog')
   if (await dialog.isVisible()) {

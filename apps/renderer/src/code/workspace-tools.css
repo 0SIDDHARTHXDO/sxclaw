@@ -48,3 +48,8 @@
 
 .sx-runtime-icon { width:19px; height:19px; object-fit:contain; flex:none; }
 .sx-runtime-heading { margin:0; padding:12px; font-size:15px; color:var(--text-primary); }
+
+.ide-source-frame { display:contents; }
+.code-editor-shell[data-preview-open="true"] { display:grid; grid-template-rows:minmax(0,1fr) minmax(0,1fr); }
+.code-editor-shell[data-preview-open="true"] .ide-source-frame { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.code-editor-shell[data-preview-open="true"] .sx-web-preview { border-top:1px solid var(--border); }

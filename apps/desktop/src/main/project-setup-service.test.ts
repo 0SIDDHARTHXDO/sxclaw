@@ -279,3 +279,15 @@ it.runIf(process.env.SXCLAW_VERIFY_PYTHON === '1')('discovers the actual system 
   expect(result.entries.find(entry=>entry.language==='python')).toMatchObject({state:'ready'})
   expect((await service.environment(f.scope())).PATH).toContain('Python')
 })
+
+it('offers a Windows compiler for the C++20 language dialect of a calculator project', async () => {
+  const f = await fixture([])
+  await writeFile(join(f.root, 'CMakeLists.txt'), 'project(calculator LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 20)\n')
+  const service = new ProjectSetupService({
+    ...f.options, detect: () => ['cpp', 'cmake'],
+    requirements: () => [{ id: 'cpp-standard', workspaceId: 'calc', root: f.root, ecosystem: 'cpp', runtimeConstraint: 'c++20',
+      constraintSource: 'CMakeLists.txt:2', pkgManager: null, depsState: null, analyzedAt: Date.now() }]
+  })
+  const plan = await service.plan(f.scope(), { workspacePath: f.root })
+  expect(plan.entries.find(entry => entry.language === 'cpp')).toMatchObject({action: 'download', state: 'planned'})
+})

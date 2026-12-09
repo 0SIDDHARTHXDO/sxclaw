@@ -43,6 +43,7 @@ import { CodeBreadcrumbs } from './CodeBreadcrumbs'
 import { CodeContextMenu, type CodeMenuItem } from './CodeContextMenu'
 import { CodeInlineAIPreview } from './CodeInlineAIPreview'
 import { useEditorDraft } from './editor-draft'
+import { WinFormsLayout } from './WinFormsLayout'
 import { NewFileBuffer } from './NewFileBuffer'
 import { usePatchStore } from './patch-store'
 import { CodeInlineEditMenu } from './CodeInlineEditMenu'
@@ -128,6 +129,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
   const breakpoints = useDebugStore((state) => state.breakpoints)
   const debugSessions = useDebugStore((state) => state.sessions)
 
+  const [formPreview, setFormPreview] = useState<string | null>(null)
   const [api, setApi] = useState<MonacoApi | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   /**
@@ -299,7 +301,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
 
   // Monaco loads lazily, on the first tab open.
   useEffect(() => {
-    if (api !== null || loadFailed || openTabs.length === 0) return
+    if (api !== null || loadFailed || (openTabs.length === 0 && !showNew)) return
     let cancelled = false
     void loadMonaco()
       .then((loaded) => {
@@ -311,7 +313,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     return () => {
       cancelled = true
     }
-  }, [api, loadFailed, openTabs.length])
+  }, [api, loadFailed, openTabs.length, showNew])
 
   const savePath = useCallback(async (path: string): Promise<void> => {
     const state = useCodeStore.getState()
@@ -1628,6 +1630,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
               </span>
             )}
             <div className="code-file-meta-actions">
+              {/\.designer\.cs$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Form layout</button>}
               <button
                 className="code-text-button code-save-button"
                 disabled={!isDirty || saveState === 'saving'}
@@ -1732,6 +1736,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
               text={text}
             />
           </div>
+            {formPreview === activeTab && modelsRef.current.has(activeTab) &&
+              <WinFormsLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />}
             </>
           )}
           </div>

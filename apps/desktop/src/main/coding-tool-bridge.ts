@@ -25,7 +25,7 @@ const INSPECTION_TOOLS = new Set([
 ])
 export function profileAllowsTool(profile: CodeAgentProfile, name: string): boolean {
   if (profile === 'plan' || profile === 'chat') return INSPECTION_TOOLS.has(name)
-  return INSPECTION_TOOLS.has(name) || ['propose_patch', 'run_task', 'verify', 'browser_verify', 'browser_open', 'browser_read', 'request_project_setup'].includes(name)
+  return INSPECTION_TOOLS.has(name) || ['propose_patch', 'run_task', 'verify', 'browser_verify', 'browser_open', 'browser_read', 'request_project_setup', 'show_project_preview'].includes(name)
 }
 
 /** Never forward the general registry wholesale: no shell, edits, installs or desktop control. */

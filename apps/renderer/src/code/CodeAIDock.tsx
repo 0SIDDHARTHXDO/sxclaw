@@ -294,40 +294,8 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
     void openFile(path)
   }, [openFile])
 
-  return (
-    <div className="code-ai-dock" data-agent-active={surfaceActive} aria-label={text.codeAIDock}>
-      <ActivityAtmosphere active={surfaceActive} family="code" />
-      <div className="code-ai-header">
-        <div className="code-ai-title">
-          <BrandMark />
-          <span>{text.codeAI}</span>
-        </div>
-        <div className="code-ai-header-actions">
-          {mode === 'chat' && (
-            <>
-              <button
-                className="code-icon-button"
-                onClick={() => setSessionsOpen((current) => !current)}
-                title={text.codeAISessions}
-                aria-label={text.codeAISessions}
-                aria-expanded={sessionsOpen}
-              >
-                <ChevronDown size={14} />
-              </button>
-              <button
-                className="code-icon-button"
-                onClick={() => void newSession()}
-                title={text.codeAINewSession}
-                aria-label={text.codeAINewSession}
-              >
-                <Plus size={14} />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="code-ai-model-row">
+  const modelControls = (
+    <div className="code-ai-model-row">
         <Select className="code-ai-model" label={text.codeAISwitchModel} value={modelRef ?? ''} disabled={models.length === 0} searchable placeholder={text.codeAINoModels}
           options={modelGroups.flatMap(group => group.models.map(model => ({ value: model.ref, label: model.modelName ?? model.modelId,
             description: `${model.providerLabel} · ${model.modelId}`, selectedLabel: `${model.providerLabel} · ${model.modelName ?? model.modelId}`, group: group.label, groupId: group.providerId, searchText: model.ref, badge: model.locality === 'local' ? 'Local' : undefined })))}
@@ -337,32 +305,11 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         </NativeSelect>
 
       </div>
+  )
+  const effortControl = <ReasoningControl value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
+  const contextControl = (
+    <details className="ide-chat-options"><summary>Attach context</summary>
 
-      {mode === 'chat' && sessionsOpen && (
-        <div className="code-ai-sessions">
-          <input aria-label="Search local IDE sessions" placeholder="Search sessions" value={sessionsQuery} maxLength={200} onChange={event => void setSessionsQuery(event.target.value)} />
-          {sessions.length === 0 && <p className="code-ai-menu-empty">{text.codeAINoSessions}</p>}
-          {sessions.map((session) => (
-            <div key={session.id} className="code-ai-session-row" data-active={session.id === sessionId}>
-              <button className="code-ai-session-name" disabled={streaming || sending} onClick={() => void openSession(session.id)} title={session.title}>
-                {session.title}
-              </button>
-              <button
-                className="code-icon-button"
-                onClick={() => { if (window.confirm(`Delete “${session.title}”?`)) void deleteSession(session.id) }}
-                title={text.codeDelete}
-                aria-label={`${text.codeDelete}: ${session.title}`}
-              >
-                <Trash2 size={11} />
-              </button>
-            </div>
-          ))}
-          {sessionsCursor !== null && <button disabled={sessionsLoading} onClick={() => void loadMoreSessions()}>{sessionsLoading ? 'Loading…' : 'Load more sessions'}</button>}
-        </div>
-      )}
-
-      <details className="ide-chat-options"><summary>Context and reasoning</summary>
-        <ReasoningControl value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
       <div className="code-ai-chips" aria-label={text.codeAIContext}>
         <button className="code-mini-toggle" onClick={() => setFilePickerOpen(open => !open)} disabled={Object.keys(fileCache).length === 0}>
           @file
@@ -427,8 +374,67 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
       </div>
 
       </details>
+  )
+
+  return (
+    <div className="code-ai-dock" data-agent-active={surfaceActive} aria-label={text.codeAIDock}>
+      <ActivityAtmosphere active={surfaceActive} family="code" />
+      <div className="code-ai-header">
+        <div className="code-ai-title">
+          <BrandMark />
+          <span>{text.codeAI}</span>
+        </div>
+        <div className="code-ai-header-actions">
+          {mode === 'chat' && (
+            <>
+              <button
+                className="code-icon-button"
+                onClick={() => setSessionsOpen((current) => !current)}
+                title={text.codeAISessions}
+                aria-label={text.codeAISessions}
+                aria-expanded={sessionsOpen}
+              >
+                <ChevronDown size={14} />
+              </button>
+              <button
+                className="code-icon-button"
+                onClick={() => void newSession()}
+                title={text.codeAINewSession}
+                aria-label={text.codeAINewSession}
+              >
+                <Plus size={14} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {mode === 'chat' && sessionsOpen && (
+        <div className="code-ai-sessions">
+          <input aria-label="Search local IDE sessions" placeholder="Search sessions" value={sessionsQuery} maxLength={200} onChange={event => void setSessionsQuery(event.target.value)} />
+          {sessions.length === 0 && <p className="code-ai-menu-empty">{text.codeAINoSessions}</p>}
+          {sessions.map((session) => (
+            <div key={session.id} className="code-ai-session-row" data-active={session.id === sessionId}>
+              <button className="code-ai-session-name" disabled={streaming || sending} onClick={() => void openSession(session.id)} title={session.title}>
+                {session.title}
+              </button>
+              <button
+                className="code-icon-button"
+                onClick={() => { if (window.confirm(`Delete “${session.title}”?`)) void deleteSession(session.id) }}
+                title={text.codeDelete}
+                aria-label={`${text.codeDelete}: ${session.title}`}
+              >
+                <Trash2 size={11} />
+              </button>
+            </div>
+          ))}
+          {sessionsCursor !== null && <button disabled={sessionsLoading} onClick={() => void loadMoreSessions()}>{sessionsLoading ? 'Loading…' : 'Load more sessions'}</button>}
+        </div>
+      )}
+
+
       {mode === 'agent' ? (
-        <CodeAgentPanel text={text} />
+        <CodeAgentPanel text={text} modelControls={modelControls} effortControl={effortControl} contextControl={contextControl} />
       ) : (
       <>
       <CodeAIActionPanel text={text} />
@@ -558,6 +564,9 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
       )}
 
       {composer.trim() && <button className="code-mini-toggle" disabled={streaming || sending} onClick={() => void prepareSend(composer.trim())}>Review context</button>}
+      {contextControl}
+      {modelControls}
+      {effortControl}
       <div className="code-ai-composer">
         <textarea
           ref={composerRef}

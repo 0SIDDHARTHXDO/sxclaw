@@ -38,7 +38,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
       if (entryIds.length > 0) {
         // Mark the dismissal BEFORE deferring: re-staging the plan fires the review
         // event synchronously, and this session receipt is what stops it re-opening.
-        sessionStorage.setItem(depsDismissedKey(workspacePath), '1')
+        localStorage.setItem(depsDismissedKey(workspacePath), '1')
         const request = ++generation.current
         setBusy(true)
         void window.desktopApi.projectSetup.defer({ planId: plan.id, entryIds, reason: 'Skipped for now; install later from Pending Dependencies.' }).then(result => {
@@ -51,7 +51,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
       }
     }
     if (step === 'trust') sessionStorage.setItem(trustDismissedKey(workspacePath), '1')
-    else sessionStorage.setItem(depsDismissedKey(workspacePath), '1')
+    else localStorage.setItem(depsDismissedKey(workspacePath), '1')
     generation.current += 1
     setBusy(false)
     setStep(null)
@@ -80,11 +80,11 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
       if (!result.ok) { setError(result.error.message); if (force) setStep('trust'); return }
       if (result.data.trust !== 'trusted') {
         if (force || sessionStorage.getItem(trustDismissedKey(workspacePath)) !== '1') setStep('trust')
-      } else if (force && sessionStorage.getItem(depsDismissedKey(workspacePath)) !== '1') setStep('deps')
-      else if (sessionStorage.getItem(depsDismissedKey(workspacePath)) !== '1') {
+      } else if (force && localStorage.getItem(depsDismissedKey(workspacePath)) !== '1') setStep('deps')
+      else if (localStorage.getItem(depsDismissedKey(workspacePath)) !== '1') {
         const pending = await window.desktopApi.projectSetup.pending({ workspacePath })
         if (!alive.current || request !== generation.current) return
-        if (!pending.ok || !pending.data.dependencies.some(row => row.status === 'deferred')) setStep('deps')
+        if (pending.ok && pending.data.dependencies.some(row => row.status !== 'deferred' && row.entry.action !== 'manual' && row.entry.state !== 'ready')) setStep('deps')
       }
     } catch (caught) { if (alive.current && request === generation.current) setError(caught instanceof Error ? caught.message : String(caught)) }
   }, [workspacePath])
@@ -92,7 +92,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
     // The IDE's passive prompt-on-mount; a shell-level host (autoOpen=false) stays
     // quiet here and only opens through the trust-request event below.
     if (autoOpen) void readTrust()
-    const reopen = (): void => { sessionStorage.removeItem(depsDismissedKey(workspacePath)); void readTrust(true) }
+    const reopen = (): void => { localStorage.removeItem(depsDismissedKey(workspacePath)); void readTrust(true) }
     const onTrustRequest = (): void => {
       // A tool just failed with E-WORKSPACE-UNTRUSTED: open the trust step only if
       // the workspace is still untrusted (never the dependencies review), even if the
@@ -109,7 +109,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
     // always opens. This is what stops the setup nag-loop on workspaces whose plan
     // cannot be auto-resolved.
     const onStagedReview = (): void => {
-      if (sessionStorage.getItem(depsDismissedKey(workspacePath)) === '1') return
+      if (localStorage.getItem(depsDismissedKey(workspacePath)) === '1') return
       void readTrust(true)
     }
     const offReview = window.desktopApi.projectSetup.onOpenReview?.(onStagedReview)
@@ -118,7 +118,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
     // project-setup state change would re-open the disclosure forever for a
     // workspace whose plan cannot be auto-resolved.
     const onTrustChanged = (): void => {
-      if (sessionStorage.getItem(depsDismissedKey(workspacePath)) === '1') return
+      if (localStorage.getItem(depsDismissedKey(workspacePath)) === '1') return
       void readTrust(true)
     }
     window.addEventListener('openassist:workspace-trust-changed', onTrustChanged)
@@ -132,7 +132,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
   useEffect(() => { if (step === 'deps') void review() }, [step, review])
 
   useEffect(() => {
-    if (step !== 'deps' || plan?.state !== 'running') return
+    if (plan?.state !== 'running') return
     let disposed = false
     let pending = false
     const timer = window.setInterval(() => {
@@ -145,7 +145,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
       }).catch((caught: unknown) => { if (!disposed && alive.current) setError(caught instanceof Error ? caught.message : String(caught)) }).finally(() => { pending = false })
     }, 500)
     return () => { disposed = true; window.clearInterval(timer) }
-  }, [plan?.id, plan?.state, step, workspacePath])
+  }, [plan?.id, plan?.state, workspacePath])
 
   const action = async (operation: () => Promise<ProjectSetupResult>): Promise<void> => {
     const request = ++generation.current
@@ -190,7 +190,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
         {busy && <p role="status"><LoaderCircle size={14} className="spin" /> Checking setup…</p>}
         {!busy && plan === null && <button type="button" onClick={() => void review()}>Retry review</button>}
         {plan !== null && plan.entries.length === 0 && <p role="status">No supported project tool requirements were detected. No installation is offered.</p>}
-        {plan?.state === 'completed' && <p className="trustflow-ready" role="status"><PackageCheck size={16} /> Approved tools passed their probes. This is not a claim that every project dependency or Android device is ready.</p>}
+        {plan?.state === 'completed' && <p className="trustflow-ready" role="status"><PackageCheck size={16} /> {plan.entries.some(entry => entry.tier !== 'optional' && entry.state !== 'ready') ? 'Selected tools are ready. Required tools listed below still need setup.' : 'Project tools are ready.'}</p>}
         {plan?.state === 'review' && plan.entries.some(e => e.action !== 'manual' && e.state !== 'ready') &&
           <button type="button" className="code-secondary-button" onClick={() =>
             setSelected(plan.entries.filter(e => e.action !== 'manual' && e.state !== 'ready').map(e => e.id))
@@ -199,7 +199,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
           {visibleEntries.map((entry) => <li key={entry.id} className="trustflow-row" data-state={entry.state}>
             <div className="trustflow-row-name">
               <label><input type="checkbox" checked={reviewable ? selected.includes(entry.id) : approved.has(entry.id)} disabled={!reviewable || busy || entry.action === 'manual'} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, entry.id] : ids.filter((id) => id !== entry.id)); setLicenses([]) }} /> <strong>{entry.label}{entry.version ? ` ${entry.version}` : ''}</strong></label>
-              <small>{entry.action === 'workload' ? 'Windows workload · Microsoft Visual Studio Installer' : entry.action === 'probe' ? 'Run exact local version probe' : entry.action === 'repair' ? 'Apply reviewed project configuration repair' : entry.action === 'manual' ? 'Manual-only: no vetted portable download' : `Portable download · ${entry.sizeBytes === null ? 'size not supplied by publisher' : formatBytes(entry.sizeBytes)}`}</small>
+              <small>{entry.action === 'workload' ? 'Windows workload · Microsoft Visual Studio Installer' : entry.action === 'probe' ? 'Run exact local version probe' : entry.action === 'repair' ? 'Apply reviewed project configuration repair' : entry.action === 'manual' ? 'Install from the publisher' : `Portable download · ${entry.sizeBytes === null ? 'size not supplied by publisher' : formatBytes(entry.sizeBytes)}`}</small>
               <details className="trustflow-entry-details"><summary>{text.setupSourceDetails}</summary>
               {entry.source && <small>{text.setupSource}: <a href={entry.source} target="_blank" rel="noreferrer">{entry.source}</a></small>}
               {entry.destination && <small>{text.setupDestination}: <code>{entry.destination}</code></small>}
@@ -210,6 +210,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
               {entry.reason && <small>{entry.tier ?? 'essential'} · {entry.reason}</small>}
               {entry.affectedCapabilities?.length ? <small>Affects: {entry.affectedCapabilities.join(', ')}</small> : null}
               {entry.message && <small>{entry.message}</small>}
+              {entry.action === 'manual' && entry.source && <a href={entry.source} target="_blank" rel="noreferrer">Open official download ↗</a>}
               {entry.state === 'failed' && entry.message && (() => {
                 const guide = setupFailureGuide(entry.message)
                 return guide === null ? null : (
@@ -236,12 +237,12 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
             <button type="button" className="trustflow-primary" onClick={() => void trustNow()} disabled={busy}>{text.trustFlowTrust}</button>
           </> : <>
           {reviewable && plan && <>
-            <button type="button" className="trustflow-secondary" disabled={busy} onClick={() => { sessionStorage.setItem(depsDismissedKey(workspacePath), '1'); void action(() => window.desktopApi.projectSetup.approve({ planId: plan.id, approved: false, entryIds: [], acceptedLicenseIds: [] })) }}>Decline</button>
+            <button type="button" className="trustflow-secondary" disabled={busy} onClick={() => { localStorage.setItem(depsDismissedKey(workspacePath), '1'); void action(() => window.desktopApi.projectSetup.approve({ planId: plan.id, approved: false, entryIds: [], acceptedLicenseIds: [] })) }}>Decline</button>
             <button type="button" className="trustflow-primary" disabled={busy || selected.length === 0 || requiredLicenses.some((license) => !licenses.includes(license.id))} onClick={() => void action(() => window.desktopApi.projectSetup.approve({ planId: plan.id, approved: true, entryIds: [...selected], acceptedLicenseIds: [...licenses] }))}><Download size={14} /> Approve selected tools</button>
           </>}
           {plan?.state === 'running' && <button type="button" className="trustflow-secondary" disabled={busy} onClick={() => void action(() => window.desktopApi.projectSetup.cancel({ planId: plan.id }))}>Cancel setup</button>}
           {plan !== null && !['running', 'review'].includes(plan.state) && <button type="button" className="trustflow-secondary" disabled={busy} onClick={() => void review()}>Review again / retry</button>}
-          <button type="button" className="trustflow-secondary" onClick={close} disabled={busy}>{text.depsFlowClose}</button>
+          <button type="button" className="trustflow-secondary" onClick={close} disabled={busy}>{plan?.state === 'running' ? 'Continue in background' : text.depsFlowClose}</button>
           </>}
         </div>
     </section>

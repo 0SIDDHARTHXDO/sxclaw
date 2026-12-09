@@ -359,6 +359,7 @@ export const codeUiStateDataSchema = z.object({
 
 /** Events pushed from main. `tree` carries the changed directory so the tree refreshes surgically. */
 export const codeEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('web-preview'), workspace: z.string(), url: z.string().regex(/^http:\/\/127\.0\.0\.1:\d+\/$/u) }).strict(),
   z.object({
     type: z.literal('ai-draft'), workspace: z.string(), id: z.string(),
     file: z.object({

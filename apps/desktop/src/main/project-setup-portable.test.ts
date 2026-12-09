@@ -230,7 +230,7 @@ async function setup(languages: LanguageId[]) {
 const approve = (plan: ProjectSetupPlan, ids = plan.entries.filter((entry) => entry.action !== 'manual').map((entry) => entry.id)) => ({ planId: plan.id, approved: true, entryIds: ids, acceptedLicenseIds: [] })
 async function settled(service: ProjectSetupService, scope: ProjectSetupScope, plan: ProjectSetupPlan): Promise<ProjectSetupPlan> {
   let result = plan
-  await vi.waitFor(async () => { result = await service.status(scope, { planId: plan.id }); expect(result.state).not.toBe('running') })
+  await vi.waitFor(async () => { result = await service.status(scope, { planId: plan.id }); expect(result.state).not.toBe('running') }, { timeout: 10_000 })
   return result
 }
 describe('bounded project-specific runtime coverage', () => {

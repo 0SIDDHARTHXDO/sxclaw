@@ -31,6 +31,10 @@ const buildAdvice: readonly [RegExp, string][] = [
 ]
 
 export function buildFailureAdvice(output: string): string | undefined {
+  const missingSource = /Cannot find source file:\s*([^\r\n]+)/iu.exec(output)?.[1]?.trim()
+  if (missingSource) return `CMake could not find ${missingSource}. Restore or create that source file, run its generator if it is generated, or correct the path in CMakeLists.txt. Configure again after saving.`
+  const missingHeader = /(?:fatal error:\s*([^:\r\n]+): No such file or directory|Cannot open include file:\s*'([^']+)')/iu.exec(output)
+  if (missingHeader) return `The compiler could not find ${(missingHeader[1] ?? missingHeader[2])?.trim()}. Check the project headers, dependency restore and include directories, then rebuild.`
   return buildAdvice.find(([pattern]) => pattern.test(output))?.[1]
 }
 

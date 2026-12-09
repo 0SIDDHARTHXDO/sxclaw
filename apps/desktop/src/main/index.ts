@@ -7973,6 +7973,15 @@ function registerIpcHandlers(
       const codeAgent = new CodeAgentService({
         onDraft: sendCodeEvent,
         database,
+        showProjectPreview: async () => {
+          const root = state.scope.workspace?.path
+          if (!root || readWorkspaceTrustForPath(database, root) !== 'trusted') throw new Error('Trust the current project to open its preview.')
+          const next = await preview.start({ workspaceRoot: root })
+          if (!next.url || next.status !== 'running') throw new Error(next.error ?? 'The website preview could not start. Check that the project has an index.html entry.')
+          if (state.scope.workspace?.path !== root) throw new Error('The project changed while its preview was starting.')
+          sendCodeEvent({ type: 'web-preview', workspace: root, url: next.url })
+          return 'The local website preview is open beside the source editor.'
+        },
         projectDependencies: async () => {
           const scope = setupScope(state.id)
           if (!scope) throw new Error('The project window is unavailable.')

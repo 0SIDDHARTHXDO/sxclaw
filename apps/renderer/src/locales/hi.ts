@@ -1871,7 +1871,7 @@ export const hi: Record<keyof typeof en, string> = {
   codeAgentPermReadOnly: 'केवल-पढ़ें (सिर्फ़ निरीक्षण)',
   codeAgentPermPropose: 'प्रस्ताव (पैच सुझाएँ)',
   codeAgentPermEdit: 'संपादन (फ़ाइलें पैच करें)',
-  codeAgentPermExecute: 'निष्पादन (टास्क चलाएँ)',
+  codeAgentPermExecute: 'पूरा प्रोजेक्ट एक्सेस · संपादन और रन',
   codeAgentEmpty: 'कोई कार्य बताएँ। एजेंट कोड का निरीक्षण करता है, आपकी समीक्षा के लिए पैच सुझाता है, और प्रोजेक्ट टास्क चला सकता है।',
   codeAgentPlaceholder: 'एजेंट को क्या करना है, बताएँ…',
   codeAgentRun: 'चलाएँ',

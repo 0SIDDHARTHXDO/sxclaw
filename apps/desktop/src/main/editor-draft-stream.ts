@@ -64,7 +64,7 @@ export class EditorDraftStream {
   private readonly sent = new Map<number, FileDraft>()
   constructor(private readonly workspace: string, private readonly id: string, private readonly emit?: (event: DraftEvent) => void) {}
   append(delta: string): void {
-    if (!this.emit || this.source.length + delta.length > 1_000_000) return
+    if (!delta || !this.emit || this.source.length + delta.length > 1_000_000) return
     this.source += delta
     if (Date.now() - this.last >= 100) this.flush()
   }

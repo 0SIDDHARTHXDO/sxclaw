@@ -18,7 +18,9 @@ describe('in-progress file proposals', () => {
   it('clears only its own stream on completion or cancellation', () => {
     const emit = vi.fn()
     const stream = new EditorDraftStream('workspace','turn',emit)
+    stream.append('')
     stream.append('{"files":[{"path":"a.ts","action":"create","content":"const')
+    expect(emit).toHaveBeenCalledTimes(1)
     stream.end()
     expect(emit.mock.calls[0]?.[0].file.text).toBe('const')
     expect(emit.mock.calls[1]?.[0]).toEqual({type:'ai-draft',workspace:'workspace',id:'turn',file:null})

@@ -17,7 +17,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'playwright/test'
-import { closeApp, enterApp, enterCode, launchApp } from './harness'
+import { closeApp, enterApp, enterCode, openFolder, launchApp } from './harness'
 
 const PROJECT_FILES = ['index.html', 'styles.css', 'src/main.js', 'README.md', '.gitignore', '.editorconfig', '.sxclaw/project.json'] as const
 
@@ -175,4 +175,35 @@ test('New Project scaffold writes the static site, opens src/main.js, and refuse
     await closeApp(running, false)
     await rm(parent, { recursive: true, force: true }).catch(() => undefined)
   }
+})
+
+test('Windows Forms source layout previews direct controls and edits the caption in the editor', async ({}, info) => {
+  const root = await mkdtemp(join(tmpdir(),'sxclaw-form-layout-'))
+  const path = join(root,'MainForm.Designer.cs')
+  await writeFile(path, [
+    'partial class MainForm {',
+    '  private void InitializeComponent() {',
+    '    this.saveButton = new System.Windows.Forms.Button();',
+    '    this.saveButton.Location = new System.Drawing.Point(10, 15);',
+    '    this.saveButton.Size = new System.Drawing.Size(120, 30);',
+    '    this.saveButton.Text = "Save draft";',
+    '    this.Controls.Add(this.saveButton);',
+    '  }',
+    '}'
+  ].join('\n'))
+  const r = await launchApp()
+  try {
+    await enterApp(r.page); await enterCode(r.page)
+    await openFolder(r.page,root)
+    await r.page.locator('.code-tree').getByText('MainForm.Designer.cs',{exact:true}).click()
+    await r.page.getByRole('button',{name:'Form layout',exact:true}).click()
+    const design = r.page.getByRole('region',{name:'Windows Forms layout'})
+    await design.getByRole('button',{name:'Save draft'}).click()
+    await design.getByLabel('Control caption').fill('Save changes')
+    await design.getByRole('button',{name:'Apply caption'}).click()
+    await expect(design.getByRole('button',{name:'Save changes'})).toBeVisible()
+    await r.page.locator('.code-save-button').click()
+    await expect.poll(() => readFile(path,'utf8')).toContain('saveButton.Text = "Save changes"')
+    await r.page.screenshot({path:info.outputPath('form-layout.png')})
+  } finally { await closeApp(r); await rm(root,{recursive:true,force:true}) }
 })

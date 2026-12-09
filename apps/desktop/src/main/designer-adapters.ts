@@ -119,7 +119,7 @@ export const DESIGNER_FRAMEWORK_CANDIDATES: readonly DesignerFrameworkCandidate[
     label: 'WinForms',
     level: 'source-only',
     matches: (names) => names.some((name) => name.endsWith('.designer.cs') || name.endsWith('.resx')),
-    blocker: 'WinForms designer requires a Windows design-time host and the .NET Desktop SDK; not implemented in this build.'
+    blocker: 'Open a .Designer.cs file and select Form layout to preview direct controls and edit literal captions. Run the Windows project for nested, custom or data-bound controls.'
   },
   {
     id: 'wpf',

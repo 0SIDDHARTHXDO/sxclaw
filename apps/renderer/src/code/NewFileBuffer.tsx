@@ -26,5 +26,7 @@ export function NewFileBuffer({ api, path, content, streaming }: { api: MonacoAp
     if (streaming) view.revealLineInCenterIfOutsideViewport(lines)
     return () => marks.clear()
   }, [api,path,content,streaming])
-  return <div className="sx-new-buffer" ref={host} />
+  return api
+    ? <div className="sx-new-buffer" ref={host} data-streaming={streaming} />
+    : <pre className="sx-new-buffer" data-streaming={streaming}>{content}</pre>
 }

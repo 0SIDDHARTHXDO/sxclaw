@@ -1,3 +1,6 @@
+import { renderMarkdown } from '../components/MessageMarkdown'
+import { BrandMark } from '../components/BrandMark'
+import { useEditorDraft } from './editor-draft'
 import { CopyTextButton } from '../components/CopyTextButton'
 import { parseChoices } from '../chat-choices'
 import { NativeSelect } from '../primitives/Select'
@@ -17,7 +20,7 @@ import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
  */
 
 import { CirclePause, CirclePlay, History, Loader, Mic, Play, ShieldAlert, ShieldCheck, StopCircle } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CodeAgentActivity, CodeAgentAuditEvent, CodeAgentPlanItem, CodePermissionLevel } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { useVoice } from '../useVoice'
@@ -89,7 +92,13 @@ function auditTime(at: number): string {
   }
 }
 
-export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Element {
+function FileChanges({ files }: { files: readonly { path: string; addedLines: number; removedLines: number }[] }): React.JSX.Element {
+  return <ul className="ide-change-list" aria-label="Proposed file changes">
+    {files.map(file => <li key={file.path}><span title={file.path}>{file.path}</span><b>+{file.addedLines}</b><em>−{file.removedLines}</em></li>)}
+  </ul>
+}
+
+export function CodeAgentPanel({ text, modelControls, effortControl, contextControl }: { text: LocalizedText; modelControls: React.ReactNode; effortControl: React.ReactNode; contextControl: React.ReactNode }): React.JSX.Element {
   const modelRef = useAIDockStore((state) => state.modelRef)
   const profile = useAIDockStore((state) => state.profile)
   const reasoning = useAIDockStore((state) => state.reasoning)
@@ -106,6 +115,9 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const streamingText = useAgentStore((state) => state.streamingText)
   const summary = useAgentStore((state) => state.summary)
   const lastPatchIds = useAgentStore((state) => state.lastPatchIds)
+  const draft = useEditorDraft(state => state.current?.file)
+  const inlineFiles = usePatchStore(state => state.inlineFiles)
+  const inlinePatchId = usePatchStore(state => state.inlinePatchId)
   const lastUsage = useAgentStore((state) => state.lastUsage)
   const error = useAgentStore((state) => state.error)
   const hydrate = useAgentStore((state) => state.hydrate)
@@ -176,8 +188,8 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   // Load the persisted trail whenever the timeline is opened for a session; the
   // store also refreshes it when a turn finishes, so an open timeline stays live.
   useEffect(() => {
-    if (showTimeline && sessionId !== null) void loadAudit(sessionId)
-  }, [showTimeline, sessionId, loadAudit])
+    if (sessionId !== null) void loadAudit(sessionId)
+  }, [sessionId, loadAudit])
 
   const active = isAgentActive(turnState)
   const paused = turnState === 'paused'
@@ -203,12 +215,10 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     }
   })()
 
-  const permHintId = useId()
-
   return (
     <div className="code-agent-panel" aria-label={text.codeAgentTitle} data-active={active || undefined} data-state={turnState ?? undefined}>
       <div className="code-agent-perm-row ide-agent-history-bar">
-        <History size={16} aria-hidden="true" />
+        <History size={16} aria-hidden="true" /><span>History</span>
         <NativeSelect aria-label="Agent conversation" value={sessionId ?? ''} disabled={active} onChange={event => { if (event.target.value) void openSession(event.target.value); else newSession() }}>
           <option value="">New Agent conversation</option>
           {sessions.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
@@ -216,26 +226,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         <button type="button" disabled={active} onClick={newSession}>New</button>
         {sessionsCursor && <button type="button" disabled={active} onClick={() => void refreshSessions(true)}>Load older conversations</button>}
       </div>
-      <details className="ide-chat-options"><summary>Conversation settings</summary>
-      <div className="code-agent-perm-row">
-        <ShieldCheck size={13} />
-        <span className="code-agent-perm-label">{text.codeAgentPermission}</span>
-        <NativeSelect
-          className="code-agent-perm-select"
-          value={permissionLevel}
-          disabled={active}
-          onChange={(event) => void setPermission(event.target.value as CodePermissionLevel)}
-          aria-label={text.codeAgentPermission}
-          aria-describedby={permHintId}
-        >
-          {PERMISSION_ORDER.map((level) => (
-            <option key={level} value={level}>{permissionLabel(level, text)}</option>
-          ))}
-        </NativeSelect>
-      </div>
-      <p id={permHintId} className="code-agent-perm-hint">{text.codeAgentPermHint}</p>
 
-      </details>
       <div className="ide-agent-scroll" role="region" aria-label="Conversation" tabIndex={0} ref={transcript} onScroll={event => {
         const node = event.currentTarget
         follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48
@@ -264,9 +255,13 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           if (active && index === messages.length - 1 && message.role === 'assistant' && message.interrupted) return null
           const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
           return <article key={message.id} className="code-agent-summary" data-role={message.role}>
-          <strong>{message.role === 'user' ? 'You' : 'Agent'}</strong>
+          <strong>{message.role === 'user' ? 'You' : <><BrandMark /> SXCLAW</>}</strong>
           {message.content && <CopyTextButton value={message.content} />}
-          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{(choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : '')}</p>
+          {message.role === 'user' ? <p className="ide-user-text">{message.content}</p> :
+            renderMarkdown((choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : ''), text)}
+
+          {message.role === 'assistant' && auditEvents.filter(event => event.changes?.messageId === message.id).map(event =>
+            <FileChanges key={event.id} files={event.changes!.files} />)}
           {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
             <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
@@ -276,7 +271,7 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         </article>})}
       </section>
       <div className="code-agent-activity" aria-live="polite" aria-label={text.codeAgentActivity}>
-        {activities.length === 0 && !active && summary.length === 0 && (
+        {messages.length === 0 && activities.length === 0 && !active && summary.length === 0 && (
           <div className="code-agent-empty">
             <Play size={18} strokeWidth={1.4} />
             <p>{text.codeAgentEmpty}</p>
@@ -292,14 +287,15 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         </details>}
         {active && streamingText.length > 0 && (
           <div className="code-agent-stream">
-            {streamingText}
+            {renderMarkdown(streamingText, text)}
             <span className="code-ai-cursor" aria-hidden="true">▍</span>
           </div>
         )}
         {!active && summary.length > 0 && !messages.some(message => message.role === 'assistant' && message.content === summary) && (
-          <div className="code-agent-summary">{summary}</div>
+          <div className="code-agent-summary">{renderMarkdown(summary, text)}</div>
         )}
         {!active && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
+        {active && inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.length > 0 && <FileChanges files={inlineFiles} />}
         {!active && lastPatchIds.length > 0 && (
           <div className="code-agent-review-actions">
           <button className="code-primary-button" onClick={() => void usePatchStore.getState().previewInline(lastPatchIds[0]!, true)}>Review in editor</button>
@@ -308,67 +304,6 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           </button></div>
         )}
       </div>
-
-      {sessionId !== null && (
-        <div className="code-agent-timeline">
-          <button
-            className="code-agent-timeline-toggle"
-            onClick={() => setShowTimeline((open) => !open)}
-            aria-expanded={showTimeline}
-            title={text.codeAuditTimeline}
-          >
-            <History size={13} />
-            <span>{text.codeAuditTimeline}</span>
-            {auditIntegrity !== null && (
-              auditIntegrity.ok
-                ? <span className="code-agent-audit-badge code-agent-audit-ok"><ShieldCheck size={12} /> {text.codeAuditVerified}</span>
-                : <span className="code-agent-audit-badge code-agent-audit-broken"><ShieldAlert size={12} /> {text.codeAuditTampered.replace('{seq}', String(auditIntegrity.brokenAt ?? 0))}</span>
-            )}
-            <span className="code-agent-timeline-caret" aria-hidden="true">{showTimeline ? '▾' : '▸'}</span>
-          </button>
-
-          {showTimeline && (
-            <div className="code-agent-timeline-body" aria-label={text.codeAuditTimeline}>
-              {auditLoading && <div className="code-agent-timeline-note"><Loader size={12} className="code-spin" /> {text.codeAuditLoading}</div>}
-              {auditErrorRecord !== null && (
-                <ErrorAnatomy
-                  key={`${auditErrorRecord.what}\u0000${auditErrorRecord.why}`}
-                  className="code-error-card"
-                  error={auditErrorRecord}
-                  chrome={errorChrome}
-                />
-              )}
-              {!auditLoading && auditError === null && auditEvents.length === 0 && (
-                <div className="code-agent-timeline-note">{text.codeAuditEmpty}</div>
-              )}
-              {!auditLoading && auditError === null && auditEvents.length > 0 && (
-                <CodeSessionDetail summary={sessionSummary} text={text} />
-              )}
-              {auditEvents.length > 0 && (
-                <ol className="code-agent-timeline-list">
-                  {auditEvents.map((event: CodeAgentAuditEvent) => (
-                    <li
-                      key={event.id}
-                      className="code-agent-timeline-item"
-                      data-broken={auditIntegrity !== null && !auditIntegrity.ok && auditIntegrity.brokenAt !== null && event.seq >= auditIntegrity.brokenAt}
-                    >
-                      <span className="code-agent-timeline-seq">#{event.seq}</span>
-                      <div className="code-agent-timeline-main">
-                        <span className="code-agent-timeline-type">{auditTypeLabel(event.type, text)}</span>
-                        <span className="code-agent-timeline-summary">{event.summary}</span>
-                      </div>
-                      <span className="code-agent-timeline-time">{auditTime(event.at)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {auditEvents.length > 0 && (
-                <p className="code-agent-timeline-hint">{text.codeAuditHint}</p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
       {errorRecord !== null && (
         <ErrorAnatomy
@@ -381,10 +316,9 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       )}
 
       </div>
-      <div className="code-agent-status" data-state={turnState ?? 'idle'}>
-        {active && <Loader size={12} className="code-spin" />}
-        <span>{stateLabel}</span>
-      </div>
+      {active && <div className="code-agent-status ide-live-state" role="status">
+        <BrandMark /><span>{draft ? 'Writing ' + draft.path : activities.at(-1)?.label || stateLabel}</span>
+      </div>}
       <div className="code-agent-controls">
 
 
@@ -453,6 +387,91 @@ export function CodeAgentPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             </div>
           </div>
         )}
+      </div>
+      <div className="ide-composer-toolbar">
+        {modelControls}
+      <div className="code-agent-perm-row">
+        <ShieldCheck size={13} />
+
+        <NativeSelect
+          className="code-agent-perm-select"
+          value={permissionLevel}
+          disabled={active}
+          onChange={(event) => void setPermission(event.target.value as CodePermissionLevel)}
+          aria-label={text.codeAgentPermission}
+          title={text.codeAgentPermHint}
+        >
+          {PERMISSION_ORDER.map((level) => (
+            <option key={level} value={level}>{permissionLabel(level, text)}</option>
+          ))}
+        </NativeSelect>
+      </div>
+        {effortControl}
+        <details className="ide-composer-more"><summary aria-label="Conversation tools">•••</summary>
+          <div className="ide-tools-popover">{contextControl}
+      {sessionId !== null && (
+        <div className="code-agent-timeline">
+          <button
+            className="code-agent-timeline-toggle"
+            onClick={() => setShowTimeline((open) => !open)}
+            aria-expanded={showTimeline}
+            title={text.codeAuditTimeline}
+          >
+            <History size={13} />
+            <span>{text.codeAuditTimeline}</span>
+            {auditIntegrity !== null && (
+              auditIntegrity.ok
+                ? <span className="code-agent-audit-badge code-agent-audit-ok"><ShieldCheck size={12} /> {text.codeAuditVerified}</span>
+                : <span className="code-agent-audit-badge code-agent-audit-broken"><ShieldAlert size={12} /> {text.codeAuditTampered.replace('{seq}', String(auditIntegrity.brokenAt ?? 0))}</span>
+            )}
+            <span className="code-agent-timeline-caret" aria-hidden="true">{showTimeline ? '▾' : '▸'}</span>
+          </button>
+
+          {showTimeline && (
+            <div className="code-agent-timeline-body" aria-label={text.codeAuditTimeline}>
+              {auditLoading && <div className="code-agent-timeline-note"><Loader size={12} className="code-spin" /> {text.codeAuditLoading}</div>}
+              {auditErrorRecord !== null && (
+                <ErrorAnatomy
+                  key={`${auditErrorRecord.what}\u0000${auditErrorRecord.why}`}
+                  className="code-error-card"
+                  error={auditErrorRecord}
+                  chrome={errorChrome}
+                />
+              )}
+              {!auditLoading && auditError === null && auditEvents.length === 0 && (
+                <div className="code-agent-timeline-note">{text.codeAuditEmpty}</div>
+              )}
+              {!auditLoading && auditError === null && auditEvents.length > 0 && (
+                <CodeSessionDetail summary={sessionSummary} text={text} />
+              )}
+              {auditEvents.length > 0 && (
+                <ol className="code-agent-timeline-list">
+                  {auditEvents.map((event: CodeAgentAuditEvent) => (
+                    <li
+                      key={event.id}
+                      className="code-agent-timeline-item"
+                      data-broken={auditIntegrity !== null && !auditIntegrity.ok && auditIntegrity.brokenAt !== null && event.seq >= auditIntegrity.brokenAt}
+                    >
+                      <span className="code-agent-timeline-seq">#{event.seq}</span>
+                      <div className="code-agent-timeline-main">
+                        <span className="code-agent-timeline-type">{auditTypeLabel(event.type, text)}</span>
+                        <span className="code-agent-timeline-summary">{event.summary}</span>
+                      </div>
+                      <span className="code-agent-timeline-time">{auditTime(event.at)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {auditEvents.length > 0 && (
+                <p className="code-agent-timeline-hint">{text.codeAuditHint}</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+          </div>
+        </details>
       </div>
       {voice.error !== null && <p className="code-ai-voice-status" role="status">{voice.error}</p>}
       {modelRef === null && (

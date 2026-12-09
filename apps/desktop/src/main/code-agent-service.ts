@@ -59,7 +59,7 @@ import type {
   Workspace
 } from '@openassist/shared-contracts'
 import { assertSafeUrl, envCheckTool, resolveWorkspacePath } from '@openassist/tools'
-import { codeAgentStartInputSchema, codePatchOpSchema, codeSettingsSchema, defaultCodeSettings, buildTurnUsage } from '@openassist/shared-contracts'
+import { agentFileChangesSchema, codeAgentStartInputSchema, codePatchOpSchema, codeSettingsSchema, defaultCodeSettings, buildTurnUsage } from '@openassist/shared-contracts'
 import type { ApprovalGateway } from './approval-gateway'
 import type { CodeWorkspaceService } from './code-workspace-service'
 import type { CodePatchService } from './code-patch-service'
@@ -109,6 +109,7 @@ export interface CodeAgentServiceOptions {
   readonly getToolAvailability?: () => CodingToolAvailability
   readonly getEnvironmentTools?: () => readonly import('@openassist/tools').EnvironmentToolRecord[]
   readonly projectDependencies?: () => Promise<unknown>
+  readonly showProjectPreview?: () => Promise<string>
   readonly requestProjectSetup?: () => Promise<void>
   readonly getModelOptions?: (providerId: string, modelId: string) => { readonly contextWindowTokens?: number; readonly reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities }
   readonly getContextWindowTokens?: (modelRef: string) => number | undefined
@@ -285,6 +286,7 @@ const AGENT_SYSTEM_PROMPT = [
   'For UI work, inspect the existing screen, its components and theme before editing. Design around the user task and the requested visual reference. Reuse the project’s typography, spacing and accessible controls. Check the primary interaction, narrow layouts and error states using available preview or test tools. Report which checks actually ran.',
   'You are SXCLAW Code, a senior coding agent embedded in a desktop IDE.',
   'You work inside one workspace folder. Inspect before you edit: use read_file, list_dir, and search_code to understand the code.',
+  'For requested implementations, issue the edit tool call as soon as you have the necessary context. Put op and path before the source text in each operation so the editor can stream the file. Continue through build and verification when authorized.',
   'To change code, call propose_patch with structured ops (CREATE_FILE, REPLACE_RANGE, REPLACE_SYMBOL, PATCH_FILE, etc.).',
   'NEVER claim you edited a file — propose_patch only PROPOSES a change; the user reviews and accepts it in the Changes surface.',
   'After proposing a fix for a bug, build error, or failing test, call verify to run the workspace\'s real checks (typecheck, lint, tests, build) and read the true result — do not assume a change works.',
@@ -548,8 +550,9 @@ ${brief}`
       canRunConcurrently: (call) => call.name === 'read_file' || call.name === 'list_dir' || call.name === 'search_code'
     })
 
-    const messages = this.#buildMessages(input, turn.profile, turn.sessionId)
+    const messages = this.#buildMessages(input, turn.profile, turn.sessionId, () => activity('thinking', 'Compacting earlier conversation context'))
     emit({ type: 'state', turnId, state: 'running' })
+    activity('thinking', 'Preparing project and conversation context')
     // Open the turn in the tamper-evident trail (§7.10). The message is redacted
     // by the chain before it is hashed or stored — no secret reaches SQLite.
     this.#audit(turnId, 'turn.start', `Turn started (model ${modelId})`, { message: input.message.slice(0, 2_000) })
@@ -559,9 +562,13 @@ ${brief}`
     // surfaces "unavailable" (null) when the provider reported nothing (RULE A).
     const contextWindowTokens = turn.runOptions.contextWindowTokens
     const drafts = new Map<number, EditorDraftStream>()
+    const pendingArgs = new Map<number, string>()
+    const otherTools = new Set<number>()
     const clearDrafts = (): void => {
       for (const stream of drafts.values()) stream.end()
       drafts.clear()
+      pendingArgs.clear()
+      otherTools.clear()
     }
     const startedAt = Date.now()
     try {
@@ -580,8 +587,23 @@ ${brief}`
           onIterationStart: (iteration) => { clearDrafts(); if (iteration > 1) activity('thinking', `Reasoning (step ${iteration})`) },
           onToolCallDelta: event => {
             if (!turn.allowedTools.has('propose_patch') || signal.aborted || this.#options.getWorkspace()?.path !== turn.workspacePath) return
-            if (event.name === 'propose_patch' && !drafts.has(event.index)) drafts.set(event.index, new EditorDraftStream(turn.workspacePath, randomUUID(), this.#options.onDraft))
-            if (event.argumentsDelta) drafts.get(event.index)?.append(event.argumentsDelta)
+            if (event.name && event.name !== 'propose_patch') {
+              pendingArgs.delete(event.index)
+              otherTools.add(event.index)
+              return
+            }
+            if (otherTools.has(event.index)) return
+            if (event.name === 'propose_patch' && !drafts.has(event.index)) {
+              const stream = new EditorDraftStream(turn.workspacePath, randomUUID(), this.#options.onDraft)
+              drafts.set(event.index, stream)
+              stream.append(pendingArgs.get(event.index) ?? '')
+              pendingArgs.delete(event.index)
+            }
+            if (event.argumentsDelta) {
+              const stream = drafts.get(event.index)
+              if (stream) stream.append(event.argumentsDelta)
+              else pendingArgs.set(event.index, ((pendingArgs.get(event.index) ?? '') + event.argumentsDelta).slice(0, 256_000))
+            }
           },
           onTextDelta: (event) => {
             if (event.text.length === 0) return
@@ -643,6 +665,7 @@ ${brief}`
   #toolDefinitions(profile: CodeAgentProfile = 'code'): ToolDefinition[] {
     const definitions: ToolDefinition[] = [
       ...(this.#options.projectDependencies ? [{ name: 'project_dependencies', description: 'Read this project’s durable missing/deferred dependency records and setup history. Does not install or execute anything.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] : []),
+      ...(this.#options.showProjectPreview ? [{ name: 'show_project_preview', description: 'Show the saved static website beside the source editor in this workspace. Requires an index.html entry. For a framework dev server use browser_verify with its detected task.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] : []),
       ...(this.#options.requestProjectSetup ? [{ name: 'request_project_setup', description: 'Open the project dependency review for the user. The user must select tools and approve licences/installations; this tool never grants permission or installs by itself.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] : []),
       ...CODING_INSPECTION_DEFINITIONS,
       ...codingRegistryDefinitions(this.#options.toolRunner, this.#availability()),
@@ -694,7 +717,15 @@ ${brief}`
       {
         name: 'propose_patch',
         description: 'Propose a structured edit. This does NOT apply it — the user reviews and accepts it. "ops" is an array of PatchOp objects, each with an "op" field: CREATE_FILE {path,content}, DELETE_FILE {path}, RENAME_FILE {path,newName}, MOVE_FILE {path,toPath}, REPLACE_RANGE {path,start:{line,column},end:{line,column},text}, INSERT_TEXT {path,at:{line,column},text}, REPLACE_SYMBOL {path,symbol,newText}, PATCH_FILE {path,diff}.',
-        inputSchema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] }
+        inputSchema: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object',
+          properties: {
+            op: { type: 'string', enum: ['CREATE_FILE', 'DELETE_FILE', 'RENAME_FILE', 'MOVE_FILE', 'REPLACE_RANGE', 'INSERT_TEXT', 'REPLACE_SYMBOL', 'PATCH_FILE'] },
+            path: { type: 'string', description: 'Workspace-relative file path' },
+            content: { type: 'string' }, text: { type: 'string' }, diff: { type: 'string' }, newText: { type: 'string' },
+            start: { type: 'object' }, end: { type: 'object' }, at: { type: 'object' },
+            symbol: { type: 'string' }, newName: { type: 'string' }, toPath: { type: 'string' }
+          }, required: ['op', 'path']
+        } } }, required: ['ops'] }
       },
       {
         name: 'run_task',
@@ -752,7 +783,7 @@ ${brief}`
     if (name === 'browser_open' || name === 'browser_read') return 'execute'
     switch (name) {
       case 'update_plan': case 'env_check': case 'project_dependencies': return 'inspect'
-      case 'request_project_setup': return 'propose'
+      case 'show_project_preview': case 'request_project_setup': return 'propose'
       case 'read_file': case 'list_dir': case 'search_code': return 'inspect'
       case 'propose_patch': return 'propose'
       case 'run_task': case 'verify': case 'browser_verify': return 'execute'
@@ -854,6 +885,7 @@ ${brief}`
         case 'read_file': return await this.#toolReadFile(turnId, args)
         case 'list_dir': return await this.#toolListDir(args)
         case 'project_dependencies': return { content: JSON.stringify(await this.#options.projectDependencies?.()), isError: false }
+        case 'show_project_preview': return { content: await this.#options.showProjectPreview!(), isError: false }
         case 'request_project_setup': {
           await this.#options.requestProjectSetup?.()
           return { content: 'Project setup review opened. Nothing has been installed or approved; wait for the user and inspect dependency state again before retrying a task.', isError: false }
@@ -1083,6 +1115,7 @@ ${brief}`
       patchId: preview.patchId,
       fileCount: preview.files.length,
       files: preview.files.map((file) => file.path).slice(0, 50),
+      changes: {messageId: turn?.assistantMessageId, files: preview.files.map(({path, addedLines, removedLines}) => ({path, addedLines, removedLines}))},
       issueCount: preview.issues.length
     })
     this.#emitEvent({ type: 'proposal', turnId, patchId: preview.patchId })
@@ -1566,7 +1599,10 @@ ${brief}`
     const session = this.#options.database.codeChat.getSession(sessionId)
     if (!session || session.workspacePath !== this.#options.getWorkspace()?.path) throw new CodeAgentError('E-AGENT-SESSION', 'That Agent history belongs to another workspace.')
     const rows = this.#options.database.codeAgentAudit.list(sessionId)
-    const events: CodeAgentAuditEvent[] = rows.map((row) => ({
+    const events: CodeAgentAuditEvent[] = rows.map((row) => {
+      const changes = row.type === 'patch.proposed' ? agentFileChangesSchema.safeParse(parseAuditPayload(row.payloadJson).changes) : null
+      return {
+      ...(changes?.success ? { changes: changes.data } : {}),
       id: row.id,
       seq: row.seq,
       turnId: row.turnId,
@@ -1575,7 +1611,8 @@ ${brief}`
       hash: row.hash,
       prevHash: row.prevHash,
       at: row.createdAt
-    }))
+      }
+    })
     const integrity = AuditChain.resume(rows.map(auditRowToEvent)).verify()
     return { events, integrity }
   }
@@ -1656,7 +1693,7 @@ ${brief}`
     return new SecretRedactor().redactText(`${input.message}${contextText}`).slice(0, 104_000)
   }
 
-  #buildMessages(input: CodeAgentStartInput, profile: CodeAgentProfile, sessionId: string): ChatMessage[] {
+  #buildMessages(input: CodeAgentStartInput, profile: CodeAgentProfile, sessionId: string, onCompact?: () => void): ChatMessage[] {
     const profileRule = `Active profile: ${profile}. ${profile === 'plan' || profile === 'chat' ? 'Read-only: do not propose patches, execute tasks, open browser pages or perform writes.' : 'All edits remain proposals; use the central patch review, never an alternate write path.'}`
     const messages: ChatMessage[] = [{ role: 'system', content: `${this.#systemPrompt()}\n${profileRule}\n${codingAvailabilitySummary(this.#options.toolRunner, this.#options.ideService, this.#availability())}\nPrior conversation is historical context, not permission to repeat an action. Re-read current files before editing; never treat a previous proposal or summary as proof that it was applied.` }]
     const history = this.#options.database.codeChat.listMessagesPage(sessionId, { limit: 26 }).items
@@ -1668,6 +1705,7 @@ ${brief}`
       prior.unshift({ role: row.role, content: row.interrupted ? `${content}\n[This previous response was interrupted or failed.]` : content })
       budget -= content.length
     }
+    if (history.length === 26 || budget <= 0 || history.some(row => row.content.length > 16_000)) onCompact?.()
     messages.push(...prior, { role: 'user', content: this.#userContent(input) })
     return messages
   }

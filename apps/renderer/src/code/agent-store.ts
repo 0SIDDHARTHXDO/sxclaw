@@ -157,14 +157,14 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   openSession: async sessionId => {
     if (isAgentActive(get().turnState) || !get().sessions.some(session => session.id === sessionId)) return
     historyRequest++; auditRequest++
-    set({ sessionId, messages: [], messagesCursor: null, summary: '', streamingText: '', activities: [], plan: [], turnState: null, error: null, auditEvents: [], auditIntegrity: null })
+    set({ sessionId, messages: [], messagesCursor: null, summary: '', streamingText: '', activities: [], plan: [], turnState: null, error: null, auditEvents: [], auditIntegrity: null, lastPatchIds: [], lastUsage: null })
     rememberSession(sessionId)
     await get().loadMessages()
   },
   newSession: () => {
     if (isAgentActive(get().turnState)) return
     historyRequest++; auditRequest++
-    set({ sessionId: null, messages: [], messagesCursor: null, summary: '', streamingText: '', activities: [], plan: [], turnState: null, error: null, auditEvents: [], auditIntegrity: null })
+    set({ sessionId: null, messages: [], messagesCursor: null, summary: '', streamingText: '', activities: [], plan: [], turnState: null, error: null, auditEvents: [], auditIntegrity: null, lastPatchIds: [], lastUsage: null })
     rememberSession(null)
   },
   resetForWorkspace: async () => {

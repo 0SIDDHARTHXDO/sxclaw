@@ -86,6 +86,22 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
         'cache-control': 'no-cache',
         connection: 'keep-alive'
       })
+      if (body.includes('Demonstrate editing the local website') && body.includes('"tools"')) {
+        const history = JSON.parse(body).messages as {role: string}[]
+        const index = history.filter(row => row.role === 'tool').length
+        if (index < 2) {
+          const name = index === 0 ? 'propose_patch' : 'show_project_preview'
+          const args = index === 0 ? JSON.stringify({ops:[{op:'CREATE_FILE', path:'theme.css', content:'body { color: green; }\n'}]}) : '{}'
+          const start = args.indexOf('green') + 2
+          const toolDelta = (delta: unknown) => 'data: ' + JSON.stringify({choices:[{delta:{tool_calls:[delta]}}]}) + '\n\n'
+          response.write(toolDelta({index:0,id:'call_' + index,type:'function',function:{name,arguments:args.slice(0,start)}}))
+          setTimeout(() => {
+            response.write(toolDelta({index:0,function:{arguments:args.slice(start)}}))
+            response.end('data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
+          }, index === 0 ? 2500 : 30)
+        } else response.end(sseChunk('Website changes ready for review.') + 'data: [DONE]\n\n')
+        return
+      }
       if (model === 'fixture-slow' && lastMessage.includes('Stream something long')) {
         const separator = lastMessage.includes('calculator') ? '\n\n' : ' '
         const words = Array.from({ length: 40 }, (_, index) => `part${index}${separator}`)
@@ -312,5 +328,40 @@ test('IDE Code chat reattaches after reload and retains the finished conversatio
     fixture.server.closeAllConnections()
     await new Promise<void>(done => fixture.server.close(() => done()))
     await rm(root, {recursive:true,force:true})
+  }
+})
+
+test('Code chat streams a tool edit into the editor, shows file counts and opens the website preview', async ({}, info) => {
+  test.setTimeout(210_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-agent-website-'))
+  const fixture = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    await writeFile(join(root,'index.html'), '<!doctype html><title>Website fixture</title><h1>Project website</h1>')
+    const {page} = running
+    await configureProvider(page, fixture.baseUrl, 'fixture-ok')
+    await enterCode(page)
+    await openFolder(page, root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    const access = dock.getByRole('button',{name:'Permission',exact:true})
+    await chooseCustomOption(page,access,'execute')
+    const panel = dock.locator('.code-agent-panel')
+    await panel.locator('textarea').fill('Demonstrate editing the local website')
+    await panel.locator('.code-agent-run').click()
+    await expect(page.locator('.sx-new-buffer[data-streaming=true]')).toContainText('body', {timeout:30_000})
+    await expect(panel.locator('.code-agent-history')).toContainText('Website changes ready for review.',{timeout:60_000})
+    await expect(panel.getByLabel('Proposed file changes')).toContainText('theme.css')
+    await expect(page.frameLocator('iframe[title="Project website"]').getByRole('heading')).toHaveText('Project website')
+    await expect(page.locator('.code-editor-shell .monaco-editor').first()).toBeVisible()
+    await page.screenshot({path:info.outputPath('chat-edit-and-preview.png')})
+  } finally {
+    await closeApp(running)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root,{recursive:true,force:true})
   }
 })
