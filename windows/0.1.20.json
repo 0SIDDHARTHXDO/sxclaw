@@ -1,0 +1,8 @@
+{
+  "version": "0.1.20",
+  "assetId": 855810414,
+  "filename": "SXCLAW-Setup-0.1.20-x64.exe",
+  "releaseNotes": "SXCLAW 0.1.20 for Windows\r\n\r\n- C++ setup recognizes the language standard declared by CMake and checks it with the approved compiler. Tool setup can continue in the background.\r\n- The IDE chat keeps the conversation visible, with history, model, permission and reasoning controls close to the composer.\r\n- Watch proposed AI edits in the central editor, inspect per-file additions and deletions, and open a local website preview alongside the code.\r\n- Inspect direct Windows Forms controls and edit supported captions from the Designer.cs layout view.\r\n- Build diagnostics identify missing CMake source files and headers and explain how to repair the project.",
+  "size": 285572916,
+  "sha512": "aIBRLkw7ofraSBx4tRRsJ/KRvXpn8gdmBzopJjr4H7/C4Nb6HiOSYZ51tIQ6xRHPT95wZIfKCT7mVocq5N57qw=="
+}
