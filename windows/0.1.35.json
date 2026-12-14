@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.35 for Windows\n\n- This Windows x64 installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n- Google and returning email sign-ins now skip the personal profile questionnaire, including on a fresh installation. Edit your local details in Profile whenever you want.\n- Saved profiles take priority over provider names. An edit started under a different account can no longer overwrite the current profile.\n- New accounts require a gmail.com, outlook.com, hotmail.com, live.com or msn.com address without a +tag. Sign-up explains the requirement in English and Hindi.\n- Existing accounts can still sign in and recover their passwords with the original email address.",
+  "size": 287751996,
+  "sha256": "5df85a2eac5bfa2f3f0e619afd0de480978611e54e266133d94281f4e49a769f",
+  "filename": "SXCLAW-Setup-0.1.35-x64-unsigned.exe",
+  "version": "0.1.35",
+  "assetId": 881304904,
+  "sha512": "FrAo8VbNa95innaCRoPMPT1Eh5IYOVTaTUbcHElcO6WArrlELpiQMORJORiwQE5uL4qChdrqPJIpjf4OL/mFqQ=="
+}

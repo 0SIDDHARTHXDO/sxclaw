@@ -1,10 +1,10 @@
 {
   "unsigned": true,
-  "releaseNotes": "SXCLAW 0.1.33 for Windows x64\n\n- This installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n\n- Choose Chat Completions, OpenAI Responses or Anthropic Messages in custom provider settings. Paste your API root or full endpoint, then enter your model ID.\n- Reuse a working API route, support more model catalog formats and report time to the first visible text in a fresh model check.\n- Improve long stream cancellation, rate-limit feedback and tool handling on supported gateways.\n- Search the Open VSX catalog by relevance, browse native or universal packages and review compatible earlier releases when an extension needs a newer API.\n- Includes IDE, desktop design, Android workspace, update verification and privacy improvements since 0.1.20.\n\nProvider access policies still apply. Use an API key authorized for third-party applications.",
-  "size": 287750432,
-  "sha256": "3143c53323092034f42373a03574b85aa991457268b8fbf49b9dc6d29ce96234",
-  "filename": "SXCLAW-Setup-0.1.33-x64-unsigned.exe",
-  "version": "0.1.33",
-  "assetId": 880704488,
-  "sha512": "bcJoyGZ/OiPwaFGV/pKka73aVH8FQG0Oggl/33xf/ZKD7k4B8lpiu7U1XCBr/Ghz0sjwKY+tHviuUudKwyVEew=="
+  "releaseNotes": "SXCLAW 0.1.35 for Windows\n\n- This Windows x64 installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n- Google and returning email sign-ins now skip the personal profile questionnaire, including on a fresh installation. Edit your local details in Profile whenever you want.\n- Saved profiles take priority over provider names. An edit started under a different account can no longer overwrite the current profile.\n- New accounts require a gmail.com, outlook.com, hotmail.com, live.com or msn.com address without a +tag. Sign-up explains the requirement in English and Hindi.\n- Existing accounts can still sign in and recover their passwords with the original email address.",
+  "size": 287751996,
+  "sha256": "5df85a2eac5bfa2f3f0e619afd0de480978611e54e266133d94281f4e49a769f",
+  "filename": "SXCLAW-Setup-0.1.35-x64-unsigned.exe",
+  "version": "0.1.35",
+  "assetId": 881304904,
+  "sha512": "FrAo8VbNa95innaCRoPMPT1Eh5IYOVTaTUbcHElcO6WArrlELpiQMORJORiwQE5uL4qChdrqPJIpjf4OL/mFqQ=="
 }
