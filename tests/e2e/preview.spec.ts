@@ -102,10 +102,24 @@ test('Preview serves the static site, runs its CSS/JS, and cannot leave the fold
     await openFolder(page, workspace)
 
     // The action and the window it opens are both real.
-    const preview = await openSitePreview(page)
+    let preview = await openSitePreview(page)
     expect(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length)).toBe(1)
     const port = Number(new URL(preview.url()).port)
     expect(port).toBeGreaterThan(0)
+    const pane = running.page.getByRole('region', {name:'Web preview'})
+    await pane.getByLabel('Preview viewport').selectOption('390')
+    await expect.poll(() => preview.evaluate(() => innerWidth)).toBe(390)
+    await pane.getByRole('button', {name:'Expand preview'}).click()
+    await expect(pane).toHaveAttribute('data-expanded','true')
+    await pane.getByLabel('Local preview path').fill('https://example.invalid')
+    await pane.getByRole('button', {name:'Open local path'}).click()
+    await expect(pane.getByRole('alert')).toBeVisible()
+    await pane.getByLabel('Local preview path').fill('/')
+    await pane.getByRole('button', {name:'Open local path'}).click()
+    await expect(pane.getByRole('alert')).toHaveCount(0)
+    await pane.getByLabel('Preview viewport').selectOption('fit')
+    await expect.poll(() => running.page.frames().find(frame => frame.name() === 'sxclaw-site-preview')?.url()).toBe(`http://127.0.0.1:${port}/`)
+    preview = running.page.frames().find(frame => frame.name() === 'sxclaw-site-preview')!
 
     await preview.waitForLoadState('domcontentloaded')
     await expect(preview.locator('#title')).toHaveText('Static preview')

@@ -75,12 +75,14 @@ export const codeFsEntrySchema = z.object({
 export const codeFsListInputSchema = z.object({
   /** Workspace-relative directory; '' lists the root. */
   dir: z.string().max(4_096).default(''),
+  offset: z.number().int().nonnegative().safe().optional(),
   showIgnored: z.boolean().default(false)
 }).strict()
 
 export const codeFsListSchema = z.object({
   dir: z.string().max(4_096),
   entries: z.array(codeFsEntrySchema).max(2_000),
+  total: z.number().int().nonnegative().optional(),
   /** True when the directory held more than the entry cap. */
   truncated: z.boolean()
 }).strict()
@@ -90,9 +92,9 @@ export const codeFsPathInputSchema = z.object({
 }).strict()
 
 /** Files larger than this open as an honest "too large" error, never as a frozen UI (FR-CODE-021). */
-export const CODE_MAX_READ_BYTES = 8 * 1024 * 1024
+export const CODE_MAX_READ_BYTES = 16 * 1024 * 1024
 /** Files larger than this are skipped by project search. */
-export const CODE_MAX_SEARCH_FILE_BYTES = 1024 * 1024
+export const CODE_MAX_SEARCH_FILE_BYTES = CODE_MAX_READ_BYTES
 
 export const codeFsReadSchema = z.object({
   path: z.string().min(1).max(4_096),
@@ -263,6 +265,7 @@ export const codeFsCloneDataSchema = z.object({
 }).strict()
 
 export const codeFsSearchInputSchema = z.object({
+  panel: z.literal(true).optional(),
   query: z.string().min(1).max(500),
   matchCase: z.boolean().default(false),
   showIgnored: z.boolean().default(false),
@@ -359,7 +362,12 @@ export const codeUiStateDataSchema = z.object({
 
 /** Events pushed from main. `tree` carries the changed directory so the tree refreshes surgically. */
 export const codeEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('web-preview'), workspace: z.string(), url: z.string().regex(/^http:\/\/127\.0\.0\.1:\d+\/$/u) }).strict(),
+  z.object({ type: z.literal('web-preview'), workspace: z.string(), url: z.string().max(300).refine(value => {
+    try {
+      const url = new URL(value)
+      return url.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname) && !!url.port && !url.username && !url.password
+    } catch { return false }
+  }) }).strict(),
   z.object({
     type: z.literal('ai-draft'), workspace: z.string(), id: z.string(),
     file: z.object({

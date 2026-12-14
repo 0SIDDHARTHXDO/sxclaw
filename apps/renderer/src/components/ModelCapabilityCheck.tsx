@@ -18,6 +18,6 @@ export function ModelCapabilityCheck({ id, model, saved }: { id: string; model: 
   return <div className="model-capability-check">
     <button type="button" disabled={busy} onClick={() => void check()}>{busy ? 'Testing model…' : error || result?.checks ? 'Retest model capabilities' : 'Test model capabilities'}</button>
     {busy && <small role="status">Checking chat, a generated image and a harmless tool call…</small>}
-    {error ? <p role="alert">{error}</p> : result?.checks && <p aria-live="polite" data-testid="model-check-result">Chat · Verified　 Screen reading · {result.checks.vision}　 Tool calling · {result.checks.tools}</p>}
+    {error ? <p role="alert">{error}</p> : result?.checks && <p aria-live="polite" data-testid="model-check-result">Chat · Verified　 {result !== saved && <>First text · {Math.round(result.latencyMs)} ms　 </>}Screen reading · {result.checks.vision}　 Tool calling · {result.checks.tools}</p>}
   </div>
 }

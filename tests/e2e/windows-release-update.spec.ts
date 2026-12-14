@@ -13,9 +13,18 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
   test.setTimeout(180_000)
   const cache = await mkdtemp(join(tmpdir(), 'sxclaw-update-cache-'))
   const payload = Buffer.from('SXCLAW inert installer handoff fixture ' + randomUUID())
-  const output = dirname(dirname(process.env.SXCLAW_PACKAGED_EXECUTABLE!))
+  // An older installed build can check the real next release without publishing anything.
+  const next = process.env.SXCLAW_QA_NEXT_RELEASE
+  const output = next || dirname(dirname(process.env.SXCLAW_PACKAGED_EXECUTABLE!))
   const metadata = await readFile(join(output, 'latest.yml'), 'utf8').catch(() => null)
   const artifact = metadata ? parse(metadata).files[0] as { url: string; sha512: string; size: number } : null
+  const actualNotes: string | undefined = next && metadata ? parse(metadata).releaseNotes : undefined
+  const noteLines = actualNotes?.split(/\r?\n/).map(line => line.trim()).filter(line => /^[•*-] /.test(line)) ?? []
+  const nextVersion = next && metadata ? parse(metadata).version : undefined
+  if (next) {
+    expect(nextVersion).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(artifact?.url).toBe('SXCLAW-Setup-' + nextVersion + '-x64.exe')
+  }
   const sha512 = artifact?.sha512 ?? createHash('sha512').update(payload).digest('base64')
   const size = artifact?.size ?? payload.length
   let version = '0.0.1'
@@ -25,7 +34,7 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     if (req.url?.includes('latest.yml')) {
       requests++
       const filename = 'SXCLAW-Setup-' + version + '-x64.exe'
-      res.end(JSON.stringify({ version, releaseNotes: ['SXCLAW '+version+' for Windows','• Open large files in the editor.',...Array.from({length:24},(_,i)=>'• Change '+(i+1)+' improves the workspace and project editing experience.')].join('\n'), path: filename, sha512, files: [{ url: filename, sha512, size }] }))
+      res.end(JSON.stringify({ version, releaseNotes: actualNotes ?? ['SXCLAW '+version+' for Windows','• Open large files in the editor.',...Array.from({length:24},(_,i)=>'• Change '+(i+1)+' improves the workspace and project editing experience.')].join('\n'), path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
       if (!corrupt && artifact) {
@@ -99,7 +108,7 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     const badge = page.locator('.release-update-button')
     await expect(badge).toHaveCount(0)
     await page.evaluate(() => window.desktopApi.profile.update({ displayName: 'Morgan' }))
-    version = '9.0.0'
+    version = nextVersion || '9.0.0'
     expect(await check()).toBe('available')
     const panel = page.getByRole('dialog', { name: 'Windows update' })
     await expect(panel).toContainText(version)
@@ -107,9 +116,10 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     await panel.getByRole('button', {name:'Close Windows update'}).or(panel.locator('header button')).first().click()
     await badge.click()
     await expect(panel).toContainText('Morgan,')
-    await expect(panel).toContainText('Open large files in the editor.')
+    if (actualNotes) expect(noteLines.length).toBeGreaterThan(0)
+    await expect(panel).toContainText(actualNotes ? noteLines[0]!.slice(2) : 'Open large files in the editor.')
     const notes = panel.getByRole('region', {name:'What’s new'})
-    await expect(notes.getByRole('listitem')).toHaveCount(25)
+    await expect(notes.getByRole('listitem')).toHaveCount(actualNotes ? noteLines.length : 25)
     const action = panel.locator('.release-action')
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
@@ -132,7 +142,9 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     const position = await action.boundingBox()
     await notes.focus()
     await notes.press('End')
-    await expect.poll(() => notes.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    if (!actualNotes || await notes.evaluate(el => el.scrollHeight > el.clientHeight)) {
+      await expect.poll(() => notes.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+    }
     expect((await action.boundingBox())?.y).toBeCloseTo(position!.y, 0)
     await expect(panel.locator('header')).toBeInViewport()
     await expect(action).toBeInViewport()

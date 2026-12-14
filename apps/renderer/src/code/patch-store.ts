@@ -75,6 +75,16 @@ interface PatchState {
 /** Apply is all-or-nothing in main (code-patch-service.apply): when it reports
  *  issues and wrote no path, the click did nothing — that must be surfaced, never
  *  silently refreshed as if it had succeeded. */
+// The explorer watcher refreshes the tree, not the saved file hashes. Refresh
+// every open target before enabling save/undo, including non-active files.
+// reloadFile guards dirty models and discards results after workspace changes.
+const refreshOpenTargets = async (paths: readonly string[]): Promise<void> => {
+  const state = useCodeStore.getState()
+  const open = new Set(state.openTabs)
+  await Promise.all([...new Set(paths)].filter(path => open.has(path) && !state.dirty[path])
+    .map(path => state.reloadFile(path)))
+}
+
 const nothingApplied = (result: CodePatchApplyResult): boolean =>
   result.appliedPaths.length === 0 && result.issues.length > 0
 
@@ -180,6 +190,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
       if (!result.issues.some((issue) => issue.code === 'dirty')) await scope.wait(get().review(patchId))
       return
     }
+    await scope.wait(refreshOpenTargets(result.appliedPaths))
     await scope.wait(get().refresh())
     await scope.wait(celebrateApply(result, files))
     if (get().inlinePatchId === patchId) await scope.wait(get().previewInline(patchId))
@@ -295,6 +306,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     }),
     undo: (patchId) => run('mutation', 'apply', async (scope) => {
       const data = await scope.result(window.desktopApi.codepatch.undo({ patchId, dirtyPaths: Object.keys(useCodeStore.getState().dirty) }))
+      if (data.restoredPaths.length) await scope.wait(refreshOpenTargets(data.restoredPaths))
       if (data.issues.length > 0) {
         set({ error: { op: 'not-applied', issues: data.issues }, issues: data.issues })
         if (!data.issues.some((issue) => issue.code === 'dirty')) await scope.wait(get().review(patchId))

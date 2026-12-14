@@ -92,7 +92,7 @@ export const codeTaskDiagnosticSchema = z.object({
 }).strict()
 
 export const codeTasksStateSchema = z.object({
-  tasks: z.array(codeTaskSchema).max(64),
+  tasks: z.array(codeTaskSchema).max(512),
   runs: z.array(codeTaskRunSchema).max(24),
   /** Latest supported diagnostics per task; replaced when that task runs again. */
   diagnostics: z.array(codeTaskDiagnosticSchema).max(500).default([]),

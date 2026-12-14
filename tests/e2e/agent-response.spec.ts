@@ -86,6 +86,16 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
         'cache-control': 'no-cache',
         connection: 'keep-alive'
       })
+      if (body.includes('Preview the running dashboard') && body.includes('"tools"')) {
+        const history = JSON.parse(body).messages as {role:string}[]
+        if (history.some(row => row.role === 'tool')) response.end(sseChunk('Dashboard check complete.') + 'data: [DONE]\n\n')
+        else {
+          const args = {taskId:'npm:dev', path:'/dashboard', showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}]}
+          const call = {index:0,id:'preview-task',type:'function',function:{name:'browser_verify',arguments:JSON.stringify(args)}}
+          response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
+        }
+        return
+      }
       if (body.includes('Demonstrate editing the local website') && body.includes('"tools"')) {
         const history = JSON.parse(body).messages as {role: string}[]
         const index = history.filter(row => row.role === 'tool').length
@@ -363,5 +373,49 @@ test('Code chat streams a tool edit into the editor, shows file counts and opens
     fixture.server.closeAllConnections()
     await new Promise<void>(done => fixture.server.close(() => done()))
     await rm(root,{recursive:true,force:true})
+  }
+})
+
+test('Code agent checks a live dev server, presents the requested route and stops it on close', async () => {
+  test.setTimeout(240_000)
+  const root = await mkdtemp(join(tmpdir(),'sxclaw-live-demo-'))
+  const fixture = await startFixtureProvider()
+  const instance = await launchApp()
+  try {
+    const {page} = instance
+    await writeFile(join(root,'package.json'), JSON.stringify({name:'inventory-demo',private:true,scripts:{dev:'node server.cjs'}}))
+    await writeFile(join(root,'server.cjs'), [
+      'const http = require("node:http");',
+      'const app = http.createServer((req,res) => {res.setHeader("Content-Type","text/html");res.end(req.url === "/dashboard" ? "<title>Loading</title><h1>Inventory</h1><script>document.title=\'Inventory dashboard\'</script>" : "<title>Home</title>")});',
+      'app.listen(0,"127.0.0.1",() => console.log("Local: http://localhost:" + app.address().port));'
+    ].join('\n'))
+    await configureProvider(page,fixture.baseUrl,'fixture-ok')
+    await enterCode(page); await openFolder(page,root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    await chooseCustomOption(page,dock.getByRole('button',{name:'Permission',exact:true}),'execute')
+    const panel = dock.locator('.code-agent-panel')
+    await panel.locator('textarea').fill('Preview the running dashboard')
+    await panel.locator('.code-agent-run').click()
+    for (const title of [/Run project task:/, /Verify page in browser/]) {
+      const dialog = page.getByRole('dialog').filter({has:page.getByRole('heading',{name:title})})
+      await expect(dialog).toBeVisible({timeout:75_000})
+      await dialog.locator('.approval-actions button').last().click()
+    }
+    const frame = page.frameLocator('iframe[title="Project website"]')
+    await expect(frame.getByRole('heading')).toHaveText('Inventory',{timeout:75_000})
+    const url = await page.locator('iframe[title="Project website"]').getAttribute('src')
+    expect(url).toMatch(/\/dashboard$/)
+    expect((await fetch(url!)).status).toBe(200)
+    await page.getByRole('button',{name:'Close preview',exact:true}).click()
+    await expect.poll(async () => {try {await fetch(url!);return true} catch {return false}},{timeout:30_000}).toBe(false)
+  } finally {
+    await closeApp(instance)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root,{recursive:true,force:true,maxRetries:5})
   }
 })

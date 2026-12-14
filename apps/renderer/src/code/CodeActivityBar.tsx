@@ -8,7 +8,7 @@
  * falls back to Explorer rather than an empty sidebar.
  */
 
-import { RuntimeRail, runtimeTabName } from './WorkspaceTools'
+import { RuntimeRail, useRuntimePackage } from './WorkspaceTools'
 import {
   Bug,
   Files,
@@ -90,7 +90,8 @@ export function CodeActivityBar({ text }: { text: LocalizedText }): React.JSX.El
     [extensionsState, pinnedViewKeys, profile]
   )
   const visibleContainers = containers.filter((container) => (toolOverrides[container.tabId] ?? 'auto') !== 'hide')
-  const effective = (supportsVsCodeExtensions(profile) && runtimeTabName(sidebarTab) !== null) || visible.includes(sidebarTab) || visibleContainers.some((container) => container.tabId === sidebarTab)
+  const runtimePackage = useRuntimePackage(sidebarTab)
+  const effective = (supportsVsCodeExtensions(profile) && runtimePackage) || visible.includes(sidebarTab) || visibleContainers.some((container) => container.tabId === sidebarTab)
     ? sidebarTab
     : 'explorer'
   const hiddenCount = items.length + containers.length - visible.length - visibleContainers.length

@@ -1,4 +1,5 @@
-import { RuntimeTools, runtimeTabName, workspaceFamily } from './WorkspaceTools'
+import { SitePreviewPane } from './SitePreviewPane'
+import { RuntimeTools, useRuntimePackage, workspaceFamily } from './WorkspaceTools'
 /**
  * CodeWorkspaceView — the CODE section root (PRDIDE PHASE 1).
  *
@@ -15,6 +16,7 @@ import { buildErrorChrome } from '../errors/errorStrings'
 import { workspaceErrorToSx } from './codeErrorModel'
 import { CodeActivityBar } from './CodeActivityBar'
 import { CodeAndroidPanel } from './CodeAndroidPanel'
+import { ExtensionDock } from './ExtensionDock'
 import { CodeAIDock } from './CodeAIDock'
 import { useAgentStore } from './agent-store'
 import { WorkspaceTrustFlow } from './WorkspaceTrustFlow'
@@ -185,7 +187,9 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
         }
         useEditorDraft.setState({ current: event, newPath: event.file.kind === 'create' ? event.file.path : null })
         if (previous?.id !== event.id || previous.file?.path !== event.file.path) {
-          if (event.file.kind !== 'create') {
+          // Reveal a different file, but keep the developer's existing cursor,
+          // selection and scroll when this draft already targets their editor.
+          if (event.file.kind !== 'create' && (code.activeTab !== event.file.path || code.focusedGroup !== 'primary')) {
             code.setFocusedGroup('primary')
             void code.requestReveal(event.file.path, event.file.line, 1)
           }
@@ -196,12 +200,15 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
 
   // Adaptive tools read the REAL project list. Re-read on workspace switch and,
   // debounced, when files change (a new package.json changes the relevant tools).
+  const lastProfileRoot = useRef<string | null>(null)
   useEffect(() => {
-    if (workspace === null) return
-    void refreshProfile()
-  }, [workspace?.path, refreshProfile])
-  useEffect(() => {
-    if (workspace === null) return
+    const root = workspace?.path ?? null
+    if (root !== lastProfileRoot.current) {
+      lastProfileRoot.current = root
+      if (root) void refreshProfile()
+      return
+    }
+    if (!root) return
     const timer = window.setTimeout(() => { void refreshProfile() }, 400)
     return () => window.clearTimeout(timer)
   }, [treeVersion, workspace?.path, refreshProfile])
@@ -261,7 +268,8 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
     (container) => (toolOverrides[container.tabId] ?? 'auto') !== 'hide'
   )
   const activeExtensionContainer = findContainerByTab(visibleExtensionContainers, sidebarTab)
-  const runtimeName = extensionsAllowed ? runtimeTabName(sidebarTab) : null
+  const runtimePackage = useRuntimePackage(sidebarTab)
+  const runtimeName = extensionsAllowed ? runtimePackage?.name ?? null : null
   const effectiveSidebarTab = runtimeName !== null || (visibleTabs as readonly string[]).includes(sidebarTab) || activeExtensionContainer !== null
     ? sidebarTab
     : 'explorer'
@@ -347,7 +355,7 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
       style={{ width: sidebarWidth }}
       aria-label={runtimeName ?? activeExtensionContainer?.container.title ?? (effectiveSidebarTab === 'explorer' ? text.codeExplorer : effectiveSidebarTab === 'search' ? text.codeSearch : effectiveSidebarTab === 'debug' ? text.codeDebug : effectiveSidebarTab === 'android' ? text.codeAndroid : effectiveSidebarTab === 'extensions' ? text.codeExtensions : effectiveSidebarTab === 'languages' ? text.codeLanguages : effectiveSidebarTab === 'designer' ? text.codeDesigner : text.codeGit)}
     >
-      {runtimeName ? <RuntimeTools key={workspace?.path + runtimeName} packageName={runtimeName}/> : effectiveSidebarTab === 'explorer' ? (
+      {runtimeName && runtimePackage ? <RuntimeTools key={workspace?.path + runtimePackage.id} pkg={runtimePackage}/> : effectiveSidebarTab === 'explorer' ? (
         <CodeExplorer text={text} />
       ) : effectiveSidebarTab === 'search' ? (
         <CodeSearchPanel text={text} />
@@ -410,13 +418,9 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
                 <CodeEditorHost text={text} />
                 <CodeDesignerView text={text} />
               </div>
-              {visiblePreview && <section className="sx-web-preview" aria-label="Web preview">
-                <header><strong>Web preview</strong><span>{workspace.name}</span>
-                  <button type="button" onClick={() => setPreviewRevision(n => n+1)}>Reload</button>
-                  <button type="button" onClick={() => {setWebPreview(null); void window.desktopApi.preview.stop()}}>Close preview</button>
-                </header>
-                <iframe key={previewRevision} name="sxclaw-site-preview" title="Project website" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" src={visiblePreview.url}/>
-              </section>}
+              {visiblePreview && <SitePreviewPane key={visiblePreview.root + visiblePreview.url} url={visiblePreview.url} revision={previewRevision}
+                reload={() => setPreviewRevision(n => n + 1)}
+                close={() => { setWebPreview(null); void window.desktopApi.preview.stop() }} />}
 
             </div>
             <CodeBottomPanel text={text} />
@@ -446,6 +450,7 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
                   }}
                 />
                 <aside className="code-ai-sidebar" style={{ width: aiDockWidth }} aria-label={text.codeAIDock}>
+                  {extensionsAllowed && <ExtensionDock key={workspace?.path} />}
                   <CodeAIDock text={text} />
                 </aside>
               </>

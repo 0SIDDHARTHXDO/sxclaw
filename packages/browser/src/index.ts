@@ -91,11 +91,15 @@ export function createPlaywrightDriver(headless = true): () => Promise<BrowserDr
       throw new BrowserError('UNAVAILABLE', `The browser engine is not installed. ${PLAYWRIGHT_INSTALL_HINT}`)
     }
 
-    let browser: Awaited<ReturnType<typeof chromium.launch>>
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
     try {
       browser = await chromium.launch({ headless })
     } catch {
-      throw new BrowserError('UNAVAILABLE', `The browser engine could not start. ${PLAYWRIGHT_INSTALL_HINT}`)
+      // Installed Chromium browsers launch with Playwright's disposable profile.
+      for (const channel of ['chrome', 'msedge']) {
+        try { browser = await chromium.launch({ channel, headless }); break } catch { /* try the next installed browser */ }
+      }
+      if (!browser) throw new BrowserError('UNAVAILABLE', `No usable Chromium browser was found. ${PLAYWRIGHT_INSTALL_HINT}`)
     }
 
     const context = await browser.newContext({

@@ -154,3 +154,13 @@ describe('E2 env_plans persistence', () => {
     expect(service.planPersistedAt).toBeNull()
   })
 })
+
+it('refreshes an open workspace after a manifest changes, including when a task composed first', () => {
+  const service = createService()
+  expect(JSON.stringify(service.stateFor(root).requirements)).toContain('>=20')
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ engines: { node: '>=22.1' } }))
+  expect(JSON.stringify(service.stateFor(root).requirements)).toContain('>=22.1')
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ engines: { node: '>=24.10' } }))
+  service.childEnv(root)
+  expect(JSON.stringify(service.stateFor(root).requirements)).toContain('>=24.10')
+})

@@ -34,6 +34,15 @@ function fixture() {
   const run = vi.fn<typeof spawnTool>(async () => ({ stdout: "package: name='sample.app' versionCode='1'\nsdkVersion:'26'\nlaunchable-activity: name='sample.app.Main'\n", stderr: '', exitCode: 0 }))
   return { root, sdk, input, run, apk, descriptor, output, aapt }
 }
+test('first Kotlin build can create empty session folders without masking file edits', async () => {
+  const { input, root } = fixture()
+  const before = await captureAndroidSourceFingerprint(input)
+  const sessions = join(root, '.kotlin', 'sessions')
+  mkdirSync(sessions, { recursive: true })
+  expect(await captureAndroidSourceFingerprint(input)).toEqual(before)
+  writeFileSync(join(sessions, 'config.txt'), 'changed')
+  expect((await captureAndroidSourceFingerprint(input)).sha256).not.toBe(before.sha256)
+})
 test('strict AGP v3 SINGLE output metadata association is parsed without filename/signature inference', () => {
   expect(parseAndroidOutputMetadata(JSON.stringify(metadata()))).toEqual({ variantName: 'debug', applicationId: 'sample.app', outputFile: 'app-debug.apk' })
 })

@@ -112,7 +112,9 @@ internal static class TaskJob
                 return unchecked((int)exitCode);
             }
         } catch (Exception error) {
-            Console.Error.WriteLine("E-TASK-JOB: Windows task containment failed (" + error.GetType().Name + ").");
+            Win32Exception native = error as Win32Exception;
+            string detail = native == null ? "" : ", Win32 " + native.NativeErrorCode;
+            Console.Error.WriteLine("E-TASK-JOB: Windows task containment failed (" + error.GetType().Name + detail + ").");
             if (child.process != IntPtr.Zero) TerminateProcess(child.process, 125);
             return 125;
         } finally {

@@ -18,7 +18,7 @@ html[data-theme="light"] .code-ide[data-family="desktop"] { --sx-current-color:#
 .sx-current-reflection { opacity:.46; }
 html[data-motion="full"] .sx-editor-current { transition:opacity 350ms ease-out; }
 html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current { opacity:.76; }
-html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current .sx-current-wave { animation:sx-wave-travel 3.4s linear infinite; }
+html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current .sx-current-wave { animation:sx-wave-travel var(--sx-wave-speed,3.4s) linear infinite; }
 html[data-motion="full"] .code-editor-surface[data-editing] > .sx-editor-current .sx-current-reflection { animation:sx-wave-travel 5.2s ease-in-out infinite reverse; }
 @keyframes sx-wave-travel { from { transform:translateX(0); } to { transform:translateX(-50%); } }
 
@@ -31,3 +31,29 @@ html[data-theme="dark"] .code-ide { color-scheme:dark; }
 html[data-theme="light"] .code-ide { color-scheme:light; }
 html[data-motion="full"] .code-tab-dirty { animation:sx-edit-mark 380ms ease-out both; }
 @keyframes sx-edit-mark { from { transform:scale(.55); opacity:.45; } to { transform:scale(1); opacity:1; } }
+
+html[data-motion="full"] .sx-editor-current::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse var(--sx-wave-width,22%) 90% at var(--sx-wave-origin,50%) 100%, currentColor, transparent);
+  opacity:.65;
+}
+
+.sx-caret-wake {
+  display:none;
+  position:absolute;
+  inset:0 auto auto 0;
+  z-index:2;
+  width:34px;
+  height:5px;
+  pointer-events:none;
+  opacity:0;
+  transform-origin:left center;
+  color:var(--sx-current-color,#6bbfae);
+  background:
+    radial-gradient(ellipse at 74% 78%,currentColor 0 3%,transparent 9%),
+    radial-gradient(ellipse at 92% 42%,currentColor 0 2%,transparent 7%),
+    linear-gradient(90deg,transparent,currentColor 46%,transparent 84%) left top / 100% 1px no-repeat;
+}
+html[data-motion="full"] .code-editor-surface[data-editing] > .sx-caret-wake { display:block; }

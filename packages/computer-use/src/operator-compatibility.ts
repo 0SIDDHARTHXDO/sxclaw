@@ -19,6 +19,7 @@ export const assistedTools = new Set([
   'research_review',
   'web_search',
   'desktop_diagnostics',
+  'calculate',
   'workspace_survey',
   'project_tasks',
   'project_run',

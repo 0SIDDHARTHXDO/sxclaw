@@ -18,7 +18,7 @@ export const codeFormatResultSchema = z.discriminatedUnion('ok', [
     ok: z.literal(true),
     data: z.object({
       text: z.string().max(2_000_000),
-      formatter: z.enum(['prettier', 'black']),
+      formatter: z.enum(['prettier', 'black', 'ktfmt', 'clang-format']),
       changed: z.boolean()
     }).strict()
   }).strict(),

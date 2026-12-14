@@ -211,6 +211,9 @@ test('real Uri/workspace.fs, tree, output channel, Quick Pick and validated Inpu
 
     const observe = card.locator('.code-ext-command[data-command="sxclawTools.observeDocument"]')
     const observed = card.locator('.code-ext-command[data-command="sxclawTools.observedState"]')
+    // The command returns a snapshot. Re-run it when the host is still delivering
+    // an event instead of waiting out the entire poll budget on a stale result.
+    const observedResult = observed.locator('.code-ext-command-result')
     await observe.getByRole('button', { name: 'Run', exact: true }).click()
     await expect(observe.locator('.code-ext-command-result')).toHaveText('observing')
     await editor.click()
@@ -218,20 +221,20 @@ test('real Uri/workspace.fs, tree, output channel, Quick Pick and validated Inpu
     await page.keyboard.type(' live-document-proof')
     await expect(async () => {
       await observed.getByRole('button', { name: 'Run', exact: true }).click()
-      await expect(observed.locator('.code-ext-command-result')).toContainText('live-document-proof')
-      await expect(observed.locator('.code-ext-command-result')).toContainText('"dirty":true')
+      await expect(observedResult).toContainText('live-document-proof', { timeout: 1000 })
+      await expect(observedResult).toContainText('"dirty":true', { timeout: 1000 })
     }).toPass({ timeout: 15_000 })
     await editor.click()
     await page.keyboard.press('Control+s')
     await expect(async () => {
       await observed.getByRole('button', { name: 'Run', exact: true }).click()
-      await expect(observed.locator('.code-ext-command-result')).toContainText('saved')
-      await expect(observed.locator('.code-ext-command-result')).toContainText('"dirty":false')
+      await expect(observedResult).toContainText('saved', { timeout: 1000 })
+      await expect(observedResult).toContainText('"dirty":false', { timeout: 1000 })
     }).toPass({ timeout: 15_000 })
     await page.locator('.code-tab').filter({ hasText: 'README.md' }).locator('.code-tab-close').click()
     await expect(async () => {
       await observed.getByRole('button', { name: 'Run', exact: true }).click()
-      await expect(observed.locator('.code-ext-command-result')).toContainText('"closed":true')
+      await expect(observedResult).toContainText('"closed":true', { timeout: 1000 })
     }).toPass({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Explorer', exact: true }).click()
     await page.locator('.code-tree').getByText('README.md', { exact: true }).click()

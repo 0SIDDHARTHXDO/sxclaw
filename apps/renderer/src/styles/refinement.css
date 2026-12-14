@@ -258,7 +258,7 @@ select:focus-visible {
 .code-status-item svg { flex: 0 0 auto; opacity: 0.75; }
 .code-status-item[data-tone="error"] { color: var(--danger-text); }
 .code-status-item[data-tone="warn"] { color: var(--warning-text); }
-.code-status-item button {
+.code-status-bar-group > button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -271,9 +271,13 @@ select:focus-visible {
   border-radius: 4px;
   transition: color var(--motion-quick) var(--ease), background var(--motion-quick) var(--ease);
 }
-.code-status-item button:hover { color: var(--text-primary); background: var(--surface-2); }
-.code-status-item button:focus-visible { outline: 2px solid var(--user); outline-offset: -1px; }
-.code-status-branch { color: var(--text-secondary); }
+.code-status-bar-group > button:hover { color: var(--text-primary); background: var(--surface-2); }
+.code-status-bar-group > button:focus-visible { outline: 2px solid var(--user); outline-offset: -1px; }
+.code-status-bar-group > button { white-space: nowrap; min-width: 0; height: 22px; line-height: 16px; }
+.code-status-bar-group > button:not(.code-status-branch), .code-status-bar-group:last-child,
+.code-status-bar-group svg, .code-status-branch .code-git-sync-counts { flex: none; }
+.code-status-bar-group .code-status-branch { max-width: min(34vw, 360px); color: var(--text-secondary); }
+.code-status-branch > span:first-of-type { overflow: hidden; text-overflow: ellipsis; }
 .code-status-branch .code-git-sync-counts { margin-left: 3px; color: var(--text-tertiary); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -349,7 +353,20 @@ select:focus-visible {
 .code-build { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow-y: auto; }
 .code-build-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .code-build-title { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
-.code-build-config { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-tertiary); }
+.code-build-config { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); max-width: 100%; }
+.code-build-toolbar > button { justify-content: center; height: 32px; white-space: nowrap; gap: 7px; padding: 0 12px; }
+.code-build-toolbar > button svg { flex: none; }
+.code-build-toolbar .code-build-target, .code-build-env-add input {
+  height: 32px; min-width: 0; font-size: 12px; padding: 0 9px; border-radius: 6px; color: var(--text-primary);
+  border: 1px solid var(--border); background: var(--surface-raised);
+}
+.code-build-env-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.code-build-env-add input { flex: 1 1 135px; max-width: 230px; }
+.code-build-env-hint { font-size: 12px; line-height: 1.5; margin: 3px 0 8px; color: var(--text-secondary); }
+.code-build-env-list { overflow-wrap: anywhere; }
+.code-build-env-list button, .code-build-env-add button { padding: 5px 10px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 6px; }
+.code-build-env button:enabled:hover { background: var(--surface-3); }
+.code-build-env :focus-visible, .code-build-toolbar :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .code-build-config select { font-size: 10px; padding: 2px 4px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--surface-raised); color: var(--text-secondary); }
 .code-build-target { width: 150px; font-size: 9.5px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--surface-raised); color: var(--text-secondary); }
 .code-build-args { margin-top: 4px; width: 100%; font-size: 9.5px; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-subtle); background: var(--surface); color: var(--text-primary); }

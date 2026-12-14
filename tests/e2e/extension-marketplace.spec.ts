@@ -37,6 +37,7 @@ const makeIncompatibleVsix = (directory: string): string => {
     version: '1.0.0',
     displayName: 'Incompatible Extension',
     description: 'Uses the VS Code API without opting into the SXCLAW Tier 1 host.',
+    engines: {vscode:'^1.100.0'},
     main: './extension.js',
     contributes: {}
   }), 'utf8')
@@ -173,6 +174,9 @@ test('marketplace searches with pagination, opens real details and installs a ve
     await enterApp(page)
     await enterCode(page)
     await openFolder(page, workspace)
+    const trust = page.locator('.trust-bar-state')
+    if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+    await expect(trust).toHaveAttribute('data-trust','trusted')
     await page.getByRole('button', { name: 'Extensions', exact: true }).click()
     await page.getByRole('button', { name: 'Extensions Marketplace', exact: true }).click()
     const market = page.locator('.code-marketplace')
@@ -189,13 +193,21 @@ test('marketplace searches with pagination, opens real details and installs a ve
       const bounds = await row.boundingBox()
       if (bounds === null) throw new Error('Marketplace hover row is not rendered')
       await page.mouse.move(bounds.x + 12, bounds.y + 8)
-      // OBSIDIAN→neutral secondary surface replaces the previous graphite #262626.
+      // Resolve the actual theme token to check the hover across palettes.
+      const expected = await row.evaluate(el => {
+        const sample = document.createElement('span')
+        sample.style.backgroundColor = 'var(--surface-2)'
+        el.append(sample)
+        const color = getComputedStyle(sample).backgroundColor
+        sample.remove()
+        return color
+      })
       // The virtualized list can replace the row element mid-assertion, so re-hover
       // on every poll instead of relying on one mouse move to stick.
       await expect.poll(async () => {
         await page.mouse.move(bounds.x + 12, bounds.y + 8)
-        return row.evaluate((el) => getComputedStyle(el).backgroundColor)
-      }, { timeout: 15_000 }).toBe('rgb(37, 42, 48)')
+        return row.evaluate((el) => el.matches(':hover') ? getComputedStyle(el).backgroundColor : '')
+      }, { timeout: 15_000 }).toBe(expected)
     })
     await market.getByRole('button', { name: 'Load more', exact: true }).click()
     await expect(market.locator('.code-market-results-head')).toContainText('55 results')
@@ -240,7 +252,7 @@ test('marketplace searches with pagination, opens real details and installs a ve
     await expect(card.locator('.code-ext-permission-row')).toHaveCount(10)
     await expect(card.getByRole('button', { name: 'Run extension', exact: true })).toBeDisabled()
 
-    // Unsupported package: install is refused with the exact service reason.
+    // A regular VS Code API package requires explicit host review, then appears as installed.
     await page.getByRole('button', { name: 'Extensions Marketplace', exact: true }).click()
     await expect(market).toBeVisible()
     await market.getByLabel('Search extensions').fill('incompatible')
@@ -248,9 +260,11 @@ test('marketplace searches with pagination, opens real details and installs a ve
     await market.locator('.code-market-row', { hasText: 'Incompatible Extension' }).click()
     await expect(market.locator('.code-market-detail')).toContainText('Incompatible Extension')
     await market.locator('.code-market-detail').getByRole('button', { name: 'Review install', exact: true }).click()
-    await expect(market.locator('.code-market-notice')).toContainText('E-EXT-VSCODE-API', { timeout: 40_000 })
-    await stabilize(page)
-    await captureView(app, page, '15-marketplace-unsupported.png', { view: 'Marketplace unsupported package', theme: 'dark', fixture: 'loopback-registry-incompatible', expected: ['named refusal', 'no install'] })
+    await expect(review).toContainText('Workspace extension runtime',{timeout:40000})
+    await review.getByRole('button',{name:'Confirm install',exact:true}).click()
+    await expect(detail).toContainText('Installed · 1.0.0',{timeout:80000})
+    await expect(detail.getByRole('button',{name:'Review install',exact:true})).toHaveCount(0)
+    await expect(market.locator('.code-market-row',{hasText:'Incompatible Extension'}).first()).toHaveAttribute('data-installed','true')
   } finally {
     await closeApp(running)
     server.close()

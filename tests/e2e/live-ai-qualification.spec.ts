@@ -19,7 +19,10 @@ test('reject invalid weights',()=>{for(const w of [[],[0,0],[-1,2],[NaN],[Infini
 test('conservation across generated cases',()=>{for(let total=0;total<101;total++)for(const w of [[1,2,3],[9,1],[0,7,3,2]]){const result=allocate(total,w);assert.equal(result.length,w.length);assert.equal(result.reduce((a,b)=>a+b,0),total);assert.ok(result.every(x=>Number.isSafeInteger(x)&&x>=0))}});
 `
 
-test('configured Numes DeepSeek repairs a real project through reviewed patch and task execution', async ({}, info) => {
+const eko = process.env.SXCLAW_LIVE_EKOAHAM === '1'
+const providerLabel = eko ? 'ekoaham' : 'numes ai'
+const requestedModel = eko ? 'claude-sonnet-5-5' : 'deepseek/deepseek-v4.1-flash:free'
+test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real project through reviewed patch and task execution', async ({}, info) => {
   test.skip(!process.env.SXCLAW_LIVE_PROVIDER_PROFILE, 'Explicitly selected existing provider profile is required.')
   test.setTimeout(900_000)
   const sourceProfile = process.env.SXCLAW_LIVE_PROVIDER_PROFILE!
@@ -35,9 +38,9 @@ test('configured Numes DeepSeek repairs a real project through reviewed patch an
     // Seed ONLY the explicitly requested provider into an isolated test profile.
     // Ciphertext remains encrypted; keys and other user conversations are never read or logged.
     const source = new DatabaseSync(join(sourceProfile, 'db', 'app.db'), { readOnly: true })
-    const row = source.prepare('SELECT * FROM providers WHERE lower(label) = ?').get('numes ai')
+    const row = source.prepare('SELECT * FROM providers WHERE lower(label) = ?').get(providerLabel)
     source.close()
-    if (!row || row.default_model !== 'deepseek/deepseek-v4.1-flash:free' || !row.key_ref) throw new Error('The requested configured Numes model was not found.')
+    if (!row || row.default_model !== requestedModel || (eko && row.base_url !== 'https://ekoaham.com/v1') || !row.key_ref) throw new Error('The requested configured model was not found.')
     const columns = Object.keys(row)
     const destination = new DatabaseSync(join(profile, 'db', 'app.db'))
     destination.prepare(`INSERT INTO providers (${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})`).run(...columns.map(key => row[key]!))
@@ -63,7 +66,7 @@ test('configured Numes DeepSeek repairs a real project through reviewed patch an
     await info.attach('provider-verification', { body: JSON.stringify(verified, null, 2), contentType: 'application/json' })
     const selected = await page.evaluate(selection => window.desktopApi.providers.setDefaultModel(selection), selection)
     expect(selected.ok).toBe(true)
-    const reasoningMode = process.env.SXCLAW_LIVE_REASONING_MODE
+    const reasoningMode = eko ? undefined : process.env.SXCLAW_LIVE_REASONING_MODE
     if (reasoningMode !== undefined && reasoningMode !== 'disabled' && reasoningMode !== 'low') throw new Error('Unsupported qualification reasoning mode')
     const reasoning = reasoningMode === 'disabled' ? { mode: 'disabled' as const }
       : reasoningMode === 'low' ? { mode: 'effort' as const, effort: 'low' as const } : undefined
@@ -192,6 +195,6 @@ test('configured Numes DeepSeek repairs a real project through reviewed patch an
     expect(await readFile(join(workspace, 'allocation.test.cjs'), 'utf8')).toBe(projectTests)
     await runTests('passed')
     await page.screenshot({ path: info.outputPath('live-model-tests-passed.png') })
-    await info.attach('qualification', { body: JSON.stringify({ provider: 'numes ai', model: selection.model, workspace, assertions: 8, mocked: false }), contentType: 'application/json' })
+    await info.attach('qualification', { body: JSON.stringify({ provider: providerLabel, model: selection.model, workspace, assertions: 8, mocked: false }), contentType: 'application/json' })
   } finally { await closeApp(running) }
 })

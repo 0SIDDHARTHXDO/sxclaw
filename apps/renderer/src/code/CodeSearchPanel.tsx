@@ -27,6 +27,13 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<OpError<CodeSearchOp> | null>(null)
   const runToken = useRef(0)
+  const inFlight = useRef(false)
+  const cancel = (): void => {
+    runToken.current++
+    if (!inFlight.current) return
+    inFlight.current = false
+    void window.desktopApi.codefs.cancelPanelSearch().catch(() => undefined)
+  }
   const errorChrome = useMemo(() => buildErrorChrome(text), [text])
   const errorRecord = useMemo(
     () => (error === null ? null : codeSearchErrorToSx(error, text)),
@@ -38,8 +45,12 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
     runToken.current = token
     setRunning(true)
     setError(null)
-    const result = await window.desktopApi.codefs.searchText(input)
+    inFlight.current = true
+    const result = await window.desktopApi.codefs.searchText({ ...input, panel: true }).catch(() => ({
+      ok: false as const, error: { code: 'E-CODE-SEARCH', message: 'Search failed. Check your query and try again.' }
+    }))
     if (runToken.current !== token) return // a newer search superseded this one
+    inFlight.current = false
     setRunning(false)
     if (result.ok) {
       setSearchData(result.data)
@@ -53,15 +64,24 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
 
   // Debounced auto-run: 300ms after the query stops changing.
   useEffect(() => {
+    runToken.current++
+    setRunning(false)
+    setSearchData(null)
+    setVirtualScrollTop(0)
     if (query.trim().length === 0) {
       setSearchData(null)
       setError(null)
       return
     }
+    const scheduled = runToken.current
     const timer = window.setTimeout(() => {
+      if (runToken.current !== scheduled) return
       void runSearch({ query, matchCase, showIgnored, maxResults: 50_000 })
     }, 300)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      cancel()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, matchCase, showIgnored])
 
@@ -89,6 +109,10 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
               // already-empty field blurs, returning keyboard focus to the
               // results/editor. Scoped to this input (not a global keydown) so
               // the shell's other Esc bindings — stop-a-run, close-panel — stand.
+              if (event.key === 'Enter' && !running && query.trim() && !searchData) {
+                void runSearch({ query, matchCase, showIgnored, maxResults: 50_000 })
+                return
+              }
               if (event.key !== 'Escape') return
               if (query.length > 0) setQuery('')
               else event.currentTarget.blur()
@@ -116,7 +140,12 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
         </div>
       </div>
       <div className="code-search-results">
-        {running && <div className="code-search-status" role="status"><LoaderCircle size={13} className="spin" /> {text.codeSearching}</div>}
+        {running && (
+          <div className="code-search-status" role="status">
+            <LoaderCircle size={13} className="spin" /> {text.codeSearching}
+            <button className="code-secondary-button" onClick={() => { cancel(); setRunning(false) }}>{text.stop}</button>
+          </div>
+        )}
         {errorRecord !== null && (
           <ErrorAnatomy
             key={`${errorRecord.what}\u0000${errorRecord.why}`}
@@ -132,6 +161,7 @@ export function CodeSearchPanel({ text }: { text: LocalizedText }): React.JSX.El
                 .replace('{hits}', String(searchData.hits.length))
                 .replace('{files}', String(searchData.searchedFiles))
                 .replace('{ms}', String(searchData.durationMs))}
+              <br/>{text.codeSearchScope}
               {searchData.truncated ? ` · ${text.codeSearchTruncated}` : ''}
             </p>
             {searchData.hits.length === 0 && <p className="code-search-empty">{text.codeNoResults}</p>}

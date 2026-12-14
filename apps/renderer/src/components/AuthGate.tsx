@@ -1,3 +1,4 @@
+import { PrivacyNotice } from './PrivacyNotice'
 import { BrandMark } from './BrandMark'
 import type { AuthCredentials, AuthNotice } from '@openassist/shared-contracts'
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react'
@@ -529,6 +530,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
               </button>
             </div>
           )}
+        <PrivacyNotice label={text.privacyPolicy} close={text.titleBarClose} />
         </div>
       </main>
     </div>

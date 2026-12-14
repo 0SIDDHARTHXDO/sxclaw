@@ -167,7 +167,7 @@ test('ordinary IDE Enter sends directly; explicit file chip is removable and onl
     expect(JSON.stringify(fixture.requests[0]?.messages)).not.toContain(marker)
     expect(JSON.stringify(fixture.requests[0]?.messages)).not.toContain('--- context:')
 
-    await dock.getByText('Context and reasoning', {exact:true}).click()
+    await dock.getByText('Attach context', { exact: true }).click()
     await dock.getByRole('button', { name: '@file', exact: true }).click()
     await dock.getByRole('group', { name: 'Attach an open file' }).getByRole('button', { name: 'README.md', exact: true }).click()
     const chip = dock.locator('.code-ai-chip', { hasText: 'README.md' })

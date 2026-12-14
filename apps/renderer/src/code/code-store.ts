@@ -377,15 +377,31 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
   const pendingSaves = new Set<string>()
   let workspaceGeneration = 0
   let fileFocusRequest = 0
-  const loadFileCache = async (path: string, generation: number): Promise<string | null> => {
-    if (generation !== workspaceGeneration) return 'The workspace changed before reading the file.'
-    if (get().fileCache[path] !== undefined) return null
+  // Restore, quick-open and navigation can ask for the same tab before its
+  // first IPC read returns. Share the work until closed, reloaded or switched.
+  const reads = new Map<string, { promise: Promise<string | null>; generation: number }>()
+  const loadFileCache = (path: string, generation: number): Promise<string | null> => {
+    if (generation !== workspaceGeneration) return Promise.resolve('The workspace changed before reading the file.')
+    if (get().fileCache[path] !== undefined) return Promise.resolve(null)
+    const prior = reads.get(path)
+    if (prior?.generation === generation) return prior.promise
+    const current = () => reads.get(path) === ticket && generation === workspaceGeneration
+    const ticket: { promise: Promise<string | null>; generation: number } = {
+      generation,
+      promise: readFileCache(path, current).finally(() => {
+        if (reads.get(path) === ticket) reads.delete(path)
+      })
+    }
+    reads.set(path, ticket)
+    return ticket.promise
+  }
+  const readFileCache = async (path: string, current: () => boolean): Promise<string | null> => {
     const result = await window.desktopApi.codefs.readFile({ path })
-    if (generation !== workspaceGeneration) return 'The workspace changed while reading the file.'
+    if (!current()) return 'The file was closed or replaced while loading.'
     if (!result.ok) {
       if (result.error.code === 'E-CODE-BINARY' || result.error.code === 'E-CODE-TOO-LARGE') {
         const inspected = await window.desktopApi.codefs.inspectFile({ path })
-        if (generation !== workspaceGeneration) return 'The workspace changed while inspecting the file.'
+        if (!current()) return 'The file was closed or replaced while inspecting it.'
         if (inspected.ok) {
           set(state => ({ fileErrors: { ...state.fileErrors, [path]: inspected.data } }))
           return null
@@ -454,7 +470,11 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
   })
 
   const applyState = (state: CodeState): void => {
-    if (get().workspace?.path !== state.workspace?.path) workspaceGeneration += 1
+    if (get().workspace?.path !== state.workspace?.path) {
+      workspaceGeneration += 1
+      reads.clear()
+      editRevisions.clear()
+    }
     const activeRecentId = state.workspace === null
       ? null
       : state.recents.find((recent) => recent.rootPath === state.workspace?.path)?.id ?? null
@@ -545,7 +565,7 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
       const fileCache = { ...state.fileCache }
       const viewStates = { ...state.viewStates }
       const fileErrors = { ...state.fileErrors }
-      for (const tab of state.openTabs) if (!keptSet.has(tab)) { delete fileCache[tab]; delete viewStates[tab]; delete fileErrors[tab] }
+      for (const tab of state.openTabs) if (!keptSet.has(tab)) { reads.delete(tab); editRevisions.delete(tab); delete fileCache[tab]; delete viewStates[tab]; delete fileErrors[tab] }
       const mruOrder = tabOps.pruneMru(state.mruOrder, keptSet)
       const activeTab = tabOps.nextActiveTab(
         keptTabs,
@@ -854,6 +874,8 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
     },
 
     closeTab: (path) => {
+      reads.delete(path)
+      editRevisions.delete(path)
       set((state) => {
         const openTabs = state.openTabs.filter((tab) => tab !== path)
         const fileCache = { ...state.fileCache }
@@ -1009,6 +1031,7 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
     },
 
     reloadFile: async (path) => {
+      reads.delete(path)
       // A dirty file is never clobbered by a watcher event (PRDIDE §7.9):
       // the save conflict flow owns that decision instead.
       if (get().dirty[path] === true) return

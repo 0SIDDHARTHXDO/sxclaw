@@ -53,8 +53,18 @@ test('SXCLAW runs a 300-module Python project and selects an interpreter in the 
     await expect.poll(() => readFile(join(workspace,'analysis.result'),'utf8').catch(() => ''),{timeout:60_000}).toBe('4455100')
     expect(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length)).toBe(1)
     await page.screenshot({path:info.outputPath('integrated-python.png')})
+    await page.locator('.code-activity-button[data-tool="extensions"]').click()
+    await tools.getByRole('button', { name: 'Extension tools' }).click()
+    await tools.getByRole('button', {name:'Commands for Code Runner'}).click()
+    await rm(join(workspace, 'analysis.result'))
+    await tools.getByRole('list', {name:'Extension commands'}).getByTitle('code-runner.run', {exact:true}).click()
+    await expect.poll(() => readFile(join(workspace,'analysis.result'),'utf8').catch(() => ''), {timeout:60_000}).toBe('4455100')
+    await tools.getByRole('button', { name:'Packages', exact:true }).click()
+    await tools.getByRole('button', { name: 'Uninstall Code Runner', exact: true }).click()
+    await expect(runnerRail).toHaveCount(0, {timeout: 30_000})
+    await expect(tools.getByRole('list', {name:'Runtime packages'})).toContainText('Python')
   } catch (err) {
-    console.log(await page.locator('.sx-runtime-tools').allTextContents().catch(() => ['Window closed']))
+    console.log(await page.locator('.sx-runtime-tools, .code-ext-error, .trustflow-dialog, .code-ext-host-error').allTextContents().catch(() => ['Window closed']))
     throw err
   } finally {
     await closeApp(running)

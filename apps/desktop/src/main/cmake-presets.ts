@@ -22,8 +22,9 @@ import type {
 } from '@openassist/shared-contracts'
 import { cmakeConfinedPath } from './cmake-file-api'
 
-export const CMAKE_PRESET_SCHEMA_MAX = 6
+export const CMAKE_PRESET_SCHEMA_MAX = 10
 export const CMAKE_PRESET_LIMITS = Object.freeze({
+  files: 32,
   fileBytes: 512 * 1024,
   presetsPerKind: 100,
   name: 120,
@@ -39,7 +40,7 @@ export class CmakePresetError extends Error {
   constructor(readonly code: string, message: string) { super(message); this.name = 'CmakePresetError' }
 }
 export type CmakePresetKind = 'configure' | 'build' | 'test'
-type PresetFile = 'CMakePresets.json' | 'CMakeUserPresets.json'
+type PresetFile = string
 
 /** Internal definition: cache values are never sent to the renderer. */
 export interface CmakePresetDefinition extends CmakePresetSummary {
@@ -53,6 +54,7 @@ export interface CmakePresetCatalogModel {
   readonly sourceDirectory: string
   readonly files: readonly string[]
   readonly versions: readonly number[]
+  readonly visibleFiles?: ReadonlyMap<string,ReadonlySet<string>>
   readonly supported: boolean
   readonly configure: readonly CmakePresetDefinition[]
   readonly build: readonly CmakePresetDefinition[]
@@ -102,7 +104,7 @@ const safeWorkspaceRelative = (path: string): string => path === '' ? '' : posix
 const CONFIGURE_FIELDS = new Set(['name', 'hidden', 'displayName', 'description', 'generator', 'binaryDir', 'cacheVariables', 'environment', 'inherits', 'vendor', 'architecture', 'toolset', 'toolchainFile', 'installDir', 'condition', 'warnings', 'errors', '$comment'])
 const BUILD_FIELDS = new Set(['name', 'hidden', 'displayName', 'description', 'inherits', 'configurePreset', 'environment', 'configuration', 'targets', 'jobs', 'condition', 'nativeToolOptions', 'verbose', 'warnings', 'errors', '$comment'])
 const TEST_FIELDS = new Set(['name', 'hidden', 'displayName', 'description', 'inherits', 'configurePreset', 'environment', 'configuration', 'condition', 'output', 'execution', 'filter', 'warnings', 'errors', '$comment'])
-const FILE_FIELDS = new Set(['version', 'cmakeMinimumRequired', 'include', 'vendor', 'configurePresets', 'buildPresets', 'testPresets', 'workflowPresets', 'packagePresets', '$schema'])
+const FILE_FIELDS = new Set(['version', 'cmakeMinimumRequired', 'include', 'vendor', 'configurePresets', 'buildPresets', 'testPresets', 'workflowPresets', 'packagePresets', '$schema', '$comment'])
 
 function parseCmakeList(values: unknown, label: string): string[] {
   const entries = typeof values === 'string' ? [values] : values
@@ -212,7 +214,7 @@ function parsePreset(kind: CmakePresetKind, value: unknown, sourceFile: PresetFi
   }
 }
 
-interface ParsedFile { file: PresetFile; version: number; configure: CmakePresetDefinition[]; build: CmakePresetDefinition[]; test: CmakePresetDefinition[]; notes: string[] }
+interface ParsedFile { includes:string[]; file: PresetFile; version: number; configure: CmakePresetDefinition[]; build: CmakePresetDefinition[]; test: CmakePresetDefinition[]; notes: string[] }
 function readPresetFile(root: string, sourceDirectory: string, file: PresetFile): ParsedFile | null {
   const requested = join(sourceDirectory, file)
   if (!existsSync(requested)) return null
@@ -230,7 +232,16 @@ function readPresetFile(root: string, sourceDirectory: string, file: PresetFile)
   for (const key of Object.keys(value)) {
     if (!FILE_FIELDS.has(key)) notes.push(`${file}: unsupported top-level field "${key.slice(0, 80)}" is not evaluated by this subset.`)
   }
-  if (value.include !== undefined) notes.push(`${file}: included preset files are not read locally; execution is still delegated to CMake, but inheritance defined only in an include cannot be verified here.`)
+  const includes:string[]=[]
+  if (value.include !== undefined) {
+    if (version < 4 || !Array.isArray(value.include) || value.include.length>CMAKE_PRESET_LIMITS.files)
+      return fail('E-CMAKE-PRESET-INCLUDE','Use a preset schema of at least 4 and at most 32 included files.')
+    for(const item of value.include) {
+      if(typeof item!=='string' || item.length>512 || !/\.json$/iu.test(item) || /^[/\\]|[:$\x00-\x1f]/u.test(item))
+        return fail('E-CMAKE-PRESET-INCLUDE','Use literal relative paths to JSON files inside this workspace.')
+      includes.push(item)
+    }
+  }
   if (version > CMAKE_PRESET_SCHEMA_MAX) notes.push(`${file}: schema version ${version} exceeds the verified maximum ${CMAKE_PRESET_SCHEMA_MAX}.`)
   const parseKind = (kind: CmakePresetKind, key: string): CmakePresetDefinition[] => {
     const list: unknown = value[key]
@@ -239,7 +250,7 @@ function readPresetFile(root: string, sourceDirectory: string, file: PresetFile)
     if (list.length > CMAKE_PRESET_LIMITS.presetsPerKind) throw new CmakePresetError('E-CMAKE-PRESET-LIMIT', `${file}: ${key} exceeds ${CMAKE_PRESET_LIMITS.presetsPerKind} entries.`)
     return list.map((entry: unknown, index: number) => parsePreset(kind, entry, file, version, index))
   }
-  return { file, version, configure: parseKind('configure', 'configurePresets'), build: parseKind('build', 'buildPresets'), test: parseKind('test', 'testPresets'), notes }
+  return { includes, file, version, configure: parseKind('configure', 'configurePresets'), build: parseKind('build', 'buildPresets'), test: parseKind('test', 'testPresets'), notes }
 }
 
 /** Passive read. Never spawns a process or writes a file. */
@@ -247,7 +258,39 @@ export function readCmakePresets(root: string, project: string): CmakePresetCata
   const sourceDirectory: string = (() => {
     try { return cmakeConfinedPath(root, project || '.') } catch { return fail('E-CMAKE-PRESET-PROJECT', 'The CMake project directory is not confined to this workspace.') }
   })()
-  const parsed = [readPresetFile(root, sourceDirectory, 'CMakePresets.json'), readPresetFile(root, sourceDirectory, 'CMakeUserPresets.json')].filter((entry): entry is ParsedFile => entry !== null)
+  const parsed:ParsedFile[]=[]
+  const visiting=new Set<string>()
+  const visibleFiles=new Map<string,Set<string>>()
+  function visit(requested:string):Set<string>{
+    let path:string
+    try { path=cmakeConfinedPath(root,requested) }
+    catch { return fail('E-CMAKE-PRESET-PATH','A preset include is missing or resolves outside the workspace.') }
+    const file=relative(sourceDirectory,path).split(sep).join('/')
+    if(file.length>512) return fail('E-CMAKE-PRESET-LIMIT','Preset include path is too long.')
+    if(visiting.has(file)) return fail('E-CMAKE-PRESET-CYCLE','Circular preset file include at '+file)
+    const prior=visibleFiles.get(file)
+    if(prior)return prior
+    if(parsed.length>=CMAKE_PRESET_LIMITS.files) return fail('E-CMAKE-PRESET-LIMIT','Preset graph exceeds 32 files.')
+    const data=readPresetFile(root,sourceDirectory,file)
+    if(!data)return fail('E-CMAKE-PRESET-INCLUDE','Included file disappeared. Refresh presets.')
+    visiting.add(file)
+    parsed.push(data)
+    const visible=new Set([file])
+    // User presets implicitly include project presets, never the reverse.
+    if(file==='CMakeUserPresets.json' && existsSync(join(sourceDirectory,'CMakePresets.json')))
+      for(const item of visit(join(sourceDirectory,'CMakePresets.json')))visible.add(item)
+    for(const child of data.includes){
+      const nested=resolve(dirname(path),child)
+      for(const item of visit(nested))visible.add(item)
+    }
+    visiting.delete(file)
+    visibleFiles.set(file,visible)
+    return visible
+  }
+  for(const name of ['CMakePresets.json','CMakeUserPresets.json']){
+    const path=join(sourceDirectory,name)
+    if(existsSync(path))visit(path)
+  }
   const notes = parsed.flatMap((entry) => entry.notes)
   const files = parsed.map((entry) => entry.file)
   const versions = parsed.map((entry) => entry.version)
@@ -260,6 +303,7 @@ export function readCmakePresets(root: string, project: string): CmakePresetCata
     unions.test.push(...entry.test)
   }
   for (const kind of ['configure', 'build', 'test'] as const) {
+    if(unions[kind].length>CMAKE_PRESET_LIMITS.presetsPerKind) fail('E-CMAKE-PRESET-LIMIT','Combined preset list exceeds 100 entries per kind.')
     const counts = new Map<string, number>()
     for (const preset of unions[kind]) counts.set(preset.name, (counts.get(preset.name) ?? 0) + 1)
     unions[kind] = unions[kind].map((preset) => counts.get(preset.name)! > 1 ? {
@@ -275,6 +319,7 @@ export function readCmakePresets(root: string, project: string): CmakePresetCata
     sourceDirectory: safeWorkspaceRelative(relative(root, sourceDirectory)),
     files,
     versions,
+    visibleFiles,
     supported: versionsSupported,
     configure: unions.configure.slice(0, CMAKE_PRESET_LIMITS.presetsPerKind),
     build: unions.build.slice(0, CMAKE_PRESET_LIMITS.presetsPerKind),
@@ -337,15 +382,24 @@ interface MergedDefinition {
   readonly hasCondition: boolean
   readonly notes: string[]
 }
-function chainFor(model: CmakePresetCatalogModel, kind: CmakePresetKind, name: string, stack: readonly string[]): CmakePresetDefinition[] {
+function chainFor(model: CmakePresetCatalogModel, kind: CmakePresetKind, name: string, stack: readonly string[], budget={remaining:1024}): CmakePresetDefinition[] {
+  if(--budget.remaining<0) fail('E-CMAKE-PRESET-LIMIT','Preset inheritance expands to too many entries.')
   if (stack.length > CMAKE_PRESET_LIMITS.depth) fail('E-CMAKE-PRESET-DEPTH', 'Preset inheritance exceeds the verified depth limit.')
   if (stack.includes(name)) fail('E-CMAKE-PRESET-CYCLE', `Preset inheritance is cyclic at "${name.slice(0, 120)}".`)
   const matches = model[kind].filter((preset) => preset.name === name)
-  if (matches.length === 0) fail('E-CMAKE-PRESET-PARENT', `Preset parent "${name.slice(0, 120)}" is missing from the two verified preset files (an include-defined parent is not evaluated locally).`)
+  if (matches.length === 0) fail('E-CMAKE-PRESET-PARENT', `Preset parent "${name.slice(0, 120)}" is missing from the loaded preset files.`)
   if (matches.length > 1) fail('E-CMAKE-PRESET-DUPLICATE', `Preset "${name.slice(0, 120)}" is declared more than once; no file is overwritten and the ambiguous name cannot run.`)
   const preset = matches[0]!
   if (!preset.supported) fail('E-CMAKE-PRESET-UNSUPPORTED', `Preset "${name.slice(0, 120)}" uses an unsupported schema version/field or is hidden. ${preset.notes.join(' ').slice(0, 1_000)}`)
-  const chains = preset.inherits.map((parent) => chainFor(model, kind, parent, [...stack, name]))
+  // CMake gives earlier parents priority. The merge below applies the
+  // last value, so traverse parents right-to-left without mutating the catalog.
+  const chains = [...preset.inherits].reverse().map(parent=>{
+    const chain=chainFor(model,kind,parent,[...stack,name],budget)
+    const visible=model.visibleFiles?.get(preset.sourceFile)
+    if(visible && !visible.has(chain[chain.length-1]!.sourceFile))
+      fail('E-CMAKE-PRESET-PARENT','The parent preset is defined in a file that this preset does not include.')
+    return chain
+  })
   return [...chains.flat(), preset]
 }
 function mergeChain(chain: readonly CmakePresetDefinition[]): MergedDefinition {
@@ -395,6 +449,9 @@ function resolveDefinition(root: string, model: CmakePresetCatalogModel, kind: C
     const configureName = merged.configurePreset
     if (configureName === null) return fail('E-CMAKE-PRESET-CONFIGURATION', `${kind} preset "${name.slice(0, 120)}" does not declare or inherit a configurePreset.`)
     const configure = resolveDefinition(root, model, 'configure', configureName)
+    const visible = model.visibleFiles?.get(leaf.sourceFile)
+    if (visible && !model.configure.some(c=>c.name===configureName && visible.has(c.sourceFile)))
+      fail('E-CMAKE-PRESET-CONFIGURATION','The configure preset is not visible from this preset file.')
     return {
       ...configure,
       kind,

@@ -1,3 +1,4 @@
+import { PrivacyNotice } from './PrivacyNotice'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
@@ -788,6 +789,7 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
         ><RefreshCw className={checkingUpdate ? 'spin' : undefined} size={16} aria-hidden="true" /><span><strong>{text.checkUpdates}</strong><small>{text.settingsUpdatesHint}</small></span></button>
         {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
         {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
+        <PrivacyNotice label={text.privacyPolicy} close={text.titleBarClose} />
         <p className="made-by">Made with ❤️ by Siddharth</p>
       </section>
 </>) : <>

@@ -136,6 +136,10 @@ export class ProjectSetupService {
     const needed = [...new Set((this.#options.detect ?? detectWorkspaceToolchains)(canonical.workspacePath))]
     const constraints = this.#options.requirements?.(canonical.workspacePath) ?? []
     const compatible = (tool: string, version: string): boolean => constraints.filter(requirement => requirement.ecosystem === tool && requirement.runtimeConstraint !== null).every(requirement => matchesRequirement(tool, version, requirement.runtimeConstraint))
+    // An SDK can cross-build a lower target even when the corresponding
+    // shared runtime is missing. Prefer an approved local host with both.
+    const target = dotnetRuntimeTarget(constraints)
+    const canRun = (path: string) => !target || hasDotnetRuntime(path, target)
     const dialects = constraints.filter(row => row.ecosystem === 'cpp').map(row => cppDialect('cpp', row.runtimeConstraint)).filter((value): value is string => value !== null)
     const previous = this.#dependencyState.read(canonical.workspacePath)
     const entries: ProjectSetupEntry[] = []
@@ -214,13 +218,13 @@ export class ProjectSetupService {
         !projects.some(p => !p.buildSystems.includes('msbuild') && (language === 'cpp' ? p.kind === 'cpp' || p.kind === 'c' : p.kind === 'csharp'))) continue
       const catalog = LANGUAGE_CATALOG.find((row) => row.id === language)!
       const cached = installed?.get(language === 'java' ? 'jdk' : language)
-      if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) {
+      if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (language !== 'dotnet' || canRun(cached.executable)) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) {
         entries.push({ id: `existing-${language}`, tool: cached.tool, language, label: catalog.label, version: cached.version, action: 'probe', source: null, checksum: null, sizeBytes: 0, destination: cached.executable, licenses: [], dependencies: [], state: 'ready', bytes: 0, message: 'Already approved and probed in this workspace/window/user session; no reinstall or repeated probe is needed.' })
         continue
       }
       const saved = previous.dependencies.find(row => row.installation?.tool === (language === 'java' ? 'jdk' : language))?.installation
       const managedManifest = PORTABLE_TOOL_MANIFEST.find(row => row.id === saved?.manifestId && row.platform === platform)
-      if (saved?.archive && managedManifest && existsSync(saved.executable) && compatible(managedManifest.tool, managedManifest.version)) {
+      if (saved?.archive && managedManifest && existsSync(saved.executable) && compatible(managedManifest.tool, managedManifest.version) && (language !== 'dotnet' || canRun(saved.executable))) {
         const entry = this.#downloadEntry(managedManifest.id, storeKey, language)
         entry.message = 'Previously installed managed tool. Approval rechecks the retained checksum and native probe before reuse; no repeat download when the cache is valid.'
         entries.push(entry)
@@ -232,7 +236,8 @@ export class ProjectSetupService {
         row.action === 'probe' && row.tool === (language === 'java' ? 'jdk' : language) && row.state === 'failed' && row.destination === existing))
       const canReplace = failedProbe && PORTABLE_TOOL_MANIFEST.some(row =>
         row.tool === (language === 'java' ? 'jdk' : language) && row.platform === platform && compatible(row.tool, row.version))
-      if (existing !== null && !canReplace) {
+      const missingRuntime = language === 'dotnet' && target && existing && !canRun(existing)
+      if (existing !== null && !canReplace && !missingRuntime) {
         const id = `existing-${language}`
         paths.set(id, existing)
         entries.push({ id, tool: language === 'java' ? 'jdk' : language, language, label: catalog.label, version: null, action: 'probe', source: null, checksum: null, sizeBytes: 0, destination: existing, licenses: [], dependencies: [], state: 'planned', bytes: 0, message: 'Found locally; execution of the version probe requires approval. Not yet ready.' })
@@ -240,8 +245,14 @@ export class ProjectSetupService {
       }
       const manifestTool = language === 'java' ? 'jdk' : language
       const candidates = PORTABLE_TOOL_MANIFEST.filter(row => row.tool === manifestTool && row.platform === platform && compatible(row.tool, row.version))
-      const entry = candidates.find(row => row.tool !== 'jdk' || row.version.startsWith('21.')) ?? candidates[0]
-      if (entry) entries.push(this.#downloadEntry(entry.id, storeKey, language))
+      const entry = language === 'dotnet' && target
+        ? candidates.find(row => row.version.startsWith(target + '.'))
+        : candidates.find(row => row.tool !== 'jdk' || row.version.startsWith('21.')) ?? candidates[0]
+      if (entry) {
+        const plan = this.#downloadEntry(entry.id, storeKey, language)
+        if (missingRuntime) plan.message = 'The detected SDK lacks the .NET ' + target + ' runtime. This project SDK includes the matching runtime for Run and Debug.'
+        entries.push(plan)
+      }
       else entries.push({ id: `manual-${language}`, tool: language, language, label: catalog.label, version: null, action: 'manual', source: catalog.downloadUrl, checksum: null, sizeBytes: null, destination: null, licenses: [], dependencies: [], state: 'unsupported', bytes: 0, message: 'No compatible automatic installer for ' + catalog.label + ' on ' + platform +
           (constraints.some(row => row.ecosystem === manifestTool && row.runtimeConstraint) ? ' matching ' + constraints.filter(row => row.ecosystem === manifestTool && row.runtimeConstraint).map(row => row.runtimeConstraint).join(', ') : '') +
           '. Open the official download, install a compatible version, then reopen Project setup.' })
@@ -252,10 +263,14 @@ export class ProjectSetupService {
     let repair: AndroidWrapperRepair | null = null
     if (android && platform === 'win32-x64') {
       const java = entries.find((entry) => entry.language === 'java')
+      const formatter = this.#downloadEntry('ktfmt-0.65.1-win-x64', storeKey, null)
+      const cachedFormatter = installed?.get('ktfmt')
+      if (cachedFormatter && this.#healthy(scopeKey, cachedFormatter)) formatter.state = 'ready'
+      entries.push(formatter)
       if (java) for (const id of ['gradle-8.9', 'android-cmdline-15859902-win']) {
         const entry = this.#downloadEntry(id, storeKey, null)
         const cached = installed?.get(entry.tool)
-        if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) { entry.state = 'ready'; entry.version = cached.version; entry.message = 'Already approved and probed in this session; no repeated extraction is needed.' }
+        if (cached && this.#healthy(scopeKey, cached) && compatible(cached.tool, cached.version) && (cached.tool !== 'dotnet' || canRun(cached.executable)) && (cached.tool !== 'cpp' || dialects.every(value => this.#verifiedDialects.get(cached)?.has(value)))) { entry.state = 'ready'; entry.version = cached.version; entry.message = 'Already approved and probed in this session; no repeated extraction is needed.' }
         entry.dependencies = [java.id]
         entries.push(entry)
       }
@@ -269,6 +284,12 @@ export class ProjectSetupService {
       }
     }
     for (const entry of entries) {
+      if (entry.tool === 'ktfmt') {
+        entry.tier = 'optional'
+        entry.reason = 'Formats Kotlin source and Gradle Kotlin scripts in the editor.'
+        entry.affectedCapabilities = ['Format Document']
+        continue
+      }
       entry.tier = entry.id === 'android-wrapper-files' ? 'recommended' : 'essential'
       entry.reason = entry.tool.startsWith('netfx') ? 'Required by the project’s TargetFrameworkVersion.' : entry.tool === 'msbuild' ? 'Required by the Visual Studio project format.' : entry.language === null ? 'Required by this Android project’s build tools.' : `Required by the detected ${entry.language} project.`
       entry.affectedCapabilities = entry.tool === 'android-cmdline' ? ['Android SDK setup', 'Android build', 'Device deployment'] : ['Build', 'Run', 'Debug']
@@ -500,7 +521,7 @@ export class ProjectSetupService {
     const paths: string[] = []
     for (const installation of tools?.values() ?? []) {
       if (installation.tool === 'jdk') { env.JAVA_HOME = installation.home; paths.push(join(installation.home, 'bin')) }
-      if (['node', 'cmake', 'cpp', 'rust', 'php', 'ruby', 'flutter'].includes(installation.tool)) paths.push(dirname(installation.executable))
+      if (['node', 'cmake', 'cpp', 'rust', 'php', 'ruby', 'flutter', 'ktfmt'].includes(installation.tool)) paths.push(dirname(installation.executable))
       if (installation.tool === 'cpp') {
         env.CXX = installation.executable
         env.CC = join(dirname(installation.executable), process.platform === 'win32' ? 'gcc.exe' : 'gcc')
@@ -522,6 +543,27 @@ export class ProjectSetupService {
   #toolchainsFor(tools: Map<string, ProjectToolInstallation> | undefined): EnvToolchain[] {
     return [...(tools?.values() ?? [])].filter((tool): tool is ProjectToolInstallation & { tool: 'jdk' | 'node' | 'dotnet' | 'go' | 'python' } => tool.tool === 'jdk' || tool.tool === 'node' || tool.tool === 'dotnet' || tool.tool === 'go' || tool.tool === 'python').map((tool) => ({ id: `project-${tool.tool}`, tool: tool.tool, version: tool.version, source: 'store', path: tool.executable, arch: null, fingerprint: null, health: 'healthy', lastProbeId: 'project-setup-approved-probe', installedByJobId: null, note: 'Approved and probed for this workspace/window/user only.' }))
   }
+}
+
+export function dotnetRuntimeTarget(requirements: readonly Pick<EnvProjectRequirement,'ecosystem'|'constraintSource'|'runtimeConstraint'>[]): string | null {
+  const targets = new Set<string>()
+  for (const row of requirements) {
+    if (row.ecosystem !== 'dotnet') continue
+    if (!/\.(?:cs|fs|vb)proj:\d+$/iu.test(row.constraintSource ?? '')) return null
+    const version = /^>=(\d+\.\d+)$/u.exec(row.runtimeConstraint ?? '')
+    if (!version) return null
+    targets.add(version[1]!)
+  }
+  return targets.size === 1 ? [...targets][0]! : null
+}
+
+export function hasDotnetRuntime(executable: string, target: string): boolean {
+  const root = join(dirname(executable), 'shared', 'Microsoft.NETCore.App')
+  try {
+    return readdirSync(root, {withFileTypes:true}).some(entry =>
+      entry.isDirectory() && entry.name.startsWith(target + '.') && /^\d+\.\d+\.\d+$/u.test(entry.name) &&
+      existsSync(join(root,entry.name,'System.Private.CoreLib.dll')))
+  } catch { return false }
 }
 
 export function hasDotnetSdk(executable: string): boolean {

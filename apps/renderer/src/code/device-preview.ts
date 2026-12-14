@@ -50,6 +50,12 @@ export function createDevicePreview(capture: (serial: string) => Promise<DeviceF
       invalidate()
       state = { ...state, serial, live: false, frame: null, error: null }; emit()
     },
+    present(serial: string, frame: DeviceFrame) {
+      if (disposed || !state.visible || state.serial !== serial) return
+      invalidate()
+      state = { ...state, frame, live: false, error: null }
+      emit()
+    },
     refresh,
     setLive(live: boolean): void {
       if (disposed || state.serial === null) return
@@ -61,6 +67,7 @@ export function createDevicePreview(capture: (serial: string) => Promise<DeviceF
       if (disposed || visible === state.visible) return
       const requested = pending
       invalidate()
+      if (!visible) pending = requested
       state = { ...state, visible }; emit()
       if (visible && (state.live || requested)) void refresh()
     },

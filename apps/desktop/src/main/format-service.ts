@@ -2,7 +2,7 @@
  * Document formatting (master prompt priority B).
  *
  * Real formatters, no magic: Prettier for the web languages it actually supports and
- * Black for Python. The formatter is resolved from the PROJECT's node_modules/.bin
+ * Black for Python, ktfmt for Kotlin, and clang-format for C and C++. The formatter is resolved from the PROJECT's node_modules/.bin
  * first (only in a TRUSTED workspace — a project-local binary is code the user pulled
  * in), then from the composed PATH. Nothing is downloaded or installed here; a missing
  * formatter is a typed error with the install hint, and the editor shows it.
@@ -12,11 +12,12 @@
  * timeout, bounded output, and no execution in an untrusted workspace from project bins.
  */
 
+import { findVisualStudioClangFormat } from './msbuild-installation'
 import { spawn } from 'node:child_process'
 import { resolveExecutable } from '@openassist/computer-use'
 import { isWindowsShim, nodeShimSpawn, resolveNodeShim } from './windows-shim'
 
-export type FormatterId = 'prettier' | 'black'
+export type FormatterId = 'prettier' | 'black' | 'ktfmt' | 'clang-format'
 
 export class FormatError extends Error {
   readonly code: 'E-FORMAT-UNSUPPORTED' | 'E-FORMAT-NO-FORMATTER' | 'E-FORMAT-FAILED' | 'E-FORMAT-TIMEOUT'
@@ -61,7 +62,14 @@ const PRETTIER_EXTENSIONS = new Set([
   '.json', '.jsonc', '.css', '.scss', '.less', '.html', '.htm',
   '.md', '.mdx', '.yaml', '.yml', '.graphql', '.gql', '.vue', '.svelte'
 ])
+const NATIVE_EXTENSIONS = new Set(['.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.inl', '.ipp', '.ixx', '.cppm'])
 const PYTHON_EXTENSIONS = new Set(['.py', '.pyi'])
+const INSTALL_HINT: Record<FormatterId, string> = {
+  prettier: 'Install Prettier in the project (npm install -D prettier) or on PATH, then format again.',
+  'clang-format': 'Install clang-format from LLVM or the Visual Studio C++ workload, then format again.',
+  black: 'Install Black (python -m pip install black) and format again.',
+  ktfmt: 'Install the Kotlin formatter (ktfmt) from Android Project setup on Windows x64, or add the ktfmt executable to PATH and reopen the app.'
+}
 const MAX_OUTPUT = 2_000_000
 const MAX_STDERR = 8_000
 const outputLimitError = (): FormatError =>
@@ -94,6 +102,8 @@ export class CodeFormatService {
   formatterFor(path: string): FormatterId | null {
     const extension = extensionOf(path)
     if (PRETTIER_EXTENSIONS.has(extension)) return 'prettier'
+    if (NATIVE_EXTENSIONS.has(extension)) return 'clang-format'
+    if (extension === '.kt' || extension === '.kts') return 'ktfmt'
     if (PYTHON_EXTENSIONS.has(extension)) return 'black'
     return null
   }
@@ -108,23 +118,26 @@ export class CodeFormatService {
     const env = this.#deps.getChildEnv?.(root)
     // A project-local formatter is project code: resolve it only in a trusted workspace.
     const workspaceRoot = trusted ? root : null
-    const executable = this.#resolve(formatter === 'prettier' ? 'prettier' : 'black', {
+    let executable = this.#resolve(formatter, {
       workspaceRoot,
       ...(env === undefined ? {} : { env })
     })
+    if (executable === null && formatter === 'clang-format') executable = await findVisualStudioClangFormat()
     if (executable === null) {
       throw new FormatError(
         'E-FORMAT-NO-FORMATTER',
-        formatter === 'prettier'
-          ? 'Prettier was not found. Install it in the project (npm install -D prettier) or globally, then format again.'
-          : 'Black was not found. Install it (python -m pip install black) and format again.'
+        INSTALL_HINT[formatter]
       )
     }
     // Config files can be JavaScript: in an untrusted workspace Prettier must not
     // discover/execute project config, so `--no-config` keeps formatting safe.
-    const args = formatter === 'prettier'
-      ? ['--stdin-filepath', input.path, ...(trusted ? [] : ['--no-config'])]
-      : ['--quiet', '--stdin-filename', input.path, '-']
+    const argsByFormatter: Record<FormatterId, string[]> = {
+      prettier: ['--stdin-filepath', input.path, ...(trusted ? [] : ['--no-config'])],
+      black: ['--quiet', '--stdin-filename', input.path, '-'],
+      ktfmt: ['--kotlinlang-style', '-'],
+      'clang-format': ['--assume-filename', input.path, trusted ? '--style=file' : '--style=LLVM']
+    }
+    const args = argsByFormatter[formatter]
     let outcome: SpawnOutcome
     try {
       outcome = await this.#withDeadline(this.#run(executable, args, input.content, root ?? process.cwd()))
@@ -136,7 +149,7 @@ export class CodeFormatService {
       const detail = (outcome.stderr.trim().split('\n')[0] ?? '').slice(0, 400)
       throw new FormatError(
         'E-FORMAT-FAILED',
-        `${formatter === 'prettier' ? 'Prettier' : 'Black'} refused to format this file${detail.length > 0 ? `: ${detail}` : '.'}`
+        `${formatter} refused to format this file${detail.length > 0 ? `: ${detail}` : '.'}`
       )
     }
     const text = outcome.stdout

@@ -16,7 +16,7 @@ import type { DapTransport } from '@openassist/computer-use'
 const DISPOSE_GRACE_MS = 1_500
 const KILL_DRAIN_MS = 250
 
-export function stdioDapTransport(child: ChildProcess): DapTransport {
+export function stdioDapTransport(child: ChildProcess, graceMs = DISPOSE_GRACE_MS): DapTransport {
   const dataHandlers: ((chunk: string | Buffer) => void)[] = []
   const closeHandlers: (() => void)[] = []
   let closed = false
@@ -89,7 +89,7 @@ export function stdioDapTransport(child: ChildProcess): DapTransport {
         try { child.kill() } catch { /* Already gone or the OS refused. */ }
       }
       if (!finished) drainTimer = setTimeout(finish, KILL_DRAIN_MS)
-    }, DISPOSE_GRACE_MS)
+    }, graceMs)
     try {
       stdin.end()
     } catch {

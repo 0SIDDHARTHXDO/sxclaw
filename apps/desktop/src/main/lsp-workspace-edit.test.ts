@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_IDE_RENAME_FILES } from '@openassist/shared-contracts'
 import {
   applyTextEdits,
   firstChangedLinePreview,
@@ -73,8 +74,10 @@ describe('normalizeWorkspaceEdit', () => {
   it('rejects an empty edit and oversized file counts', () => {
     expect(() => normalizeWorkspaceEdit({ changes: {} }, resolve)).toThrow(/no edits/u)
     const changes: Record<string, unknown[]> = {}
-    for (let index = 0; index < 51; index += 1) changes[`file:///ws/f${index}.ts`] = [edit(0, 0, 0, 1, 'x')]
-    expect(() => normalizeWorkspaceEdit({ changes }, resolve)).toThrow(/limit is 50/u)
+    for (let index = 0; index < 129; index += 1) changes[`file:///ws/f${index}.ts`] = [edit(0, 0, 0, 1, 'x')]
+    expect(normalizeWorkspaceEdit({ changes }, resolve)).toHaveLength(129)
+    for (let index = 129; index <= MAX_IDE_RENAME_FILES; index++) changes['file:///ws/f'+index+'.ts'] = [edit(0,0,0,1,'x')]
+    expect(() => normalizeWorkspaceEdit({ changes }, resolve)).toThrow('limit is ' + MAX_IDE_RENAME_FILES)
   })
 })
 

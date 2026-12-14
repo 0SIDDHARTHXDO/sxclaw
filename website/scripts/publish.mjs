@@ -26,7 +26,7 @@ const release = await releaseResponse.json();
 const installers = release.assets.filter(
   (asset) => asset.state === "uploaded" && installerPattern.test(asset.name),
 );
-if (release.draft || installers.length !== 1)
+if (release.draft || release.prerelease || installers.length !== 1)
   throw new Error(
     "Publish a release with exactly one SXCLAW Windows x64 installer.",
   );
@@ -46,9 +46,13 @@ for await (const chunk of response.body) {
   githubHash.update(chunk);
   size += chunk.length;
 }
+const digest = githubHash.digest("hex");
+if (!/^[a-f0-9]{64}$/.test(process.env.VERIFIED_WINDOWS_SHA256 ?? "") ||
+    process.env.VERIFIED_WINDOWS_SHA256 !== digest)
+  throw new Error("Installer bytes differ from the Windows publisher verification job.");
 if (
   size !== asset.size ||
-  (asset.digest && asset.digest !== "sha256:" + githubHash.digest("hex"))
+  (asset.digest && asset.digest !== "sha256:" + digest)
 )
   throw new Error("Release asset integrity check failed");
 const entry = validateRelease({

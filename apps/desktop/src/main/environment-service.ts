@@ -1297,14 +1297,29 @@ export class EnvironmentService {
    * change while the app is open; it is cheap - a handful of small file reads - and
    * it is the only way the E15 chips can claim to reflect the project on disk.
    */
+  #cacheRequirements(root: string, entries: readonly EnvProjectRequirement[], fingerprint: string): void {
+    // Keep the manifest list and its invalidation key in the same bounded lifetime.
+    this.#requirementsCache.delete(root)
+    this.#requirementsCache.set(root, entries)
+    this.#requirementsFingerprints.set(root, fingerprint)
+    if (this.#requirementsCache.size > 24) {
+      const oldest = this.#requirementsCache.keys().next().value
+      if (oldest !== undefined) {
+        this.#requirementsCache.delete(oldest)
+        this.#requirementsFingerprints.delete(oldest)
+      }
+    }
+  }
+
   #loadRequirements(workspaceRoot: string): void {
     const analyzed = analyzeWorkspaceRequirements(workspaceRoot)
     const previous = this.#requirements
     const changed = JSON.stringify(previous) !== JSON.stringify(analyzed)
     this.#requirements = analyzed
     this.#requirementsFor = workspaceRoot
-    this.#requirementsCache.set(workspaceRoot, analyzed)
+    this.#cacheRequirements(workspaceRoot, analyzed, workspaceRequirementsFingerprint(workspaceRoot))
     if (changed) {
+      this.#composed = null
       for (const requirement of analyzed) this.#repository.saveProjectRequirement(requirement)
     }
   }
@@ -1324,7 +1339,9 @@ export class EnvironmentService {
         this.#requirementsFor = null
         this.#composed = null
       }
-    } else if (this.#requirementsFor !== workspaceRoot) {
+    } else if (this.#requirementsFor !== workspaceRoot ||
+               this.#requirements !== this.#requirementsCache.get(workspaceRoot) ||
+               this.#requirementsFingerprints.get(workspaceRoot) !== workspaceRequirementsFingerprint(workspaceRoot)) {
       this.#loadRequirements(workspaceRoot)
     }
     // `compose` is deterministic and cached; stateFor only needs to ask for it.
@@ -1445,21 +1462,23 @@ export class EnvironmentService {
 
     // --- 3. Probe every candidate (E5.3) -------------------------------------
     const toolchains: EnvToolchain[] = []
-    for (const candidate of discovered) {
-      this.#repository.saveDiscoveredToolchain(candidate)
-      try {
-        const result = await probeToolchain(candidate, { env: baseEnv })
-        this.#repository.recordProbe({
-          record: result.record,
-          health: result.health,
-          version: result.version
-        })
-        const stored = this.#repository.getToolchain(candidate.id)
-        if (stored !== undefined) toolchains.push(stored)
-      } catch (error) {
-        notes.push(
-          `The probe for ${candidate.tool} at ${candidate.path} could not be completed: ${error instanceof Error ? error.message : String(error)}`
-        )
+    // Limit startup pressure while allowing a slow SDK to overlap one other
+    // probe. Commit in discovery order so tool preference stays deterministic.
+    for (let index = 0; index < discovered.length; index += 2) {
+      const batch = discovered.slice(index, index + 2)
+      for (const candidate of batch) this.#repository.saveDiscoveredToolchain(candidate)
+      const results = await Promise.allSettled(batch.map(candidate => probeToolchain(candidate, { env: baseEnv })))
+      for (const [offset, candidate] of batch.entries()) {
+        const result = results[offset]!
+        try {
+          if (result.status === 'rejected') throw result.reason
+          const { record, health, version } = result.value
+          this.#repository.recordProbe({ record, health, version })
+        } catch (error) {
+          notes.push(
+            `The probe for ${candidate.tool} at ${candidate.path} could not be completed: ${error instanceof Error ? error.message : String(error)}`
+          )
+        }
         const stored = this.#repository.getToolchain(candidate.id)
         if (stored !== undefined) toolchains.push(stored)
       }
@@ -1474,7 +1493,7 @@ export class EnvironmentService {
         this.#repository.saveProjectRequirement(requirement)
       }
       this.#requirementsFor = workspaceRoot
-      this.#requirementsCache.set(workspaceRoot, this.#requirements)
+      this.#cacheRequirements(workspaceRoot, this.#requirements, workspaceRequirementsFingerprint(workspaceRoot))
     } else {
       this.#requirements = []
       this.#requirementsFor = null
@@ -1906,13 +1925,8 @@ export class EnvironmentService {
     let analyzed = this.#requirementsCache.get(workspaceRoot)
     if (analyzed === undefined || this.#requirementsFingerprints.get(workspaceRoot) !== fingerprint) {
       analyzed = analyzeWorkspaceRequirements(workspaceRoot)
-      this.#requirementsFingerprints.set(workspaceRoot, fingerprint)
       this.#composed = null
-      this.#requirementsCache.set(workspaceRoot, analyzed)
-      if (this.#requirementsCache.size > 24) {
-        const oldest = this.#requirementsCache.keys().next().value
-        if (oldest !== undefined && oldest !== workspaceRoot) this.#requirementsCache.delete(oldest)
-      }
+      this.#cacheRequirements(workspaceRoot, analyzed, fingerprint)
     }
     const requirements: ComposerRequirement[] = []
     for (const requirement of analyzed) {

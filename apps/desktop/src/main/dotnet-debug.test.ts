@@ -17,6 +17,7 @@ import { findServerSpec } from '@openassist/computer-use'
 import {
   buildOutputLines,
   discoverDotnetProjects,
+  frameworkPreview,
   findDotnetBuildTask,
   logpointBreakpoints,
   netcoredbgLaunchConfig,
@@ -358,5 +359,41 @@ describe('probeDotnetEnvironment', () => {
   it('has no launcher when dotnet is absent', async () => {
     const env = await probeDotnetEnvironment({ dotnetPath: null, adapterPath: null, adapterInstallHint: 'hint', run: async () => ({ stdout: 'x', stderr: '', exitCode: 0 }) })
     expect(env).toMatchObject({ dotnetPath: null, launcherVersion: null, sdkVersions: [], runtimes: [], adapterAvailable: false })
+  })
+})
+
+describe('classic WinForms designer targets',()=>{
+  it('rejects an ambiguous or stale classic output',async()=>{
+    const root=temporaryWorkspace()
+    const file='ui/Stock.csproj'
+    write(root,file,csproj('<TargetFrameworkVersion>v4.8</TargetFrameworkVersion><OutputType>WinExe</OutputType><Reference Include="System.Windows.Forms" />'))
+    write(root,'ui/bin/Debug/Stock.exe')
+    expect(await frameworkPreview(root,file)).toBe('./bin/Debug/Stock.exe')
+    write(root,'ui/Entry.cs')
+    const modified=new Date(Date.now()+10000)
+    utimesSync(join(root,'ui','Entry.cs'),modified,modified)
+    expect(await frameworkPreview(root,file)).toBeNull()
+    const rebuilt=new Date(modified.getTime()+10000)
+    utimesSync(join(root,'ui/bin/Debug/Stock.exe'),rebuilt,rebuilt)
+    write(root,'ui/bin/Debug/net48/Stock.exe')
+    utimesSync(join(root,'ui/bin/Debug/net48/Stock.exe'),rebuilt,rebuilt)
+    expect(await frameworkPreview(root,file)).toBeNull()
+  })
+
+  it('accepts SDK-style framework libraries and refuses other runtimes, traversal and commented metadata',async()=>{
+    const root=temporaryWorkspace()
+    const file='Controls.csproj'
+    const valid='<TargetFramework>net472</TargetFramework><UseWindowsForms>true</UseWindowsForms>'
+    write(root,file,csproj(valid))
+    write(root,'bin/Debug/net472/Controls.dll')
+    const path=join(root,'bin/Debug/net472/Controls.dll')
+    const after=new Date(Date.now()+10000)
+    utimesSync(path,after,after)
+    expect(await frameworkPreview(root,file)).toBe('./bin/Debug/net472/Controls.dll')
+    expect(await frameworkPreview(root,'../Controls.csproj')).toBeNull()
+    for(const bad of ['<!--'+valid+'-->',valid+'<AssemblyName>../Controls</AssemblyName>',valid.replace('net472','net10.0-windows'),valid.replace('true','false')]){
+      write(root,file,csproj(bad))
+      expect(await frameworkPreview(root,file)).toBeNull()
+    }
   })
 })

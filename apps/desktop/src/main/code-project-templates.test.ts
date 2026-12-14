@@ -121,7 +121,7 @@ describe('projectTemplateFiles', () => {
 
   it('lays down the compiled-language scaffolds with valid manifests', () => {
     expect(projectTemplateFiles('cpp-cmake', 'Demo').map((f) => f.path)).toEqual([
-      'CMakeLists.txt', 'src/main.cpp', 'README.md', '.gitignore', ...STANDARD_FILES
+      'CMakeLists.txt', 'src/main.cpp', 'src/sxclaw_windows.hpp', 'src/sxclaw_trace.hpp', 'README.md', '.gitignore', ...STANDARD_FILES
     ])
     expect(contentAt(projectTemplateFiles('cpp-cmake', 'Demo'), 'CMakeLists.txt')).toContain('project(demo LANGUAGES CXX)')
     expect(projectTemplateFiles('java-maven', 'Demo').map((f) => f.path)).toEqual([

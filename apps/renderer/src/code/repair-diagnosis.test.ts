@@ -22,3 +22,11 @@ it('matches actionable guidance to failed builds', () => {
   expect(buildFailureAdvice('error NU1301: unable to load the service index')).toContain('package source')
   expect(buildFailureAdvice('Build succeeded')).toBeUndefined()
 })
+
+it('distinguishes native dependency, export, architecture and marshalling failures',()=>{
+  for(const [name,hint] of [['DllNotFound','DEPENDENTS'],['EntryPointNotFound','EXPORTS'],['BadImageFormat','HEADERS'],['MarshalDirective','struct layout']] as const){
+    const log='System.'+name+'Exception: NativeTotals'
+    expect(buildFailureAdvice(log)).toContain(hint)
+    expect(diagnoseRepair(log)).toBeNull()
+  }
+})

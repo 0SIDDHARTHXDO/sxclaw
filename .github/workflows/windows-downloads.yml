@@ -5,15 +5,44 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag, for example v0.1.0-rc.manual.120
+        description: Published stable release tag, for example v0.1.28
         required: true
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: sxclaw-download-metadata
   cancel-in-progress: false
 jobs:
+  publisher:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the approved Windows publisher and timestamp
+        id: check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          APPROVED_PUBLISHER: ${{ vars.WINDOWS_PUBLISHER_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {throw 'Expected a stable vX.Y.Z tag.'}
+          if ($env:APPROVED_PUBLISHER -notmatch '^[a-fA-F0-9]{40}$') {throw 'Configure WINDOWS_PUBLISHER_THUMBPRINT first.'}
+          $file = 'SXCLAW-Setup-' + $env:RELEASE_TAG.Substring(1) + '-x64.exe'
+          gh release download $env:RELEASE_TAG --pattern $file --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE) {throw 'Download failed.'}
+          $path = Join-Path $env:RUNNER_TEMP $file
+          $hash = & ./scripts/verify-release-signature.ps1 -File $path -Thumbprint $env:APPROVED_PUBLISHER
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
   prepare:
+    needs: publisher
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -36,6 +65,8 @@ jobs:
             git -C "$RUNNER_TEMP/catalog" remote add origin "$repo"
           fi
       - name: Verify installer and prepare feed
+        env:
+          VERIFIED_WINDOWS_SHA256: ${{ needs.publisher.outputs.sha256 }}
         run: node website/scripts/publish.mjs "$RUNNER_TEMP/catalog"
       - name: Publish metadata
         working-directory: ${{ runner.temp }}/catalog

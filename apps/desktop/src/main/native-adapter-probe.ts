@@ -205,7 +205,7 @@ function spawnProbe(path: string, args: readonly string[], env: Record<string, s
   })() }
 }
 
-export interface BoundedToolProbe { readonly code: number | null; readonly text: string; readonly cleanupVerified: boolean }
+export interface BoundedToolProbe { readonly timedOut?: boolean; readonly code: number | null; readonly text: string; readonly cleanupVerified: boolean }
 /** Shared with selected clangd/tool validation; bounded output, deadline and tree cleanup. */
 export async function runBoundedToolProbe(path: string, args: readonly string[], environment: Readonly<Record<string, string>>, timeoutMs = IDENTITY_TIMEOUT_MS): Promise<BoundedToolProbe> {
   let owned: OwnedChild | null = null
@@ -213,6 +213,7 @@ export async function runBoundedToolProbe(path: string, args: readonly string[],
     owned = spawnProbe(path, args, probeEnvironment(environment))
     if (owned === null) return { code: null, text: '', cleanupVerified: true }
     const child = owned.child
+    let timedOut = false
     const response = await new Promise<{ code: number | null; text: string }>((resolveProbe) => {
       let text = ''; let bytes = 0; let settled = false
       const finish = (code: number | null): void => {
@@ -230,13 +231,13 @@ export async function runBoundedToolProbe(path: string, args: readonly string[],
       }
       const onClose = (code: number | null): void => finish(code)
       const onError = (): void => finish(null)
-      const timer = setTimeout(() => finish(null), Math.min(Math.max(timeoutMs, 1), 10_000))
+      const timer = setTimeout(() => { timedOut = true; finish(null) }, Math.min(Math.max(timeoutMs, 1), 10_000))
       child.stdout?.on('data', append); child.stderr?.on('data', append)
       child.once('close', onClose); child.once('error', onError)
       child.stdin?.end()
     })
     const cleanupVerified = await owned.dispose()
-    return { code: cleanupVerified ? response.code : null, text: response.text, cleanupVerified }
+    return { code: cleanupVerified ? response.code : null, text: response.text, cleanupVerified, ...(timedOut ? { timedOut } : {}) }
   } catch {
     return { code: null, text: '', cleanupVerified: owned === null || await owned.dispose().catch(() => false) }
   }
@@ -285,7 +286,10 @@ function initializeTransport(owned: OwnedChild): DapTransport {
 }
 
 async function runAdapterProbe(base: NativeAdapterProbe, env: Record<string, string>): Promise<NativeAdapterProbe> {
-  const versionResponse = await runBoundedToolProbe(base.path, ['--version'], env)
+  // LLDB can cold-load large symbol and runtime libraries after a native build.
+  const deadline = base.adapterId === 'lldb-dap' && process.platform === 'win32' ? 10_000 : IDENTITY_TIMEOUT_MS
+  const versionResponse = await runBoundedToolProbe(base.path, ['--version'], env, deadline)
+  let timedOut = versionResponse.timedOut
   const gdbBanner = /^\s*GNU gdb\b[^\r\n]*/imu.exec(versionResponse.text)?.[0]
   const lldbBanner = /^\s*lldb(?:-dap| DAP)?\b[^\r\n]*/imu.exec(versionResponse.text)?.[0]
   const banner = base.adapterId === 'gdb' ? gdbBanner : lldbBanner
@@ -294,11 +298,13 @@ async function runAdapterProbe(base: NativeAdapterProbe, env: Record<string, str
   let note = ''
   if (!versionResponse.cleanupVerified) return { ...base, code: 'E-NATIVE-PROBE-CLEANUP', note: 'Adapter identity probe cleanup could not be confirmed. No transport or runtime readiness was established.' }
   if (!identityValid && base.adapterId === 'lldb-dap') {
-    const help = await runBoundedToolProbe(base.path, ['--help'], env)
+    const help = await runBoundedToolProbe(base.path, ['--help'], env, deadline)
+    timedOut ||= help.timedOut
     if (!help.cleanupVerified) return { ...base, code: 'E-NATIVE-PROBE-CLEANUP', note: 'Adapter identity probe cleanup could not be confirmed. No transport or runtime readiness was established.' }
     identityValid = help.code === 0 && /\blldb-dap\b/iu.test(help.text) && /\b(?:usage|overview|debug adapter)\b/iu.test(help.text)
     if (identityValid) note = 'LLDB-DAP identified via --help; its version remains unverified. '
   }
+  if (!identityValid && timedOut) return { ...base, code: 'E-NATIVE-PROBE-TIMEOUT', note: 'The debugger did not identify itself in time. Retry after the build finishes or select a local debugger executable.' }
   if (!identityValid) return { ...base, code: 'E-NATIVE-ADAPTER-IDENTITY', note: 'The executable did not identify as LLDB-DAP or GNU GDB. No diagnostic output or environment values are exposed.' }
   const identified = { ...base, identityValid: true, version }
   if (base.adapterId === 'gdb' && Number(version?.split('.')[0] ?? 0) < 14) return { ...identified, code: 'E-NATIVE-ADAPTER-VERSION', note: 'GDB 14 or newer is required, but version alone does not establish that its Python/DAP interpreter works.' }
@@ -370,7 +376,7 @@ export async function probeNativeAdapter(adapterId: 'lldb-dap' | 'gdb', path: st
   inFlight.set(key, work)
   try {
     const result = await work
-    if (result.code !== 'E-NATIVE-PROBE-CLEANUP' && result.code !== 'E-NATIVE-PROBE-BUSY') {
+    if (result.code !== 'E-NATIVE-PROBE-TIMEOUT' && result.code !== 'E-NATIVE-PROBE-CLEANUP' && result.code !== 'E-NATIVE-PROBE-BUSY') {
       cache.set(key, { at: Date.now(), result: { ...result } })
       while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value!)
     }

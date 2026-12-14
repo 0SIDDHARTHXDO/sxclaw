@@ -53,7 +53,8 @@ import { inspectDeck } from './presentation'
 import { operatorSystemPrompt } from './prompt'
 import { classifyFailure, nextRecovery } from './recovery'
 import { runAdobeScript } from './adobe-run'
-import { detectRepeatedAction, inspectSafety } from './safety'
+import { calculate } from './calculation'
+import { detectRepeatedAction, unresolvedActionFailures, inspectSafety } from './safety'
 import { collectFormulas, readWorkbook, renderColumnChartPng, writeWorkbook, type SheetInput, type WorkbookInspection } from './spreadsheet'
 import { canWrite, refusalFor } from './self-guard'
 import { settleAfterAction } from './settle'
@@ -305,6 +306,7 @@ const OBSERVE_ACTIONS = new Set([
   'team_work',
   'remember_preference',
   'workspace_batch',
+  'calculate',
   'workspace_survey',
   'project_tasks',
   'project_run',
@@ -345,6 +347,7 @@ const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'research_find',
   'research_review',
   'desktop_diagnostics',
+  'calculate',
   'workspace_survey',
   'web_search',
   'http_get',
@@ -805,11 +808,6 @@ export class OperatorLoop {
         if (!result.ok && !READ_ONLY_ACTIONS.has(parsed.name)) completionEvidenceStart = evidenceTiers.length
         lastAnchor = result.usedAccessibility || result.usedCoordinates
         history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
-        if (detectOscillation(history)) {
-          appendToolTurn(messages, turn.text, call, `${result.note}\nOscillation detected. Use a different strategy or call need_user.`)
-          pushObservation()
-          continue
-        }
         observation = result.observation
         focused = observation.focused
         if (result.evidenceTier !== null) evidenceTiers.push(result.evidenceTier)
@@ -880,17 +878,18 @@ export class OperatorLoop {
           noProgress += 1
           recoveryIndex += 1
           state = 'recovering'
+          const identicalFailures = unresolvedActionFailures(history, parsed.name, actionSignature(parsed.name, parsed.arguments))
           const failure = classifyFailure({
             verificationPassed: false,
             failedPredicates: [result.note],
             screenChangedPercent: observation.diff?.changedPercent ?? 0,
             elevated: focused?.elevated === true,
             permissionBlocked: /read-only|blocked|click-tier/iu.test(result.note),
-            identicalFailures: history.filter((item) => item.name === parsed.name && !item.ok).length
+            identicalFailures
           })
           const decision = nextRecovery({
             failure,
-            identicalFailures: history.filter((item) => item.signature === actionSignature(parsed.name, parsed.arguments) && !item.ok).length,
+            identicalFailures,
             noProgressSteps: noProgress,
             recoveryIndex,
             lastNotes: [result.note]
@@ -924,7 +923,13 @@ export class OperatorLoop {
           continue
         }
 
-        noProgress = (observation.diff?.changedPercent ?? 1) < 1 ? noProgress + 1 : 0
+        const verifiedProgress = verifier.taskHasStrongEvidence([result.evidenceTier])
+        if (!verifiedProgress && detectOscillation(history)) {
+          appendToolTurn(messages, turn.text, call, `${result.note}\nRepeated action sequence. Inspect the latest result and try a different approach.`)
+          pushObservation()
+          continue
+        }
+        noProgress = !verifiedProgress && parsed.name !== 'calculate' && (observation.diff?.changedPercent ?? 1) < 1 ? noProgress + 1 : 0
         recoveryIndex = 0
         if (noProgress >= LOOP_CAPS.noProgressSteps) {
           appendToolTurn(messages, turn.text, call, `${result.note}\nNo progress in 5 steps. Re-read the task or call task_failed.`)
@@ -1416,6 +1421,14 @@ export class OperatorLoop {
       if (!input.runFileJob || !['index','copy'].includes(String(parsed.arguments.mode))) return {ok:false, note:'Select a trusted project and operation.', usedAccessibility:false}
       const report = await input.runFileJob(parsed.arguments.mode as 'index'|'copy', input.signal)
       return {ok:report.failures===0, note:fenceUntrusted(JSON.stringify(report),'file inventory'),usedAccessibility:false}
+    }
+    if (parsed.name === 'calculate') {
+      try {
+        const value = calculate(parsed.arguments.operation, parsed.arguments.values)
+        return { ok: true, note: JSON.stringify({ operation: parsed.arguments.operation, result: value }), usedAccessibility: false }
+      } catch (cause) {
+        return { ok: false, note: cause instanceof Error ? cause.message : 'Invalid numeric inputs.', usedAccessibility: false }
+      }
     }
     if (parsed.name === 'workspace_survey') {
       input.project?.check()

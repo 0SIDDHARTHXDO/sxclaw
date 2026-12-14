@@ -24,6 +24,7 @@ const OBSERVE_ACTIONS = new Set([
   'research_review',
   'desktop_diagnostics',
   'research_find',
+  'calculate',
   'workspace_survey',
   'project_tasks',
   'web_search',

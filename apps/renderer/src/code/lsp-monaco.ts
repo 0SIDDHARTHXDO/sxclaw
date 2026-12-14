@@ -113,6 +113,52 @@ export function registerLspProviders(api: MonacoApi, bridge: LspBridge): MonacoN
   }
 
   const disposables: MonacoNamespace.IDisposable[] = [
+    monaco.languages.registerSignatureHelpProvider(selector, {
+      signatureHelpTriggerCharacters: ['(', ','],
+      signatureHelpRetriggerCharacters: [','],
+      provideSignatureHelp: async (model, position, token) => {
+        const version = model.getVersionId()
+        const value = await runQuery(model, token, async (sessionId, requestId) => {
+          const reply = await window.desktopApi.ide.signature({
+            sessionId, requestId, line: position.lineNumber - 1, character: position.column - 1
+          })
+          return reply.ok ? reply.data.signatures ?? null : null
+        })
+        if (!value || model.isDisposed() || model.getVersionId() !== version) return null
+        return { value, dispose() {} }
+      }
+    }),
+    monaco.languages.registerCodeActionProvider(selector, {
+      provideCodeActions: async (model, range, context, token) => {
+        if (!context.markers.length || (context.only && !context.only.startsWith('quickfix'))) return null
+        const version = model.getVersionId()
+        return runQuery(model, token, async (sessionId, requestId) => {
+          const marker = context.markers[0]!
+          const result = await window.desktopApi.ide.fixes({
+            sessionId, requestId, line: marker.startLineNumber - 1, character: marker.startColumn - 1
+          })
+          if (!result.ok || !result.data.fixes?.actions.length || model.isDisposed() || model.getVersionId() !== version) return null
+          const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(model.getValue()))
+          const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+          if (hash !== result.data.fixes.hash || model.isDisposed() || model.getVersionId() !== version) return null
+          const actions = result.data.fixes.actions.flatMap(action => {
+            const edits = action.edits.map(({text, ...coords}) => ({
+              resource: model.uri, versionId: version,
+              textEdit: { range: monaco.Range.lift(coords), text }
+            })).sort((a, b) => monaco.Range.compareRangesUsingStarts(a.textEdit.range, b.textEdit.range))
+            for (const [i, entry] of edits.entries()) {
+              const r = entry.textEdit.range
+              const source = action.edits.find(e => e.startLineNumber === r.startLineNumber && e.startColumn === r.startColumn &&
+                e.endLineNumber === r.endLineNumber && e.endColumn === r.endColumn)
+              if (!source || !r.equalsRange(model.validateRange(r))) return []
+              if (i > 0 && edits[i - 1]!.textEdit.range.getEndPosition().isBeforeOrEqual(r.getStartPosition()) === false) return []
+            }
+            return [{ title: action.title, kind: 'quickfix', isPreferred: action.preferred, edit: { edits } }]
+          })
+          return { actions, dispose() {} }
+        })
+      }
+    }),
     monaco.languages.registerHoverProvider(selector, {
       provideHover: async (model, position, token) => {
         const value = await runQuery(model, token, async (sessionId, requestId) => {

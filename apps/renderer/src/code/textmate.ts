@@ -109,7 +109,7 @@ export async function activateTextMateGrammars(
   grammars: readonly ExtensionGrammarContribution[],
   installed: readonly InstalledExtension[]
 ): Promise<AppliedGrammars> {
-  const candidates = grammars.filter((grammar) => !BUILTIN_LANGUAGE_IDS.has(grammar.language))
+  const candidates = grammars.filter((grammar) => grammar.language === null || !BUILTIN_LANGUAGE_IDS.has(grammar.language))
   if (candidates.length === 0) return { scopeNames: [], languages: [], disposables: [] }
 
   // A grammar's text is fetched by (extension id, scope); the id comes from the same
@@ -150,6 +150,7 @@ export async function activateTextMateGrammars(
 
   const applied: AppliedGrammars = { scopeNames: [], languages: [], disposables: [] }
   for (const grammar of byScope.values()) {
+    if (grammar.language === null) continue
     try {
       const loaded = await registry.loadGrammar(grammar.scopeName)
       if (loaded === null) continue

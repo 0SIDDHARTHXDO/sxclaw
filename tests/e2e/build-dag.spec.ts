@@ -263,3 +263,37 @@ test('shows the remedy beside a failed build and lets the corrected project rebu
     await rm(workspace,{recursive:true,force:true,maxRetries:3})
   }
 })
+
+test('Cancel build stops an active npm build and resets the controls', async () => {
+  const workspace = await workspaceWith({
+    'package.json': JSON.stringify({ name: 'long-build', version: '1.0.0', scripts: { build: 'node build.js' } }),
+    'build.js': "require('node:fs').writeFileSync('started.txt', String(process.pid)); setTimeout(() => {}, 90000)"
+  }, 'sxclaw-cancel-e2e-')
+  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
+  const { page } = running
+  try {
+    await enterApp(page)
+    await trust(page)
+    await openBuildTab(page, workspace)
+    const panel = page.locator('.code-build')
+    const start = panel.getByRole('button', { name: 'Build all', exact: true })
+    const cancel = panel.getByRole('button', { name: 'Cancel build', exact: true })
+    await expect(cancel).toBeDisabled()
+    await start.click()
+    const marker = join(workspace, 'started.txt')
+    await expect.poll(() => existsSync(marker), { timeout: 30000 }).toBe(true)
+    const pid = Number(await readFile(marker, 'utf8'))
+    expect(pid).toBeGreaterThan(0)
+    await cancel.click()
+    await expect(panel.locator('.code-build-summary')).toHaveAttribute('data-state', 'cancelled')
+    await expect(cancel).toBeDisabled()
+    await expect(start).toBeEnabled()
+    await expect.poll(() => {
+      try { process.kill(pid, 0); return 'running' }
+      catch (err) { return (err as NodeJS.ErrnoException).code }
+    }).toBe('ESRCH')
+  } finally {
+    await closeApp(running)
+    await rm(workspace, { recursive: true, force: true })
+  }
+})

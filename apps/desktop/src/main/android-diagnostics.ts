@@ -40,7 +40,11 @@ export function parseAndroidDiagnostics(output: string, cap = 200): AndroidDiagn
     const key = `${entry.severity}|${entry.source}|${entry.file ?? ''}|${entry.line ?? ''}|${entry.column ?? ''}|${entry.message}`
     if (seen.has(key)) return
     seen.add(key)
-    diagnostics.push({ ...entry, message: entry.message.slice(0, MAX_MESSAGE) })
+    diagnostics.push({
+      ...entry,
+      file: entry.file && entry.file.length > 1000 ? null : entry.file,
+      message: entry.message.slice(0, MAX_MESSAGE)
+    })
   }
 
   const lines = output.replace(ANSI, '').split(/\r?\n/u)
@@ -60,6 +64,16 @@ export function parseAndroidDiagnostics(output: string, cap = 200): AndroidDiagn
         line: Number.parseInt(kotlinUri[3] as string, 10),
         column: Number.parseInt(kotlinUri[4] as string, 10),
         message: kotlinUri[5] as string
+      })
+      continue
+    }
+    // Kotlin 2.x also emits file URIs followed by line:column.
+    const modernKotlin = /^([ew]):\s+(file:\/\/.+?):(\d{1,7}):(\d{1,7}):?\s+(.+)$/u.exec(line)
+    if (modernKotlin) {
+      const [, level, uri, row, column, message] = modernKotlin
+      push({
+        severity: level === 'w' ? 'warning' : 'error', source: 'kotlin',
+        file: decodeUri(uri!) ?? uri!, line: Number(row), column: Number(column), message: message!
       })
       continue
     }

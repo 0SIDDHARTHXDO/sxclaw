@@ -1,3 +1,4 @@
+import { AndroidToolError } from './android-process'
 import { describe, expect, it } from 'vitest'
 import {
   AndroidEmulatorService,
@@ -64,6 +65,7 @@ const harness = (options: {
   devices?: string
   bootTimeoutMs?: number
   stopTimeoutMs?: number
+  phoneShell?: (args: readonly string[]) => string
   screenshot?: (serial: string) => Promise<Buffer>
 } = {}): Harness => {
   const children: FakeChild[] = []
@@ -85,6 +87,9 @@ const harness = (options: {
         return { stdout: value, stderr: '', exitCode: value.length > 0 ? 0 : 1 }
       }
       if (args[2] === 'shell' && args[3] === 'getprop') return { stdout: options.getBoot === undefined ? boot : await options.getBoot(), stderr: '', exitCode: 0 }
+      if (args[2] === 'shell' && options.phoneShell) {
+        return {stdout:options.phoneShell(args.slice(3)), stderr:'', exitCode:0}
+      }
       if (args[2] === 'emu' && args[3] === 'kill') {
         await options.adbStop?.()
         return { stdout: 'OK', stderr: '', exitCode: 0 }
@@ -492,6 +497,74 @@ describe('AndroidEmulatorService lifecycle', () => {
   })
 })
 
+describe('Play Store on an embedded phone', () => {
+  const input = {action:'phone', command:'store', serial:'emulator-5554', avd:'Pixel_7'} as const
+  it('launches once and waits for actual focus while the launcher changes', async () => {
+    let probes = 0
+    let launched = false
+    const h = harness({phoneShell: args => {
+      if (args[0] === 'cmd') return 'com.android.vending/.Launcher'
+      if (args[0] === 'am') launched = true
+      if (!launched && args[0] === 'dumpsys') return 'mCurrentFocus=Window{abc u0 com.android.launcher/.Home}'
+      if (args[0] === 'dumpsys' && ++probes === 1) return 'mCurrentFocus=null\nmFocusedApp=ActivityRecord{abcd u0 com.android.vending/.Starting}'
+      if (args[0] === 'dumpsys') return 'mCurrentFocus=Window{abc u0 com.android.vending/.Main}'
+      return ''
+    }})
+    await h.service.start(input.avd, true)
+    try {
+      await waitFor(() => h.service.list()[0]?.phase === 'running')
+      const result = await h.service.interact(input, () => {})
+      expect(result.bytes).toBe(PNG.length)
+      expect(probes).toBe(2)
+      const launches = h.calls.filter(args=>args.includes('am'))
+      expect(launches).toHaveLength(1)
+      expect(launches[0]).toContain('com.android.vending')
+      expect(launches[0]).not.toContain('-W')
+    } finally { await h.service.shutdown() }
+  })
+  it('retries only a stopped capture, never the input', async () => {
+    let shots = 0
+    const h = harness({
+      phoneShell: args => args[0] === 'dumpsys' ? 'mCurrentFocus=Window{abc u0 com.android.launcher/.Home}' : '',
+      screenshot: async () => {
+        if (++shots === 1) throw new AndroidToolError('E-EMULATOR-CAPTURE-TIMEOUT', 'stopped')
+        return PNG
+      }
+    })
+    await h.service.start(input.avd, true)
+    try {
+      await waitFor(() => h.service.list()[0]?.phase === 'running')
+      await h.service.interact({...input, command:'home'}, () => {})
+      expect(shots).toBe(2)
+      expect(h.calls.filter(row => row.includes('keyevent'))).toHaveLength(1)
+    } finally { await h.service.shutdown() }
+  })
+  it('reports a blocking system error without a second launch', async () => {
+    let launched = false
+    const h = harness({phoneShell: args => {
+      if (args[0] === 'cmd') return 'com.android.vending/.Launcher'
+      if (args[0] === 'am') launched = true
+      if (args[0] === 'dumpsys') return launched ? 'mCurrentFocus=Window{abc u0 Application Not Responding: com.android.systemui}' : 'mCurrentFocus=Window{abc u0 com.android.launcher/.Home}'
+      return ''
+    }})
+    await h.service.start(input.avd, true)
+    try {
+      await waitFor(() => h.service.list()[0]?.phase === 'running')
+      await expect(h.service.interact(input, () => {})).rejects.toThrow(/system error dialog/)
+      expect(h.calls.filter(row => row.includes('am'))).toHaveLength(1)
+    } finally { await h.service.shutdown() }
+  })
+  it('does not launch anything when the image has no Play Store', async () => {
+    const h = harness({phoneShell: args => args[0] === 'dumpsys' ? 'mCurrentFocus=Window{abc u0 com.android.launcher/.Home}' : 'No activity found'})
+    await h.service.start(input.avd, true)
+    try {
+      await waitFor(() => h.service.list()[0]?.phase === 'running')
+      await expect(h.service.interact(input, () => {})).rejects.toMatchObject({code:'E-ANDROID-PLAY'})
+      expect(h.calls.some(row => row.includes('am'))).toBe(false)
+    } finally { await h.service.shutdown() }
+  })
+})
+
 describe('screenshots', () => {
   it('returns base64 only for a real PNG payload', async () => {
     const h = harness()
@@ -505,4 +578,25 @@ describe('screenshots', () => {
     await expect(bad.service.screenshot('emulator-5554')).rejects.toMatchObject({ code: 'E-EMULATOR-SCREENSHOT' })
     await expect(harness().service.screenshot('../x')).rejects.toMatchObject({ code: 'E-EMULATOR-SERIAL' })
   })
+})
+
+it('waits for the launcher to replace a previous tooling preview without repeating the launch', async () => {
+  let focusChecks=0
+  const h=harness({phoneShell:args=>{
+    if(args[0]==='dumpsys' && args[1]==='package')return 'Package [com.example.orders] flags=[ DEBUGGABLE ]'
+    if(args[0]==='cmd')return 'com.example.orders/.MainActivity'
+    if(args[0]==='am')return 'Status: ok'
+    if(args[0]==='dumpsys' && args[1]==='window'){
+      const activity=++focusChecks===1?'androidx.compose.ui.tooling.PreviewActivity':'.MainActivity'
+      return 'mCurrentFocus=Window{a u0 com.example.orders/'+activity+'}'
+    }
+    return ''
+  }})
+  try{
+    await h.service.interact({action:'launch',serial:'emulator-5554',packageName:'com.example.orders'},()=>{})
+    const launches=h.calls.filter(a=>a.includes('am'))
+    expect(launches).toHaveLength(1)
+    expect(launches[0]).toContain('--activity-reorder-to-front')
+    expect(focusChecks).toBe(2)
+  }finally{await h.service.shutdown()}
 })

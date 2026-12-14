@@ -12,13 +12,10 @@ export async function* parseSse(response: Response, signal?: AbortSignal): Async
   let buffer = ''
   let pendingCR = false
   let ended = false
-  let rejectAbort: (() => void) | undefined
-  const aborted = new Promise<never>((_resolve, reject) => {
-    rejectAbort = () => reject(new AdapterError('ABORTED', 'Provider request was aborted'))
-    if (signal?.aborted) rejectAbort()
-    else signal?.addEventListener('abort', rejectAbort, { once: true })
-  })
-  void aborted.catch(() => undefined)
+  // Cancel the underlying read directly. Racing each chunk against the same
+  // unresolved promise retained a listener for every chunk of a long stream.
+  const cancel = (): void => { void reader.cancel().catch(() => undefined) }
+  signal?.addEventListener('abort', cancel, { once: true })
 
   const parseBlock = (block: string): ServerSentEvent | undefined => {
     let event: string | undefined
@@ -39,7 +36,7 @@ export async function* parseSse(response: Response, signal?: AbortSignal): Async
   try {
     while (true) {
       if (signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
-      const { done, value } = await Promise.race([reader.read(), aborted])
+      const { done, value } = await reader.read()
       if (signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
       let decoded = decoder.decode(value, { stream: !done })
       if (pendingCR) decoded = `\r${decoded}`
@@ -65,7 +62,7 @@ export async function* parseSse(response: Response, signal?: AbortSignal): Async
     if (error instanceof AdapterError) throw error
     throw new AdapterError('NETWORK_ERROR', 'Provider stream could not be read')
   } finally {
-    if (rejectAbort !== undefined) signal?.removeEventListener('abort', rejectAbort)
+    signal?.removeEventListener('abort', cancel)
     if (!ended) {
       // Release the transport on [DONE], malformed data, cancellation, and consumer return.
       void reader.cancel().catch(() => undefined)

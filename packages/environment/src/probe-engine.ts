@@ -431,7 +431,8 @@ function defineSteps(tool: EnvToolId, context: ProbeContext): StepSpec[] {
         },
         {
           id: 'python-venv',
-          argv: [executable, '-m', 'venv', join(context.scratch, 'probe-venv')],
+          // Check venv creation without bootstrapping pip in a disposable interpreter.
+          argv: [executable, '-I', '-m', 'venv', '--without-pip', join(context.scratch, 'probe-venv')],
           check: (outcome) => ({ ok: exitZero(outcome) })
         }
       ]

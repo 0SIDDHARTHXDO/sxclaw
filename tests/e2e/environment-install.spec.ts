@@ -215,12 +215,23 @@ test('E10: the skip-scripts variant runs npm ci --ignore-scripts and the state s
     await page.getByRole('tab', { name: 'Runtimes', exact: true }).click()
     const panel = page.locator('.env-panel')
     await expect(panel).toBeVisible({ timeout: 15_000 })
-    await panel.locator('.env-recheck').click()
+    const recheck = panel.locator('.env-recheck')
+    const requestedAt = Date.now()
+    await recheck.click()
 
     // TWO honest offers (the fixture's manager is npm). The SKIP-SCRIPTS one runs:
     // its real output names the flag, and the install still completes.
     const actions = panel.locator('.env-inline-action')
-    await expect(actions).toHaveCount(2, { timeout: 15_000 })
+    try {
+      await expect(actions).toHaveCount(2, { timeout: 15_000 })
+    } finally {
+      // Capture timing and counts only. Never add paths or tool output to CI logs.
+      const elapsedMs = Date.now() - requestedAt
+      const busy = await recheck.getAttribute('aria-busy', { timeout: 1000 }).catch(() => null)
+      const rows = await panel.locator('.env-table tbody tr').count()
+      const offers = await actions.count()
+      console.log('Dependency offer check', JSON.stringify({ elapsedMs, busy, rows, offers }))
+    }
     const safeButton = actions.nth(1)
     await expect(safeButton).toHaveText(/skip scripts/i)
     const unsubscribeOutput = await page.evaluate(() => {

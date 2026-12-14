@@ -52,8 +52,7 @@ export function shouldSendTemperature(request: ChatRequest, reasoning: ModelReas
   return request.reasoningCapabilities?.temperature !== 'omit'
 }
 
-export function openAiReasoning(request: ChatRequest): Record<string, unknown> {
-  const option = resolveReasoning(request, 'openai')
+export function openAiReasoning(request: ChatRequest, option = resolveReasoning(request, 'openai')): Record<string, unknown> {
   if (option.mode === 'disabled') return { reasoning_effort: 'none' }
   if (option.mode === 'effort') return { reasoning_effort: option.effort }
   return {}

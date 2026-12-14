@@ -193,7 +193,7 @@ export const androidBuildInputSchema = z.object({
   project: z.string().max(500),
   module: z.string().max(300),
   variant: variantSchema,
-  action: z.enum(['assemble', 'test', 'clean', 'rebuild', 'instrumented-test']).optional(),
+  action: z.enum(['assemble', 'test', 'clean', 'rebuild', 'lint', 'bundle', 'compose-preview', 'instrumented-test']).optional(),
   allowNetwork: z.boolean().optional()
 }).strict()
 
@@ -207,6 +207,9 @@ export const androidDiagnosticSchema = z.object({
 }).strict()
 
 export const androidBuildDataSchema = z.object({
+  previews: z.array(z.object({
+    name: z.string().max(1024), png: z.string().max(2700000), reference: z.string().max(2700000).optional()
+  }).strict()).max(24).optional(),
   taskRunId: z.string().max(120).optional(),
   state: z.enum(['queued', 'running', 'passed', 'failed', 'stopped']).optional(),
   durationMs: z.number().int().nonnegative().nullable().optional(),
@@ -222,7 +225,12 @@ export const androidBuildDataSchema = z.object({
     signature: z.enum(['unknown', 'verified-signed', 'verified-unsigned']).optional(),
     sha256: z.string().length(64).optional(),
     packageName: z.string().max(255).optional(),
-    inspection: z.literal('aapt-badging').optional()
+    inspection: z.literal('aapt-badging').optional(),
+    contents: z.object({
+      count: z.number().int().positive().max(65534),
+      sections: z.array(z.object({name: z.string().max(32), bytes: z.number().int().nonnegative()})).max(8),
+      largest: z.array(z.object({name: z.string().max(250), bytes: z.number().int().nonnegative()})).max(8)
+    }).optional()
   }).strict().nullable()
 }).strict()
 
@@ -235,11 +243,16 @@ export const androidInstallApkDataSchema = z.object({
   output: z.string().max(8_000)
 }).strict()
 
+// ADB invokes the device shell. Accept a qualified class only, never a shell expression.
+export const androidTestClassSchema = z.string().max(255).regex(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?:#[A-Za-z_]\w*)?$/)
+
 export const androidLaunchInputSchema = z.object({
+  testClass: androidTestClassSchema.optional(),
+  diagnostic: z.enum(['instrumentation', 'performance']).optional(),
   serial: boundedString(64),
   packageName: z.string().max(255),
   activity: z.string().max(255).nullable()
-}).strict()
+}).strict().refine(input => input.testClass === undefined || input.diagnostic === 'instrumentation')
 
 export const androidLaunchDataSchema = z.object({
   output: z.string().max(8_000)

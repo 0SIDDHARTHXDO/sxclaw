@@ -52,14 +52,28 @@ it('disposing the owner session during startup does not open a child window', as
   expect(windows).toHaveLength(1)
 })
 
-it('overlapping Preview actions leave just the latest live window and server', async () => {
+it('overlapping previews use one embedded server in the original window', async () => {
   const { root, session } = await setup()
   await Promise.all([session.start({ workspaceRoot: root }), session.start({ workspaceRoot: root })])
-  expect(windows.filter(window => !window.destroyed)).toHaveLength(2)
-  const preview = windows.at(-1)!
-  expect(preview.url).toBe(session.state.url)
-  expect(await (await fetch(preview.url)).text()).toContain('Site')
+  expect(windows.filter(window => !window.destroyed)).toHaveLength(1)
+  const url = session.state.url!
+  expect(await (await fetch(url)).text()).toContain('Site')
   await session.stop()
-  expect(preview.destroyed).toBe(true)
-  await expect(fetch(preview.url)).rejects.toBeDefined()
+  await expect(fetch(url)).rejects.toBeDefined()
+})
+
+it('retains a verified dev task until replacement or close and ignores stale exit events', async () => {
+  const { root, session } = await setup()
+  const stopFirst = vi.fn()
+  const stopSecond = vi.fn()
+  session.attachTask(root, 'first', 'http://localhost:3000/demo', stopFirst)
+  expect(() => session.attachTask(root, 'external', 'https://example.org/', vi.fn())).toThrow()
+  expect(stopFirst).not.toHaveBeenCalled()
+  session.attachTask(root, 'second', 'http://127.0.0.1:3210/dashboard', stopSecond)
+  expect(stopFirst).toHaveBeenCalledTimes(1)
+  session.taskEnded('first')
+  expect(session.state.url).toBe('http://127.0.0.1:3210/dashboard')
+  await session.releasePreview()
+  expect(stopSecond).toHaveBeenCalledTimes(1)
+  expect(session.state.status).toBe('stopped')
 })

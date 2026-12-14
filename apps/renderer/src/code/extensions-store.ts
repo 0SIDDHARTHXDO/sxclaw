@@ -16,6 +16,8 @@ import type {
 } from '@openassist/shared-contracts'
 import { create } from 'zustand'
 
+export const FLUSH_EXTENSION_EDITOR = 'sxclaw:flush-extension-editor'
+
 export interface ExtensionsError {
   readonly code: string
   readonly message: string
@@ -28,6 +30,8 @@ interface ExtensionsStore {
   busyId: string | null
   /** A VSIX or registry install is in flight. */
   installing: boolean
+  installedLocalPackage: string | null
+  runtimePackages: Awaited<ReturnType<typeof window.desktopApi.extensions.tool>>
   searchQuery: string
   searching: boolean
   results: readonly OpenVsxExtension[]
@@ -92,6 +96,8 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
   loading: false,
   busyId: null,
   installing: false,
+  installedLocalPackage: null,
+  runtimePackages: [],
   searchQuery: '',
   searching: false,
   results: [],
@@ -144,7 +150,7 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
 
   installVsix: async () => {
     if (get().installing) return
-    set({ installing: true, error: null })
+    set({ installing: true, error: null, installedLocalPackage: null })
     try {
       const result = await window.desktopApi.extensions.installFromVsix()
       if (!result.ok) {
@@ -152,7 +158,13 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
         if (result.error.code !== 'E-EXT-CANCELLED') set({ error: result.error })
         return
       }
-      if ('runtimeInstalled' in result.data) window.dispatchEvent(new Event('sxclaw:runtime-packages-changed'))
+      if ('runtimeInstalled' in result.data) {
+        set({ installedLocalPackage: result.data.packageFile ?? null })
+        window.dispatchEvent(new Event('sxclaw:runtime-packages-changed'))
+      } else {
+        const { id, version } = result.data.extension
+        set({ installedLocalPackage: `${id} ${version}` })
+      }
       await get().load()
       await refreshActivation()
     } catch (caught) {
@@ -186,6 +198,7 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
       const result = await window.desktopApi.extensions.uninstall({ id })
       if (!result.ok) set({ error: result.error })
       else {
+        set({ installedLocalPackage: null })
         await get().load()
         await refreshActivation()
       }
@@ -387,6 +400,7 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
     if (get().hostBusy) return
     set({ hostBusy: true, error: null })
     try {
+      window.dispatchEvent(new Event(FLUSH_EXTENSION_EDITOR))
       const result = await window.desktopApi.extensions.runCommand({
         command,
         ...(input?.id === undefined ? {} : { id: input.id }),
@@ -416,6 +430,7 @@ export const useExtensionsStore = create<ExtensionsStore>((set, get) => ({
         return status?.error ?? get().error?.message ?? 'The extension host could not start.'
       }
     }
+    window.dispatchEvent(new Event(FLUSH_EXTENSION_EDITOR))
     const result = await window.desktopApi.extensions.runCommand({
       id,
       command,

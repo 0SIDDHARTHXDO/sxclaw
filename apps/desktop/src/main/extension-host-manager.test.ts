@@ -12,7 +12,7 @@ vi.mock('electron', () => ({ utilityProcess: { fork } }))
 import { ExtensionHostManager } from './extension-host-manager'
 
 class Child extends EventEmitter {
-  sent: Array<{ type: string }> = []
+  sent: Array<{ type: string; requestId?: number }> = []
   autoActivate = true
   killed = false
   postMessage(message: { type: string }): void {
@@ -65,7 +65,16 @@ it('reads the owning editor, rejects trust revocation and confines document URIs
     expect((await starting).state).toBe('running')
     const uri = { scheme: 'file', authority: '', path: pathToFileURL(file).pathname, query: '', fragment: '' }
     const event = { root, path: 'main.ts', kind: 'changed' as const, selections: [], document: { text: 'live', version: 2, languageId: 'typescript', isDirty: true } }
-    await manager.publishDocument(event)
+    // Submit both in one turn. An extension holding a document reference must
+    // see the current editor text by the time its command runs.
+    const start = child.sent.length
+    const published = manager.publishDocument(event)
+    const command = manager.invokeFor('fixture.documents', 'sample.run', [])
+    await published
+    await vi.waitFor(() => expect(child.sent.at(-1)?.type).toBe('command'))
+    expect(child.sent.slice(start).map(message => message.type)).toEqual(['document-changed', 'command'])
+    child.emit('message', { type: 'command-result', requestId: child.sent.at(-1)?.requestId, ok: true, value: 'live' })
+    await expect(command).resolves.toBe('live')
     expect(child.sent).toContainEqual(expect.objectContaining({ type: 'document-changed', path: file, document: event.document }))
     const messagesBefore = child.sent.length
     await manager.publishDocument({ ...event, root: root + '-other' })

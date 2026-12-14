@@ -7,6 +7,8 @@
  * not depend on an emulator.
  */
 
+import { discoverLegacyTests } from './android-legacy-tests'
+import { androidTestClassSchema } from '@openassist/shared-contracts'
 import { existsSync, statSync } from 'node:fs'
 import { AndroidToolError, outputTail, type ToolRunner } from './android-process'
 
@@ -149,6 +151,82 @@ export class AndroidDeviceService {
       )
     }
     return result.stdout.slice(-8_000)
+  }
+
+  async checkApp(
+    serial: string, pkg: string, kind: 'performance' | 'instrumentation',
+    assertCurrent: () => Promise<void>, approveRunner: (component: string) => Promise<boolean>,
+    testClass?: string
+  ): Promise<string> {
+    if (testClass !== undefined && (kind !== 'instrumentation' || !androidTestClassSchema.safeParse(testClass).success)) {
+      throw new AndroidToolError('E-ANDROID-TEST-CLASS', 'Enter a fully qualified test class such as com.example.checkout.CartTest.')
+    }
+    const adb = this.#requireAdb()
+    this.#serial(serial)
+    if (!isValidPackageName(pkg)) throw new AndroidToolError('E-ANDROID-PACKAGE', 'Invalid app identity.')
+    const shell = async (args: string[], timeout = 20_000) => {
+      await assertCurrent()
+      const result = await this.#run(adb, ['-s', serial, 'shell', ...args], timeout)
+      await assertCurrent()
+      if (result.exitCode !== 0) throw new AndroidToolError('E-ANDROID-ADB',
+        (result.exitCode === null ? 'Device check timed out or stopped. Check the device before retrying. ' : 'ADB check failed. ') + outputTail(result).slice(-500))
+      return result.stdout.replace(/\r/g, '')
+    }
+    if (kind === 'performance') {
+      const memory = await shell(['dumpsys','meminfo',pkg])
+      const frames = await shell(['dumpsys','gfxinfo',pkg])
+      const pss = /TOTAL PSS:\s*(\d+)/.exec(memory)?.[1] ?? /^\s*TOTAL\s+(\d+)/m.exec(memory)?.[1]
+      const rss = /TOTAL RSS:\s*(\d+)/.exec(memory)?.[1]
+      // gfxinfo can contain multiple process sections. Keep percentiles and counts
+      // from one section and preserve older devices that omit some percentiles.
+      const section = frames.split(/(?=^[ \t]*\*\* Graphics info for pid )/mu).find(part => /^[ \t]*Total frames rendered:/mu.test(part)) ?? ''
+      const frameCount = /Total frames rendered:\s*(\d+)/.exec(section)?.[1]
+      const jank = /Janky frames:\s*(\d+)/.exec(section)?.[1]
+      const timings = Number(frameCount) > 0 ? Array.from(
+        section.matchAll(/^\s*(50th|90th|95th|99th) percentile:\s*(\d+(?:\.\d+)?)ms\s*$/gmu),
+        match => 'p' + match[1]!.slice(0, -2) + ' ' + match[2] + ' ms'
+      ) : []
+
+      if (!pss && !rss && !frameCount) throw new AndroidToolError('E-ANDROID-STATS', 'No process statistics. Launch the installed app, interact with it, then retry.')
+      const mb = (kb?: string) => kb ? (Number(kb)/1024).toFixed(1) + ' MiB' : 'unavailable'
+      return [pkg + ' on ' + serial, 'Memory  ·  PSS ' + mb(pss) + '  /  RSS ' + mb(rss),
+        'Frames  ·  ' + (frameCount ?? 'unavailable') + ' rendered  /  ' + (jank ?? 'unavailable') + ' janky',
+        ...(timings.length ? ['Frame time  ·  ' + timings.join('  /  ')] : []),
+        'Snapshot of the first reported process. Frame counts are cumulative since reset.'].join('\n')
+    }
+    const discover = async () => {
+      const listing = await shell(['pm','list','instrumentation',pkg])
+      const runners = listing.split('\n').flatMap(line => {
+        const match = /^instrumentation:([A-Za-z0-9_.]+)\/([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)\s+\(target=([A-Za-z0-9_.]+)\)$/.exec(line.trim())
+        return match && match[1] === pkg + '.test' && match[3] === pkg ? [match[1] + '/' + match[2]] : []
+      })
+      if (runners.length !== 1) throw new AndroidToolError('E-ANDROID-RUNNER', 'Install the matching androidTest APK (' + pkg + '.test) on this device with exactly one instrumentation runner targeting ' + pkg + '.')
+      return runners[0]!
+    }
+    const component = await discover()
+    if (!await approveRunner(component)) return 'Device tests cancelled. No runner was started.'
+    await this.requireOnline(serial)
+    if (component !== await discover()) throw new AndroidToolError('E-ANDROID-RUNNER', 'The device runner changed. Review the installed tests and retry.')
+    let automatic:string[]=[]
+    if(!testClass && component.endsWith('/android.test.InstrumentationTestRunner')){
+      const listing=await shell(['pm','path',pkg+'.test'])
+      automatic=await discoverLegacyTests(adb,serial,pkg,listing)
+      await assertCurrent()
+      if(listing!==await shell(['pm','path',pkg+'.test']) || component!==await discover())
+        throw new AndroidToolError('E-ANDROID-RUNNER','The installed tests changed during discovery. Review them again.')
+    }
+    const selection=testClass ?? automatic.join(',')
+    const result = await shell(['am','instrument','-w','-r',...(selection ? ['-e','class',selection] : []),component], 180_000)
+    const passed = /^OK \(([1-9]\d*) tests?\)\s*$/m.exec(result)
+    if (testClass?.includes('#') && passed && !/^OK \(1 test[s]?\)\s*$/u.test(passed[0].trim())) {
+      throw new AndroidToolError('E-ANDROID-TESTS','The runner returned multiple tests for a single method. Check the method name and test runner filtering.')
+    }
+    if (!passed || !/^INSTRUMENTATION_CODE: -1\s*$/.test(result.slice(result.lastIndexOf('INSTRUMENTATION_CODE:'))) ||
+        /FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)|INSTRUMENTATION_STATUS_CODE: -[12]\b|Process crashed/i.test(result)) {
+      throw new AndroidToolError('E-ANDROID-TESTS', (testClass ? 'Test class ' + testClass + ' failed or returned no complete result. ' :
+        'Device tests failed or no complete result was returned. If discovery stalled, enter a single test class and check Logcat. ') + result.trim().slice(-900))
+    }
+    return 'Device tests completed on ' + serial + '  ·  ' + passed[0].trim() + '\n' + component + (testClass ? '\nTest class: ' + testClass : automatic.length ? '\nAuto-detected test classes: '+automatic.join(', ') : '')
   }
 
   async launch(serial: string, packageName: string, activity: string | null): Promise<string> {

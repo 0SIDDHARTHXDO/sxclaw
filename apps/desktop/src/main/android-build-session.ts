@@ -1,4 +1,6 @@
 /** Window-owned Android build/deployment evidence over the existing managed runner. */
+import { join } from 'node:path'
+import { composeFrames } from './compose-frames'
 import { createHash } from 'node:crypto'
 import { lstatSync } from 'node:fs'
 import type { AndroidBuildData, AndroidBuildInput } from '@openassist/shared-contracts'
@@ -115,6 +117,7 @@ export class AndroidBuildSession {
       const source = await captureAndroidSourceFingerprint(target, active.controller.signal)
       assertActive()
       if (active.controller.signal.aborted) return error('E-ANDROID-CANCELLED', 'Android build was cancelled before launch.')
+      const started = Date.now()
       const completed = await this.options.tasks.runAndroidToCompletion({ project: input.project, module: input.module, variant: input.variant, action, ...(input.allowNetwork === undefined ? {} : { allowNetwork: input.allowNetwork }) }, active.controller.signal)
       assertActive()
       let note = ''; let artifact: AndroidInspectedArtifact | null = null
@@ -144,8 +147,17 @@ export class AndroidBuildSession {
         artifact = Object.freeze({ ...artifact, apk: Object.freeze({ ...artifact.apk }) })
         this.#artifact = { artifact, source, target, context }
       }
+      let previews: AndroidBuildData['previews']
+      if (action === 'compose-preview' && plan.identity && !active.controller.signal.aborted && completed.run.state !== 'stopped') {
+        const cached = completed.run.state === 'passed' && completed.output.split(/\r?\n/u)
+          .some(line => line.includes(plan.taskPreview + ' UP-TO-DATE') || line.includes(plan.taskPreview + ' FROM-CACHE'))
+        const folder = join(plan.cwd, plan.identity.modulePath)
+        previews = await composeFrames(context.root, folder, input.variant, started, cached).catch(() => [])
+        assertActive()
+        if (!previews.length) note += '\nNo current Compose image. Check the selected variant, screenshot test plugin, dependencies and @PreviewTest annotations.'
+      }
       const output = (completed.output + note).slice(-200_000)
-      return { taskRunId: completed.run.id, state: active.controller.signal.aborted ? 'stopped' : completed.run.state, durationMs: completed.run.durationMs ?? null, commandPreview: plan.taskPreview.slice(0, 2000), exitCode: active.controller.signal.aborted ? null : completed.run.exitCode, output, diagnostics: parseAndroidDiagnostics(output), apk: artifact?.apk ?? null }
+      return { ...(previews && !active.controller.signal.aborted ? {previews} : {}), taskRunId: completed.run.id, state: active.controller.signal.aborted ? 'stopped' : completed.run.state, durationMs: completed.run.durationMs ?? null, commandPreview: plan.taskPreview.slice(0, 2000), exitCode: active.controller.signal.aborted ? null : completed.run.exitCode, output, diagnostics: parseAndroidDiagnostics(output), apk: artifact?.apk ?? null }
     } finally { if (this.#active === active) this.#active = null }
   }
   cancel(): boolean {

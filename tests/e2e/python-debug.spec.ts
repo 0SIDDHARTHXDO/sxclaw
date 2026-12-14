@@ -87,6 +87,6 @@ test('launch.json starts a real Python process and stops at a genuine breakpoint
     await page.getByRole('button', { name: 'Disconnect', exact: true }).click()
   } finally {
     await closeApp(running)
-    await rm(workspace, { recursive: true, force: true })
+    await rm(workspace, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
   }
 })

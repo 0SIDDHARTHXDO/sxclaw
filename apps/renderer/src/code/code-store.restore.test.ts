@@ -33,6 +33,25 @@ function installWindow(codefs: Record<string, unknown>): void {
 beforeEach(() => { vi.resetModules() })
 
 describe('Code store restoration', () => {
+  it('shares a pending read and ignores a late result after close and reopen', async () => {
+    let finish!: (result: ReturnType<typeof file>) => void
+    const readFile = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+      .mockResolvedValue(file('new'))
+    installWindow({readFile})
+    const { useCodeStore } = await import('./code-store')
+    useCodeStore.setState({openTabs:['a.ts'],activeTab:'a.ts'})
+    const store = useCodeStore.getState()
+    const restore = store.retryFile('a.ts')
+    const duplicate = store.openFile('a.ts')
+    expect(readFile).toHaveBeenCalledTimes(1)
+    store.closeTab('a.ts')
+    await store.openFile('a.ts')
+    finish(file('old'))
+    await Promise.all([restore,duplicate])
+    expect(useCodeStore.getState().fileCache['a.ts']?.content).toBe('new')
+    expect(readFile).toHaveBeenCalledTimes(2)
+  })
+
   it('slow reads do not steal focus from the last requested file', async () => {
     let finish!: (value: ReturnType<typeof file>) => void
     installWindow({ readFile: ({path}:{path:string})=>path==='slow.ts'?new Promise(resolve=>{finish=resolve}):Promise.resolve(file('fast')) })

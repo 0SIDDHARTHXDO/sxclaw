@@ -16,6 +16,7 @@ import cssWorker from 'monaco-editor/language/css/css.worker?worker'
 import htmlWorker from 'monaco-editor/language/html/html.worker?worker'
 import jsonWorker from 'monaco-editor/language/json/json.worker?worker'
 import tsWorker from 'monaco-editor/language/typescript/ts.worker?worker'
+import { registerSelectionRefactors } from './typescript-refactor'
 import type * as MonacoNamespace from 'monaco-editor'
 import { registerBuildLanguages } from './build-languages'
 import { languageIdForPath } from './editor-language'
@@ -156,6 +157,7 @@ export function loadMonaco(): Promise<MonacoApi> {
     bootstrapWorkers()
     const monaco = await import('monaco-editor')
     registerBuildLanguages(monaco)
+    registerSelectionRefactors(monaco)
     // JSON config files often gain a trailing comma when their last entry is
     // removed. Offer the edit only when it makes the whole document valid JSON.
     monaco.languages.registerCodeActionProvider('json', {

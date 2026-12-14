@@ -243,3 +243,21 @@ describe('patch-store §31 errors', () => {
     expect(store.getState().error).toBeNull()
   })
 })
+
+it('refreshes open clean targets after approval and undo, preserving an unsaved buffer', async () => {
+  const initial = useCodeStore.getState()
+  const reloadFile = vi.fn(async (_path: string) => {})
+  const paths = ['a.ts', 'b.ts', 'c.ts', 'closed.ts']
+  useCodeStore.setState({ openTabs: paths.slice(0, 3), dirty: { 'b.ts': true }, reloadFile, requestReveal: async () => {} })
+  try {
+    apply.mockResolvedValueOnce({ ok: true, data: { patchId: PATCH_ID, status: 'applied', appliedPaths: paths, issues: [] } })
+    await store.getState().acceptAll(PATCH_ID)
+    expect(reloadFile.mock.calls).toEqual([['a.ts'], ['c.ts']])
+    reloadFile.mockClear()
+    vi.mocked(window.desktopApi.codepatch.undo).mockResolvedValueOnce({ ok: true, data: {
+      patchId: PATCH_ID, status: 'rejected', restoredPaths: paths, issues: []
+    } })
+    await store.getState().undo(PATCH_ID)
+    expect(reloadFile.mock.calls).toEqual([['a.ts'], ['c.ts']])
+  } finally { useCodeStore.setState(initial, true) }
+})

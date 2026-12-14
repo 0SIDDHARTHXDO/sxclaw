@@ -1,3 +1,6 @@
+import { withAndroidPackages } from './android-apk-set'
+import { SshLanguages } from './ssh-language'
+import { sshFiles } from './ssh-files'
 import { probeJsonActions, type OperatorCapabilities } from '@openassist/computer-use'
 import { makeVisionChallenge } from './vision-challenge'
 import { projectHierarchyResultSchema, nativeReadinessRequestSchema, nativeReadinessResultSchema, cppIntelligenceInputSchema, cppIntelligenceResultSchema } from '@openassist/shared-contracts'
@@ -5,6 +8,7 @@ import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@
 import { rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
 import { ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
 import { cachedProviderModels, providerModelSettings, providerReasoningCapabilities } from './provider-model-settings'
+import { ProviderAccess } from './provider-access'
 import { ProviderRegistryService, ProviderRegistryError } from './provider-registry-service'
 import { environmentToolRecords } from './environment-tool-records'
 import { runAndroidLicenseReview } from './android-license-review'
@@ -22,7 +26,7 @@ import { nativeReadiness } from './native-readiness'
 import { probeNativeAdapter } from './native-adapter-probe'
 import { prepareClangdConfiguration, cppIntelligenceStatus, CppConfigurationError } from './cpp-intelligence'
 import { CompilationDatabaseError } from './compilation-database'
-import { readSolutionModels } from './solution-model'
+import { configureSolutionWorker, indexSolutions } from './solution-index'
 import { developmentModels, developmentCommand, DevelopmentWorkspaceError, confinedPath } from './development-workspace'
 import { CtestError, CtestService } from './ctest-service'
 import { readDotnetRestoreState, resolveDotnetSdk } from './dotnet-sdk'
@@ -45,6 +49,9 @@ import { toolchainSelectionInputSchema, toolchainSelectionResultSchema, toolchai
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { inspectToolbox, exportToolbox } from './toolbox-reader'
+import { searchVisualStudio, extensionUrl, marketplaceUrl, vsixInstaller, launchVsixInstaller, installedManifests, addSxToolkit, validateDesignerForm, openStudioDesigner, validateDesignerProject, vendorDesignerHost, launchStudioFile } from './library-catalog'
+import { exportDriver, replayExport } from './rdc-import'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -104,6 +111,11 @@ import {
   authStatusResultSchema,
   chatEventSchema,
   codeEventSchema,
+  remoteWorkspaceInputSchema,
+  remoteLanguageInputSchema,
+  remoteLanguageResultSchema,
+  remoteFilesInputSchema,
+  remoteFilesResultSchema,
   codeTermCreateInputSchema,
   codeTermEventSchema,
   codeTermExecInputSchema,
@@ -216,10 +228,13 @@ import {
   codeGitPathsInputSchema,
   codeGitStatusResultSchema,
   githubAccountsResultSchema,
+  desktopLibraryInput, desktopLibraryResult,
   codeTasksStateResultSchema,
   codeTaskRunResultSchema,
   codeTaskIdInputSchema,
   codeRunFileInputSchema,
+  codeNotebookInputSchema,
+  codeNotebookResultSchema,
   androidStatusResultSchema,
   androidSdkListResultSchema,
   androidSdkPlanInputSchema,
@@ -245,6 +260,7 @@ import {
   androidEmulatorInputSchema,
   androidEmulatorResultSchema,
   androidEmulatorStopResultSchema,
+  androidInteractInputSchema,
   androidScreenshotInputSchema,
   androidScreenshotResultSchema,
   androidFlutterStatusResultSchema,
@@ -626,7 +642,9 @@ import { EnvironmentService, analyzeWorkspaceRequirements } from './environment-
 import { verifyEnvironmentPlan, type SpawnEnvironmentProviders } from './environment-verification'
 import { ProvisioningService } from './provisioning-service'
 import { ExtensionError, ExtensionService } from './extension-service'
-import { extensionTool, installRuntimePackage, runtimePackages } from './full-extension-workbench'
+import { bindSshIdentity } from './ssh-session-identity'
+import { readSshVsix } from './ssh-workbench'
+import { closeExtensionDock, openExtensionWorkspace, extensionTool, installRuntimePackage, runtimeVersion, runtimePackages, uninstallRuntimePackage } from './full-extension-workbench'
 import { parseVscodeLaunch } from './vscode-launch'
 import { ExtensionRuntimeStateService } from './extension-runtime-state'
 import { ExtensionAuthService } from './extension-auth-service'
@@ -689,6 +707,8 @@ import { lstatSync } from 'node:fs'
 import type { CodeTaskOverrides } from './code-task-service'
 import { ExtensionHostManager, type WorkspaceContext } from './extension-host-manager'
 import { CodeServiceError, CodeWorkspaceService } from './code-workspace-service'
+import { bindContainerContext } from './remote-runtime'
+import { devContainerConfig, upDevContainer } from './dev-container'
 import { CodeTerminalError, CodeTerminalService } from './code-terminal-service'
 import { CodeGitError, CodeGitService } from './code-git-service'
 import { CodeTaskError, CodeTaskService } from './code-task-service'
@@ -717,6 +737,7 @@ import { TaskRunLedger } from './task-run-ledger'
 import { CheckpointStore } from './checkpoint-store'
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url))
+configureSolutionWorker(join(currentDirectory, 'solution-worker.js'))
 const RENDERER_RECOVERY_HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -1068,20 +1089,23 @@ function adapterFromFields(fields: {
   })
 }
 
+const providerAccess = new ProviderAccess()
+
 async function createModelAdapter(
   record: ProviderRecord,
-  secretStore: EncryptedFileSecretStore
+  secretStore: EncryptedFileSecretStore,
+  database: OpenAssistDatabase
 ): Promise<ModelAdapter> {
   const provider = toProvider(record)
   const apiKey = record.keyRef === null
     ? undefined
     : await secretStore.get(createSecretReference(record.keyRef))
-  return adapterFromFields({
+  return providerAccess.bind(record.id, adapterFromFields({
     kind: provider.kind,
     label: provider.label,
     ...(provider.baseUrl === undefined ? {} : { baseUrl: provider.baseUrl }),
     ...(apiKey === undefined ? {} : { apiKey })
-  })
+  }), () => database.providers.get(record.id)?.enabled === true)
 }
 
 function createChatEventSink(sender: Electron.WebContents): (event: ChatEvent) => void {
@@ -1294,7 +1318,7 @@ function registerIpcHandlers(
   const providerRegistry = new ProviderRegistryService({
     database,
     secrets: secretStore,
-    loadModels: async (provider, signal) => (await createModelAdapter(provider, secretStore)).listModels(signal),
+    loadModels: async (provider, signal) => (await createModelAdapter(provider, secretStore, database)).listModels(signal),
     onChanged: () => {
       for (const owner of managedWindows.values()) {
         if (!owner.window.isDestroyed() && !owner.window.webContents.isDestroyed()) {
@@ -2014,6 +2038,7 @@ function registerIpcHandlers(
         projectSetup.cancelOwner(owner.id)
         approvals.cancelOwner(owner.id)
         closeCodeBrowser(owner.id)
+        owner.services?.codeTasks.stopNotebook()
         void cleanupAndroidOwner?.(owner.id, owner.scope.workspace?.path ?? null)
       }
     }
@@ -2418,6 +2443,95 @@ function registerIpcHandlers(
     }
   })
 
+  let replayBusy=false
+  handle(IPC_CHANNELS.codeOpenCapture, async (event, input: unknown) => {
+    try {
+      const request=input as {file?:unknown;replayOnce?:unknown}
+      const replayOnce=request?.replayOnce===true
+      const file=codeFsPathInputSchema.parse(request?.file)
+      const root=readWorkspace(database)?.path
+      const window=BrowserWindow.fromWebContents(event.sender)
+      const exported=replayOnce && /\.zip\.xml$/iu.test(file.path)
+      if (!root || !window || (!exported && !/\.rdc$/iu.test(file.path)) || readWorkspaceTrust(database)!=='trusted')
+        throw Error('Select a capture in a trusted workspace.')
+      const absolute=resolve(root,file.path)
+      const verify=async()=>{
+        const info=await code.inspectWorkspaceFile(file)
+        let companion=''
+        if(exported){
+          const path=file.path.slice(0,-4)
+          const zip=await code.inspectWorkspaceFile({...file,path})
+          if(realpathSync(resolve(root,path)).toLowerCase()!==resolve(root,path).toLowerCase() ||
+            info.size>64*1024*1024 || zip.size>1024*1024*1024 || !zip.sample.startsWith('00000000  50 4b 03 04'))
+            throw Error('Choose a RenderDoc XML file up to 64 MB with a matching ZIP up to 1 GB.')
+          exportDriver(info.sample)
+          companion=zip.size+':'+zip.modifiedAt
+        }
+        if((!exported && !info.gpuCapture) || realpathSync(absolute).toLowerCase()!==absolute.toLowerCase() ||
+          readWorkspace(database)?.path!==root || readWorkspaceTrust(database)!=='trusted' || window.isDestroyed())
+          throw Error('Capture or workspace changed. Reopen the file.')
+        return {...info,companion}
+      }
+      const original=await verify()
+      const viewer=join(process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files','RenderDoc',replayOnce?'renderdoccmd.exe':'qrenderdoc.exe')
+      if(process.platform!=='win32' || !existsSync(viewer) || realpathSync(viewer).toLowerCase()!==viewer.toLowerCase())
+        throw Error('Install RenderDoc in Program Files to replay this capture.')
+      const choice=await dialog.showMessageBox(window,{
+        type:'warning',title:'Open GPU capture',message:replayOnce?'Replay this frame once on the local GPU?':'Open this file in RenderDoc?',
+        detail:absolute+(exported?'\nConvert with '+absolute.slice(0,-4)+' in a temporary folder.':'')+'\n\nReplay can run captured GPU commands. Only open captures from sources you trust.',
+        buttons:['Cancel',replayOnce?'Replay once':'Open in RenderDoc'],defaultId:0,cancelId:0
+      })
+      if(choice.response!==1)throw Error('GPU replay cancelled.')
+      const current=await verify()
+      if(original.companion!==current.companion || original.size!==current.size || original.modifiedAt!==current.modifiedAt)throw Error('Capture changed. Reopen it first.')
+      if(replayOnce){
+        if(replayBusy)throw Error('Wait for the current frame replay to finish.')
+        replayBusy=true
+        try{
+          const replay=(capture:string)=>new Promise<void>((ok,fail)=>{
+            const proc=spawn(viewer,['replay','--loops','1','--width','512','--height','320',capture],
+              {cwd:dirname(viewer),stdio:['ignore','pipe','pipe'],windowsHide:true,shell:false})
+            let tail='',timedOut=false
+            const track=(data:Buffer)=>{tail=(tail+data.toString('utf8')).slice(-1500)}
+            proc.stdout.on('data',track)
+            proc.stderr.on('data',track)
+            const limit=setTimeout(()=>{timedOut=true;proc.kill()},90000)
+            const cancel=()=>{proc.kill()}
+            window.once('closed',cancel)
+            proc.once('error',fail)
+            proc.once('close',code=>{
+              clearTimeout(limit)
+              window.off('closed',cancel)
+              if(timedOut)fail(Error('RenderDoc stopped after 90 seconds. Check the graphics driver.'))
+              else if(code!==0 || /failed|fatal|unsupported|error:/i.test(tail) || !tail.includes('Replaying '))fail(Error('RenderDoc did not confirm replay. '+tail.trim().slice(-280)))
+              else ok()
+            })
+          })
+          if(exported){
+            const controller=new AbortController()
+            const cancel=()=>controller.abort()
+            window.once('closed',cancel)
+            try{
+              await replayExport(viewer,absolute,async()=>{
+                const check=await verify()
+                if(original.companion!==check.companion || original.size!==check.size || original.modifiedAt!==check.modifiedAt)
+                  throw Error('Capture changed. Reopen it first.')
+              },replay,controller.signal)
+            }finally{window.off('closed',cancel)}
+          }else await replay(absolute)
+        }finally{replayBusy=false}
+        return buildRevealResultSchema.parse({ok:true,data:{}})
+      }
+      await new Promise<void>((ok,fail)=>{
+        const viewerProcess=spawn(viewer,[absolute],{cwd:dirname(viewer),stdio:'ignore',shell:false})
+        viewerProcess.once('error',fail)
+        viewerProcess.once('spawn',()=>{viewerProcess.unref();ok()})
+      })
+      return buildRevealResultSchema.parse({ok:true,data:{}})
+    } catch(e) {
+      return buildRevealResultSchema.parse({ok:false,error:{code:'E-GPU-REPLAY',message:e instanceof Error?e.message.slice(0,400):'Cannot open capture.'}})
+    }
+  })
   handle(IPC_CHANNELS.codeInspectFile, async (_event, input: unknown) => {
     try {
       const path = codeFsPathInputSchema.parse(input)
@@ -2588,6 +2702,11 @@ function registerIpcHandlers(
     } catch (error) {
       return codeFsEntryMutationResultSchema.parse({ ok: false, error: codeError(error) })
     }
+  })
+
+  handle(IPC_CHANNELS.codeCancelPanelSearch, () => {
+    code.cancelPanelSearch()
+    return emptyOkResultSchema.parse({ ok: true, data: {} })
   })
 
   handle(IPC_CHANNELS.codeSearchText, async (_event, input: unknown) => {
@@ -3402,6 +3521,134 @@ function registerIpcHandlers(
     codeTasksStateResultSchema.parse({ ok: true, data: codeTasks.getState() })
   )
 
+  handle(IPC_CHANNELS.controlPreview,async(_event,command:unknown)=>codeTasks.controlPreview(command))
+  handle(IPC_CHANNELS.desktopLibraries,async(event,raw:unknown)=>{
+    try{
+      const req=desktopLibraryInput.parse(raw)
+      const window=BrowserWindow.fromWebContents(event.sender)
+      if(!window || process.platform!=='win32')throw Error('Open a Windows desktop project.')
+      switch(req.action){
+        case 'search': return desktopLibraryResult.parse(await codeTasks.searchLibraries(req.query,req.page))
+        case 'review': return desktopLibraryResult.parse(await codeTasks.reviewLibrary(req.token,req.project))
+        case 'gallery':return desktopLibraryResult.parse(await searchVisualStudio(req.query,req.page))
+        case 'listing':
+          await shell.openExternal(extensionUrl(req.id))
+          return {message:'Opened the extension listing in your browser.'}
+        case 'marketplace':
+          await shell.openExternal(marketplaceUrl(req.query))
+          return {message:'Opened Visual Studio Marketplace in your browser.'}
+        case 'inventory':return {installed:await installedManifests(await vsixInstaller())}
+        case 'addSxToolkit':{
+          const root=readWorkspace(database)?.path
+          const owns=()=>readWorkspace(database)?.path===root && readWorkspaceTrust(database)==='trusted' && !window.isDestroyed()
+          if(!root||!owns())throw Error('Trust this workspace before adding the toolkit.')
+          const choice=await dialog.showOpenDialog(window,{title:'Choose the C# project containing this form',
+            defaultPath:root,properties:['openFile'],filters:[{name:'Windows Forms project',extensions:['csproj']}]})
+          const project=choice.filePaths[0]
+          if(choice.canceled||!project)return {message:'Cancelled.'}
+          const message=await addSxToolkit(root,project,owns,async file=>{
+            const answer=await dialog.showMessageBox(window,{title:'SXCLAW UI Toolkit',type:'question',
+              message:'Add the free Windows Forms toolkit to this project?',
+              detail:project+'\n\nCreate '+file+'\n\nIncludes 40 controls under the MIT licence. Keep the licence notice when sharing. No download or package restore.',
+              buttons:['Cancel','Add toolkit'],defaultId:0,cancelId:0})
+            return answer.response===1
+          })
+          return {message}
+        }
+        case 'inspectControls':{
+          const root=readWorkspace(database)?.path
+          const owns=()=>root && readWorkspace(database)?.path===root && readWorkspaceTrust(database)==='trusted' && !window.isDestroyed()
+          if(!owns())throw Error('Open a trusted project to inspect control libraries.')
+          const choice=await dialog.showOpenDialog(window,{title:'Find WinForms controls',properties:['openFile','multiSelections'],
+            filters:[{name:'WinForms controls',extensions:['dll','vsix','nupkg']}]})
+          const path=choice.filePaths[0]
+          if(choice.canceled||!path)return {message:'Cancelled.'}
+          const bundle=await inspectToolbox(path,async targets=>{
+            // Keep native dialogs readable even for multi-target vendor packages.
+            for(let start=0;start<targets.length;start+=5){
+              if(!owns())throw Error('Workspace changed.')
+              const page=targets.slice(start,start+5)
+              const answer=await dialog.showMessageBox(window,{type:'question',title:'WinForms toolbox',
+                message:'Which runtime matches your project?',detail:'Read control metadata only. No installation or license acceptance.',
+                buttons:['Cancel',...page,...(start+5<targets.length?['More…']:[])],cancelId:0,defaultId:0})
+              if(answer.response===0)throw Error('Cancelled.')
+              if(answer.response<=page.length)return page[answer.response-1]!
+            }
+            throw Error('No target selected.')
+          },choice.filePaths.slice(1))
+          let exported=0
+          for(const item of bundle.files){
+            if(!owns())throw Error('Workspace changed.')
+            const answer=await dialog.showMessageBox(window,{type:'warning',title:'WinForms toolbox',
+              message:'Save '+item.name+'.dll from this VSIX?',
+              detail:path+'\nPackage SHA-256 '+bundle.digest+'\n\nOnly save libraries from a trusted publisher. This copies the declared assembly without installing the extension. Check its license and dependencies before referencing it in your project.',
+              buttons:['Skip','Save a copy…'],defaultId:0,cancelId:0})
+            if(answer.response!==1)continue
+            const target=await dialog.showSaveDialog(window,{defaultPath:item.name+'.dll',filters:[{name:'Assembly',extensions:['dll']}]})
+            if(!target.canceled && target.filePath && owns()){
+              await exportToolbox(target.filePath,item.bytes)
+              exported++
+            }
+          }
+          if(!owns())throw Error('Workspace changed.')
+          return desktopLibraryResult.parse({controlTypes:bundle.names,message:
+            bundle.names.length+(bundle.names.length===1?' control found. ':' controls found. ')+(exported?exported+(exported===1?' DLL saved. ':' DLLs saved. '):'')+(bundle.notes||'Reference the library in your project before building.')})
+        }
+        case 'openVendorForm':
+        case 'openVendorHost':{
+          const designer=req.action==='openVendorForm'
+          const root=readWorkspace(database)?.path
+          const owns=()=>root && readWorkspace(database)?.path===root && readWorkspaceTrust(database)==='trusted' && !window.isDestroyed()
+          if(!root||!owns())throw Error('Open a trusted workspace first.')
+          const exe=await vendorDesignerHost()
+          if(!owns())throw Error('Workspace changed.')
+          const choice=await dialog.showOpenDialog(window,{title:'Open in Visual Studio',defaultPath:root,properties:['openFile'],
+            filters:designer?[{name:'Windows Forms projects',extensions:['csproj','vbproj']}]:[{name:'Solutions and projects',extensions:['sln','slnx','csproj','vbproj','vcxproj']}]})
+          const file=choice.filePaths[0]
+          if(choice.canceled||!file)return {message:'Cancelled.'}
+          await validateDesignerProject(root,file)
+          if(!owns())throw Error('Workspace changed.')
+          let form:string|undefined
+          if(designer){
+            const language=/\.(cs|vb)proj$/iu.exec(file)?.[1]
+            if(!language)throw Error('Choose a C# or Visual Basic project.')
+            const pick=await dialog.showOpenDialog(window,{title:'Choose the main form source',defaultPath:dirname(file),properties:['openFile'],
+              filters:[{name:'Form source',extensions:[language]}]})
+            form=pick.filePaths[0]
+            if(pick.canceled||!form)return {message:'Cancelled.'}
+            await validateDesignerForm(root,file,form)
+            if(!owns())throw Error('Workspace changed.')
+          }
+          const answer=await dialog.showMessageBox(window,{type:'warning',title:'Vendor design tools',
+            message:form?'Open the form in the Visual Studio designer?':'Open the saved project in Visual Studio?',
+            detail:file+(form?'\n'+form+'\nThe designer may execute control code.':'')+'\n\nOpening a project can run build targets and installed plugins. Save your edits first. Close the designer before editing the same files in SXCLAW.\n\n'+exe,
+            buttons:['Cancel','Open in Visual Studio'],defaultId:0,cancelId:0})
+          if(answer.response!==1)return {message:'Cancelled.'}
+          await validateDesignerProject(root,file)
+          if(!owns())throw Error('Workspace changed.')
+          if(form){
+            await openStudioDesigner(root,exe,file,form,()=>Boolean(owns()))
+            return {message:'Designer view opened in Visual Studio. Check the form there for component or licence errors. Save there before reloading in SXCLAW.'}
+          }
+          await launchStudioFile(exe,file)
+          return {message:'Sent to Visual Studio. Select your form and choose View Designer. Save there, then reopen the file in SXCLAW.'}
+        }
+        case 'installVsix':{
+          const installer=await vsixInstaller()
+          const choice=await dialog.showOpenDialog(window,{title:'Choose a Visual Studio extension',properties:['openFile'],filters:[{name:'Visual Studio extension',extensions:['vsix']}]})
+          const file=choice.filePaths[0]
+          if(choice.canceled || !file)return {message:'Cancelled.'}
+          const answer=await dialog.showMessageBox(window,{type:'warning',title:'Visual Studio extension',
+            message:'Review this extension in the Visual Studio installer?',
+            detail:file+'\n\nThe publisher’s code can run inside Visual Studio. Install only extensions you trust. This opens Microsoft’s installer for Visual Studio.',
+            buttons:['Cancel','Open installer'],defaultId:0,cancelId:0})
+          if(answer.response!==1)return {message:'Cancelled.'}
+          await launchVsixInstaller(installer,file)
+          return {message:'Review compatibility and publisher in the Visual Studio installer.'}
+        }
+      }
+    }catch(e){return {error:(e instanceof Error?e.message:'Could not open libraries.').slice(0,500)}}
+  })
   handle(IPC_CHANNELS.codeTasksDetect, async () => {
     try {
       return codeTasksStateResultSchema.parse({ ok: true, data: await codeTasks.detect() })
@@ -3901,7 +4148,23 @@ function registerIpcHandlers(
         const deviceService = androidDevices()
         await deviceService.requireOnline(parsed.data.serial)
         await reservation.assertCurrent(); requireAndroidOwner()
-        const output = await deviceService.launch(target.serial, target.packageName, target.activity)
+        const output = parsed.data.diagnostic
+          ? await deviceService.checkApp(target.serial, target.packageName, parsed.data.diagnostic, async () => {
+            await reservation.assertCurrent()
+            requireAndroidOwner()
+            if (owner !== activeWorkspaceRuntime?.current()?.services?.androidBuild) throw new AndroidToolError('E-ANDROID-WINDOW', 'The active Android project changed.')
+          }, async component => {
+            const window = BrowserWindow.fromWebContents(_event.sender)
+            if (!window || window.isDestroyed()) return false
+            const response = await dialog.showMessageBox(window, {
+              type: 'warning', title: 'Run installed Android tests?',
+              message: 'Run ' + component + ' on ' + target.serial + '?',
+              detail: (parsed.data.testClass ? 'Test class: ' + parsed.data.testClass : 'All installed tests') + '\n\nThis executes the installed test APK against ' + target.packageName + '. Tests may modify app data or use the network. Only run tests you trust.',
+              buttons: ['Cancel', 'Run tests'], defaultId: 0, cancelId: 0
+            })
+            return response.response === 1
+          }, parsed.data.testClass)
+          : await deviceService.launch(target.serial, target.packageName, target.activity)
         await reservation.assertCurrent()
         return androidLaunchResultSchema.parse({ ok: true, data: { output } })
       } finally { reservation.release() }
@@ -4045,9 +4308,16 @@ function registerIpcHandlers(
       emulatorOwners.set(key, owner)
       try {
         const host = await androidVirtual.host()
-        if (!host.hypervisor.verified || !host.memory.sufficient || host.disk.sufficient !== true) throw new AndroidToolError('E-EMULATOR-HOST', 'Verified acceleration, memory and disk capacity are required before starting this emulator.')
+        if (!host.hypervisor.verified || !host.memory.sufficient || host.disk.sufficient !== true) {
+          const reasons = [
+            !host.hypervisor.verified && (host.graphics.accelCheck || host.hypervisor.detail),
+            !host.memory.sufficient && 'At least 4 GiB of host memory is required.',
+            host.disk.sufficient !== true && 'Check the AVD storage location and free at least 8 GiB.'
+          ].filter(Boolean)
+          throw new AndroidToolError('E-EMULATOR-HOST', reasons.join(' '))
+        }
         if (owner.cancelRequested || requireAndroidOwner().workspace !== owner.workspace) throw new AndroidToolError('E-ANDROID-WORKSPACE', 'The owning workspace closed before emulator start.')
-        const data = await androidVirtual.emulatorStart(key)
+        const data = await androidVirtual.emulatorStart(key,parsed.data.embedded)
         if (owner.cancelRequested || requireAndroidOwner().workspace !== owner.workspace) { await androidVirtual.stopOwnedEmulator(key); throw new AndroidToolError('E-ANDROID-WORKSPACE', 'The owning workspace closed while starting the emulator.') }
         return androidEmulatorResultSchema.parse({ ok: true, data })
       } catch (error) { if (emulatorOwners.get(key) === owner) emulatorOwners.delete(key); throw error }
@@ -4084,6 +4354,85 @@ function registerIpcHandlers(
       return androidEmulatorResultSchema.parse({ ok: true, data: await androidVirtual.emulatorRestart(parsed.data.avd) })
     } catch (error) {
       return androidEmulatorResultSchema.parse({ ok: false, error: androidError(error) })
+    }
+  })
+
+  handle(IPC_CHANNELS.androidInteract, async (_event, input: unknown) => {
+    try {
+      const parsed = androidInteractInputSchema.parse(input)
+      const owner = requireAndroidOwner()
+      const verify = () => {
+        const now = requireAndroidOwner()
+        if (now.workspace !== owner.workspace || now.windowId !== owner.windowId) throw new AndroidToolError('E-ANDROID-TRUST','Workspace changed.')
+      }
+      const selected = parsed.action==='phone'||parsed.action==='touch'||parsed.action==='layout' ? emulatorOwners.get(parsed.avd) : undefined
+      const check = () => {
+        verify()
+        if ((parsed.action==='phone'||parsed.action==='touch'||parsed.action==='layout') && (!selected || selected.cancelRequested ||
+          selected.windowId!==owner.windowId || selected.workspace!==owner.workspace || emulatorOwners.get(parsed.avd)!==selected))
+          throw new AndroidToolError('E-EMULATOR-OWNER','Only the project that opened this phone can control it.')
+      }
+      check()
+      let files:string[]=[]
+      if (parsed.action === 'layout') {
+        const win = BrowserWindow.fromWebContents(_event.sender)
+        if (!win) throw new AndroidToolError('E-ANDROID-WINDOW','The project window closed.')
+        const compiled = parsed.compiled
+        if (compiled) {
+          const choice = await dialog.showOpenDialog(win,{
+            title:'Select the project’s debug build', defaultPath:owner.workspace,
+            filters:[{name:'Debug APK',extensions:['apk']}],properties:['openFile']
+          })
+          check()
+          const selectedApk = choice.filePaths[0]
+          if (choice.canceled || !selectedApk) throw new AndroidToolError('E-ANDROID-CANCEL','Preview cancelled.')
+          const {realpath,lstat} = await import('node:fs/promises')
+          const file = await realpath(selectedApk)
+          const rel = relative(await realpath(owner.workspace),file)
+          if (!rel || isAbsolute(rel) || /^\.\.(?:[\\/]|$)/u.test(rel) || !/\.apk$/iu.test(file) ||
+            !(await lstat(selectedApk)).isFile() || resolve(selectedApk).toLowerCase()!==file.toLowerCase())
+            throw new AndroidToolError('E-ANDROID-APK','Choose a regular debug APK inside the trusted project.')
+          files=[file]
+          check()
+        }
+        const choice = await dialog.showMessageBox(win, {
+          type: 'question', title: 'Android layout', message: 'Render this layout on ' + parsed.avd + '?',
+          detail: compiled
+            ? 'Run custom view code from this debug APK in a temporary app on the emulator?\n\n' + files[0] +
+              '\n\nLayout: ' + compiled.layout + (compiled.theme ? ' · Theme: ' + compiled.theme : '') +
+              (compiled.native ? '\nRun matching native (.so) libraries and their dependencies on the emulator.' : '\nNative libraries are excluded.') +
+              (compiled.useBuffer ? '\nThe editor XML replaces this layout in the temporary preview only. Rebuild when adding resources or changing code.' : '\nThe preview uses the XML and resources in the APK.') +
+              '\nOnly use your own trusted build.'
+            : 'SXCLAW uses local SDK tools to install and remove a temporary preview app on this emulator. Only the current XML is included. Project code and build scripts stay idle.',
+          buttons: ['Cancel', compiled ? 'Run project preview' : 'Render layout'], cancelId: 0, defaultId: compiled ? 0 : 1
+        })
+        if (choice.response !== 1) throw new AndroidToolError('E-ANDROID-CANCEL','Preview cancelled.')
+        check()
+      }
+      if (parsed.action==='phone' && parsed.command==='install') {
+        const win=BrowserWindow.fromWebContents(_event.sender)
+        if(!win) throw new AndroidToolError('E-ANDROID-WINDOW','The project window closed.')
+        const choice=await dialog.showOpenDialog(win,{title:'Choose APKs or one device-specific APK archive',filters:[{name:'Android packages',extensions:['apk','apks','xapk']}],properties:['openFile','multiSelections']})
+        check()
+        if(choice.canceled) throw new AndroidToolError('E-ANDROID-CANCEL','Installation cancelled.')
+        files=choice.filePaths
+        const {lstat}=await import('node:fs/promises')
+        if(!files.length || files.length>64) throw new AndroidToolError('E-ANDROID-APK','Select up to 64 files for a single app.')
+        for(const file of files) {
+          if(!isAbsolute(file) || !/\.(?:apk|apks|xapk)$/iu.test(file) || !(await lstat(file)).isFile())
+            throw new AndroidToolError('E-ANDROID-APK','Choose regular APK, APKS or XAPK files only.')
+        }
+        const review=await dialog.showMessageBox(win,{type:'question',title:'Install Android application',
+          message:'Install on '+parsed.avd+' ('+parsed.serial+')?',detail:files.map(path=>basename(path)).join('\n')+'\n\nAn archive installs all included APKs as one set. Only use apps from sources you trust. Android checks the package signature. Existing apps will not be replaced.',
+          buttons:['Cancel','Install'],cancelId:0,defaultId:0})
+        if(review.response!==1) throw new AndroidToolError('E-ANDROID-CANCEL','Installation cancelled.')
+        check()
+      }
+      const shot = await withAndroidPackages(files,check,packages=>androidVirtual.interact(parsed,check,packages))
+      verify()
+      return androidScreenshotResultSchema.parse({ ok:true, data:{ mime:'image/png', ...shot } })
+    } catch (error) {
+      return androidScreenshotResultSchema.parse({ ok:false, error:androidError(error) })
     }
   })
 
@@ -4279,6 +4628,17 @@ function registerIpcHandlers(
         ok: false,
         error: { code, message: error instanceof Error ? error.message : String(error) }
       })
+    }
+  })
+
+  handle(IPC_CHANNELS.codeNotebook, async (_event, input: unknown) => {
+    const request = codeNotebookInputSchema.safeParse(input)
+    if (!request.success) return {ok:false,error:{code:'E-NOTEBOOK-INPUT',message:'Select a saved notebook cell.'}}
+    try {
+      const data = await codeTasks.notebook(request.data, path => code.readWorkspaceFile({path}))
+      return codeNotebookResultSchema.parse({ok:true,data})
+    } catch (error) {
+      return {ok:false,error:codeTaskError(error)}
     }
   })
 
@@ -4869,7 +5229,33 @@ function registerIpcHandlers(
     codeTermStateResultSchema.parse({ ok: true, data: codeTerm.getState() })
   )
 
-  handle(IPC_CHANNELS.codeTermCreate, (_event, input: unknown) => {
+  const sshLanguages = new SshLanguages()
+  handle(IPC_CHANNELS.remoteLanguage, async (_event, raw:unknown) => {
+    const input = remoteLanguageInputSchema.parse(raw)
+    const root = readWorkspace(database)?.path ?? null
+    const current = () => root && readWorkspace(database)?.path === root && readWorkspaceTrustForPath(database,root) === 'trusted'
+      ? codeTerm.getState().sessions.find(item => item.id === input.sessionId && item.createdBy === 'user' && item.state === 'running')?.remote
+      : undefined
+    const remote = current()
+    if (!remote || remote.kind === 'sftp') return {kind:'error', message:'Open a trusted workspace and connect an SSH, WSL or container terminal first.'}
+    const result = await sshLanguages.request(remote,input,join(app.getPath('userData'),'ssh_known_hosts'),()=>current()===remote)
+    if (current() !== remote) return {kind:'error',message:'Remote session changed.'}
+    return remoteLanguageResultSchema.parse(result)
+  })
+
+  handle(IPC_CHANNELS.remoteFiles, async (_event, raw:unknown) => {
+    const input = remoteFilesInputSchema.parse(raw)
+    const root = readWorkspace(database)?.path ?? null
+    const current = () => root && readWorkspace(database)?.path === root && readWorkspaceTrustForPath(database,root) === 'trusted'
+      ? codeTerm.getState().sessions.find(item => item.id === input.sessionId && item.createdBy === 'user' && item.state === 'running')?.remote
+      : undefined
+    const remote = current()
+    if (!remote || remote.kind === 'sftp') return {kind:'error', message:'Open a trusted workspace and connect an SSH, WSL or container terminal first.'}
+    const result = await sshFiles(remote, input, join(app.getPath('userData'),'ssh_known_hosts'), () => current() === remote)
+    return remoteFilesResultSchema.parse(result)
+  })
+
+  handle(IPC_CHANNELS.codeTermCreate, async (event, input: unknown) => {
     const parsed = codeTermCreateInputSchema.safeParse(input)
     if (!parsed.success) {
       return codeTermSessionResultSchema.parse({
@@ -4878,6 +5264,45 @@ function registerIpcHandlers(
       })
     }
     try {
+      if (parsed.data.devContainer) {
+        const owner=BrowserWindow.fromWebContents(event.sender)
+        const scope=activeWorkspaceRuntime?.fromSender(event.sender)?.scope
+        const root=scope?.workspace?.path
+        if(!owner||!root||parsed.data.remote)throw Error('Open a single trusted project first.')
+        const current=()=>!event.sender.isDestroyed() && scope?.workspace?.path===root &&
+          readWorkspaceTrustForPath(database,root)==='trusted'
+        if(!current())throw Error('Trust the workspace before starting a dev container.')
+        const config=devContainerConfig(root)
+        if(!config)throw Error('Add .devcontainer/devcontainer.json or .devcontainer.json to this project first.')
+        const distribution=parsed.data.devContainer===true?undefined:parsed.data.devContainer.distribution
+        const choice=await dialog.showMessageBox(owner,{
+          type:'warning',title:'Dev Container',message:'Build and start this project in Docker'+(distribution?' inside '+distribution:'')+'?',
+          detail:join(root,config)+'\n\nThe Dev Container CLI can run project commands on this PC, download images, mount files and start services. Only continue if you trust this configuration. Closing the terminal leaves the container running.',
+          buttons:['Cancel','Build and connect'],defaultId:0,cancelId:0
+        })
+        if(choice.response!==1 || !current())throw Error('Dev container startup cancelled.')
+        const details=await upDevContainer(root,config,current,distribution)
+        if(!current())throw Error('Workspace changed. Reconnect to the running container.')
+        parsed.data.remote={kind:'docker',target:details.target,...(distribution?{distribution}:{})}
+        bindContainerContext(parsed.data.remote,details)
+      }
+      const remote = parsed.data.remote
+      if (remote && 'chooseKey' in remote && remote.chooseKey) {
+        const owner = BrowserWindow.fromWebContents(event.sender)
+        const scope = activeWorkspaceRuntime?.fromSender(event.sender)?.scope
+        const root = scope?.workspace?.path
+        const trusted = () => root && scope?.workspace?.path === root &&
+          readWorkspaceTrustForPath(database, root) === 'trusted' && !event.sender.isDestroyed()
+        if (!owner || !trusted()) throw Error('Trust this workspace before selecting an SSH key.')
+        const pick = await dialog.showOpenDialog(owner, {
+          title: 'Choose SSH identity for ' + remote.target,
+          properties: ['openFile'],
+          buttonLabel: 'Use for this session'
+        })
+        if (pick.canceled || !pick.filePaths[0]) throw Error('SSH connection cancelled.')
+        if (!trusted()) throw Error('Workspace changed. Reconnect to choose a key.')
+        bindSshIdentity(remote, pick.filePaths[0])
+      }
       return codeTermSessionResultSchema.parse({ ok: true, data: codeTerm.create(parsed.data) })
     } catch (error) {
       return codeTermSessionResultSchema.parse({ ok: false, error: codeTermError(error) })
@@ -5373,6 +5798,8 @@ function registerIpcHandlers(
     }
   }
 
+  handle(IPC_CHANNELS.ideSignature, ideQueryHandler((input) => ide.editorHelp(input, 'signatureHelp')))
+  handle(IPC_CHANNELS.ideFixes, ideQueryHandler((input) => ide.editorHelp(input, 'codeAction')))
   handle(IPC_CHANNELS.ideHover, ideQueryHandler((input) => ide.hover(input)))
 
   // LANG-002/006 — completion and the two-step rename (preview → apply). Both use the
@@ -5716,7 +6143,11 @@ function registerIpcHandlers(
       const env = getChildEnv()
       const tools = inspectDotnetTools({ workspaceRoot: root, ...(env === undefined ? {} : { env }) })
       const environment = await probeDotnetEnvironment({ ...tools, run: runToolCommand })
-      if (!environment.adapterAvailable) {
+      if (parsed.data.portableJit && !parsed.data.mixed)return fail('E-DOTNET-MIXED-OPTIONS','Select mixed mode for LLDB JIT debugging.')
+      if (parsed.data.mixed && (parsed.data.stopOnEntry || (!parsed.data.portableJit && parsed.data.configuration!=='Debug'))) {
+        return fail('E-DOTNET-MIXED-OPTIONS',parsed.data.stopOnEntry ? 'Set a breakpoint for mixed mode. Stop on entry is unavailable.' : 'Select Debug for this mixed engine or choose .NET JIT + C++ for Release.')
+      }
+      if (!parsed.data.mixed && !environment.adapterAvailable) {
         return fail('E-DOTNET-ADAPTER-MISSING', `The .NET managed debug adapter (NetCoreDbg) is not installed. ${environment.adapterInstallHint}`)
       }
       if (parsed.data.build) {
@@ -5774,6 +6205,8 @@ function registerIpcHandlers(
         stopOnEntry: parsed.data.stopOnEntry,
         breakpoints: parsed.data.breakpoints
       }, {
+        mixed: parsed.data.mixed===true,
+        portableJit: parsed.data.portableJit===true,
         languageId: DOTNET_DEBUG_LANGUAGE,
         cwd: resolve(root, resolution.artifact.projectDirectory),
         initialOutput: buildOutputLines(buildOutput)
@@ -6156,10 +6589,12 @@ function registerIpcHandlers(
       return cppIntelligenceResultSchema.parse({ ok: true, data: cppIntelligenceStatus({ workspaceRoot: root, project: parsed.project, ...(parsed.file === undefined ? {} : { file: parsed.file }), preferences: readDevelopmentPreferences(database.settings, root, 'cmake', parsed.project), environment: { ...(getChildEnv() ?? {}) }, sessions: ide.cppSessions(parsed.project) }) })
     } catch (error) { return cppIntelligenceResultSchema.parse({ ok: false, error: ideError(error) }) }
   })
-  handle(IPC_CHANNELS.developmentHierarchy, () => {
+  handle(IPC_CHANNELS.developmentHierarchy, async () => {
     try {
       const root = readWorkspace(database)?.path ?? null
-      return projectHierarchyResultSchema.parse({ ok: true, data: root === null ? [] : readSolutionModels(root) })
+      const data = root === null ? [] : await indexSolutions(root)
+      if ((readWorkspace(database)?.path ?? null) !== root) throw new Error('Workspace changed during discovery.')
+      return projectHierarchyResultSchema.parse({ ok: true, data })
     } catch (error) { return projectHierarchyResultSchema.parse({ ok: false, error: { code: 'E-PROJECT-HIERARCHY', message: error instanceof Error ? error.message : 'Project hierarchy could not be read.' } }) }
   })
   const readDevelopmentModels = (root: string) => developmentModels(root, (kind, project) => readDevelopmentPreferences(database.settings, root, kind, project))
@@ -6704,29 +7139,97 @@ function registerIpcHandlers(
     const scope = activeWorkspaceRuntime?.fromSender(sender)?.scope
     const root = scope?.workspace?.path
     const owner = BrowserWindow.fromWebContents(sender)
-    const current = () => !!root && !sender.isDestroyed() && scope?.workspace?.path === root && readWorkspaceTrustForPath(database, root) === 'trusted'
+    const account = auth.currentUserId() ?? 'local'
+    const current = () => !!root && !sender.isDestroyed() && (auth.currentUserId() ?? 'local') === account && scope?.workspace?.path === root && readWorkspaceTrustForPath(database, root) === 'trusted'
     if (!root || !owner || !current()) throw new Error('Open and trust a coding project before using its extension runtime.')
     const primary = detectProjects(root).projects[0]?.kind ?? ''
     if (['android', 'flutter', 'csharp', 'cpp', 'c'].includes(primary)) throw new Error('Workspace extensions are available in language and web projects.')
-    return {owner, root, current}
+    return {owner, root, current, account}
   }
+  handle(IPC_CHANNELS.remoteWorkspace, async (event,raw:unknown)=>{
+    const input=remoteWorkspaceInputSchema.parse(raw)
+    const {owner,root,current}=runtimeWorkspace(event.sender)
+    const find=()=>current()?codeTerm.getState().sessions.find(s=>s.id===input.sessionId && s.createdBy==='user' && s.state==='running')?.remote:undefined
+    const remote=find()
+    if(!remote||remote.kind==='sftp')throw Error('Connect an SSH, WSL or container terminal in a trusted project first.')
+    const label=remote.kind.toUpperCase()
+    const base=remote.kind==='docker'||remote.kind==='podman'?'Container root · ':'~/'
+    const active=()=>find()===remote
+    const transfer: {vsix?:Awaited<ReturnType<typeof readSshVsix>>}={}
+    let review=''
+    if(input.installVsix){
+      const pick=await dialog.showOpenDialog(owner,{
+        title:'Choose a VSIX for '+label,filters:[{name:'VSIX extension',extensions:['vsix']}],properties:['openFile']
+      })
+      if(pick.canceled || !pick.filePaths[0] || !active())return false
+      transfer.vsix=await readSshVsix(pick.filePaths[0])
+      if(!active())return false
+      review='Upload and install '+basename(pick.filePaths[0])+' ('+transfer.vsix.bytes.length+' bytes) on '+remote.target+'?\nSHA-256 '+transfer.vsix.sha256+'\nThe extension can execute code as the remote user and stays installed for future sessions.\n\n'
+    }
+    const answer=await dialog.showMessageBox(owner,{
+      type:'question',title:'Remote workspace',message:'Start extensions and debugging on '+remote.target+'?',
+      detail:review+label+' project: '+base+input.path.join('/')+'\n\nOnly continue for a trusted project and host. The server, extensions, terminal and debugger run under the remote account. Save your remote drafts first. This opens a separate view of saved files.',
+      buttons:['Cancel',input.installVsix?'Install on server and open':'Open '+label+' workspace'],cancelId:0,defaultId:0
+    })
+    if(answer.response!==1 || !active())return false
+    await openExtensionWorkspace(owner,root,active,{},{
+      remote,path:input.path,...transfer,knownHosts:join(app.getPath('userData'),'ssh_known_hosts')
+    })
+    return true
+  })
   handle(IPC_CHANNELS.extOpenWorkbench, async (event, input: unknown) => {
-    const request = z.object({action: z.enum(['list', 'python', 'select', 'run', 'install']), value: z.string().max(4096).optional()}).strict().parse(input)
+    const request = z.object({
+      action: z.enum(['list', 'python', 'select', 'run', 'install', 'uninstall', 'commands', 'invoke', 'format', 'workspace', 'closeDock']),
+      dockId: z.string().uuid().optional(),
+      value: z.string().max(4096).optional(),
+      commandId: z.string().min(1).max(512).optional(),
+      editorFile: z.string().min(1).max(4096).optional()
+    }).strict().parse(input)
+    if (request.action === 'closeDock') {
+      const owner = BrowserWindow.fromWebContents(event.sender)
+      if (!owner || !request.dockId) throw Error('Missing extension panel.')
+      await closeExtensionDock(owner, request.dockId)
+      return []
+    }
+    if (request.dockId && request.action !== 'invoke') throw Error('Choose an installed sidebar view.')
     if (request.action === 'list') {
       const folder = activeWorkspaceRuntime?.fromSender(event.sender)?.scope.workspace?.path
       if (!folder || ['android','flutter','csharp','cpp','c'].includes(detectProjects(folder).projects[0]?.kind ?? '')) return []
       return runtimePackages()
     }
-    const {owner, root, current} = runtimeWorkspace(event.sender)
+    const {owner, root, current, account} = runtimeWorkspace(event.sender)
     const env = getChildEnv() ?? process.env
+    if(request.action==='workspace'){
+      await openExtensionWorkspace(owner,root,current,env,undefined,account)
+      return []
+    }
+    if (request.action === 'uninstall') {
+      await uninstallRuntimePackage(request.value ?? '', env)
+      if (!current()) throw new Error('The project changed. Reopen Extensions to view the current package list.')
+      return runtimePackages()
+    }
     if (request.action === 'install') {
       const choice = await dialog.showOpenDialog(owner, {title: 'Install runtime extension', filters: [{name: 'VSIX extension', extensions: ['vsix']}], properties: ['openFile']})
       if (choice.canceled) return []
       if (!current() || !choice.filePaths[0]?.toLowerCase().endsWith('.vsix')) throw new Error('The workspace or package changed.')
-      await installRuntimePackage(choice.filePaths[0], env)
+      await extensions.installLocalRuntime(choice.filePaths[0], async (archive, expected) => {
+        if (!current()) throw new Error('The project changed during review.')
+        await installRuntimePackage(archive, env, expected)
+      })
       if (!current()) throw new Error('The project changed during installation.')
     }
-    return request.action === 'install' ? runtimePackages() : extensionTool(owner, root, current, env, request.action, request.value ?? '')
+    let panelActions: string[] | undefined
+    if (request.action === 'commands' || request.action === 'invoke') {
+      const pkg = (await runtimePackages()).find(pkg => pkg.id === request.value)
+      if (!pkg) throw new Error('Choose an installed extension.')
+      if (request.dockId) {
+        const view = pkg.sidebarViews?.find(item => item.id + '.focus' === request.commandId)
+        if (!view) throw Error('This extension does not provide the selected sidebar view.')
+        panelActions = view.actions
+      }
+      if (!current()) throw new Error('Reopen Extensions in the current project.')
+    }
+    return request.action === 'install' ? runtimePackages() : extensionTool(owner, root, current, env, request, extensionHost, panelActions, account)
   })
   handle(IPC_CHANNELS.extState, () => {
     try {
@@ -6773,26 +7276,35 @@ function registerIpcHandlers(
         if (e2eVsixQueue === null) e2eVsixQueue = e2eFile.split(';').map((entry) => entry.trim()).filter((entry) => entry.length > 0)
         file = e2eVsixQueue.shift()
       } else {
-        const owner = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+        const owner = BrowserWindow.fromWebContents(event.sender)
+        if (!owner || owner.isDestroyed()) throw new Error('Reopen Extensions in the project window and try again.')
         const options = {
           title: 'Install extension package',
           properties: ['openFile' as const],
           filters: [{ name: 'VSIX extension packages', extensions: ['vsix'] }]
         }
-        const picked = owner === undefined ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(owner, options)
+        const picked = await dialog.showOpenDialog(owner, options)
         file = picked.canceled ? undefined : picked.filePaths[0]
       }
       if (file === undefined) {
         return extensionInstallResultSchema.parse({ ok: false, error: { code: 'E-EXT-CANCELLED', message: 'No package was selected.' } })
       }
+      if (!file.toLowerCase().endsWith('.vsix')) throw new Error('Select an extension package with the .vsix file extension.')
+      if (selectedRoot !== activeWorkspaceRuntime?.fromSender(event.sender)?.scope.workspace?.path) {
+        throw new Error('The project changed while selecting the extension. Open Extensions in the intended project and try again.')
+      }
       try {
         return extensionInstallResultSchema.parse({ ok: true, data: { extension: await extensions.installFromVsixArchive(file, 'vsix') } })
       } catch (error) {
         if (!(error instanceof ExtensionError) || error.code !== 'E-EXT-VSCODE-API') throw error
-        const {root} = runtimeWorkspace(event.sender)
+        const { root, current } = runtimeWorkspace(event.sender)
         if (selectedRoot !== root) throw new Error('The project changed during installation.')
-        await installRuntimePackage(file, getChildEnv() ?? process.env)
-        return extensionInstallResultSchema.parse({ok: true, data: {runtimeInstalled: true}})
+        await extensions.installLocalRuntime(file, async (archive, expected) => {
+          if (!current()) throw new Error('The project changed during review.')
+          await installRuntimePackage(archive, getChildEnv() ?? process.env, expected)
+        })
+        if (!current()) throw new Error('The project changed during installation. Reopen Extensions to view the installed package.')
+        return extensionInstallResultSchema.parse({ok: true, data: {runtimeInstalled: true, packageFile: basename(file)}})
       }
     } catch (error) {
       logMain('warn', 'extension_install_failed', { source: 'vsix' })
@@ -6837,9 +7349,9 @@ function registerIpcHandlers(
     }
     installReviewOwners.delete(parsed.data.token)
     try {
-      const extension = await extensions.installReviewed(parsed.data.token, async archive => {
+      const extension = await extensions.installReviewed(parsed.data.token, async (archive, expected) => {
         if (runtimeWorkspace(event.sender).root !== owner.root) throw new Error('The project changed. Review this extension again.')
-        await installRuntimePackage(archive, getChildEnv() ?? process.env)
+        await installRuntimePackage(archive, getChildEnv() ?? process.env, expected)
       })
       return extensionInstallResultSchema.parse({ok: true, data: extension ? {extension} : {runtimeInstalled: true}})
     } catch (error) {
@@ -7586,9 +8098,10 @@ function registerIpcHandlers(
       }
       const request = parsed.data
       let apiKey = request.apiKey
-      if (apiKey === undefined && request.providerId !== undefined) {
+      if (request.providerId !== undefined) {
         const stored = database.providers.get(request.providerId)
-        if (stored?.keyRef != null && stored.kind === request.kind && (stored.baseUrl ?? null) === (request.baseUrl ?? null)) {
+        if (stored && !stored.enabled) return { ok: false, error: { code: 'E-PROVIDER-DISABLED', message: 'Turn on this provider before fetching models.' } }
+        if (apiKey === undefined && stored?.keyRef != null && stored.kind === request.kind && (stored.baseUrl ?? null) === (request.baseUrl ?? null)) {
           apiKey = await secretStore.get(createSecretReference(stored.keyRef))
         }
       }
@@ -7600,7 +8113,9 @@ function registerIpcHandlers(
           ...(request.baseUrl === undefined ? {} : { baseUrl: request.baseUrl }),
           ...(apiKey === undefined ? {} : { apiKey })
         })
-        const models = await adapter.listModels(AbortSignal.timeout(50_000))
+        const source = request.providerId
+        const guarded = source ? providerAccess.bind(source, adapter, () => database.providers.get(source)?.enabled === true) : adapter
+        const models = await guarded.listModels(AbortSignal.timeout(50_000))
         return providerModelsResultSchema.parse({
           ok: true,
           data: { models, latencyMs: performance.now() - startedAt }
@@ -7641,7 +8156,7 @@ function registerIpcHandlers(
 
       try {
         const snapshot = providerRegistry.snapshot(provider.id, 'verification')
-        const adapter = await createModelAdapter(snapshot.provider, secretStore)
+        const adapter = await createModelAdapter(snapshot.provider, secretStore, database)
         const controller = new AbortController()
         // Verification performs generation and an optional tool probe. Keep a
         // bounded deadline that permits both on reasoning/custom endpoints.
@@ -7725,6 +8240,7 @@ function registerIpcHandlers(
 
       try {
         const updated = await providerRegistry.update(parsed.data)
+        if (!updated.enabled) providerAccess.revoke(updated.id)
         void providerRegistry.refreshStale().catch(() => undefined)
         return providerResultSchema.parse({ ok: true, data: toProvider(updated, database) })
       } catch (error) {
@@ -7758,6 +8274,7 @@ function registerIpcHandlers(
 
       try {
         await providerRegistry.delete(id.data)
+        providerAccess.revoke(id.data)
         return providerDeleteResultSchema.parse({ ok: true, data: { id: id.data } })
       } catch {
         return {
@@ -7825,6 +8342,8 @@ function registerIpcHandlers(
         getChildEnv
       })
       const codeTerm = new CodeTerminalService({
+        knownHosts: join(app.getPath('userData'), 'ssh_known_hosts'),
+        isTrusted: () => readWorkspaceTrustForPath(database, state.scope.workspace?.path ?? null) === 'trusted',
         getWorkspaceRoot: () => state.scope.workspace?.path ?? null,
         onEvent: (event) => {
           const validated = codeTermEventSchema.safeParse(event)
@@ -7839,6 +8358,7 @@ function registerIpcHandlers(
           const validated = codeTaskEventSchema.safeParse(event)
           if (!validated.success) return
           try { runWithWindowScope(state.scope, () => taskRunLedger.observe(validated.data)) } catch { /* ledger failure never hides output */ }
+          if (event.type === 'run' && ['failed', 'passed', 'stopped'].includes(event.run.state)) state.services?.preview.taskEnded(event.run.id)
           send(IPC_CHANNELS.codeTaskEvent, validated.data)
           if (validated.data.type === 'run' && validated.data.run.taskId.startsWith('development:') && ['passed', 'failed', 'stopped'].includes(validated.data.run.state)) void ide.invalidateLspConfiguration('clangd', 'A project configure/build task finished; compilation metadata must be revalidated.')
         },
@@ -7882,6 +8402,7 @@ function registerIpcHandlers(
         getChildEnv: (workspaceRoot) => environment.childEnv(workspaceRoot)
       })
       const ide = new IdeService({
+        noteSelfWrites: paths => code.noteSelfWrites(paths),
         getWorkspaceRoot: () => state.scope.workspace?.path ?? null,
         getWorkspaceTrust: () => readWorkspaceTrustForPath(database, state.scope.workspace?.path ?? null),
         onEvent: (event) => {
@@ -7935,7 +8456,7 @@ function registerIpcHandlers(
       })
       const codeChat = new CodeChatService({
         database,
-        createAdapter: (provider) => createModelAdapter(provider, secretStore),
+        createAdapter: (provider) => createModelAdapter(provider, secretStore, database),
         getWorkspacePath: () => state.scope.workspace?.path ?? null,
         // Chat receives only explicitly supplied context, never an automatic workspace brief.
         onEvent: (event) => {
@@ -7973,14 +8494,20 @@ function registerIpcHandlers(
       const codeAgent = new CodeAgentService({
         onDraft: sendCodeEvent,
         database,
-        showProjectPreview: async () => {
+        keepDevPreview: (id, target) => {
+          const root = state.scope.workspace?.path
+          if (!root || readWorkspaceTrustForPath(database, root) !== 'trusted' || !codeTasks.getState().runs.some(run => run.id === id && run.state === 'running')) throw new Error('The verified project server has stopped or its workspace has changed.')
+          preview.attachTask(root, id, target, () => codeTasks.stop(id))
+          sendCodeEvent({ type: 'web-preview', workspace: root, url: target })
+        },
+        showProjectPreview: async (directory) => {
           const root = state.scope.workspace?.path
           if (!root || readWorkspaceTrustForPath(database, root) !== 'trusted') throw new Error('Trust the current project to open its preview.')
-          const next = await preview.start({ workspaceRoot: root })
+          const next = await preview.start({ workspaceRoot: root, ...(directory ? { directory } : {}) })
           if (!next.url || next.status !== 'running') throw new Error(next.error ?? 'The website preview could not start. Check that the project has an index.html entry.')
           if (state.scope.workspace?.path !== root) throw new Error('The project changed while its preview was starting.')
           sendCodeEvent({ type: 'web-preview', workspace: root, url: next.url })
-          return 'The local website preview is open beside the source editor.'
+          return 'The local website preview is open beside the source editor at ' + next.url
         },
         projectDependencies: async () => {
           const scope = setupScope(state.id)
@@ -8006,7 +8533,7 @@ function registerIpcHandlers(
         getWorkspace: () => state.scope.workspace,
         getProjectBrief: () => projectBriefFor(state.scope.workspace?.path ?? null),
         getWorkspaceTrust: () => readWorkspaceTrustForPath(database, state.scope.workspace?.path ?? null),
-        createAdapter: (provider) => createModelAdapter(provider, secretStore),
+        createAdapter: (provider) => createModelAdapter(provider, secretStore, database),
         approvals,
         workspaceService: code,
         patchService: codePatch,
@@ -8214,6 +8741,7 @@ function registerIpcHandlers(
           approvals.cancelOwner(id)
           projectSetup.cancelOwner(id)
           closeCodeBrowser(id)
+          state.services?.codeTasks.stopNotebook()
           void cleanupAndroidOwner?.(id, currentWorkspace?.path ?? null)
           currentWorkspace = next
           state.services?.androidBuild.workspaceChanged()
@@ -9497,7 +10025,7 @@ if (!hasSingleInstanceLock) {
          * entitled by the default rather than mis-gated.
          */
         const parsedKind = providerKindSchema.safeParse(provider.kind)
-        const adapter = await createModelAdapter(provider, secretStore)
+        const adapter = await createModelAdapter(provider, secretStore, database)
         const chosen = model
         const key = JSON.stringify([provider.id,provider.kind,provider.baseUrl,provider.keyRef,chosen])
         return {
@@ -9602,7 +10130,7 @@ if (!hasSingleInstanceLock) {
 
     const chat = new ChatService({
       database,
-      createAdapter: (provider) => createModelAdapter(provider, secretStore),
+      createAdapter: (provider) => createModelAdapter(provider, secretStore, database),
       toolRunner,
       getWorkspace: () => readWorkspace(database),
       // The same source the ToolRunner reads: a trust-blocked action must never raise
@@ -9884,7 +10412,7 @@ if (!hasSingleInstanceLock) {
     // AI10: opt-in ghost text uses the shared registry and strict completion runner.
     const inlineCompletion = new CodeInlineCompletionService({
       providers: database.providers,
-      createAdapter: (provider) => createModelAdapter(provider, secretStore),
+      createAdapter: (provider) => createModelAdapter(provider, secretStore, database),
       modelOptions: (provider, modelId) => {
         const settings = providerModelSettings(database, provider, modelId)
         return {
@@ -9937,6 +10465,7 @@ if (!hasSingleInstanceLock) {
       }
     })
     const extensionService = new ExtensionService({
+      runtimeVersion,
       extensions: database.extensions,
       extensionConfiguration: database.extensionConfiguration,
       extensionsRoot: join(userDataPath, 'extensions'),

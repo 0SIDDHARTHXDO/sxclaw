@@ -28,7 +28,7 @@ export async function verifyModelGeneration(
   challenge?: { png: string; answer: string }
 ): Promise<GenerationVerification> {
   const startedAt = now()
-  let sawText = false
+  let firstTextMs: number | undefined
   let finishReason: string | null = null
   const baseRequest: ChatRequest = {
     model: modelId,
@@ -41,10 +41,10 @@ export async function verifyModelGeneration(
   }
   const stream = adapter.streamChat(baseRequest)
   for await (const event of stream) {
-    if (event.type === 'text_delta' && event.text.trim().length > 0) sawText = true
+    if (event.type === 'text_delta' && event.text.trim().length > 0) firstTextMs ??= Math.max(0, now() - startedAt)
     if (event.type === 'finish') finishReason = event.reason
   }
-  if (!sawText || finishReason === null || finishReason === 'eof') {
+  if (firstTextMs === undefined || finishReason === null || finishReason === 'eof') {
     throw new AdapterError('INVALID_RESPONSE', 'The selected model did not complete a text generation check')
   }
 
@@ -124,7 +124,7 @@ export async function verifyModelGeneration(
     ...(challenge ? {checks:{tools: tools ? 'Verified' : toolsStatus, vision}} : {}),
     modelId,
     verifiedAt: Date.now(),
-    latencyMs: Math.max(0, now() - startedAt),
+    latencyMs: firstTextMs,
     capabilities
   }
 }

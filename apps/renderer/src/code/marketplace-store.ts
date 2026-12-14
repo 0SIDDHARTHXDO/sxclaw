@@ -31,6 +31,9 @@ interface MarketplaceState {
   loadingMore: boolean
   error: string | null
   detail: ExtensionCatalogDetail | null
+  parents: Array<{namespace:string;name:string;version:string}>
+  openDependency: (id:string)=>Promise<void>
+  backToParent: ()=>Promise<void>
   detailLoading: boolean
   detailError: string | null
   installing: boolean
@@ -45,7 +48,7 @@ interface MarketplaceState {
   setSort: (sortBy: ExtensionCatalogSort) => void
   search: (reset?: boolean) => Promise<void>
   loadMore: () => Promise<void>
-  openDetail: (extension: { namespace: string; name: string; version?: string | null }) => Promise<void>
+  openDetail: (extension: { namespace: string; name: string; version?: string | null }, parents?: Array<{namespace:string;name:string;version:string}>) => Promise<void>
   reviewDetail: () => Promise<void>
   confirmInstall: () => Promise<void>
   cancelReview: () => void
@@ -56,6 +59,7 @@ let searchToken = 0
 let detailToken = 0
 
 export const useMarketplaceStore = create<MarketplaceState>((set, get) => {
+  let explicitSort = false
   const runSearch = async (offset: number, append: boolean): Promise<void> => {
     const token = ++searchToken
     if (append) set({ loadingMore: true, error: null })
@@ -103,6 +107,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => {
     loadingMore: false,
     error: null,
     detail: null,
+    parents: [],
     detailLoading: false,
     detailError: null,
     installing: false,
@@ -115,14 +120,26 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => {
       set({ open: true })
       if (get().results.length === 0 && !get().loading) await get().search(true)
     },
-    closeMarketplace: () => { ++detailToken; set({ open: false, detail: null, detailLoading: false, detailError: null, review: null, reviewError: null }) },
+    closeMarketplace: () => { ++detailToken; set({ open: false, parents: [], reviewing:false, detail: null, detailLoading: false, detailError: null, review: null, reviewError: null }) },
 
-    setQuery: (query) => set({ query }),
+    setQuery: (query) => {
+      if (get().query === query) return
+      // An offset belongs to one result set. Never append a page from the
+      // newly typed query to the previous list while waiting for Submit.
+      ++searchToken
+      set({
+        query,
+        sortBy: explicitSort ? get().sortBy : query.trim() ? 'relevance' : 'downloads',
+        results: [], total: 0, nextOffset: 0, offset: 0, hasMore: false,
+        loading: false, loadingMore: false, error: null
+      })
+    },
     setCategory: (category) => {
       set({ category })
       void get().search(true)
     },
     setSort: (sortBy) => {
+      explicitSort = true
       set({ sortBy })
       void get().search(true)
     },
@@ -134,9 +151,25 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => {
       await runSearch(nextOffset, true)
     },
 
-    openDetail: async (extension) => {
+    openDependency: async id => {
+      const {detail,parents,installing,review}=get()
+      const req=review?.requirements
+      if (!detail || !req || installing || parents.length>=16 ||
+          !(req.dependencies.includes(id)||req.bundled.includes(id))) return
+      const parts=/^([a-zA-Z0-9][\w-]{0,99})\.([a-zA-Z0-9][\w.-]{0,99})$/u.exec(id)
+      if (!parts) return
+      const path=[...parents,{namespace:detail.namespace,name:detail.name,version:detail.version}]
+      if(path.some(x=>(x.namespace+'.'+x.name).toLowerCase()===id.toLowerCase()))return
+      await get().openDetail({namespace:parts[1]!,name:parts[2]!},path)
+    },
+    backToParent: async () => {
+      const {parents,installing}=get()
+      const previous=parents.at(-1)
+      if(previous&&!installing)await get().openDetail(previous,parents.slice(0,-1))
+    },
+    openDetail: async (extension,parents=[]) => {
       const token = ++detailToken
-      set({ detailLoading: true, detailError: null, detail: null, installNotice: null, review: null, reviewError: null })
+      set({ parents, reviewing:false, detailLoading: true, detailError: null, detail: null, installNotice: null, review: null, reviewError: null })
       try {
       const result = await window.desktopApi.extensions.catalogDetail({
         namespace: extension.namespace,
@@ -158,38 +191,53 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => {
       const detail = get().detail
       if (detail === null || get().installing || get().reviewing) return
       set({ reviewing: true, reviewError: null, installNotice: null, review: null })
+      const active=detailToken
+      try {
       const result = await window.desktopApi.extensions.reviewRegistryInstall({
         namespace: detail.namespace,
         name: detail.name,
         version: detail.version
       })
+      if(active!==detailToken)return
       if (!result.ok) {
         set({ reviewing: false, reviewError: `${result.error.code}: ${result.error.message}` })
         return
       }
       set({ reviewing: false, review: result.data })
+      } catch {
+        if(active===detailToken)set({reviewing:false,reviewError:'Unable to review this package. Retry when connected.'})
+      }
     },
 
     confirmInstall: async () => {
       const review = get().review
-      if (review === null || get().installing) return
+      const detail=get().detail
+      if (!review || !detail || get().installing || detail.version!==review.version ||
+          (review.namespace+'.'+review.name).toLowerCase()!==(detail.namespace+'.'+detail.name).toLowerCase()) return
       set({ installing: true, reviewError: null, installNotice: null })
+      const active=detailToken
+      try {
       const result = await window.desktopApi.extensions.installReviewed({ token: review.token })
       if (!result.ok) {
+        if(active!==detailToken){set({installing:false});return}
         set({ installing: false, reviewError: `${result.error.code}: ${result.error.message}` })
         return
       }
       if ('runtimeInstalled' in result.data) window.dispatchEvent(new Event('sxclaw:runtime-packages-changed'))
       await useExtensionsStore.getState().load()
+      if(active!==detailToken){set({installing:false});return}
       set({
         installing: false,
         review: null,
         installNotice: review.tier === 'runtime' ? `Installed ${review.displayName ?? review.name}. Open Extension tools to use this package.` : `Installed ${review.namespace}.${review.name}@${review.version}. Review declared permissions in the Extensions panel before activation.`
       })
+      } catch {
+        set(active===detailToken?{installing:false,reviewError:'Check installed extensions before retrying. Installation status could not be refreshed.'}:{installing:false})
+      }
     },
 
-    cancelReview: () => set({ review: null, reviewError: null }),
+    cancelReview: () => {if(get().reviewing)++detailToken;set({ reviewing:false, review: null, reviewError: null })},
 
-    closeDetail: () => { ++detailToken; set({ detail: null, detailLoading: false, detailError: null, installNotice: null, review: null, reviewError: null }) }
+    closeDetail: () => { ++detailToken; set({ parents: [], reviewing:false, detail: null, detailLoading: false, detailError: null, installNotice: null, review: null, reviewError: null }) }
   }
 })

@@ -1,3 +1,5 @@
+import { MAX_DESKTOP_PROJECTS } from './desktop-limits'
+export { MAX_DESKTOP_PROJECTS } from './desktop-limits'
 import { z } from 'zod'
 import { toolchainRoleSchema } from './toolchain-selection'
 import { androidProjectSchema } from './android'
@@ -60,7 +62,7 @@ export const developmentModelSchema = z.object({
 }).strict()
 export type DevelopmentModel = z.infer<typeof developmentModelSchema>
 export const developmentModelsResultSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), data: z.array(developmentModelSchema).max(100) }).strict(),
+  z.object({ ok: z.literal(true), data: z.array(developmentModelSchema).max(MAX_DESKTOP_PROJECTS) }).strict(),
   z.object({ ok: z.literal(false), error: z.object({ code: z.string(), message: z.string() }).strict() }).strict()
 ])
 export type DevelopmentModelsResult = z.infer<typeof developmentModelsResultSchema>
@@ -94,8 +96,8 @@ export type CmakePresetSummary = z.infer<typeof cmakePresetSummarySchema>
 export const cmakePresetCatalogSchema = z.object({
   project: z.string().max(1024),
   sourceDirectory: z.string().max(1024),
-  files: z.array(z.string().max(1024)).max(2),
-  versions: z.array(z.number().int().min(1).max(1000)).max(2),
+  files: z.array(z.string().max(1024)).max(32),
+  versions: z.array(z.number().int().min(1).max(1000)).max(32),
   supported: z.boolean(),
   configure: z.array(cmakePresetSummarySchema).max(100),
   build: z.array(cmakePresetSummarySchema).max(100),

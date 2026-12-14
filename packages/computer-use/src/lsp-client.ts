@@ -20,6 +20,8 @@ export interface LspLocation {
 }
 
 export interface LspDiagnostic {
+  readonly code?: string | number
+  readonly end?: { line: number; character: number }
   readonly uri: string
   readonly line: number
   readonly character: number
@@ -417,7 +419,7 @@ export class LspClient {
       return
     }
     if (message.method === 'textDocument/publishDiagnostics' && message.params !== undefined && typeof message.params === 'object') {
-      const params = message.params as { readonly uri?: string; readonly diagnostics?: readonly { readonly range?: { readonly start?: { readonly line?: number; readonly character?: number } }; readonly severity?: number; readonly message?: string; readonly source?: string }[] }
+      const params = message.params as { readonly uri?: string; readonly diagnostics?: readonly { readonly code?:unknown; readonly range?: { readonly start?: { readonly line?: number; readonly character?: number }; readonly end?: { readonly line?: number; readonly character?: number } }; readonly severity?: number; readonly message?: string; readonly source?: string }[] }
       if (typeof params.uri === 'string') {
         const parsed: LspDiagnostic[] = (params.diagnostics ?? []).flatMap((diagnostic) => {
           const text = diagnostic.message ?? ''
@@ -426,6 +428,9 @@ export class LspClient {
             uri: params.uri ?? '',
             line: diagnostic.range?.start?.line ?? 0,
             character: diagnostic.range?.start?.character ?? 0,
+            ...(typeof diagnostic.code === 'number' || (typeof diagnostic.code === 'string' && diagnostic.code.length <= 128) ? {code:diagnostic.code} : {}),
+            ...(Number.isSafeInteger(diagnostic.range?.end?.line) && Number.isSafeInteger(diagnostic.range?.end?.character) ?
+              {end: {line:diagnostic.range!.end!.line!,character:diagnostic.range!.end!.character!}} : {}),
             severity: SEVERITY[diagnostic.severity ?? 1] ?? 'error',
             message: text,
             source: diagnostic.source ?? null

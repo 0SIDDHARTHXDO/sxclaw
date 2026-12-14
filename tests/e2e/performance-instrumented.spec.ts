@@ -39,7 +39,9 @@ test('measure cold file-open and warm tab-switch latency inside the renderer', a
   try {
     await enterApp(page)
     await enterCode(page)
+    const openedAt = performance.now()
     await openFolder(page, root)
+    result.openFolderIncludingTrustUiMs = Math.round(performance.now() - openedAt)
     const trust = page.locator('.trust-bar-state')
     await expect(trust).toBeEnabled({ timeout: 15_000 })
     if ((await trust.getAttribute('data-trust')) !== 'trusted') await trust.click()

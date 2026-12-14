@@ -1,12 +1,19 @@
 /** Real manifest-detected tasks, managed child processes and bounded output. */
-import { findMSBuild } from './msbuild-installation'
+import { findNativeAnalysisTools, analysisTasks } from './native-analysis'
+import { startControl, type LiveControl } from './live-controls'
+import { prepareCapture } from './control-capture'
+import { searchNuGet } from './library-catalog'
+import { evaluationTasks } from './project-evaluation'
+import { findMSBuild, findNativeCompilerEnvironment } from './msbuild-installation'
 import { createHash, randomUUID } from 'node:crypto'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { mkdtemp, readFile, readdir, realpath, rmdir, unlink } from 'node:fs/promises'
+import { notebookDriver } from './notebook-kernel'
+import { mkdtemp, readFile, readdir, realpath, rmdir, unlink, writeFile, rename, rm, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import type {
+  CodeNotebookInput,
   CodeTask,
   CodeTaskDiagnostic,
   CodeTaskEvent,
@@ -26,8 +33,9 @@ import { discoverAndroidProjects, readAndroidProject } from './android-project'
 import { readFlutterProject } from './flutter-project'
 import { planAndroidGradleExecution, type AndroidGradleAction, type AndroidGradlePlan } from './android-gradle'
 import { ledgerWorkspaceId } from './run-ledger'
+import { frameworkPreview, resolveDotnetArtifacts } from './dotnet-debug'
 import { parseDotnetProjectMetadata } from './dotnet-project'
-import { readSolutionModels } from './solution-model'
+import { indexSolutions } from './solution-index'
 
 export class CodeTaskError extends Error {
   readonly code: string
@@ -191,6 +199,8 @@ export interface CodeTaskRunOptions {
   readonly allowShell?: boolean
   /** Explicit approval for `network: true` package-resolution tasks. */
   readonly allowNetwork?: boolean
+  readonly reviewedTask?: CodeTask
+  readonly reviewedGraph?: readonly CodeTask[]
   /** Maximum time a background dependency may take to print its marker. */
   readonly readinessTimeoutMs?: number
   /** Internal: `run()` keeps a directly requested watch alive for the user to stop. */
@@ -251,16 +261,23 @@ function resolveFrameworkCsc(): string | null {
   if (windir === undefined || windir.length === 0) return null
   for (const framework of ['Framework64', 'Framework']) {
     const candidate = join(windir, 'Microsoft.NET', framework, 'v4.0.30319', 'csc.exe')
-    if (existsSync(candidate)) return candidate
+    if (isProgramFile(candidate)) return candidate
   }
   return null
 }
 
+// A PATH entry can itself contain a tool directory (e.g. SDKs/dotnet).
+// Passing that directory to CreateProcess fails with ERROR_ACCESS_DENIED.
+function isProgramFile(path: string): boolean {
+  try { return statSync(path, { throwIfNoEntry: false })?.isFile() === true }
+  catch { return false }
+}
+
 /** Resolve a bare executable against the composed environment's PATH (Windows PATHEXT). */
 function resolveExecutableOnPath(name: string, env: NodeJS.ProcessEnv): string | null {
-  if (/[/\\]/u.test(name)) return existsSync(name) ? name : null
+  if (/[/\\]/u.test(name)) return isProgramFile(name) ? name : null
   const selected = env[toolchainExecutableKey(name)]
-  if (selected !== undefined) return existsSync(selected) && statSync(selected).isFile() ? selected : null
+  if (selected !== undefined) return isProgramFile(selected) ? selected : null
   const pathValue = env.PATH ?? env.Path ?? ''
   if (pathValue.length === 0) return null
   const dirs = pathValue.split(process.platform === 'win32' ? ';' : ':').filter((dir) => dir.length > 0)
@@ -271,10 +288,10 @@ function resolveExecutableOnPath(name: string, env: NodeJS.ProcessEnv): string |
   for (const dir of dirs) {
     for (const extension of extensions) {
       const candidate = join(dir, lowered.endsWith(extension.toLowerCase()) ? name : `${name}${extension}`)
-      if (existsSync(candidate)) return candidate
+      if (isProgramFile(candidate)) return candidate
     }
     // A bare name may also be an extensionless file (POSIX, or a .exe omitted on Windows).
-    if (existsSync(join(dir, name))) return join(dir, name)
+    if (isProgramFile(join(dir, name))) return join(dir, name)
   }
   return null
 }
@@ -299,6 +316,57 @@ function csSourcesIn(directory: string): string[] {
 
 export class CodeTaskService {
   readonly #options: CodeTaskServiceOptions
+  #control?:LiveControl
+  #controlEpoch=0
+  async controlPreview(command:unknown):Promise<string>{
+    if(!Array.isArray(command)||command.length>4 || !command.every(v=>typeof v==='string'&&v.length<=1024&&!v.includes('\0')))throw Error('Invalid control input.')
+    const [action,key,name,value]=command
+    if(action==='stop'){
+      if(this.#control?.id===key)this.#control?.close()
+      return ''
+    }
+    this.#requireTrustedWorkspace()
+    const root=this.#requireRoot()
+    if(action==='start' && /^dotnet:designer:(WinForms|WPF):[0-9a-f]{16}$/u.test(key)&&name){
+      const epoch=++this.#controlEpoch
+      this.#control?.close()
+      const owned=()=>!this.#shuttingDown && epoch===this.#controlEpoch && this.#options.getWorkspaceRoot()===root &&
+        this.#options.getWorkspaceTrust?.()!=='untrusted'
+      const task=(await this.detect()).tasks.find(t=>t.id===key && t.source==='dotnet')
+      const dll=task?.argv.at(-1)
+      if(!task || !dll || !owned())throw Error('Build Debug again and capture this project before starting a live preview.')
+      const cwd=resolve(root,task.cwd||'.')
+      const path=resolve(cwd,dll)
+      const local=relative(root,path)
+      if(!dll.startsWith('./bin/Debug/')||isAbsolute(local)||local.startsWith('..')||
+        (await realpath(path)).toLowerCase()!==path.toLowerCase())throw Error('Select a local Debug output.')
+      const env=this.#childEnv()
+      const framework=task.argv[0]==='sxclaw-framework-preview'
+      const dotnet=framework?null:env[toolchainExecutableKey('dotnet')]??resolveExecutableOnPath('dotnet',env)
+      if(!framework && (!dotnet||!isAbsolute(dotnet)))throw Error('Select a local .NET SDK first.')
+      const host=await startControl({dotnet,dll,task:key,type:name,cwd,env,owned})
+      if(!owned()){host.close();throw Error('Workspace changed.')}
+      this.#control=host
+      try{return await host.request()}catch(e){host.close();throw e}
+    }
+    if(!this.#control || this.#control.id!==key)throw Error('Start the preview again.')
+    if(action==='target' && command.length===3 && typeof name==='string' && name.length<=100)
+      return this.#control.request('target|'+Buffer.from(name).toString('base64'))
+    if(action==='group' && command.length===3 && typeof name==='string' &&
+      (!name || /^(?:[A-Za-z_]\w{0,62}\.){0,4}[A-Za-z_]\w{0,62}$/u.test(name)))
+      return this.#control.request('group|'+Buffer.from(name).toString('base64'))
+    if(action==='designer' && command.length===2)return this.#control.request('designer')
+    if(action==='verb' && command.length===3 && /^(?:[0-9]|[12][0-9]|3[01])$/u.test(name))
+      return this.#control.request('verb|'+name)
+    if(action==='refresh')return this.#control.request('refresh')
+    if(action==='key' && typeof name==='string' && /^(?:Up|Down|Left|Right|Enter|Escape|Space|Home|End|Tab)$/u.test(name))
+      return this.#control.request('key|'+name)
+    if(action==='click' && [name,value].every(n=>/^\d{1,4}$/u.test(n)&&Number(n)<4096))
+      return this.#control.request('click|'+name+'|'+value)
+    if(action==='set' && typeof name==='string' && typeof value==='string')
+      return this.#control.request('set|'+Buffer.from(name).toString('base64')+'|'+Buffer.from(value).toString('base64'))
+    throw Error('Invalid live preview action.')
+  }
   #tasks: readonly CodeTask[] = []
   #tasksRoot: string | null = null
   /** `.vscode/tasks.json` env is main-only; it must never cross into renderer state. */
@@ -309,6 +377,37 @@ export class CodeTaskService {
   #taskDiagnostics: readonly CodeTaskDiagnostic[] = []
   #taskNotes: readonly string[] = []
   #detectionGeneration = 0
+  #publishedGeneration = 0
+  #libraryProjects:string[]=[]
+  #packageResults=new Map<string,{root:string;id:string;version:string;expires:number}>()
+  #reviewPackage?:{root:string;project:string;id:string;version:string;expires:number;taskId:string}
+
+  async searchLibraries(query:string,page:number){
+    const root=this.#requireRoot()
+    this.#requireTrustedWorkspace()
+    const result=await searchNuGet(query,page)
+    await this.detect()
+    if(root!==this.#requireRoot())throw Error('Project changed. Search again.')
+    this.#packageResults.clear()
+    const items=result.items.map(item=>{
+      const token=randomUUID()
+      this.#packageResults.set(token,{root,id:item.id,version:item.version,expires:Date.now()+600000})
+      return {...item,token}
+    })
+    return {items,more:result.more,projects:[...this.#libraryProjects]}
+  }
+
+  async reviewLibrary(token:string,project:string){
+    this.#requireTrustedWorkspace()
+    const item=this.#packageResults.get(token)
+    if(!item || item.root!==this.#requireRoot() || item.expires<Date.now() || !this.#libraryProjects.includes(project))
+      throw Error('The search or project changed. Search again.')
+    const taskId='nuget:controls:review:'+token
+    this.#reviewPackage={...item,project,taskId}
+    const state=await this.detect()
+    if(!state.tasks.some(t=>t.id===taskId))throw Error('Already referenced or project changed. Check the project file.')
+    return {taskId}
+  }
   #shuttingDown = false
   readonly #runs = new Map<string, RunInternal>()
   readonly #finishedRuns: CodeTaskRun[] = []
@@ -365,6 +464,7 @@ export class CodeTaskService {
   async detect(): Promise<CodeTasksState> {
     const root = this.#requireRoot()
     const generation = ++this.#detectionGeneration
+    const libraryProjects=new Set<string>()
     const tasks: CodeTask[] = []
     const notes: string[] = []
     const vscodeEnv = new Map<string, Readonly<Record<string, string>>>()
@@ -529,7 +629,7 @@ export class CodeTaskService {
     try {
       const detection = detectProjects(root)
       const suffixFor = (projectRoot: string): string =>
-        projectRoot.length === 0 ? '' : `@${projectRoot}`.slice(0, 60)
+        projectRoot.length === 0 ? '' : projectRoot.length < 60 ? '@' + projectRoot : '@' + projectRoot.slice(0, 38) + '-' + createHash('sha256').update(projectRoot).digest('hex').slice(0, 20)
       const inProject = (projectRoot: string, file: string): string =>
         projectRoot.length === 0 ? file : `${projectRoot}/${file}`
       const cwdOf = (projectRoot: string): string | undefined =>
@@ -542,6 +642,9 @@ export class CodeTaskService {
         if (projects.some((project) => project.root === androidPath && project.buildSystems.includes('gradle'))) continue
         projects.push({ root: androidPath, kind: 'android', name: basename(androidPath || root), manifests: [], buildSystems: ['gradle'], capabilities: { build: true, run: false, test: true, debug: false } })
       }
+      let analysisScan: ReturnType<typeof findNativeAnalysisTools> | undefined
+      let solutionScan: ReturnType<typeof indexSolutions> | undefined
+      const inspections = new Map<string, CodeTask>()
       const engines = new Map<boolean, string | null>()
       for (const project of projects) {
         const suffix = suffixFor(project.root)
@@ -563,6 +666,18 @@ export class CodeTaskService {
             tasks.push(withCwd({id:'deps:install' + suffix, label:'Restore project packages', argv, commandPreview:argv.join(' '), source:'package.json', network:true}))
           } catch { /* Only offer a restore for a recognized project manifest. */ }
         }
+        if(process.platform==='win32'){
+          for(const manifest of project.manifests.filter(name=>/\.csproj$/iu.test(name))){
+            const path=inProject(project.root,manifest)
+            const local=await frameworkPreview(root,path)
+            if(!local)continue
+            const id=createHash('sha256').update(path).digest('hex').slice(0,16)
+            tasks.push(withCwd({id:'dotnet:designer:WinForms:'+id,
+              label:('Render .NET Framework WinForms controls (runs constructors) · '+manifest).slice(0,120),
+              argv:['sxclaw-framework-preview',local],source:'dotnet',
+              commandPreview:('Load '+local+' in the .NET Framework designer process and run control constructors').slice(0,400)}))
+          }
+        }
         const buildSystems = new Set(project.buildSystems)
         if (buildSystems.has('msbuild')) {
           const native = project.kind === 'cpp'
@@ -571,6 +686,7 @@ export class CodeTaskService {
           if (engine) for (const manifest of project.manifests) {
             const path = inProject(project.root, manifest)
             const id = createHash('sha256').update(path).digest('hex').slice(0, 16)
+            for (const entry of evaluationTasks(manifest,id,engine)) inspections.set(entry.id,withCwd(entry))
             if (/\.(csproj|vcxproj)$/iu.test(manifest)) tasks.push(withCwd({
               id: 'msbuild:run:' + id, label: ('Run ' + manifest).slice(0, 120), source: 'compiler',
               argv: [engine, './' + manifest, '-getProperty:TargetPath', '/p:Configuration=Debug', '/nologo', '/nr:false'],
@@ -599,9 +715,13 @@ export class CodeTaskService {
             const source = sources[0]!.name
             const output = source + (process.platform === 'win32' ? '.exe' : '.out')
             const candidates = project.kind === 'c' ? ['gcc', 'clang'] : ['g++', 'clang++']
-            const compiler = candidates.find(name => resolveExecutableOnPath(name, this.#childEnv())) ?? candidates[0]!
+            const env = this.#childEnv()
+            const compiler = candidates.find(name => resolveExecutableOnPath(name, env))
+            const native = compiler ? null : await findNativeCompilerEnvironment(env)
             const linkFlags = process.platform === 'win32' && (compiler === 'gcc' || compiler === 'g++') ? ['-static'] : []
-            const argv = [compiler, '-g', ...linkFlags, './' + source, '-o', './' + output]
+            const argv = native
+              ? [native.compiler,'/nologo','/utf-8','/EHsc','/Z7','/Fo./'+source+'.obj','/Fe./'+output,'./'+source]
+              : [compiler ?? candidates[0]!, '-g', ...linkFlags, './' + source, '-o', './' + output]
             tasks.push(withCwd({ id: 'compile-file:build' + suffix, label: ('Build ' + source).slice(0, 120), source: 'compiler', argv, commandPreview: argv.join(' ').slice(0, 400) }))
           }
         }
@@ -683,11 +803,159 @@ export class CodeTaskService {
               } catch { /* An unreadable project does not create a test task. */ }
             }
             if (!testProject) {
-              testProject = readSolutionModels(root).some((solution) =>
+              solutionScan ??= indexSolutions(root)
+              testProject = (await solutionScan).some((solution) =>
                 (project.root === '' || solution.path.startsWith(`${project.root}/`)) &&
                 solution.projects.some((entry) => entry.testProject))
             }
           } catch { testProject = false }
+          const projectsHere = project.manifests.filter(name => /\.(?:csproj|fsproj|vbproj|slnx?)$/iu.test(name))
+          // dotnet run at a solution-only root has no project to launch.
+          // Offer explicit entry points, keeping the generic ID only when unique.
+          const solutionOnly = projectsHere.some(name => /\.slnx?$/iu.test(name)) &&
+            !projectsHere.some(name => /\.(?:cs|fs|vb)proj$/iu.test(name))
+          const runTasks: CodeTask[] = []
+          if (solutionOnly) {
+            const solutionsHere = new Set(projectsHere.map(name => inProject(project.root, name)))
+            const prefix = project.root ? project.root + '/' : ''
+            const startup = new Set<string>()
+            try {
+              solutionScan ??= indexSolutions(root)
+              for (const solution of await solutionScan) {
+                if (!solutionsHere.has(solution.path)) continue
+                for (const entry of solution.projects) {
+                  if (!entry.exists || entry.testProject || !/^(?:win)?exe$/iu.test(entry.outputType ?? '') ||
+                    !entry.path.startsWith(prefix) || !/\.csproj$/iu.test(entry.path)) continue
+                  const path = './' + entry.path.slice(prefix.length)
+                  if (path.length <= 360 && !path.split('/').includes('..')) startup.add(path)
+                }
+              }
+            } catch { /* An unreadable solution cannot provide a safe startup target. */ }
+            for (const path of startup) {
+              // Keep the whole solution build available. This target asks MSBuild
+              // for the transitive project references of just one executable.
+              const appId = createHash('sha256').update(inProject(project.root,path.slice(2))).digest('hex').slice(0,16)
+              runTasks.push(withCwd({id:'dotnet:focus-restore:'+appId,label:('Restore app + references · '+path.slice(2)).slice(0,120),
+                argv:['dotnet','restore',path],network:true,
+                commandPreview:('dotnet restore '+JSON.stringify(path)).slice(0,400),source:'dotnet'}))
+              runTasks.push(withCwd({id:'dotnet:focus:'+appId,label:('Build app + references · '+path.slice(2)).slice(0,120),
+                argv:['dotnet','build',path,'--no-restore'],
+                commandPreview:('dotnet build '+JSON.stringify(path)+' --no-restore').slice(0,400),source:'dotnet'}))
+
+              const name = startup.size === 1 ? 'dotnet:run' + suffix :
+                'dotnet:run:' + createHash('sha256').update(inProject(project.root, path)).digest('hex').slice(0, 16)
+              runTasks.push(withCwd({ id: name, label: ('Run ' + path.slice(2)).slice(0,120),
+                argv: ['dotnet', 'run', '--no-restore', '--project', path],
+                commandPreview: ('dotnet run --no-restore --project ' + JSON.stringify(path)).slice(0,400), source:'dotnet' }))
+            }
+          } else {
+            runTasks.push(withCwd({ id: ('dotnet:run' + suffix).slice(0,120), label: 'dotnet run', argv: ['dotnet', 'run', '--no-restore'], commandPreview: 'dotnet run --no-restore', source: 'dotnet' }))
+          }
+          const toolEnv = this.#childEnv()
+          const tracer = resolveExecutableOnPath('dotnet-trace', toolEnv)
+          const counters = resolveExecutableOnPath('dotnet-counters', toolEnv)
+          for (const target of projectsHere) {
+            const id = createHash('sha256').update(inProject(project.root, target)).digest('hex').slice(0, 16)
+            if (/\.csproj$/iu.test(target)) {
+              if(process.platform==='win32' && process.arch==='x64' && /^[\w .-]+\.csproj$/iu.test(target)){
+                const projectFile=join(directory,target)
+                const info=await lstat(projectFile).catch(()=>undefined)
+                if(info?.isFile() && info.size<=512000){
+                  const source=await readFile(projectFile,'utf8').catch(()=>'')
+                  const projectXml=source.replace(/<!--[\s\S]*?-->/gu,'')
+                  if(/<Project\s[^>]*Sdk\s*=/iu.test(projectXml)){
+                    // Only reviewed package IDs and versions may become task arguments.
+                    const catalog=[
+                      ['WindowsForms','Guna.UI2.WinForms','2.0.5.1'],
+                      ['WindowsForms','Krypton.Toolkit','110.26.11.334'],
+                      ['WindowsForms','FontAwesome.Sharp','6.6.0'],
+                      ['WPF','MahApps.Metro','2.4.10'],
+                      ['WPF','MaterialDesignThemes','5.2.1']
+                    ] as const
+                    const declared=new Set([...projectXml.matchAll(/<PackageReference\s+[^>]*?\b(?:Include|Update)\s*=\s*["']([^"']+)["']/giu)].map(m=>m[1]!.toLowerCase()))
+                    const projectName=inProject(project.root,target)
+                    if(projectName.length<=1024 && target.length<=240)libraryProjects.add(projectName)
+                    const reviewed=this.#reviewPackage
+                    if(reviewed && reviewed.root===root && reviewed.project===projectName && reviewed.expires>=Date.now()
+                       && !declared.has(reviewed.id.toLowerCase()) && libraryProjects.has(projectName)){
+                      const argv=['dotnet','add','./'+target,'package',reviewed.id,'--version',reviewed.version,'--source','https://api.nuget.org/v3/index.json']
+                      const commandPreview=argv.map(a=>a.includes(' ')?JSON.stringify(a):a).join(' ')
+                      if(commandPreview.length<=400)runTasks.push(withCwd({id:reviewed.taskId,label:('Add '+reviewed.id+' '+reviewed.version).slice(0,120),
+                        argv,commandPreview,source:'dotnet',network:true}))
+                    }
+                    for(const [framework,pkg,version] of catalog){
+                      if(!new RegExp('<Use'+framework+'>\\s*true\\s*</Use'+framework+'>','i').test(projectXml) || declared.has(pkg.toLowerCase()))continue
+                      const argv=['dotnet','add','./'+target,'package',pkg,'--version',version,'--source','https://api.nuget.org/v3/index.json']
+                      runTasks.push(withCwd({id:'nuget:controls:'+id+':'+pkg.toLowerCase(),label:'Add '+pkg+' '+version,
+                        argv,commandPreview:argv.map(a=>a.includes(' ')?JSON.stringify(a):a).join(' ').slice(0,400),source:'dotnet',network:true}))
+                    }
+                  }
+                  if(/<OutputType>\s*Exe\s*<\/OutputType>/iu.test(source) && !/<Use(?:WPF|WindowsForms)>\s*true/iu.test(source)){
+                    const output='./bin/SXCLAW-AOT/'+target.slice(0,-7)
+                    const argv=['dotnet','publish','./'+target,'-c','Debug','-r','win-x64','-p:PublishAot=true','-p:DebugSymbols=true','-o',output]
+                    runTasks.push(withCwd({id:'dotnet:aot:'+id,label:('Publish NativeAOT Debug · '+target).slice(0,120),
+                      argv,commandPreview:argv.map(a=>a.includes(' ')?JSON.stringify(a):a).join(' ').slice(0,400),source:'dotnet',network:true}))
+                  }
+                }
+              }
+              // Direct launches never re-enter MSBuild. Only expose a previously
+              // built workspace executable and keep rebuild-and-run as the default.
+              const projectPath = inProject(project.root, target)
+              try {
+                const artifact = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:true})
+                if (artifact.ok && !artifact.artifact.stale) {
+                  const absolute = resolve(root,artifact.artifact.dll)
+                  const relativeDll = relative(directory,absolute).replace(/\\/gu,'/')
+                  const local = './' + relativeDll
+                  if (!isAbsolute(relativeDll) && relativeDll.startsWith('bin/Debug/') && existsSync(absolute.replace(/\.dll$/iu,'.runtimeconfig.json')) && local.length <= 240) {
+                    runTasks.push(withCwd({id:'dotnet:built:'+id,label:('Run last Debug build · '+target).slice(0,120),
+                      argv:['dotnet',local],commandPreview:'dotnet '+JSON.stringify(local),source:'dotnet'}))
+                    if(process.platform==='win32' && existsSync(absolute.replace(/\.dll$/iu,'.deps.json'))){
+                      const readMetadata=async(path:string)=>{
+                        const file=await lstat(path)
+                        if(!file.isFile()||file.size>512000 || (await realpath(path)).toLowerCase()!==resolve(path).toLowerCase())return ''
+                        return readFile(path,'utf8')
+                      }
+                      const config=await readMetadata(absolute.replace(/\.dll$/iu,'.runtimeconfig.json'))
+                      const csproj=await readMetadata(join(directory,target))
+                      if(config.includes('Microsoft.WindowsDesktop.App')){
+                        for(const mode of ['WinForms','WPF']){
+                          if(!(mode==='WinForms'?/<UseWindowsForms>\s*true\s*<\/UseWindowsForms>/iu:/<UseWPF>\s*true\s*<\/UseWPF>/iu).test(csproj))continue
+                          runTasks.push(withCwd({id:'dotnet:designer:'+mode+':'+id,
+                            label:('Render '+mode+' controls (runs constructors) · '+target).slice(0,120),
+                            argv:['dotnet','exec',local],source:'dotnet',
+                            commandPreview:('Run compiled '+mode+' control constructors from '+local+' using the SXCLAW capture host').slice(0,400)}))
+                        }
+                      }
+                    }
+                    if (counters && counters.length <= 390) {
+                      const output = 'runtime-' + randomUUID() + '.counters.json'
+                      const argv = [counters,'collect','--format','json','--refresh-interval','1','--counters','System.Runtime',
+                        '--output',output,'--','dotnet',local]
+                      runTasks.push(withCwd({id:'dotnet:counters:'+id,label:('Profile .NET memory and GC · '+target).slice(0,120),
+                        argv,commandPreview:('dotnet-counters '+argv.slice(1).map(arg=>JSON.stringify(arg)).join(' ')).slice(0,400),source:'dotnet'}))
+                    }
+                    if (tracer && tracer.length <= 390) {
+                      const argv = [tracer,'collect','--format','Speedscope','--profile','dotnet-sampled-thread-time,dotnet-common','--','dotnet',local]
+                      runTasks.push(withCwd({id:'dotnet:trace:'+id,label:('Profile .NET threads · '+target).slice(0,120),
+                        argv,commandPreview:('dotnet-trace '+argv.slice(1).map(arg=>JSON.stringify(arg)).join(' ')).slice(0,400),source:'dotnet'}))
+                    }
+                  }
+                }
+              } catch { /* Missing, conflicting or inaccessible outputs must never prevent a normal build. */ }
+            }
+            for (const entry of evaluationTasks(target,id)) inspections.set(entry.id,withCwd(entry))
+            const argv = ['dotnet', 'restore', './' + target]
+            tasks.push(withCwd({ id: 'nuget:restore:' + id, label: ('Restore packages for ' + target).slice(0,120),
+              argv, commandPreview: argv.map(arg => JSON.stringify(arg)).join(' ').slice(0,400), source: 'dotnet', network: true }))
+          }
+          if (existsSync(join(directory, 'packages.lock.json'))) {
+            for (const target of projectsHere.filter(name => /\.(?:csproj|fsproj|vbproj)$/iu.test(name))) {
+              const id = createHash('sha256').update(inProject(project.root, target)).digest('hex').slice(0,16)
+              tasks.push(withCwd({ id: 'nuget:locked:' + id, label: ('Restore locked packages for ' + target).slice(0,120),
+                argv: ['dotnet','restore','./' + target,'--locked-mode'], commandPreview: ('dotnet restore ' + JSON.stringify('./' + target) + ' --locked-mode').slice(0,400), source: 'dotnet', network: true }))
+            }
+          }
           // Detected tasks never perform an implicit NuGet restore. The project
           // tools surface offers an explicit, warned Restore action instead.
           tasks.push(
@@ -695,7 +963,7 @@ export class CodeTaskService {
             withCwd({ id: `dotnet:build${suffix}`.slice(0, 120), label: 'dotnet build', argv: ['dotnet', 'build', '--no-restore'], commandPreview: 'dotnet build --no-restore', source: 'dotnet' }),
             withCwd({ id: `dotnet:build-release${suffix}`.slice(0, 120), label: 'dotnet build (Release)', argv: ['dotnet', 'build', '--configuration', 'Release', '--no-restore'], commandPreview: 'dotnet build --configuration Release --no-restore', source: 'dotnet' }),
             ...(testProject ? [withCwd({ id: `dotnet:test${suffix}`.slice(0, 120), label: 'dotnet test', argv: ['dotnet', 'test', '--no-restore'], commandPreview: 'dotnet test --no-restore', source: 'dotnet' })] : []),
-            withCwd({ id: `dotnet:run${suffix}`.slice(0, 120), label: 'dotnet run', argv: ['dotnet', 'run', '--no-restore'], commandPreview: 'dotnet run --no-restore', source: 'dotnet' })
+            ...runTasks
           )
         }
 
@@ -717,12 +985,51 @@ export class CodeTaskService {
         }
 
         if (buildSystems.has('cmake')) {
+          const folder = join(root, project.root)
+          const configure = ['cmake', '-S', '.', '-B', 'build']
+          const manifest = existsSync(join(folder, 'vcpkg.json'))
+          if (manifest) {
+            const env = this.#childEnv()
+            const program = resolveExecutableOnPath('vcpkg', env)
+            const msbuild = !env.VCPKG_ROOT && !program ? await findMSBuild(true) : null
+            const candidates = [env.VCPKG_ROOT, program && dirname(program), msbuild && resolve(dirname(msbuild), '../../../VC/vcpkg')]
+            const install = candidates.find(path => path && isAbsolute(path) && existsSync(join(path, 'scripts/buildsystems/vcpkg.cmake')))
+            if (install) configure.push('-DCMAKE_TOOLCHAIN_FILE=' + join(install, 'scripts/buildsystems/vcpkg.cmake'))
+            const executable = install ? join(install, process.platform === 'win32' ? 'vcpkg.exe' : 'vcpkg') : program
+            tasks.push(withCwd({ id: 'vcpkg:restore' + suffix, label: 'Restore vcpkg manifest packages',
+              argv: [executable || 'vcpkg', 'install', '--x-install-root=build/vcpkg_installed'],
+              commandPreview: 'vcpkg install --x-install-root=build/vcpkg_installed', source: 'cmake', network: true }))
+          }
+          if (existsSync(join(folder, 'conanfile.txt')) || existsSync(join(folder, 'conanfile.py'))) {
+            tasks.push(withCwd({ id: 'conan:restore' + suffix, label: 'Install Conan project dependencies',
+              argv: ['conan','install','.','--output-folder=build/conan','--build=missing'],
+              commandPreview: 'conan install . --output-folder=build/conan --build=missing', source: 'cmake', network: true }))
+          }
           tasks.push(
-            withCwd({ id: `cmake:configure${suffix}`.slice(0, 120), label: 'cmake configure', argv: ['cmake', '-S', '.', '-B', 'build'], commandPreview: 'cmake -S . -B build', source: 'cmake' }),
-            withCwd({ id: `cmake:build${suffix}`.slice(0, 120), label: 'cmake build', argv: ['cmake', '--build', 'build'], commandPreview: 'cmake --build build', source: 'cmake', dependsOn: ['cmake:configure' + suffix] }),
-            withCwd({ id: `cmake:build-release${suffix}`.slice(0, 120), label: 'cmake build (Release)', argv: ['cmake', '--build', 'build', '--config', 'Release'], commandPreview: 'cmake --build build --config Release', source: 'cmake', dependsOn: ['cmake:configure' + suffix] }),
+            withCwd({ id: `cmake:configure${suffix}`.slice(0, 120), label: 'cmake configure', argv: configure, commandPreview: configure.map(arg => arg.includes(' ') ? JSON.stringify(arg) : arg).join(' '), source: 'cmake', ...(manifest ? { network: true } : {}) }),
+            withCwd({ id: `cmake:build${suffix}`.slice(0, 120), label: 'cmake build', argv: ['cmake', '--build', 'build'], commandPreview: 'cmake --build build', source: 'cmake', ...(manifest ? { network: true } : {}), dependsOn: ['cmake:configure' + suffix] }),
+            withCwd({ id: `cmake:build-release${suffix}`.slice(0, 120), label: 'cmake build (Release)', argv: ['cmake', '--build', 'build', '--config', 'Release'], commandPreview: 'cmake --build build --config Release', source: 'cmake', ...(manifest ? { network: true } : {}), dependsOn: ['cmake:configure' + suffix] }),
             withCwd({ id: `cmake:test${suffix}`.slice(0, 120), label: 'ctest', argv: ['ctest', '--test-dir', 'build', '--output-on-failure'], commandPreview: 'ctest --test-dir build --output-on-failure', source: 'cmake' })
           )
+          if (existsSync(join(folder,'src','sxclaw_trace.hpp')) || existsSync(join(folder,'src','sxclaw_windows.hpp'))) {
+            const argv = ['cmake','--build','build','--target','sxclaw_profile']
+            tasks.push(withCwd({id:('cmake:profile'+suffix).slice(0,120),
+              label:'Profile native scopes · build and run', argv,commandPreview:argv.join(' '),source:'cmake',
+              ...(manifest ? {network:true}:{}),dependsOn:['cmake:configure'+suffix]}))
+          }
+          if (existsSync(join(folder,'src','sxclaw_windows.hpp'))) {
+            const cmakeFile=join(folder,'CMakeLists.txt')
+            const cmakeInfo=await lstat(cmakeFile).catch(()=>undefined)
+            if(cmakeInfo?.isFile() && cmakeInfo.size<=512000 &&
+               /^\s*add_custom_target\s*\(\s*sxclaw_replay\b/imu.test(await readFile(cmakeFile,'utf8').catch(()=>''))){
+              const argv=['cmake','--build','build','--target','sxclaw_replay']
+              tasks.push(withCwd({id:('cmake:replay'+suffix).slice(0,120),label:'Replay GPU workload · build and run',
+                argv,commandPreview:argv.join(' '),source:'cmake',...(manifest?{network:true}:{}),dependsOn:['cmake:configure'+suffix]}))
+            }
+          }
+          analysisScan ??= findNativeAnalysisTools()
+          const analysis = await analysisScan
+          if (analysis) for (const task of analysisTasks(analysis, suffix, configure, manifest)) tasks.push(withCwd(task))
         }
 
         const wrapperName = process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'
@@ -797,23 +1104,26 @@ export class CodeTaskService {
           }
         }
       }
+      // Optional inspections cannot displace ordinary build/run tasks.
+      for (const item of inspections.values()) {
+        if (tasks.length >= 513) break
+        tasks.push(item)
+      }
     } catch { /* Detection failure never invents tasks. */ }
-    if (generation === this.#detectionGeneration && root === this.#options.getWorkspaceRoot()) {
-      this.#tasks = tasks.slice(0, 64)
+    // A filesystem watcher can start a second scan between a build and its
+    // preview request. Return the latest *completed* snapshot in this workspace.
+    // An older scan may never overwrite a newer completed scan.
+    if (generation > this.#publishedGeneration && root === this.#options.getWorkspaceRoot()) {
+      this.#publishedGeneration = generation
+      this.#libraryProjects=[...libraryProjects].sort()
+      if (tasks.length > 512) notes.push('Showing the first 512 tasks. Open a specific project folder for additional tasks.')
+      this.#tasks = tasks.slice(0, 512)
       this.#vscodeTaskEnv = vscodeEnv
       this.#vscodeTaskMeta = vscodeMeta
       this.#taskNotes = notes.slice(0, 50)
       this.#tasksRoot = root
     }
-    const state = this.getState()
-    // Only the newest concurrent detection may PUBLISH its list, but a caller that lost
-    // that race must still see a real snapshot. Returning the still-empty cache made
-    // simultaneous first launches (parallel test suites, two task runs) fail with
-    // E-TASK-UNKNOWN even though detection had just succeeded.
-    if (state.tasks.length === 0 && root === this.#options.getWorkspaceRoot()) {
-      return { ...state, tasks: tasks.slice(0, 64) }
-    }
-    return state
+    return this.getState()
   }
 
   // --- Dependency graph ----------------------------------------------------
@@ -904,7 +1214,13 @@ export class CodeTaskService {
       throw new CodeTaskError('E-TASK-WORKSPACE-CHANGED', 'The workspace changed before launch. Detect tasks again.')
     }
     this.#requireTrustedWorkspace()
-    this.#validateGraph(rootTaskId, state.tasks)
+    if (options.reviewedTask && JSON.stringify(options.reviewedTask) !== JSON.stringify(state.tasks.find(task => task.id === rootTaskId))) {
+      throw new CodeTaskError('E-TASK-CHANGED', 'The reviewed task changed. Review the new command before running it.')
+    }
+    const graph = this.#validateGraph(rootTaskId, state.tasks)
+    if (options.reviewedGraph && options.reviewedGraph.some(item => JSON.stringify(graph.get(item.id)) !== JSON.stringify(item))) {
+      throw new CodeTaskError('E-TASK-CHANGED', 'A dependency changed since approval. Review the new task graph.')
+    }
     const started = new Map<string, Promise<GraphNodeResult>>()
     const backgrounds = new Set<string>()
     /** Read through a call so TypeScript does not treat an earlier check as final. */
@@ -914,7 +1230,7 @@ export class CodeTaskService {
       const existing = started.get(taskId)
       if (existing !== undefined) return existing
       const promise = (async (): Promise<GraphNodeResult> => {
-        const task = this.#validateGraph(rootTaskId, state.tasks).get(taskId)
+        const task = graph.get(taskId)
         if (task === undefined) throw new CodeTaskError('E-TASK-UNKNOWN', 'A dependency task no longer exists.')
         if (aborted()) throw new CodeTaskError('E-TASK-ABORTED', 'The run was cancelled before it started.')
 
@@ -950,6 +1266,7 @@ export class CodeTaskService {
             {
               ...(signal === undefined ? {} : { signal }),
               readyTimeoutMs: options.readinessTimeoutMs ?? 45_000,
+              reviewedTask: task,
               ...(options.allowShell === true ? { allowShell: true } : {}),
               ...(options.allowNetwork === true ? { allowNetwork: true } : {})
             }
@@ -974,7 +1291,7 @@ export class CodeTaskService {
           signal,
           task.id === rootTaskId ? overrides : undefined,
           task.id === rootTaskId ? onOutput : undefined,
-          options
+          { ...options, reviewedTask: task }
         )
         return { task, completion, readiness: null }
       })()
@@ -1305,6 +1622,137 @@ export class CodeTaskService {
     return (await this.#startRunConfig(id)).run
   }
 
+  #kernel: { dir: string; path: string; entry: RunInternal; python:string } | undefined
+  #executing = false
+  readonly #kernelCleanup = new Set<Promise<void>>()
+  #kernelEpoch = 0
+  #notebookInterpreter: {root:string;path:string;python:string} | undefined
+
+  // Environment discovery can reorder PATH during a session. Keep the last
+  // working interpreter for this notebook across reset and Run current file.
+  // Explicit toolchain selections take precedence. Never cache the task env.
+  #notebookLaunch(root:string,path:string) {
+    const env=this.#childEnv()
+    const previous=this.#notebookInterpreter
+    const pinned=env[toolchainExecutableKey('python')]
+    const prior=previous?.root===root && previous.path===path && existsSync(previous.python) ? previous.python : undefined
+    const python=(pinned?undefined:prior) ?? resolveExecutableOnPath('python',env)
+    if(!python || !isAbsolute(python))throw new CodeTaskError('E-NOTEBOOK-PYTHON','Select a Python interpreter with jupyter_client, ipykernel and nbconvert installed.')
+    const key=Object.keys(env).find(k=>k.toUpperCase()==='PATH') ?? 'PATH'
+    env[key]=dirname(python)+(process.platform==='win32'?';':':')+(env[key] ?? '')
+    return {python,env}
+  }
+  #runningNotebook: { path: string; interrupt: boolean } | undefined
+
+  stopNotebook(): void {
+    this.#kernelEpoch++
+    const current = this.#kernel
+    this.#kernel = undefined
+    if (current) this.#requestStop(current.entry,'stopped')
+  }
+
+  async notebook(input: CodeNotebookInput, read: (path:string)=>Promise<{hash:string; content:string}>) {
+    if (input.action === 'stop') {
+      if (!this.#kernel || this.#kernel.path === input.path) this.stopNotebook()
+      return {status:'stopped',text:''}
+    }
+    this.#requireLaunchable()
+    if (input.action === 'interrupt') {
+      const active = this.#runningNotebook
+      if (!active || active.path !== input.path) throw new CodeTaskError('E-NOTEBOOK-IDLE','No active cell to interrupt.')
+      active.interrupt = true
+      return {status:'interrupting',text:''}
+    }
+    if (this.#executing) throw new CodeTaskError('E-NOTEBOOK-BUSY','A cell is already running in this window.')
+    if (!input.path.toLowerCase().endsWith('.ipynb')) throw new CodeTaskError('E-NOTEBOOK-FILE','Select a Python notebook.')
+    if (this.#kernel && this.#kernel.path !== input.path) {
+      throw new CodeTaskError('E-NOTEBOOK-ACTIVE','Stop the active notebook kernel in Tasks before switching notebooks.')
+    }
+    const root = this.#requireRoot()
+    const epoch = this.#kernelEpoch
+    const verify = () => {
+      this.#requireLaunchable()
+      if (this.#kernelEpoch !== epoch || this.#requireRoot() !== root) throw new CodeTaskError('E-NOTEBOOK-STOP','The notebook session ended.')
+    }
+    this.#executing = true
+    const running = { path: input.path, interrupt: false }
+    this.#runningNotebook = running
+    try {
+      const file = await read(input.path)
+      if (file.hash !== input.hash) throw new CodeTaskError('E-NOTEBOOK-CONFLICT','Reopen the notebook. The saved file changed.')
+      const book = JSON.parse(file.content)
+      const cell = book?.cells?.[input.index]
+      if (book?.nbformat !== 4 || !Array.isArray(book.cells) || cell?.cell_type !== 'code' ||
+          (book.metadata?.kernelspec?.language ?? 'python').toLowerCase() !== 'python')
+        throw new CodeTaskError('E-NOTEBOOK-CELL','Choose a Python code cell in a version 4 notebook.')
+      const source = Array.isArray(cell.source) ? cell.source.join('') : cell.source
+      if (typeof source !== 'string' || source.length > 512000) throw new CodeTaskError('E-NOTEBOOK-LIMIT','Choose a code cell under 512,000 characters.')
+      verify()
+      if (!this.#kernel) {
+        const dir = await mkdtemp(join(tmpdir(),'sxclaw-kernel-'))
+        try {
+          const {python,env}=this.#notebookLaunch(root,input.path)
+          const script = join(dir,'driver.py')
+          await writeFile(script,notebookDriver,{flag:'wx',mode:0o600})
+          verify()
+          const entry = await this.#launch({
+            taskId:'notebook:'+randomUUID(),label:('Python kernel · '+basename(input.path)).slice(0,120),
+            cwd:dirname(resolve(root,input.path)),env,argv:[python,'-u','-I',script],beforeSpawn:async()=>verify()
+          })
+          const session = {dir,entry,path:input.path,python}
+          const cleanup = entry.completion.then(() => {
+            if (this.#kernel === session) this.#kernel = undefined
+            return rm(dir,{recursive:true,force:true,maxRetries:5})
+          }).catch(()=>undefined)
+          this.#kernelCleanup.add(cleanup)
+          void cleanup.then(() => this.#kernelCleanup.delete(cleanup))
+          if (epoch !== this.#kernelEpoch) { this.#requestStop(entry,'stopped'); verify() }
+          this.#kernel = session
+        } catch (error) {
+          await rm(dir,{recursive:true,force:true,maxRetries:5}).catch(()=>undefined)
+          throw error
+        }
+      }
+      const session = this.#kernel
+      const { dir, entry } = session
+      try {
+        await unlink(join(dir,'interrupt')).catch(()=>undefined)
+        await writeFile(join(dir,'request.tmp'),JSON.stringify(source),{flag:'wx',mode:0o600})
+        verify()
+        await rename(join(dir,'request.tmp'),join(dir,'request.json'))
+        const result = join(dir,'answer.json')
+        const limit = Date.now()+300_000
+        while (Date.now()<limit) {
+          verify()
+          if (this.#kernel !== session || !this.#runs.has(entry.run.id)) {
+            throw new CodeTaskError('E-NOTEBOOK-EXIT','Python kernel stopped. Check Tasks and install jupyter_client and ipykernel in the selected Python environment.')
+          }
+          if (running.interrupt && !existsSync(result)) {
+            running.interrupt = false
+            await writeFile(join(dir,'interrupt'),'',{flag:'wx'}).catch(error => {
+              if (error.code !== 'EEXIST') throw error
+            })
+          }
+          if (existsSync(result)) {
+            const stats = await lstat(result)
+            if (!stats.isFile() || stats.nlink !== 1 || stats.size > 2000000) throw new CodeTaskError('E-NOTEBOOK-OUTPUT','Cell output exceeds the preview limit.')
+            const data:unknown = JSON.parse(await readFile(result,'utf8'))
+            await unlink(result)
+            verify()
+            this.#notebookInterpreter={root,path:input.path,python:session.python}
+            return data
+          }
+          await new Promise(resolve=>setTimeout(resolve,100))
+        }
+        throw new CodeTaskError('E-NOTEBOOK-TIMEOUT','Cell stopped after five minutes. Start a new kernel to retry.')
+      } catch (error) {
+        if (this.#kernel === session) this.stopNotebook()
+        throw error
+      }
+    } finally { this.#runningNotebook = undefined; this.#executing = false }
+  }
+
+
   /**
    * "Run current file" (E14.1): the exact file the user is editing, launched through
    * the SAME managed child lifecycle, trust gate, composed environment and bounded
@@ -1336,21 +1784,39 @@ export class CodeTaskService {
     }
     verifyWorkspace()
     const extension = extname(absolute).toLowerCase()
+    if (extension === '.ipynb') {
+      const {python,env}=this.#notebookLaunch(root,normalized)
+      const resultFile = `executed-${randomUUID()}.ipynb`
+      const entry = await this.#launch({
+        taskId: `file:${normalized}`.slice(0, 120),
+        label: `Run notebook ${basename(absolute)}`.slice(0, 120),
+        env,argv: [python, '-I', '-m', 'nbconvert', '--execute', '--to', 'notebook', '--output', resultFile, '--output-dir', dirname(absolute), absolute],
+        cwd: dirname(absolute),
+        beforeSpawn: async () => verifyWorkspace()
+      })
+      return entry.run
+    }
     if (['.c', '.cpp', '.cc', '.cxx'].includes(extension)) {
       const env = this.#childEnv()
       const candidates = extension === '.c' ? ['gcc', 'clang'] : ['g++', 'clang++']
-      const compiler = candidates.map(name => resolveExecutableOnPath(name, env)).find(Boolean)
-      if (!compiler) throw new CodeTaskError('E-TASK-COMPILER-MISSING', `Install or locate ${candidates.join(' or ')} in Languages to compile ${basename(absolute)}.`)
+      const portable = candidates.map(name => resolveExecutableOnPath(name, env)).find(Boolean)
+      const native = portable ? null : await findNativeCompilerEnvironment(env)
+      const compiler = portable ?? native?.compiler
+      if (!compiler) throw new CodeTaskError('E-TASK-COMPILER-MISSING', 'Install '+candidates.join(' or ')+
+        (process.platform==='win32' ? ' or the MSVC x64 C++ workload with a Windows SDK' : '')+' to compile '+basename(absolute)+'.')
       const dir = await mkdtemp(join(tmpdir(), 'sxclaw-native-'))
       const binary = join(dir, process.platform === 'win32' ? 'program.exe' : 'program')
       const cleanup = async () => {
+        if (native) await unlink(join(dir,'program.obj')).catch(() => undefined)
         await unlink(binary).catch(() => undefined)
         await rmdir(dir).catch(() => undefined)
       }
       try {
         verifyWorkspace()
         const spec = { cwd: dirname(absolute), env, beforeSpawn: async () => verifyWorkspace() }
-        const compile = await this.#launch({ ...spec, taskId: `compile-file:${inside}`.slice(0, 120), label: `Compile ${basename(absolute)}`.slice(0, 120), argv: [compiler, '-g', absolute, '-o', binary] })
+        const compile = await this.#launch({ ...spec, ...(native ? {env:native.env,cwd:dir} : {}), taskId: `compile-file:${inside}`.slice(0, 120), label: `Compile ${basename(absolute)}`.slice(0, 120), argv: native
+          ? [compiler,'/nologo','/utf-8','/EHsc','/Z7','/FC','/Fo'+join(dir,'program.obj'),'/Fe'+binary,absolute]
+          : [compiler, '-g', absolute, '-o', binary] })
         const built = await compile.completion
         if (built.run.state !== 'passed') {
           await cleanup()
@@ -1547,6 +2013,9 @@ export class CodeTaskService {
     this.#requireLaunchable()
     const task = state.tasks.find((candidate) => candidate.id === taskId)
     if (task === undefined) throw new CodeTaskError('E-TASK-UNKNOWN', 'No detected task with that id exists.')
+    if (options.reviewedTask && JSON.stringify(task) !== JSON.stringify(options.reviewedTask)) {
+      throw new CodeTaskError('E-TASK-CHANGED', 'The reviewed task changed before launch.')
+    }
     if (task.shell === true && options.allowShell !== true) {
       throw new CodeTaskError(
         'E-TASK-SHELL-APPROVAL',
@@ -1582,7 +2051,48 @@ export class CodeTaskService {
     }
     let env = sanitiseEnv({ ...selectedEnvironment, ...envOverrides })
     let argv = [...task.argv, ...extraArgs]
+    if (task.source==='compiler' && task.id.startsWith('compile-file:build') && /[\\/]cl\.exe$/iu.test(task.argv[0]!)) {
+      const native=await findNativeCompilerEnvironment(selectedEnvironment)
+      if(!native || native.compiler!==task.argv[0]) throw new CodeTaskError('E-TASK-COMPILER-MISSING','MSVC changed. Refresh Tasks or select the C++ workload again.')
+      env=sanitiseEnv(native.env)
+    }
     let beforeSpawn: (() => Promise<void>) | undefined
+    if (/^dotnet:(?:built|trace|counters|designer):/u.test(task.id) && task.source === 'dotnet') {
+      if (extraArgs.length) throw new CodeTaskError('E-DOTNET-ARTIFACT','Run the reviewed output without extra arguments.')
+      beforeSpawn = async () => {
+        this.#requireTrustedWorkspace()
+        if (root !== this.#options.getWorkspaceRoot()) throw new CodeTaskError('E-DOTNET-ARTIFACT','The workspace changed.')
+        const projectPath = readdirSync(cwd).filter(file=>/\.csproj$/iu.test(file)).map(file=>relative(root,join(cwd,file)).replace(/\\/gu,'/'))
+          .find(path=>task.id.endsWith(':'+createHash('sha256').update(path).digest('hex').slice(0,16)))
+        if (!projectPath) throw new CodeTaskError('E-DOTNET-ARTIFACT','Refresh Tasks and rebuild this project.')
+        if(task.id.startsWith('dotnet:designer:WinForms:') && task.argv[0]==='sxclaw-framework-preview'){
+          if(await frameworkPreview(root,projectPath)!==task.argv.at(-1))
+            throw new CodeTaskError('E-DOTNET-ARTIFACT','The .NET Framework form changed. Rebuild Debug before previewing it.')
+          return
+        }
+        const current = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:true})
+        if (!current.ok || current.artifact.stale || resolve(root,current.artifact.dll)!==resolve(cwd,task.argv.at(-1)!) ||
+          !existsSync(resolve(root,current.artifact.dll).replace(/\.dll$/iu,'.runtimeconfig.json')) ||
+          relative(await realpath(cwd),await realpath(resolve(root,current.artifact.dll))).replace(/\\/gu,'/')!==task.argv.at(-1)!.slice(2))
+          throw new CodeTaskError('E-DOTNET-ARTIFACT','The Debug output changed or is stale. Build the project and refresh Tasks first.')
+      }
+    }
+    if (task.id.startsWith('dotnet:designer:') && beforeSpawn) {
+      await beforeSpawn()
+      const host=await prepareCapture(task.id.startsWith('dotnet:designer:WinForms:'))
+      try {
+        const dll=task.argv.at(-1)!
+        const child=await this.#launch({
+          taskId,label:task.label,cwd,env,beforeSpawn,
+          argv:task.argv[0]==='sxclaw-framework-preview' ? [host.path,dll,task.id] :
+            ['dotnet','exec','--runtimeconfig',dll.replace(/\.dll$/iu,'.runtimeconfig.json'),
+            '--depsfile',dll.replace(/\.dll$/iu,'.deps.json'),host.path,dll,task.id],
+          ...(signal===undefined?{}:{signal}),...(lease==null?{}:{lease})
+        })
+        void child.completion.then(host.cleanup,host.cleanup)
+        return child
+      }catch(error){await host.cleanup();throw error}
+    }
     if (task.id.startsWith('msbuild:run:') && task.source === 'compiler') {
       if (extraArgs.length) throw new CodeTaskError('E-TASK-MSBUILD', 'This launch uses the output path declared by the project.')
       const query = await this.#launch({ taskId: task.id + ':target', label: 'Locate built executable', argv: task.argv,
@@ -1974,8 +2484,9 @@ export class CodeTaskService {
    * run timeout remain attached until exit, even after readiness was returned.
    * A readiness timeout terminates the tree and reports its actual final state. */
   async runUntilReady(taskId: string, ready: (output: string) => boolean,
-    options: { signal?: AbortSignal; readyTimeoutMs?: number; allowShell?: boolean; allowNetwork?: boolean } = {}): Promise<Readiness> {
+    options: { signal?: AbortSignal; reviewedTask?: CodeTask; readyTimeoutMs?: number; allowShell?: boolean; allowNetwork?: boolean } = {}): Promise<Readiness> {
     const entry = await this.#start(taskId, options.signal, undefined, undefined, {
+      ...(options.reviewedTask ? {reviewedTask: options.reviewedTask} : {}),
       ...(options.allowShell === undefined ? {} : { allowShell: options.allowShell }),
       ...(options.allowNetwork === undefined ? {} : { allowNetwork: options.allowNetwork })
     })
@@ -2018,8 +2529,12 @@ export class CodeTaskService {
   /** Backward compatible for fire-and-forget owners; awaitable for orderly quit. */
   async shutdown(): Promise<void> {
     this.#shuttingDown = true
+    this.#controlEpoch++
+    this.#control?.close()
+    this.#kernelEpoch++
     const entries = [...this.#runs.values()]
     for (const entry of entries) this.#requestStop(entry, 'shutdown')
     await Promise.all(entries.map((entry) => entry.completion))
+    await Promise.all(this.#kernelCleanup)
   }
 }

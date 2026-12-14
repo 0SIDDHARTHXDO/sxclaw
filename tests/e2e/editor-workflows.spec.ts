@@ -86,7 +86,7 @@ test('Run current file uses the focused split and saves its actual buffer', asyn
       await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
     }
     const secondary = page.locator('.code-split-pane .monaco-editor')
-    await page.getByText('Context and reasoning', {exact:true}).click()
+    await page.getByText('Attach context', {exact:true}).click()
     const selection = page.getByRole('button', { name: '@selection', exact: true })
     await secondary.click()
     await page.keyboard.press('Control+Home')
@@ -160,10 +160,26 @@ test('syntax colours, typed waves, split focus, and a reserved-character filenam
     await page.keyboard.press('Control+End')
     await page.keyboard.type('# moving water')
     const motion = await secondary.locator('.sx-current-wave').evaluate(async element => {
+      const animation = element.getAnimations()[0]
+      if (!animation) throw new Error('Typing did not start the editor wave')
+      await animation.ready
       const start = getComputedStyle(element).transform
-      await new Promise(resolve => setTimeout(resolve, 140))
+      // Sample painted frames. A timer can fire before the compositor starts on a busy host.
+      const deadline = performance.now() + 800
+      do {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+      } while (performance.now() < deadline &&
+        (getComputedStyle(element).transform === start || Number(animation.currentTime) < 100))
       return {start, end:getComputedStyle(element).transform, animations:element.getAnimations().length}
     })
+    const ribbon = secondary.locator('.sx-editor-current')
+    const origin = () => ribbon.evaluate(node => node.style.getPropertyValue('--sx-wave-origin'))
+    const firstOrigin = await origin()
+    expect(firstOrigin).toMatch(/%$/)
+    await page.keyboard.type('!')
+    await expect.poll(() => secondary.locator('.sx-caret-wake').evaluate(el => el.getAnimations().length)).toBe(1)
+    await expect.poll(origin).not.toBe(firstOrigin)
+    await page.keyboard.press('Backspace')
     expect(motion.animations).toBe(1)
     expect(motion.start).not.toBe(motion.end)
     await page.keyboard.press('Control+s')
@@ -173,6 +189,7 @@ test('syntax colours, typed waves, split focus, and a reserved-character filenam
     await expect(page.locator('html')).toHaveAttribute('data-motion','reduced')
     await page.keyboard.type(' quietly')
     expect(await secondary.locator('.sx-current-wave').evaluate(el => el.getAnimations().length)).toBe(0)
+    await expect(secondary.locator('.sx-caret-wake')).toBeHidden()
     await page.keyboard.press('Control+s')
     await expect.poll(() => readFile(join(workspace,'sample#one.py'),'utf8')).toContain('moving water quietly')
   } finally {

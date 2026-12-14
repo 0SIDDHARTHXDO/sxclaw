@@ -1,3 +1,4 @@
+import { gatewayProtocol, gatewayUrl, type GatewayProtocol } from './gateway-url'
 import { ModelCapabilityCheck } from './ModelCapabilityCheck'
 import { NativeSelect } from '../primitives/Select'
 import type { ModelMetadata, Provider, ProviderKind, ModelReasoningCapabilities } from '@openassist/shared-contracts'
@@ -43,12 +44,16 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
   const [editingId, setEditingId] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
+  const [protocol, setProtocol] = useState<GatewayProtocol>('chat/completions')
+  const endpointUrl = selected?.kind === 'custom' || selected?.kind === 'local'
+    ? gatewayUrl(baseUrl, protocol) : baseUrl.trim()
   const [apiKey, setApiKey] = useState('')
   const [defaultModel, setDefaultModel] = useState('')
   const [enabled, setEnabled] = useState(true)
   const [reasoningOverride, setReasoningOverride] = useState<ModelReasoningCapabilities | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<OpError<ProviderOp> | null>(null)
+  const [switching, setSwitching] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [checkingProvider, setCheckingProvider] = useState<string | null>(null)
   const [connectionStatus, setConnectionStatus] = useState<Record<string, string>>({})
@@ -100,13 +105,14 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
     window.addEventListener('openassist:providers-changed', changed)
     return () => { refreshVersion.current++; dialogVersion.current++; previewVersion.current++; window.removeEventListener('openassist:providers-changed', changed) }
   }, [])
-  useEffect(() => { previewVersion.current++; setPreviewStatus(null); setPreviewModels([]); setPreviewing(false) }, [selected, editingId, label, baseUrl, apiKey])
+  useEffect(() => { previewVersion.current++; setPreviewStatus(null); setPreviewModels([]); setPreviewing(false) }, [selected, editingId, label, baseUrl, apiKey, protocol])
 
   const openSetup = (option: (typeof providerOptions)[number]): void => {
     dialogVersion.current++; previewVersion.current++; setPreviewModels([]); setPreviewing(false); setBusy(false)
     setSelected(option)
     setEditingId(null)
     setLabel(optionLabel(option))
+    setProtocol('chat/completions')
     setBaseUrl(option.baseUrl ?? '')
     setApiKey('')
     setDefaultModel('')
@@ -123,6 +129,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
     setSelected(option)
     setEditingId(provider.id)
     setLabel(provider.label)
+    setProtocol(gatewayProtocol(provider.baseUrl ?? '') ?? 'chat/completions')
     setBaseUrl(provider.baseUrl ?? option.baseUrl ?? '')
     setApiKey('')
     setDefaultModel(provider.defaultModel ?? '')
@@ -145,7 +152,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
         const result = await window.desktopApi.providers.update({
           id: editingId,
           label,
-          ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+          ...(endpointUrl ? { baseUrl: endpointUrl } : {}),
           ...(apiKey ? { apiKey } : {}),
           ...(defaultModel.trim() ? { defaultModel: defaultModel.trim() } : {}),
           enabled,
@@ -166,7 +173,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
       const result = await window.desktopApi.providers.create({
         kind: selected.kind,
         label,
-        ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+        ...(endpointUrl ? { baseUrl: endpointUrl } : {}),
         ...(apiKey ? { apiKey } : {}),
         ...(defaultModel.trim() ? { defaultModel: defaultModel.trim() } : {}),
         ...(reasoningOverride === null ? {} : { reasoningCapabilities: reasoningOverride })
@@ -242,7 +249,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
       const result = await window.desktopApi.providers.preview({
         kind: selected.kind,
         label,
-        ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+        ...(endpointUrl ? { baseUrl: endpointUrl } : {}),
         ...(apiKey ? { apiKey } : {}),
         ...(editingId ? { providerId: editingId } : {})
       })
@@ -312,6 +319,18 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
     } else setError(opError('remove', result.error))
   }
 
+  const toggleProvider = async (provider: Provider): Promise<void> => {
+    setSwitching(provider.id)
+    try {
+      const result = await window.desktopApi.providers.update({ id: provider.id, enabled: !provider.enabled })
+      if (!result.ok) { setError(opError('save', result.error)); return }
+      setProviders(current => current.map(item => item.id === provider.id ? result.data : item))
+      announceProvidersChanged()
+    } catch (cause) {
+      setError(opError('save', cause))
+    } finally { setSwitching(null) }
+  }
+
   return <>
     <section className="provider-catalog">
       <h3><Cloud size={15} /> {text.provSectionTitle}</h3>
@@ -323,7 +342,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
         if (current && !options.some((option) => option.id === current)) options.unshift({ id: current, name: current })
         const status = connectionStatus[provider.id]
         const tone = connectionTone[provider.id]
-        const statusText = status ?? (typeof provider.defaultModel === 'string' && provider.defaultModel.length > 0
+        const statusText = !provider.enabled ? 'Off · models hidden' : status ?? (typeof provider.defaultModel === 'string' && provider.defaultModel.length > 0
           ? fill(text.provReadyUsing, { model: provider.defaultModel })
           : `${provider.configured ? text.provSecurelyConfigured : text.provKeyNotRequired} · ${provider.kind}`)
         const checking = checkingProvider === provider.id
@@ -337,13 +356,14 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
               <small data-tone={tone ?? (status ? undefined : 'idle')} title={statusText}>{statusText}</small>
             </span>
             <span className="provider-actions">
-              <button className="provider-test" onClick={() => void discoverModels(provider.id)} disabled={checking} title={'Fetch available models (optional)'} aria-label={fill(text.provTestConnAria, { label: provider.label })}>{checking ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />}<span>{checking ? text.provTesting : 'Fetch models'}</span></button>
+              <button type="button" className="provider-switch" role="switch" aria-label={provider.label} aria-checked={provider.enabled} disabled={switching !== null} onClick={() => void toggleProvider(provider)}><span aria-hidden="true" />{provider.enabled ? 'On' : 'Off'}</button>
+              <button className="provider-test" onClick={() => void discoverModels(provider.id)} disabled={checking || !provider.enabled} title={'Fetch available models (optional)'} aria-label={fill(text.provTestConnAria, { label: provider.label })}>{checking ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />}<span>{checking ? text.provTesting : 'Fetch models'}</span></button>
               <button onClick={() => openEdit(provider)} title={fill(text.provEditAria, { label: provider.label })} aria-label={fill(text.provEditAria, { label: provider.label })}><Pencil size={13} /></button>
               <button onClick={() => void remove(provider.id)} data-confirm={confirmDelete === provider.id} aria-label={fill(text.provRemoveAria, { label: provider.label })}>{confirmDelete === provider.id ? text.provConfirm : <Trash2 size={13} />}</button>
             </span>
           </div>
-          {provider.defaultModel && <ModelCapabilityCheck key={provider.id + provider.defaultModel} id={provider.id} model={provider.defaultModel} saved={provider.verification} />}
-          {options.length > 0 && <label className="provider-model"><span>{fill(text.provDefaultModelFor, { label: provider.label })}</span><NativeSelect value={provider.defaultModel ?? ''} onChange={(event) => void selectDefaultModel(provider.id, event.target.value)}><option value="" disabled>{text.provSelectDefaultModel}</option>{options.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}</NativeSelect></label>}
+          {provider.enabled && provider.defaultModel && <ModelCapabilityCheck key={provider.id + provider.defaultModel} id={provider.id} model={provider.defaultModel} saved={provider.verification} />}
+          {provider.enabled && options.length > 0 && <label className="provider-model"><span>{fill(text.provDefaultModelFor, { label: provider.label })}</span><NativeSelect value={provider.defaultModel ?? ''} onChange={(event) => void selectDefaultModel(provider.id, event.target.value)}><option value="" disabled>{text.provSelectDefaultModel}</option>{options.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}</NativeSelect></label>}
         </div>
       })}</div>}
       <div className="provider-grid">
@@ -372,7 +392,26 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
         <div className="security-note"><ShieldCheck size={17} /><span><strong>{text.provStoredOsEnc}</strong><small>{text.provStoredOsEncDesc}</small></span></div>
         <form onSubmit={(event) => void save(event)}>
           <label><span>{text.profDisplayName}</span><input value={label} onChange={(event) => setLabel(event.target.value)} required maxLength={80} /></label>
-          {(selected.kind === 'custom' || selected.kind === 'local' || selected.kind === 'ollama') && <label><span>{text.provBaseUrl}</span><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} required /></label>}
+          {(selected.kind === 'custom' || selected.kind === 'local' || selected.kind === 'ollama') && <label><span>{text.provBaseUrl}</span><input type="url" value={baseUrl} onChange={(event) => {
+            setBaseUrl(event.target.value)
+            const detected = gatewayProtocol(event.target.value)
+            if (detected) setProtocol(detected)
+          }} required /></label>}
+          {(selected.kind === 'custom' || selected.kind === 'local') && <>
+            <label><span>API format</span><NativeSelect value={protocol} onChange={event => {
+              const choice = event.target.value as GatewayProtocol
+              setProtocol(choice)
+              if (gatewayProtocol(baseUrl)) setBaseUrl(gatewayUrl(baseUrl, choice))
+            }}>
+              <option value="chat/completions">Chat Completions · Bearer</option>
+              <option value="responses">OpenAI Responses · Bearer</option>
+              <option value="messages">Anthropic Messages · x-api-key</option>
+            </NativeSelect></label>
+            <p className="provider-preview-status">{protocol === 'chat/completions'
+              ? 'Paste your API base URL or the full chat endpoint.'
+              : 'Paste the API root including any version prefix, or the full /' + protocol + ' URL.'}
+              {' '}If model discovery is unavailable, enter the model ID below.</p>
+          </>}
           {(selected.needsKey || selected.optionalKey) && <label><span>{text.provApiKey} {editingId ? text.provApiKeyOptional : (selected.optionalKey ? text.provApiKeyOptional : '')}</span><div className="key-input"><KeyRound size={15} /><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} required={selected.needsKey && !editingId} autoComplete="off" placeholder={editingId ? text.provApiKeyKeep : undefined} /></div></label>}
           {/* MANUAL MODEL ENTRY is back BY POLICY: there is no verification gate
               anymore (a configured model is usable immediately; the real turn
@@ -391,7 +430,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
             <ErrorAnatomy key={`${errorRecord.what}\u0000${errorRecord.why}`} error={errorRecord} chrome={errorChrome} />
           )}
           <div className="dialog-actions">
-            <button type="button" className="secondary-button" onClick={() => void previewConnection()} disabled={previewing || busy} title={'Fetch available models (optional)'}>
+            <button type="button" className="secondary-button" onClick={() => void previewConnection()} disabled={previewing || busy || !!(editingId && providers.find(item => item.id === editingId)?.enabled === false)} title={'Fetch available models (optional)'}>
               {previewing ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />}
               <span>{previewing ? text.provTesting : 'Fetch models'}</span>
             </button>

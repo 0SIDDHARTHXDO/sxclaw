@@ -1,3 +1,5 @@
+import { AnthropicAdapter } from './anthropic'
+import { readResponses, responsesBody } from './responses'
 import { AdapterError } from './errors'
 import { parseJsonResponse, parseOpenAiModels, trimBaseUrl } from './common'
 import { createDependencies, fetchCatalogJson, fetchWithRetry } from './retry'
@@ -121,11 +123,14 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
   readonly id: string
   readonly label: string
   readonly baseUrl: string
+  private readonly protocol: 'chat' | 'messages' | 'responses'
+  private readonly exactRoute: boolean
   private readonly apiKey: string | undefined
   private readonly headers: Readonly<Record<string, string>>
   private readonly dependencies: ReturnType<typeof createDependencies>
   // The desktop creates an adapter for each turn. Retain the path preference
   // across turns without retaining adapters, request bodies, or auth headers.
+  private static readonly plainChatRoutes = new Set<string>()
   private static readonly versionedRoutes = new Set<string>()
 
   constructor(config: OpenAICompatibleConfig) {
@@ -146,7 +151,19 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     }
     const allowsMissingKey = config.provider === 'ollama' || config.provider === 'local'
     if (!allowsMissingKey && !config.apiKey) throw new AdapterError('CONFIGURATION_ERROR', 'Provider API key is required')
-    this.baseUrl = trimBaseUrl(configuredUrl)
+    const custom = config.provider === 'custom' || config.provider === 'local'
+    const url = trimBaseUrl(configuredUrl.trim())
+    if (custom) {
+      let parsed: URL
+      try { parsed = new URL(url) } catch { throw new AdapterError('CONFIGURATION_ERROR', 'Invalid provider URL') }
+      if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+        throw new AdapterError('CONFIGURATION_ERROR', 'Use an HTTP API URL without embedded credentials, query or fragment')
+      }
+    }
+    const endpoint = custom && new URL(url).pathname !== '/' ? /\/(chat\/completions|responses|messages|models)$/u.exec(url) : null
+    this.protocol = endpoint?.[1] === 'messages' ? 'messages' : endpoint?.[1] === 'responses' ? 'responses' : 'chat'
+    this.exactRoute = endpoint !== null && endpoint[1] !== 'models'
+    this.baseUrl = endpoint ? url.slice(0, endpoint.index) : url
     this.apiKey = config.apiKey
     this.headers = config.headers ?? {}
     this.dependencies = createDependencies(config)
@@ -160,6 +177,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
    */
   private requestCandidates(path: string): string[] {
     const base = trimBaseUrl(this.baseUrl)
+    if (this.exactRoute) return [base + path]
     if (this.id !== 'custom' && this.id !== 'local' && this.id !== 'ollama') return [`${base}${path}`]
     if (/\/v\d+$/u.test(base)) return [`${base}${path}`]
     const plain = `${base}${path}`
@@ -171,6 +189,12 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     if (candidates.length < 2) return
     const versioned = `${this.baseUrl}/v1${path}`
     const routes = OpenAICompatibleAdapter.versionedRoutes
+    if (path === '/chat/completions') {
+      const plain = OpenAICompatibleAdapter.plainChatRoutes
+      plain.delete(this.baseUrl)
+      if (route !== versioned) plain.add(this.baseUrl)
+      if (plain.size > 128) plain.delete(plain.values().next().value!)
+    }
     routes.delete(versioned)
     if (route === versioned) routes.add(versioned)
     if (routes.size > 128) routes.delete(routes.values().next().value!)
@@ -181,15 +205,39 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
       (error.code === 'HTTP_ERROR' && error.status === 404 || error.code === 'INVALID_RESPONSE')
   }
 
+  private messagesAdapter(): AnthropicAdapter {
+    return new AnthropicAdapter({
+      apiKey: this.apiKey ?? '', baseUrl: this.baseUrl, label: this.label, ...this.dependencies
+    })
+  }
+
   async listModels(signal?: AbortSignal) {
+    if (this.protocol === 'messages') return this.messagesAdapter().listModels(signal)
     const init: RequestInit = { headers: this.requestHeaders() }
     if (signal) init.signal = signal
     const candidates = this.requestCandidates('/models')
     let lastError: unknown = undefined
     for (let attempt = 0; attempt < candidates.length; attempt++) {
       try {
-        const models = parseOpenAiModels(await fetchCatalogJson(candidates[attempt]!, init, this.dependencies))
+        let value = await fetchCatalogJson(candidates[attempt]!, init, this.dependencies)
+        if (this.id === 'custom' || this.id === 'local' || this.id === 'ollama') {
+          const rows = Array.isArray(value) ? value : isRecord(value) ? value.data ?? value.models : undefined
+          if (Array.isArray(rows)) {
+            value = { data: rows.map(item => {
+              if (typeof item === 'string' && item.trim()) return { id: item.trim() }
+              if (isRecord(item) && !item.id && typeof item.model === 'string') return { ...item, id: item.model }
+              return item
+            }) }
+          }
+        }
+        const models = parseOpenAiModels(value)
         this.rememberRoute('/models', candidates[attempt]!, candidates)
+        // A versioned catalog is a useful first choice for a new chat. A
+        // confirmed chat route still takes precedence over catalog discovery.
+        if (candidates.length > 1 && candidates[attempt] === this.baseUrl + '/v1/models' &&
+            !OpenAICompatibleAdapter.plainChatRoutes.has(this.baseUrl)) {
+          this.rememberRoute('/chat/completions', this.baseUrl + '/v1/chat/completions', candidates)
+        }
         return models
       } catch (error) {
         lastError = error
@@ -207,16 +255,31 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
   }
 
   async *streamChat(request: ChatRequest): AsyncGenerator<StreamEvent> {
+    if (this.protocol === 'messages') {
+      yield* this.messagesAdapter().streamChat(request)
+      return
+    }
+    const headers = { ...this.requestHeaders('text/event-stream, application/json'), 'Content-Type': 'application/json' }
+    if (this.protocol === 'responses') {
+      const init: RequestInit = { method:'POST', headers, body:JSON.stringify(responsesBody(request)) }
+      if (request.signal) init.signal = request.signal
+      const response = await fetchWithRetry(this.baseUrl + '/responses', init, this.dependencies)
+      yield* readResponses(response, request)
+      return
+    }
     const body: Record<string, unknown> = {
       model: request.model,
       messages: request.messages.map(mapMessage),
-      stream: true,
-      stream_options: { include_usage: true }
+      stream: true
     }
-    Object.assign(body, openAiReasoning(request))
+    // Strict third-party gateways reject stream_options. Standard usage
+    // events remain accepted even without requesting this optional field.
+    if (this.id !== 'custom' && this.id !== 'local') body.stream_options = { include_usage: true }
+    const reasoning = resolveReasoning(request, 'openai')
+    Object.assign(body, openAiReasoning(request, reasoning))
     if (this.id === 'openrouter') body.provider = { sort: 'latency' }
     if (request.tools?.length) body.tools = request.tools.map(mapTool)
-    if (request.temperature !== undefined && shouldSendTemperature(request, resolveReasoning(request, 'openai'))) body.temperature = request.temperature
+    if (request.temperature !== undefined && shouldSendTemperature(request, reasoning)) body.temperature = request.temperature
     const maxTokens = request.maxTokens ?? (request.contextWindowTokens === undefined ? undefined : remainingOutputTokens(request))
     if (maxTokens !== undefined) {
       const configuredField = request.reasoningCapabilities?.outputTokenParameter
@@ -227,7 +290,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
 
     const init: RequestInit = {
       method: 'POST',
-      headers: { ...this.requestHeaders('text/event-stream, application/json'), 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body)
     }
     if (request.signal) init.signal = request.signal

@@ -119,14 +119,14 @@ export const DESIGNER_FRAMEWORK_CANDIDATES: readonly DesignerFrameworkCandidate[
     label: 'WinForms',
     level: 'source-only',
     matches: (names) => names.some((name) => name.endsWith('.designer.cs') || name.endsWith('.resx')),
-    blocker: 'Open a .Designer.cs file and select Form layout to preview direct controls and edit literal captions. Run the Windows project for nested, custom or data-bound controls.'
+    blocker: 'Open a .Designer.cs file and select Form layout to preview controls in panels and groups and edit literal captions, positions and sizes. Run the project for dynamic layout and custom controls.'
   },
   {
     id: 'wpf',
     label: 'WPF',
     level: 'preview-only',
     matches: (names) => names.some((name) => name.endsWith('.xaml')),
-    blocker: 'WPF designer requires a Windows XAML design-time host and the .NET Desktop SDK; not implemented in this build.'
+    blocker: 'Open a WPF .xaml file and select XAML layout to preview grids, stacks and standard controls as you edit. Run the Windows application to verify bindings, styles and custom controls.'
   },
   {
     id: 'qt',
@@ -140,7 +140,7 @@ export const DESIGNER_FRAMEWORK_CANDIDATES: readonly DesignerFrameworkCandidate[
     label: 'Android XML',
     level: 'preview-only',
     matches: (names) => names.includes('androidmanifest.xml') && names.some((name) => name.endsWith('.xml')),
-    blocker: 'Android layout preview requires the official Android SDK/layoutlib toolchain; not implemented in this build.'
+    blocker: 'Choose Layout on an XML file under res/layout for a source preview. Check resources, custom views and constraints on a running Android device.'
   }
 ]
 

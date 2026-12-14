@@ -1,3 +1,4 @@
+import { androidTestClassSchema } from '@openassist/shared-contracts'
 import { NativeSelect } from "../primitives/Select"
 /**
  * CodeAndroidPanel — real Android toolchain, SDK, build and device control
@@ -37,6 +38,7 @@ import { opError, presentOpError, type OpError } from '../errors/opError'
 import { useCodeStore } from './code-store'
 import { useDebugStore } from './debug-store'
 import { toLaunchGroups } from './code-breakpoints'
+import { PixelDiff } from './PixelDiff'
 import { CodeDevicePreview } from './CodeDevicePreview'
 import {
   ANDROID_SELECTION_EVENT, androidSelectionSchema, coalesceAndroidRefresh,
@@ -51,7 +53,62 @@ import {
 } from './flutter-selection'
 
 type BuildReadiness = Extract<Awaited<ReturnType<typeof window.desktopApi.codeandroid.buildReadiness>>, { ok: true }>['data']
-type BuildAction = 'assemble' | 'test' | 'clean' | 'rebuild'
+type BuildAction = 'assemble' | 'test' | 'clean' | 'rebuild' | 'lint' | 'bundle' | 'compose-preview'
+
+// Mount one pair at a time. A small compressed screenshot can still decode to
+// tens of megabytes, especially with a matrix of phones, tablets and themes.
+function ComposeGallery({ frames }: { frames: NonNullable<AndroidBuildData['previews']> }) {
+  const [index, setIndex] = useState(0)
+  const [natural, setNatural] = useState(false)
+  const [difference, showDifference] = useState(false)
+  const [overlay, setOverlay] = useState(false)
+  const [split, setSplit] = useState(50)
+  const [failed, setFailed] = useState(false)
+  const [sizes, setSizes] = useState({ current:'', baseline:'' })
+  const frame = frames[index]
+  if (!frame) return null
+  const same = !!sizes.current && sizes.current === sizes.baseline
+  const compare = same && overlay
+  const dimensions = (image: HTMLImageElement) => image.naturalWidth + ' × ' + image.naturalHeight
+  return <figure>
+    {frames.length > 1 && <div className="sx-preview-actions">
+      <select aria-label="Preview image" value={index} onChange={event => {
+        setIndex(Number(event.target.value))
+        showDifference(false); setOverlay(false)
+        setFailed(false)
+        setSizes({current:'',baseline:''})
+      }}>{frames.map((item,i) => <option value={i} key={item.name}>{i + 1} / {frames.length} · {item.name}</option>)}</select>
+    </div>}
+    <figcaption>{frame.name}</figcaption>
+    <div className="sx-preview-actions">
+      {frame.reference && <button type="button" className="code-text-button" aria-pressed={difference} disabled={!same}
+        onClick={()=>showDifference(!difference)}>{difference?'Show images':'Pixel difference'}</button>}
+      {!difference&&<button type="button" className="code-text-button" aria-pressed={natural} onClick={() => setNatural(!natural)}>{natural ? 'Fit width' : 'Actual size'}</button>}
+      {!difference && frame.reference && <button type="button" className="code-text-button" disabled={!same} aria-pressed={compare}
+        onClick={() => setOverlay(!overlay)}>{compare ? 'Stack images' : 'Compare images'}</button>}
+    </div>
+    {failed && <span role="alert">An image could not be decoded. Check the Gradle output.</span>}
+    {sizes.current && sizes.baseline && !same && <span>Different image sizes. Overlay unavailable.</span>}
+    {difference && same && frame.reference && <PixelDiff current={frame.png} baseline={frame.reference}/>}
+    {!difference && compare && <label>Reference on left · {split}%
+      <input type="range" aria-label="Reference coverage" min="0" max="100" value={split} onChange={event => setSplit(Number(event.target.value))}/>
+    </label>}
+    <div key={frame.name} style={difference&&same?{display:"none"}:undefined} className="sx-render-pair" data-natural={natural} data-overlay={compare}>
+      <strong>{compare ? 'Reference / Rendered' : 'Rendered'} {sizes.current}</strong>
+      <div>
+        <img alt={'Rendered ' + frame.name} src={'data:image/png;base64,' + frame.png} onError={() => setFailed(true)}
+          onLoad={event => { const current = dimensions(event.currentTarget); setSizes(prev => ({...prev, current})) }}/>
+        {frame.reference && <>
+          {!compare && <strong>Reference {sizes.baseline}</strong>}
+          <img alt={'Reference ' + frame.name} src={'data:image/png;base64,' + frame.reference} onError={() => setFailed(true)}
+            onLoad={event => { const baseline = dimensions(event.currentTarget); setSizes(prev => ({...prev, baseline})) }}
+            style={compare ? {clipPath:'inset(0 ' + (100-split) + '% 0 0)'} : undefined}/>
+          {compare && <i aria-hidden="true" style={{left:split+'%'}}/>}
+        </>}
+      </div>
+    </div>
+  </figure>
+}
 const selectionStorage = (): AndroidSelectionStorage | null => {
   try { return window.localStorage } catch { return null }
 }
@@ -140,6 +197,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
       devicesRef.current = []
       setBuildResult(null)
       setLaunchPackage('')
+      setTestClass('')
       setReadiness(null)
       setSourceStale(true)
       setDevices([])
@@ -178,6 +236,9 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
   const [buildResult, setBuildResult] = useState<AndroidBuildData | null>(null)
 
   const [devices, setDevices] = useState<readonly AndroidDevice[]>([])
+  const [testClass, setTestClass] = useState('')
+  const selectedTest = testClass.trim()
+  const invalidTest = selectedTest !== '' && !androidTestClassSchema.safeParse(selectedTest).success
   const [launchPackage, setLaunchPackage] = useState('')
   const [logcat, setLogcat] = useState('')
 
@@ -223,6 +284,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     buildResultRef.current = null
     setBuildResult(null)
     setLaunchPackage('')
+    setTestClass('')
     setReadiness(null)
     setNotice(null)
   }, [scope])
@@ -348,6 +410,12 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
   const module = useMemo(() => project?.modules.find((entry) => entry.path === modulePath) ?? null, [project, modulePath])
   const effectiveVariant = variant !== null && module?.variants.includes(variant) ? variant : null
   const onlineDevice = devicesLoading ? null : selectedAndroidDevice(devices, serial)
+  const [comparison, setComparison] = useState('')
+  const otherDevices = devices.filter(entry => entry.serial !== serial && entry.state === 'device')
+  const comparisonDevice = onlineDevice && otherDevices.find(entry => entry.serial === comparison)
+  useEffect(() => {
+    if (!devicesLoading && !comparisonDevice && comparison) setComparison('')
+  }, [comparisonDevice, comparison, devicesLoading])
   const deviceIsCurrent = (target: string): boolean => !devicesLoadingRef.current && selectionRef.current.serial === target && selectedAndroidDevice(devicesRef.current, target) !== null
   const deviceReason = devicesLoading ? 'Refreshing devices.' : serial === null ? 'Select an online device.'
     : onlineDevice === null ? `Selected device ${serial} is unavailable, offline or unauthorized. Select or reconnect it; no other device will be used.` : null
@@ -362,7 +430,15 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     readinessBusy.current = true
     setReadinessLoading(true)
     try {
-      const result = await window.desktopApi.codeandroid.buildReadiness({ project: selectedProject.path, module: selectedModule.path, variant: selected.variant })
+      const request = { project: selectedProject.path, module: selectedModule.path, variant: selected.variant }
+      let result = await window.desktopApi.codeandroid.buildReadiness(request)
+      // A cold open can finish resolving tools during the first read-only check.
+      // Retry only that check while the original workspace and selection are live.
+      if (!result.ok && result.error.code === 'E-ANDROID-WORKSPACE' && current()) {
+        await new Promise(resolve => setTimeout(resolve, 250))
+        if (!current() || sourceStaleRef.current) return
+        result = await window.desktopApi.codeandroid.buildReadiness(request)
+      }
       if (!current()) return
       if (!result.ok) { readinessCurrent.current = null; setReadiness(null); setError(opError('build', result.error)); return }
       readinessCurrent.current = current
@@ -476,9 +552,9 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     await refreshVirtual()
   })
 
-  const emulatorAction = (key: string, avd: string, action: 'start' | 'stop' | 'restart'): Promise<void> => virtualRun(`${key}:${avd}`, 'emulator', async (current) => {
+  const emulatorAction = (key: string, avd: string, action: 'start' | 'stop' | 'restart', embedded=false): Promise<void> => virtualRun(`${key}:${avd}`, 'emulator', async (current) => {
     const result = action === 'start'
-      ? await window.desktopApi.codeandroid.startEmulator({ avd })
+      ? await window.desktopApi.codeandroid.startEmulator({ avd, ...(embedded ? {embedded:true} : {}) })
       : action === 'stop'
         ? await window.desktopApi.codeandroid.stopEmulator({ avd })
         : await window.desktopApi.codeandroid.restartEmulator({ avd })
@@ -571,6 +647,10 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
         const next = [...others, record].filter((entry) => entry.phase !== 'stopped').sort((left, right) => left.avd.localeCompare(right.avd))
         return { ...current, emulators: next }
       })
+      if (record.embedded && record.phase === 'running') {
+        setSerial(record.serial)
+        setNotice('Virtual phone ready. Open the phone controls below Devices.')
+      }
       if (record.phase === 'running' || record.phase === 'stopped' || record.phase === 'failed' || record.phase === 'crashed') {
         void refreshDevices()
         if (record.phase !== 'running') void refreshVirtual()
@@ -607,8 +687,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
 
   const setupPixelPhone = async (): Promise<void> => {
     if (virtual === null) return
-    if (!applyPixelPreset()) return
-    setNotice(text.androidPixelPresetApplied)
+    if (applyPixelPreset()) setNotice(text.androidPixelPresetApplied)
     if (pixelPackages.length > 0) await planInstall(pixelPackages)
   }
 
@@ -658,6 +737,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     setAcceptedLicenseIds([])
     setChosen([])
     await refresh()
+    if (current()) await refreshVirtual()
   })
 
   // Cancellation is deliberately separate from `run`: the install promise is
@@ -736,9 +816,11 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     if (current()) useCodeStore.getState().setSidebarTab('debug')
   })
 
-  const launchApp = (): Promise<void> => run('launch', 'launch', async (current) => {
+  const launchApp = (diagnostic?: 'performance' | 'instrumentation'): Promise<void> => run(diagnostic ?? 'launch', 'launch', async (current) => {
     if (sourceStaleRef.current || artifactCurrent.current?.() !== true || buildResultRef.current !== buildResult || onlineDevice === null || !deviceIsCurrent(onlineDevice.serial) || module?.type !== 'application' || buildResult?.apk == null || launchPackage.length === 0 || launchPackage !== buildResult.apk.packageName) return
-    const result = await window.desktopApi.codeandroid.launch({ serial: onlineDevice.serial, packageName: launchPackage, activity: module.launcherActivity })
+    if (diagnostic === 'instrumentation' && invalidTest) return
+    const result = await window.desktopApi.codeandroid.launch({ ...(diagnostic ? { diagnostic } : {}),
+      ...(diagnostic === 'instrumentation' && selectedTest ? { testClass: selectedTest } : {}), serial: onlineDevice.serial, packageName: launchPackage, activity: module.launcherActivity })
     if (!current()) return
     if (!result.ok) { setError(opError('launch', result.error)); return }
     setNotice(result.data.output.trim())
@@ -905,16 +987,28 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                   {readiness.taskPreview !== null && <code className="code-android-command">{readiness.taskPreview}</code>}
                 </>}
                 <div className="code-android-actions">
-                  {([['assemble', text.androidBuild], ['rebuild', 'Rebuild'], ['clean', 'Clean'], ['test', 'Test (local JVM)']] as const).map(([action, label]) => (
+                  {([['assemble', text.androidBuild], ['rebuild', 'Rebuild'], ['clean', 'Clean'], ['test', 'Test (local JVM)'], ['lint', 'Run lint']] as const).map(([action, label]) => (
                     <button key={action} type="button" className={`code-text-button${action === 'assemble' ? ' code-android-primary' : ''}`} onClick={() => void buildNow(action)} disabled={busy !== null || cancelPending || buildReason !== null} title={buildReason ?? (busy !== null || cancelPending ? 'Another Android operation is running.' : `${label} the selected module/variant using offline Gradle.`)}>
                       {busy === `build:${action}` ? <LoaderCircle size={14} className="code-spin" /> : action === 'assemble' ? <Wrench size={14} /> : null}{label}
                     </button>
                   ))}
+                  {module?.type === 'application' && <button type="button" className="code-text-button" onClick={() => void buildNow('bundle')} disabled={busy !== null || cancelPending || buildReason !== null} title="Build an AAB using this variant’s Gradle signing configuration. Verify signing before publication.">Build App Bundle</button>}
                   <button type="button" className="code-text-button" onClick={() => void buildNow('assemble', true)} disabled={busy !== null || cancelPending || buildReason !== null} title="Review permission to resolve project dependencies online and build the selected variant.">Sync dependencies and build…</button>
-                  <button type="button" className="code-text-button" disabled title="Instrumented tests require a compatible online device and a supported, validated connected-test task. Execution is not available in this build.">Test (instrumented)</button>
                   {busy?.startsWith('build:') && <button type="button" className="code-text-button" onClick={() => void cancelBuild()} disabled={cancelPending}>{cancelPending ? 'Stopping…' : 'Stop build'}</button>}
                   <button type="button" className="code-text-button" onClick={() => useCodeStore.getState().setBottomTab('tasks')}>View live output → Tasks</button>
                 </div>
+                <details className="sx-compose-preview">
+                  <summary>Compose preview</summary>
+                  <p>Save your Kotlin files first. Render this variant’s @PreviewTest functions with Gradle and compare them with your saved screenshots. References stay unchanged.</p>
+                  <div className="sx-preview-actions">
+                    <button type="button" className="code-text-button" disabled={busy !== null || cancelPending || buildReason !== null}
+                      title={buildReason ?? 'Run offline screenshot validation'} onClick={() => void buildNow('compose-preview')}>Render previews</button>
+                    <button type="button" className="code-text-button" disabled={busy !== null || cancelPending || buildReason !== null}
+                      onClick={() => void buildNow('compose-preview', true)}>Render with dependencies…</button>
+                  </div>
+                  {buildResult?.previews?.length === 0 && <p role="status">No new image. Check the Gradle output and the screenshotTest source set.</p>}
+                  {buildResult?.previews?.length ? <ComposeGallery key={buildResult.taskRunId} frames={buildResult.previews}/> : null}
+                </details>
                 <p className="code-android-note">Local JVM tests do not deploy an app. Instrumented tests are blocked until a validated device-test workflow is available.</p>
                 <p className="code-android-hint">{text.androidBuildHint}</p>
                 {busy?.startsWith('build:') && <p className="code-android-note" role="status">Android {busy.slice(6)} request in progress. Tasks shows genuine process output; no progress percentage is inferred.</p>}
@@ -928,7 +1022,16 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                     {buildResult.diagnostics.length > 0 && <ul className="code-android-diagnostics">{buildResult.diagnostics.map(diagnosticRow)}</ul>}
                     {buildResult.apk !== null ? (
                       <div className="code-android-apk">
-                        <span>{text.androidApk}: {buildResult.apk.path} ({formatBytes(buildResult.apk.bytes)}{buildResult.apk.unsigned ? ', Signature not verified' : ''})</span>
+                        <span>{text.androidApk}: {buildResult.apk.path} ({formatBytes(buildResult.apk.bytes)}{buildResult.apk.signature === 'verified-signed' ? ', Signed' : buildResult.apk.signature === 'verified-unsigned' ? ', Unsigned' : ', Signature not verified'})</span>
+                        {buildResult.apk.contents && <details className="apk-breakdown">
+                          <summary>APK contents · {buildResult.apk.contents.count.toLocaleString()} entries</summary>
+                          <p>Compressed sizes exclude archive and signing overhead.</p>
+                          {buildResult.apk.contents.sections.map(s => <div key={s.name}>
+                            <span>{s.name}</span><progress aria-label={s.name} max={buildResult.apk!.bytes} value={s.bytes}/><strong>{formatBytes(s.bytes)}</strong>
+                          </div>)}
+                          <h4>Largest entries</h4>
+                          {buildResult.apk.contents.largest.map((s, i) => <div key={i}><code dir="ltr">{s.name}</code><strong>{formatBytes(s.bytes)}</strong></div>)}
+                        </details>}
                         <button type="button" className="code-text-button" onClick={() => void installApk()} disabled={busy !== null || onlineDevice === null || module?.type !== 'application' || sourceStale} title={deviceReason ?? (module?.type !== 'application' ? 'An application module APK is required.' : 'Install the current verified build artifact on the selected device.')}>
                           {text.androidInstallApk}
                         </button>
@@ -991,8 +1094,8 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
               <button
                 type="button"
                 className="code-text-button code-android-primary"
-                disabled={busy !== null || virtualBusy !== null || pixelPreference?.profile === null}
-                title={pixelPreference?.profile === null ? text.androidNoProfiles : (pixelPackages.length > 0 ? text.androidPixelSetupDownload : text.androidPixelSetupReady)}
+                disabled={busy !== null || virtualBusy !== null || (pixelPreference?.profile === null && pixelPackages.length === 0)}
+                title={pixelPreference?.profile === null && pixelPackages.length === 0 ? text.androidNoProfiles : (pixelPackages.length > 0 ? text.androidPixelSetupDownload : text.androidPixelSetupReady)}
                 onClick={() => void setupPixelPhone()}
               >
                 {busy === 'plan' ? <LoaderCircle size={14} className="code-spin" /> : <Smartphone size={14} />}
@@ -1002,6 +1105,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                 {pixelPackages.length > 0 ? pixelPackages.join(' · ') : [pixelPreference?.installedImage?.id, pixelPreference?.profile?.id].filter((part) => part !== undefined && part !== null).join(' · ')}
               </span>
             </div>
+            <p className="sx-phone-guide">Choose a Google Play image for store downloads. Create your Pixel, then select Open in IDE. Other images support compatible local APKs.</p>
             {!(virtual.tools.avdmanager || virtual.tools.emulator || virtual.tools.adb) && (
               <p className="code-android-note" data-ready={false}>{text.androidPixelSetupNeedsSdk}</p>
             )}
@@ -1030,6 +1134,10 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                       </span>
                       {runtime?.error !== undefined && runtime.error !== null && <p className="code-android-error-text">{runtime.error}</p>}
                       <div className="code-android-actions">
+                        {!active && <button type="button" className="code-text-button code-android-primary" disabled={!canStart}
+                          onClick={()=>void emulatorAction('embed',avd.name,'start',true)}>
+                          <Smartphone size={15} />{virtualBusy==='embed:'+avd.name ? 'Opening…' : 'Open in IDE'}
+                        </button>}
                         {!active && (
                           <button type="button" className="code-text-button code-android-primary" disabled={!canStart} onClick={() => void emulatorAction('start', avd.name, 'start')}>
                             {virtualBusy === `start:${avd.name}` ? <LoaderCircle size={14} className="code-spin" /> : <Play size={14} />}
@@ -1177,6 +1285,13 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
               <span>{text.androidApplicationId}</span>
               <input value={launchPackage} readOnly placeholder="Build the selected application module" title="Package identity belongs to the current application build; it cannot be carried from another module." />
             </label>
+            <label className="code-android-field">
+              <span>Test class (optional)</span>
+              <input value={testClass} maxLength={255} disabled={busy !== null} aria-invalid={invalidTest}
+                onChange={e => setTestClass(e.target.value)} placeholder="All installed tests" spellCheck={false} />
+            </label>
+            {!invalidTest && <p className="code-android-note">For one method, use com.example.CartTest#checkout. Leave blank to run the suite.</p>}
+            {invalidTest && <p className="code-android-note" role="alert">Include the package, for example com.example.checkout.CartTest.</p>}
             {launchPackage.length === 0 && <p className="code-android-note">Launch requires a current application APK and resolved package identity. Install that APK on the selected device first.</p>}
             <div className="code-android-actions">
               <button type="button" className="code-text-button code-android-primary" onClick={() => void launchApp()} disabled={busy !== null || onlineDevice === null || sourceStale || launchPackage.length === 0 || buildResult?.apk == null || module?.type !== 'application'} title={deviceReason ?? (launchPackage.length === 0 ? 'Build the selected application module and install its APK first.' : 'Launch the current module package on the selected device.')}>
@@ -1184,6 +1299,9 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                 {text.androidLaunch}
               </button>
               <button type="button" className="code-text-button" onClick={() => void debugApp()} disabled={busy !== null || onlineDevice === null || sourceStale || !launchPackage || !buildResult?.apk}>Debug installed app…</button>
+              <button type="button" className="code-text-button" disabled={busy !== null || !onlineDevice || sourceStale || !launchPackage || !buildResult?.apk || invalidTest} onClick={() => void launchApp('instrumentation')}>{busy === 'instrumentation' ? 'Checking tests…' : selectedTest ? 'Run test class…' : 'Test on device…'}</button>
+              <button type="button" className="code-text-button" disabled={busy !== null || !onlineDevice || sourceStale || !launchPackage || !buildResult?.apk} onClick={() => void launchApp('performance')}>{busy === 'performance' ? 'Reading stats…' : 'Memory & frames'}</button>
+              <p className="code-android-note">Install this build on the selected device. Launch it to sample performance. Device tests also require its matching .test APK already installed.</p>
               <button type="button" className="code-text-button" onClick={() => void readLogcat()} disabled={busy !== null || onlineDevice === null} title={deviceReason ?? 'Read genuine ADB logcat output.'}>
                 {busy === 'logcat' ? <LoaderCircle size={14} className="code-spin" /> : <Terminal size={14} />}
                 {text.androidLogcat}
@@ -1192,7 +1310,18 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
             {logcat.length > 0 && <pre className="code-android-logcat">{logcat}</pre>}
           </div>
         )}
-        <CodeDevicePreview serial={onlineDevice?.serial ?? null} text={text} captureRequest={captureRequest} />
+        <CodeDevicePreview phone={virtual?.emulators.find(e=>e.embedded && e.phase==='running' && e.serial===onlineDevice?.serial)?.avd} packageHint={launchPackage} serial={onlineDevice?.serial ?? null} text={text} captureRequest={captureRequest} />
+        {onlineDevice && otherDevices.length > 0 && (
+          <label className="code-android-field">
+            <span>{text.androidCompareDevice}</span>
+            <select value={comparisonDevice?.serial ?? ''} onChange={event => setComparison(event.target.value)}>
+              <option value="">{text.androidSinglePreview}</option>
+              {otherDevices.map(entry => <option key={entry.serial} value={entry.serial}>{entry.model ?? entry.serial} · {entry.serial}</option>)}
+            </select>
+          </label>
+        )}
+        {comparisonDevice && <CodeDevicePreview key={comparisonDevice.serial} serial={comparisonDevice.serial} text={text}
+          label={text.androidCompareDevice} />}
       </section>
 
       <section className="code-android-section" aria-label={text.androidSdkPackages}>

@@ -1,0 +1,1 @@
+<resources><color name="panel">#202224</color><string name="receipt">Payment received</string><style name="Sales" parent="android:style/Theme.Material.NoActionBar"/></resources>

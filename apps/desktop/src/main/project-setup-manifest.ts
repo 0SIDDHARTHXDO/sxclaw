@@ -7,7 +7,7 @@ const httpsUrl = z.string().url().refine((value) => {
 /** No commands, shell scripts, runtime-resolved digests or installer switches. */
 export const portableToolManifestEntrySchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,90}$/),
-  tool: z.enum(['node', 'jdk', 'python', 'dotnet', 'cmake', 'gradle', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp', 'netfx48', 'netfx472', 'netfx481', 'netfx461', 'netfx462', 'netfx47', 'netfx471']),
+  tool: z.enum(['node', 'jdk', 'ktfmt', 'python', 'dotnet', 'cmake', 'gradle', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp', 'netfx48', 'netfx472', 'netfx481', 'netfx461', 'netfx462', 'netfx47', 'netfx471']),
   format: z.enum(['archive', 'python-windows-installer']).default('archive'),
   label: z.string().min(1), version: z.string().min(1), platform: z.enum(['win32-x64', 'win32-arm64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64']),
   url: httpsUrl, sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(), sha512: z.string().regex(/^[a-f0-9]{128}$/).optional(), checksumSource: httpsUrl,
@@ -48,6 +48,15 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
   temurin(17, '17.0.21', '98518ecf554465057ee5509462631deeee374bc368c12a411d225cd29381f84b', 191117380),
   temurin(21, '21.0.13', 'a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9', 205421281),
   temurinArm64,
+  portableToolManifestEntrySchema.parse({
+    id: 'ktfmt-0.65.1-win-x64', tool: 'ktfmt', label: 'Kotlin formatter (ktfmt)', version: '0.65.1', platform: 'win32-x64',
+    url: 'https://github.com/Kotlin/ktfmt/releases/download/v0.65.1/ktfmt-windows-x86_64-0.65.1.zip',
+    checksumSource: 'https://github.com/Kotlin/ktfmt/releases/download/v0.65.1/ktfmt-windows-x86_64-0.65.1.zip.sha256',
+    sha256: 'fd509b1ec262bf655d1b9e7619eb3ffb457dd0cd2c9296f547dbfce8b729bf7a',
+    sizeBytes: 21694832, maxBytes: 32 * 1024 * 1024,
+    trustedHosts: ['github.com', 'release-assets.githubusercontent.com'],
+    licenses: [{ id: 'ktfmt-apache2', label: 'Apache License 2.0', url: 'https://github.com/Kotlin/ktfmt/blob/v0.65.1/LICENSE', requiresAcceptance: false }]
+  }),
   ...([
     ['netfx48', '4.8', '5d62a0c9e35a74d71341a215bd007c06b74236b11aafa7e8fdd7b539d41167d1c5cb48dc05268cf08579abae196a6a6c4a70bc0254ec002686654ba8170e3544', 20997929, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.04.09/microsoft.netframework.referenceassemblies.net48.1.0.3.json'],
     ['netfx472', '4.7.2', '3ef64aa456edb31b49062ea1272cedfe268aef5a8676ef66355a494f8dfe8b55a9db7ca6e7b615b9023e0449ceffdf4ada9c4f304818b73eb69fbc99144822d8', 20790130, 'https://api.nuget.org/v3/catalog0/data/2022.08.19.22.04.09/microsoft.netframework.referenceassemblies.net472.1.0.3.json'],

@@ -117,15 +117,29 @@ export function CodeExplorer({ text }: { text: LocalizedText }): React.JSX.Eleme
     [error, text]
   )
 
-  const loadDir = useCallback(async (dir: string, includeIgnored: boolean): Promise<void> => {
+  const [totals, setTotals] = useState<Record<string, number>>({})
+  const requests = useRef(new Map<string, symbol>())
+  const loadDir = useCallback(async (dir: string, includeIgnored: boolean, nextPage = false): Promise<void> => {
+    const request = Symbol()
+    requests.current.set(dir, request)
     setLoadingDirs((previous) => new Set(previous).add(dir))
-    const result = await window.desktopApi.codefs.listDir({ dir, showIgnored: includeIgnored })
-    if (result.ok) {
-      setChildren((previous) => ({ ...previous, [dir]: result.data.entries }))
-      setError(null)
-    } else {
-      setError(opError('list', result.error))
-    }
+    const existing = childrenRef.current[dir] ?? []
+    let entries = nextPage ? [...existing] : []
+    // Preserve all pages already opened when a filesystem notification arrives.
+    do {
+      const result = await window.desktopApi.codefs.listDir({ dir, showIgnored: includeIgnored, offset: entries.length })
+      if (requests.current.get(dir) !== request) return
+      if (!result.ok) { setError(opError('list', result.error)); break }
+      entries = entries.concat(result.data.entries)
+      if (nextPage || !result.data.truncated || !result.data.entries.length || entries.length >= existing.length) {
+        const total = result.data.total ?? entries.length
+        setChildren(previous => ({...previous, [dir]: entries}))
+        setTotals(previous => ({...previous, [dir]: total}))
+        setError(null)
+        break
+      }
+    } while (true)
+    requests.current.delete(dir)
     setLoadingDirs((previous) => {
       const next = new Set(previous)
       next.delete(dir)
@@ -141,13 +155,15 @@ export function CodeExplorer({ text }: { text: LocalizedText }): React.JSX.Eleme
 
   // First paint + watcher-driven refresh.
   useEffect(() => {
-    if (Object.keys(childrenRef.current).length === 0) void loadDir('', showIgnored)
-    else void refreshShown(showIgnored)
+    if (Object.keys(childrenRef.current).length) void refreshShown(showIgnored)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [treeVersion])
 
   // Ignore-toggle resets the cache entirely: the visible set changed meaning.
   useEffect(() => {
+    requests.current.clear()
+    childrenRef.current = {}
+    setTotals({})
     setChildren({})
     setExpanded(new Set(['']))
     setInline(null)
@@ -288,7 +304,15 @@ const commitInline = useCallback(async (): Promise<void> => {
     return items
   }, [text])
 
-const renderEntries = (dir: string, depth: number): React.JSX.Element[] =>
+  const renderMore = (dir: string) => {
+    const loaded = children[dir]?.length ?? 0
+    const total = totals[dir] ?? 0
+    if (total <= loaded) return null
+    return <button className="code-text-button" type="button" disabled={loadingDirs.has(dir)}
+      onClick={() => void loadDir(dir, showIgnored, true)}>{text.codeLoadMoreEntries} · {loaded} / {total}</button>
+  }
+
+  const renderEntries = (dir: string, depth: number): React.JSX.Element[] =>
     (children[dir] ?? []).map((entry) => {
       const Icon = fileIcon(entry)
       const rowRenaming = inline?.mode === 'rename' && inline.path === entry.path
@@ -379,6 +403,7 @@ const renderEntries = (dir: string, depth: number): React.JSX.Element[] =>
                 : (children[entry.path]?.length ?? 0) === 0
                   ? <div className="code-tree-empty-dir" style={{ paddingLeft: 6 + (depth + 2) * 14 }}>{text.codeEmptyDirectory}</div>
                   : renderEntries(entry.path, depth + 1)}
+              {renderMore(entry.path)}
             </div>
           )}
         </div>
@@ -486,6 +511,7 @@ const renderEntries = (dir: string, depth: number): React.JSX.Element[] =>
         }}
       >
         {renderEntries('', 0)}
+        {renderMore('')}
         {inline !== null && inline.mode !== 'rename' && renderInlineRow(inline.dir, 0, 'root')}
         {loadingDirs.has('') && (children[''] ?? []).length === 0 && (
           <div className="code-tree-loading" role="status"><LoaderCircle size={14} className="spin" /> {text.codeLoading}</div>

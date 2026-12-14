@@ -50,6 +50,7 @@ export function describeAdapterError(error: unknown): string {
   if (!(error instanceof AdapterError)) return 'The provider could not be reached.'
   switch (error.code) {
     case 'AUTHENTICATION_ERROR':
+      if (error.status === 403) return 'Access denied (HTTP 403). Check the model, account permissions and allowed API clients with the provider.'
       return 'The provider rejected the API key.'
     case 'RATE_LIMITED':
       return 'The provider is rate-limiting requests. Wait a moment and retry.'
@@ -78,7 +79,7 @@ export function describeAdapterError(error: unknown): string {
       return 'The provider configuration is incomplete.'
     case 'HTTP_ERROR': {
       const status = error.status
-      if (status === 400) return 'The provider rejected the request (HTTP 400).'
+      if (status === 400 || status === 422) return 'The provider rejected the request (HTTP ' + status + '). Check the API format, model ID, tool support and reasoning settings.'
       if (status === 402) return 'The provider reports insufficient quota (HTTP 402).'
       if (status === 404) return 'The provider has no such endpoint or model (HTTP 404).'
       return status === undefined ? 'The provider request failed.' : `The provider request failed (HTTP ${status}).`

@@ -11,6 +11,7 @@
  * A missing fixture SKIPS with that command.
  */
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,7 +28,8 @@ const serverShim = join(
 
 test('real server: hover text, F12 to a cross-file declaration, references and outline', async () => {
   test.skip(!existsSync(serverShim), `LSP fixture not provisioned (${provisioned}); run npm install typescript-language-server@5 typescript@5.9.3 there`)
-  test.setTimeout(240_000)
+  const heavy = process.env.SXCLAW_LARGE_RENAME === '1'
+  test.setTimeout(heavy ? 600_000 : 240_000)
 
   const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-lsp-ui-'))
   await mkdir(join(workspace, 'src'), { recursive: true })
@@ -59,6 +61,12 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     ].join('\n'),
     'utf8'
   )
+  const consumers = Array.from({ length: heavy ? 998 : 127 }, (_, index) => 'worker' + index)
+  const workerDir = join(workspace, 'src', 'workers')
+  await mkdir(workerDir)
+  for (const name of consumers) {
+    await writeFile(join(workerDir, name + '.ts'), "import { greet } from '../model'\nexport const result = greet({name:'" + name + "', age:42})\n")
+  }
   await cp(join(provisioned, 'node_modules'), join(workspace, 'node_modules'), { recursive: true })
 
   const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
@@ -144,6 +152,9 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     const peek = page.locator('.monaco-editor .peekview-widget, .monaco-editor .reference-zone-widget').first()
     await expect(peek).toBeVisible({ timeout: 45_000 })
     await expect(peek).toContainText('app.ts', { timeout: 30_000 })
+    // The references widget owns a nested Monaco editor and a different F2 command.
+    await peek.locator('.codicon-close').first().click()
+    await expect(peek).not.toBeVisible()
 
     // --- Outline: document symbols from the server ---------------------------
     await editor.click()
@@ -203,7 +214,7 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
               { ok: true; data: { planId: string; files: { path: string }[]; totalEdits: number } } | { ok: false; error: { code: string; message: string } }
             >
             applyRename: (value: { planId: string }) => Promise<
-              { ok: true; data: { filesChanged: string[]; totalEdits: number } } | { ok: false; error: { code: string; message: string } }
+              { ok: true; data: { filesChanged: string[]; totalEdits: number; undoPlanId?: string } } | { ok: false; error: { code: string; message: string } }
             >
           }
         }
@@ -218,12 +229,13 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
           : { ok: false, code: result.error.code, message: result.error.message }
       }
       const result = await api.ide.applyRename({ planId: String(body['planId']) })
-      return result.ok ? { ok: true, filesChanged: result.data.filesChanged } : { ok: false, code: result.error.code, message: result.error.message }
+      return result.ok ? { ok: true, filesChanged: result.data.filesChanged, undoPlanId: result.data.undoPlanId } : { ok: false, code: result.error.code, message: result.error.message }
     }, [input, payload] as const)
 
     const firstPlan = await renameApi('prepare', { line: 1, character: 17, newName: 'welcome' })
     // Surface the REAL code in the failure instead of an opaque ok:false match.
     if (!firstPlan.ok) throw new Error(`prepare failed: ${firstPlan.code}: ${firstPlan.message ?? ''}`)
+    expect(firstPlan.files).toHaveLength(consumers.length + 2)
     expect(firstPlan.totalEdits).toBeGreaterThan(0)
     expect(firstPlan.files).toEqual(expect.arrayContaining(['src/app.ts', 'src/model.ts']))
 
@@ -234,16 +246,65 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     expect(await readFile(join(workspace, 'src', 'app.ts'), 'utf8')).toContain('greet')
     await writeFile(join(workspace, 'src', 'model.ts'), originalModel, 'utf8')
 
+    const started = Date.now()
     const secondPlan = await renameApi('prepare', { line: 1, character: 17, newName: 'welcome' })
     if (!secondPlan.ok) throw new Error(`second prepare failed: ${secondPlan.code}: ${secondPlan.message ?? ''}`)
-    const applied = await renameApi('apply', { planId: secondPlan.planId })
-    expect(applied).toMatchObject({ ok: true })
+    const attempts = await Promise.all([
+      renameApi('apply', { planId: secondPlan.planId }),
+      renameApi('apply', { planId: secondPlan.planId })
+    ])
+    const applied = attempts.find(attempt => attempt.ok)
+    expect(attempts.filter(attempt => attempt.ok)).toHaveLength(1)
+    expect(attempts.find(attempt => !attempt.ok)?.code).toBe('E-RENAME-PLAN-EXPIRED')
+    console.log('Rename preview + apply (ms)', consumers.length + 2, Date.now() - started)
     const appAfter = await readFile(join(workspace, 'src', 'app.ts'), 'utf8')
     const modelAfter = await readFile(join(workspace, 'src', 'model.ts'), 'utf8')
     expect(appAfter).toContain('welcome')
     expect(appAfter).not.toContain('greet')
     expect(modelAfter).toContain('function welcome')
     expect(modelAfter).not.toContain('function greet')
+    expect(applied?.filesChanged).toHaveLength(consumers.length + 2)
+    const output = join(workspace, 'out')
+    execFileSync(process.execPath, [join(provisioned, 'node_modules/typescript/bin/tsc'), '-p', workspace, '--outDir', output], { timeout: 90_000 })
+    expect(execFileSync(process.execPath, [join(output, 'app.js')], { encoding: 'utf8' }).trim()).toBe('Hello Alice')
+    for (const name of consumers) {
+      expect(await readFile(join(workerDir, name + '.ts'), 'utf8')).toContain('import { welcome }')
+    }
+    expect(applied?.undoPlanId).toBeTruthy()
+    const undoStart = Date.now()
+    const undone = await renameApi('apply', { planId: applied?.undoPlanId })
+    console.log('Undo (ms)', Date.now() - undoStart)
+    expect(undone.filesChanged).toHaveLength(consumers.length + 2)
+    expect(undone.undoPlanId).toBeUndefined()
+    expect(await readFile(join(workspace, 'src', 'model.ts'), 'utf8')).toBe(originalModel)
+    expect(await readFile(join(workspace, 'src', 'app.ts'), 'utf8')).toContain('greet(alice)')
+    for (const name of consumers) {
+      expect(await readFile(join(workerDir, name + '.ts'), 'utf8')).toBe("import { greet } from '../model'\nexport const result = greet({name:'" + name + "', age:42})\n")
+    }
+    expect(await renameApi('apply', { planId: applied?.undoPlanId })).toMatchObject({ ok: false, code: 'E-RENAME-PLAN-EXPIRED' })
+
+    // Repeat from the real F2 command to verify the preview, receipt and open models.
+    await editor.click()
+    await page.keyboard.press('Control+G')
+    await page.keyboard.type('2:17')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('.monaco-editor') !== null)).toBe(true)
+    await page.keyboard.press('F2')
+    const dialog = page.locator('.code-rename-dialog')
+    await dialog.locator('input').fill('salute', {timeout:8000})
+    await dialog.getByRole('button', {name:'Preview rename'}).click()
+    await dialog.getByRole('button', {name:'Apply rename'}).click({timeout:90000})
+    const receipt = page.locator('.code-rename-receipt')
+    await expect(receipt).toContainText(String(consumers.length + 2), {timeout:90000})
+    await page.screenshot({path:test.info().outputPath('rename-receipt.png')})
+    await expect(editor.locator('.view-lines')).toContainText('salute', {timeout:30000})
+    await receipt.getByRole('button', {name:'Undo rename'}).click()
+    await expect(receipt).toHaveCount(0, {timeout:90000})
+    await expect(editor.locator('.view-lines')).toContainText('greet', {timeout:30000})
+    expect(await readFile(join(workspace, 'src', 'model.ts'), 'utf8')).toBe(originalModel)
+  } catch (error) {
+    await page.screenshot({path:test.info().outputPath('lsp-failure.png')}).catch(() => undefined)
+    throw error
   } finally {
     await closeApp(running, false)
     await rm(workspace, { recursive: true, force: true }).catch(() => undefined)

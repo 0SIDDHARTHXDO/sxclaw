@@ -8,8 +8,8 @@
  *  - Opt-in Tier 1 packages can run the supported command/view/configuration APIs
  *    in the separate host after explicit permission grants. Unsupported contributions
  *    are recorded and the package is marked partial.
- *  - Unmarked `main`/`browser` packages need a full VS Code host and are refused
- *    before installation. Changing this gate alone does not implement their APIs.
+ *  - Standard main/browser packages are routed to the workspace extension host.
+ *    The declarative editor never executes them.
  *  - Sources: a local `.vsix` file, or Open VSX (never the Microsoft Marketplace).
  *
  * Archives are extracted by the existing atomic, CRC-verified zip reader
@@ -17,9 +17,11 @@
  * and the registry row is the durable truth for enable/disable/uninstall.
  */
 
+import textmate from 'vscode-textmate'
+import { gt, lt, minVersion, prerelease, satisfies, valid, validRange } from 'semver'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
-import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { cp, open, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { extractZip } from '@openassist/environment'
 import type { ExtensionsRepository, ExtensionRecord, ExtensionConfigurationRepository } from '@openassist/database'
@@ -46,7 +48,7 @@ import {
   type InstalledExtension,
   type OpenVsxExtension
 } from '@openassist/shared-contracts'
-import { parseJsonc } from './extension-jsonc'
+import { parseJsonc, parseJsoncLoose, stripJsonComments } from './extension-jsonc'
 import { isExtensionPermission, type ExtensionPermission } from './extension-sandbox'
 import { hasActivatableContributions, parseContributions } from './extension-contributions'
 
@@ -55,6 +57,7 @@ const MAX_CONTRIBUTED_FILE_BYTES = 512 * 1024
 const MAX_GRAMMAR_BYTES = 8 * 1024 * 1024
 const MAX_TIER1_ENTRY_BYTES = 2 * 1024 * 1024
 const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
+const MAX_HASHED_RUNTIME_BYTES = 256 * 1024 * 1024
 const SEARCH_LIMIT = 24
 const MAX_REVIEWS = 3
 const REVIEW_TTL_MS = 10 * 60_000
@@ -105,6 +108,7 @@ interface ExtensionManifest {
   readonly activationEvents: readonly unknown[]
   /** Raw `engines` object, audited (never executed). */
   readonly engines: unknown
+  readonly runtimeManifest: Record<string, unknown>
   /** 1 = opt-in code host, 2 = declarative only. */
   readonly tier: 1 | 2
   /** Permissions the package asks for; none are granted until the user approves them. */
@@ -131,6 +135,7 @@ interface StagedRollback {
 }
 
 export interface ExtensionServiceDependencies {
+  readonly runtimeVersion?: () => Promise<string | null>
   readonly extensions: ExtensionsRepository
   /** User/workspace overrides for package-declared settings. */
   readonly extensionConfiguration: ExtensionConfigurationRepository
@@ -245,6 +250,78 @@ const snippetBody = (value: unknown): string[] | null => {
   return lines.map((line) => line.slice(0, 4_000))
 }
 
+type RuntimeInstaller = (archive: string, expected: { id: string; version: string }) => Promise<void>
+
+function checkPlatform(id: string, platform: unknown): void {
+  const target = process.platform + '-' + process.arch
+  if (typeof platform === 'string' && /^(win32|linux|darwin|alpine)-(ia32|x64|arm64|armhf)$/.test(platform) && platform !== target) {
+    throw new ExtensionError('E-EXT-UNSUPPORTED',
+      `${id} targets ${platform}. Choose its ${target} or universal VSIX for this PC.`)
+  }
+}
+
+// VSCE writes the target to Identity in the outer XML. __metadata often
+// exists only after installation. Read a bounded literal attribute without
+// expanding XML entities. The host still performs its own compatibility check.
+async function checkArchivePlatform(directory: string, id: string): Promise<void> {
+  const path = join(directory, 'extension.vsixmanifest')
+  if (!existsSync(path)) return
+  const file = await open(path, 'r')
+  const prefix = Buffer.alloc(64 * 1024)
+  let length = 0
+  try {
+    length = (await file.read(prefix, 0, prefix.length, 0)).bytesRead
+  } finally {
+    await file.close()
+  }
+  const xml = prefix.toString('utf8', 0, length).replace(/<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)/gu, '')
+  const identity = /<(?:[\w.-]+:)?Identity\s([^<>]*)>/iu.exec(xml)?.[1]
+  if (identity) {
+    const target = /(?:^|\s)TargetPlatform\s*=\s*(["'])([\w-]+)\1/iu.exec(identity)?.[2]
+    checkPlatform(id, target?.toLowerCase())
+  }
+}
+
+// An engine match is a version check only. Native modules and API proposals
+// still need qualification inside the host.
+function runtimeRequirements(manifest: ExtensionManifest, version: string | null): NonNullable<ExtensionInstallReview['requirements']> {
+  const metadata = manifest.runtimeManifest['__metadata']
+  const platform = isRecord(metadata) ? metadata['targetPlatform'] : undefined
+  checkPlatform(manifest.publisher + '.' + manifest.name, platform)
+  const host = valid(version)
+  const raw = isRecord(manifest.engines) ? manifest.engines['vscode'] : null
+  const engine = typeof raw === 'string' && raw.trim() && raw.length <= 256 ? raw.trim() : null
+  const range = engine && validRange(engine)
+  if (host && range) {
+    const minimum = minVersion(range)
+    const current = minVersion(host)
+    // The distribution uses its own patch numbering. Block only an unambiguous
+    // newer major/minor floor and leave other constraints to the extension host.
+    if (minimum && current && (minimum.major > current.major ||
+        minimum.major === current.major && minimum.minor > current.minor)) {
+      throw new ExtensionError('E-EXT-UNSUPPORTED',
+        `${manifest.publisher}.${manifest.name} needs VS Code API ${engine}. This extension host is ${host}. Choose an earlier extension release or update SXCLAW.`)
+    }
+  }
+  let limited = false
+  function entries(key: string, max = 210): string[] {
+    const values = manifest.runtimeManifest[key]
+    if (!Array.isArray(values)) return []
+    const result = new Set<string>()
+    for (const value of values) {
+      if (result.size >= 256) { limited = true; break }
+      if (typeof value !== 'string' || !/^[\w.@-]+$/u.test(value) || value.length > max) { limited = true; continue }
+      result.add(value)
+    }
+    return [...result]
+  }
+  return {
+    host, engine, status: !host || !range ? 'unknown' : satisfies(host, range) ? 'matches' : 'check',
+    dependencies: entries('extensionDependencies'), bundled: entries('extensionPack'),
+    proposed: entries('enabledApiProposals', 128), limited
+  }
+}
+
 const readManifest = async (extractDir: string, allowRuntime = false): Promise<{ manifest: ExtensionManifest; packageDir: string; runtime: boolean }> => {
   const candidates = [join(extractDir, 'extension', 'package.json'), join(extractDir, 'package.json')]
   const packageJson = candidates.find((candidate) => existsSync(candidate))
@@ -265,14 +342,49 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
   if (publisher === null || name === null || version === null) {
     throw new ExtensionError('E-EXT-MANIFEST', 'The manifest needs a valid publisher, name and version.')
   }
+  await checkArchivePlatform(extractDir, publisher + '.' + name)
   const contributes = isRecord(parsed['contributes']) ? parsed['contributes'] : {}
   const sxclaw = isRecord(parsed['sxclaw']) ? parsed['sxclaw'] : {}
   const rawEntry = typeof parsed['main'] === 'string' ? parsed['main'] : typeof parsed['browser'] === 'string' ? parsed['browser'] : null
-  // Code extensions are Tier 1 ONLY when the package opts in explicitly. Anything else
-  // that ships a main/browser entry expects the VS Code API, which this build does not
-  // provide: refuse BEFORE writing anything; the UI states why.
+  // Host-only manifests can be entirely declarative. Packs, debuggers,
+  // icon themes and language packs often have no main or browser entry.
+  // Injected grammars extend a different language, and global snippet
+  // files need the host's scope selector. A per-language provider loses both.
+  const injection = Array.isArray(contributes.grammars) && contributes.grammars.some(
+    entry => isRecord(entry) && Array.isArray(entry.injectTo) && entry.injectTo.length > 0)
+  const globalSnippets = Array.isArray(contributes.snippets) && contributes.snippets.some(
+    entry => isRecord(entry) && !entry.language && typeof entry.path === 'string' && entry.path.endsWith('.code-snippets'))
+  const legacyThemes = Array.isArray(contributes.themes) && contributes.themes.some(
+    entry => isRecord(entry) && typeof entry.path === 'string' && /\.tmTheme$/iu.test(entry.path))
+  let largeSnippets = false
+  if(Array.isArray(contributes.snippets)) {
+    for(const entry of contributes.snippets.slice(0,100)){
+      if(!isRecord(entry) || typeof entry.path!=='string')continue
+      const file=safeWithin(dirname(packageJson),entry.path)
+      const size=file ? await stat(file).then(info=>info.size,()=>0) : 0
+      if(size>MAX_CONTRIBUTED_FILE_BYTES){largeSnippets=true;break}
+    }
+  }
+  // A language bundle may include optional task diagnostics alongside a
+  // complete set of grammars. Keep those grammars in the native editor.
+  const matchersOnly = (Object.hasOwn(contributes,'problemMatchers') || Object.hasOwn(contributes,'problemPatterns')) &&
+    !['grammars','snippets','languages','themes'].some(key => Array.isArray(contributes[key]) && contributes[key].length > 0)
+  const hostOnly = matchersOnly || injection || globalSnippets || legacyThemes || largeSnippets || ['extensionPack','extensionDependencies'].some(key =>
+    Array.isArray(parsed[key]) && parsed[key].length > 0
+  ) || [
+    'iconThemes','productIconThemes','localizations','debuggers','breakpoints',
+    'notebooks','notebookRenderer','notebookPreload','terminal','terminalProfiles',
+    'walkthroughs','jsonValidation','yamlValidation','html','css','typescriptServerPlugins',
+    'taskDefinitions','semanticTokenTypes','semanticTokenModifiers','semanticTokenScopes',
+    'configurationDefaults','resourceLabelFormatters','colors','icons','viewsWelcome',
+    'customEditors','authentication','chatParticipants','languageModelTools','languageModelToolSets',
+    'chatModes','chatInstructions','chatPromptFiles','chatAgents','mcpServerDefinitionProviders',
+    'markdown.previewScripts','markdown.previewStyles','markdown.markdownItPlugins',
+    'terminalQuickFixes','terminalCompletionProviders','terminalSuggestProviders',
+    'comments','continueEditSession','remoteHelp','remoteCodingAgents'
+  ].some(key => Object.hasOwn(contributes,key))
   const tierOne = rawEntry !== null && (sxclaw['tier'] === 1 || sxclaw['tier'] === '1')
-  const runtime = rawEntry !== null && !tierOne
+  const runtime = !tierOne && (rawEntry !== null || hostOnly)
   if (runtime && !allowRuntime) {
     throw new ExtensionError(
       'E-EXT-VSCODE-API',
@@ -307,6 +419,7 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
       main,
       activationEvents: Array.isArray(parsed['activationEvents']) ? parsed['activationEvents'] : [],
       engines: parsed['engines'],
+      runtimeManifest: parsed,
       tier: tierOne ? 1 : 2,
       permissions: declaredPermissions
     }
@@ -326,8 +439,11 @@ const readContributedJson = async (packageDir: string, relative: unknown, notes:
       notes.push(`Skipped ${relative}: the file is larger than 512 KB.`)
       return null
     }
-    const parsed = parseJsonc(await readFile(path, 'utf8'))
-    if (parsed === null) notes.push(`Skipped ${relative}: the file is not valid JSON/JSONC.`)
+    const text = await readFile(path, 'utf8')
+    const parsed = parseJsoncLoose(text)
+    if (parsed === null) notes.push(stripJsonComments(text).trim()
+      ? `Skipped ${relative}: the file is not valid JSON/JSONC.`
+      : `${relative} only contains comments or empty lines. Choose a package version with active definitions.`)
     return parsed
   } catch {
     notes.push(`Skipped ${relative}: the file could not be read.`)
@@ -375,6 +491,37 @@ const sanitizeTokenColors = (value: unknown): ExtensionTheme['tokenColors'] => {
   return out
 }
 
+// JSON themes may point at a separate TextMate plist. Resolve it relative
+// to that theme, including inside an inherited theme, never the project.
+async function themeTokens(root:string, file:string, value:unknown, notes:string[]) {
+  const empty = {colors:{},tokenColors:sanitizeTokenColors(value)}
+  if(typeof value !== 'string') return empty
+  try {
+    if(!value || value.length>500 || /[:\0]|^[/\\]/u.test(value)) throw Error()
+    const path=safeWithin(root,resolve(dirname(file),value))
+    if(!path) throw Error()
+    const info=await stat(path)
+    if(!info.isFile() || info.size>MAX_CONTRIBUTED_FILE_BYTES) throw Error()
+    const source=(await readFile(path,'utf8')).replace(/^\uFEFF/u,'')
+    if(/<!ENTITY\b/iu.test(source)) throw Error()
+    const plist:unknown=textmate.parseRawGrammar(source,'palette.plist')
+    if(!isRecord(plist) || !Array.isArray(plist.settings)) throw Error()
+    const colors:Record<string,string>={}
+    for(const rule of plist.settings.slice(0,400)){
+      if(!isRecord(rule) || rule.scope || !isRecord(rule.settings)) continue
+      for(const [key,target] of Object.entries({foreground:'editor.foreground',background:'editor.background',
+        caret:'editorCursor.foreground',selection:'editor.selectionBackground',lineHighlight:'editor.lineHighlightBackground'})){
+        const color=rule.settings[key]
+        if(typeof color==='string') colors[target]=color
+      }
+    }
+    return {colors:sanitizeColorMap(colors),tokenColors:sanitizeTokenColors(plist.settings)}
+  } catch {
+    notes.push('Skipped an invalid, oversized or non-local TextMate palette.')
+    return empty
+  }
+}
+
 /** A VS Code theme may `include` a base theme; resolve it inside the package only. */
 const readThemeBody = async (
   packageDir: string,
@@ -399,14 +546,15 @@ const readThemeBody = async (
         notes.push('Skipped a theme file larger than 512 KB.')
         break
       }
-      const parsed = parseJsonc(await readFile(currentPath, 'utf8'))
+      const parsed = parseJsoncLoose(await readFile(currentPath, 'utf8'))
       if (!isRecord(parsed)) {
         notes.push('Skipped a theme file that is not valid JSON/JSONC.')
         break
       }
+      const palette=await themeTokens(packageDir,currentPath,parsed['tokenColors'],notes)
       chain.push({
-        colors: sanitizeColorMap(parsed['colors']),
-        tokenColors: sanitizeTokenColors(parsed['tokenColors']),
+        colors: { ...palette.colors, ...sanitizeColorMap(parsed['colors']) },
+        tokenColors: palette.tokenColors,
         type: typeof parsed['type'] === 'string' ? parsed['type'] : 'dark'
       })
       const include = typeof parsed['include'] === 'string' ? parsed['include'] : null
@@ -466,38 +614,39 @@ const buildActivation = async (
     languages.push({ id, extensions, aliases, configuration })
   }
 
-  // TextMate grammars (Milestone 40). Only for languages this package declares, one
-  // grammar per language, file verified to be inside the extracted package.
+  // Keep helper scopes available for includes. Only one primary scope per
+  // declared language may install a tokenizer, even if a macro is listed first.
   const declaredGrammars = Array.isArray(manifest.contributes['grammars']) ? manifest.contributes['grammars'] : []
   const declaredLanguageIds = new Set(languages.map((language) => language.id))
-  const grammarsByLanguage = new Set<string>()
+  const scopes = new Set<string>()
   for (const entry of declaredGrammars.slice(0, 50)) {
     if (!isRecord(entry)) continue
     const language = typeof entry['language'] === 'string' ? entry['language'].trim().toLowerCase() : ''
     const scopeName = stringOrNull(entry['scopeName'], 200)
-    if (scopeName === null || !declaredLanguageIds.has(language)) {
+    if (scopeName === null || (entry['language'] !== undefined && !declaredLanguageIds.has(language))) {
       notes.push('A grammar was skipped: it needs a scopeName and a language the package declares.')
       continue
     }
-    if (grammarsByLanguage.has(language)) {
-      notes.push(`A second grammar for ${language} was skipped; one grammar per language is activated.`)
-      continue
-    }
+    if (scopes.has(scopeName)) continue
     const path = grammarPathWithin(packageDir, entry['path'], notes)
     if (path === null) continue
-    grammars.push({ language, scopeName, path })
-    grammarsByLanguage.add(language)
-    if (grammars.length >= 20) break
+    scopes.add(scopeName)
+    const previous = language ? grammars.findIndex(g => g.language === language) : -1
+    const canonical = scopeName === 'source.' + language || scopeName === 'text.' + language
+    if (previous >= 0 && canonical) grammars[previous] = { ...grammars[previous]!, language: null }
+    grammars.push({ language: language && (previous < 0 || canonical) ? language : null, scopeName, path })
   }
+  if (!grammars.some(g => g.language !== null)) grammars.length = 0
 
   const declaredSnippets = Array.isArray(manifest.contributes['snippets']) ? manifest.contributes['snippets'] : []
-  for (const entry of declaredSnippets.slice(0, 100)) {
+  let snippetBudget = 8 * 1024 * 1024
+  snippetFiles: for (const entry of declaredSnippets.slice(0, 100)) {
     if (!isRecord(entry)) continue
     const language = typeof entry['language'] === 'string' ? entry['language'].trim().toLowerCase() : ''
     if (!/^[a-z0-9][a-z0-9._-]*$/u.test(language)) continue
     const file = await readContributedJson(packageDir, entry['path'], notes)
     if (!isRecord(file)) continue
-    for (const [name, raw] of Object.entries(file).slice(0, 500)) {
+    for (const [name, raw] of Object.entries(file)) {
       if (!isRecord(raw)) continue
       const prefixRaw = raw['prefix']
       const prefixes = (Array.isArray(prefixRaw) ? prefixRaw : typeof prefixRaw === 'string' ? [prefixRaw] : [])
@@ -512,13 +661,21 @@ const buildActivation = async (
         body,
         description: stringOrNull(raw['description'], 500)
       })
-      if (snippets.length >= 2_000) break
+      snippetBudget -= Buffer.byteLength(JSON.stringify(snippets[snippets.length - 1]))
+      if (snippetBudget < 0 || snippets.length > 5000) {
+        snippets.pop()
+        notes.push('Additional snippets exceed the 5,000 item or 8 MiB limit for this extension.')
+        break snippetFiles
+      }
     }
-    if (snippets.length >= 2_000) break
   }
 
   const declaredThemes = Array.isArray(manifest.contributes['themes']) ? manifest.contributes['themes'] : []
-  for (const entry of declaredThemes.slice(0, 10)) {
+  // Large packs (e.g. Rainglow) have hundreds of variants. Bound the
+  // expanded contribution size as well as the number of manifest entries.
+  let remainingThemeBytes = 16 * 1024 * 1024
+  if (declaredThemes.length > 512) notes.push('Only the first 512 theme entries were considered.')
+  for (const entry of declaredThemes.slice(0, 512)) {
     if (!isRecord(entry) || typeof entry['path'] !== 'string') continue
     const label = typeof entry['label'] === 'string' && entry['label'].length > 0 && entry['label'].length <= 120
       ? entry['label']
@@ -540,7 +697,12 @@ const buildActivation = async (
       colors: body.colors,
       tokenColors: body.tokenColors
     })
-    if (themes.length >= 10) break
+    remainingThemeBytes -= Buffer.byteLength(JSON.stringify(themes[themes.length - 1]))
+    if (remainingThemeBytes < 0) {
+      themes.pop()
+      notes.push('Additional themes exceed the 16 MiB palette budget for this extension.')
+      break
+    }
   }
 
   const unsupported = Object.keys(manifest.contributes)
@@ -802,6 +964,7 @@ const installedFrom = (record: ExtensionRecord): InstalledExtension => {
 }
 
 export class ExtensionService {
+  readonly #runtimeVersion: () => Promise<string | null>
   readonly #repository: ExtensionsRepository
   readonly #configuration: ExtensionConfigurationRepository
   readonly #root: string
@@ -809,10 +972,11 @@ export class ExtensionService {
   readonly #fetch: typeof fetch
   readonly #now: () => number
   readonly #cleanupExtensionData: ((id: string) => Promise<void>) | undefined
-  readonly #reviews = new Map<string, { directory: string; archivePath: string; expiresAt: number; runtime?: boolean; rollback?: StagedRollback }>()
+  readonly #reviews = new Map<string, { directory: string; archivePath: string; expiresAt: number; runtime: {id: string; version: string} | null; rollback?: StagedRollback }>()
   readonly #rollbacks = new Map<string, StagedRollback>()
 
   constructor(dependencies: ExtensionServiceDependencies) {
+    this.#runtimeVersion = dependencies.runtimeVersion ?? (async () => null)
     this.#repository = dependencies.extensions
     this.#configuration = dependencies.extensionConfiguration
     this.#root = dependencies.extensionsRoot
@@ -833,7 +997,9 @@ export class ExtensionService {
       if (!record.enabled) continue
       const stored = contributionsFor(record)
       languages.push(...stored.activation.languages)
-      if (snippets.length < 2_000) snippets.push(...stored.activation.snippets.slice(0, Math.max(0, 2_000 - snippets.length)))
+      const available = 10_000 - snippets.length
+      if (available < stored.activation.snippets.length) notes.push(`${record.id}: Some snippets exceed the 10,000 active snippet limit. Disable unused packs to make room.`)
+      if (available > 0) snippets.push(...stored.activation.snippets.slice(0, available))
       if (themes.length < 2_000) themes.push(...stored.activation.themes.slice(0, Math.max(0, 2_000 - themes.length)))
       if (grammars.length < 50) grammars.push(...stored.activation.grammars.slice(0, Math.max(0, 50 - grammars.length)))
       for (const note of stored.activation.notes) notes.push(`${record.id}: ${note}`)
@@ -841,6 +1007,27 @@ export class ExtensionService {
     return {
       installed: records.map(installedFrom),
       activation: { languages, snippets, themes, grammars, notes: notes.slice(0, 50) }
+    }
+  }
+
+  // Bind local runtime validation and installation to the same private copy.
+  async installLocalRuntime(file: string, install: RuntimeInstaller): Promise<void> {
+    await mkdir(this.#root, { recursive: true })
+    const work = await mkdtemp(join(this.#root, '.runtime-'))
+    try {
+      const archive = join(work, 'package.vsix')
+      const extractDir = join(work, 'payload')
+      const info = await stat(file)
+      if (!info.isFile() || info.size > MAX_HASHED_RUNTIME_BYTES) {
+        throw new ExtensionError('E-EXT-LIMIT', 'Choose a VSIX file up to 256 MiB.')
+      }
+      await cp(file, archive, { dereference: true })
+      await extractZip(archive, extractDir)
+      const { manifest } = await readManifest(extractDir, true)
+      runtimeRequirements(manifest, await this.#runtimeVersion())
+      await install(archive, {id: (manifest.publisher + '.' + manifest.name).toLowerCase(), version: manifest.version})
+    } finally {
+      await rm(work, { recursive: true, force: true }).catch(() => undefined)
     }
   }
 
@@ -867,7 +1054,7 @@ export class ExtensionService {
         throw new ExtensionError(
           'E-EXT-UNSUPPORTED',
           unsupported.length === 0
-            ? 'This package declares no contributions this build can activate.'
+            ? (activation.notes[0] ?? 'This package declares no contributions this build can activate.')
             : `This package only declares contributions this build cannot activate: ${unsupported.join(', ')}.`
         )
       }
@@ -1302,20 +1489,34 @@ export class ExtensionService {
     source: 'open-vsx'
   }> {
     const { query, offset, limit, category, sortBy } = input
+    // Open VSX's ranked search stops at 10,000. The registry index pages
+    // past that boundary, but only supports exact filters. Keep one target
+    // per view so a multi-platform extension is not repeated on every page.
+    const platform = sortBy === 'native' ? process.platform + '-' + process.arch
+      : sortBy === 'universal' ? 'universal' : null
+    const index = platform !== null && !query.trim() && category === null
+    const useSearchWindow = !index && this.#registryBaseUrl === 'https://open-vsx.org'
+    const size = Math.min(limit, 60, useSearchWindow ? 10_000 - offset : Infinity)
+    if (size <= 0) throw new ExtensionError('E-EXT-NETWORK', 'Open VSX search is limited to 10,000 matches. Narrow your query or browse the universal or native catalog.')
     // Open VSX uses downloadCount (not downloads); an empty query is valid for
     // catalog browsing. Preserve Popular instead of hiding a bad request as empty.
     const params = new URLSearchParams({
-      size: String(Math.min(limit, 60)),
+      size: String(size),
       offset: String(offset),
       sortBy: sortBy === 'downloads' ? 'downloadCount' : sortBy === 'updated' ? 'timestamp' : query.trim() ? 'relevance' : 'downloadCount',
       sortOrder: 'desc',
       includeAllVersions: 'false'
     })
+    if (platform) params.set('targetPlatform', platform)
+    if (index) {
+      params.delete('sortBy')
+      params.delete('sortOrder')
+    }
     if (query.trim()) params.set('query', query.trim())
     if (category !== null) params.set('category', category)
     let response: Response
     try {
-      response = await this.#fetch(`${this.#registryBaseUrl}/api/-/search?${params.toString()}`, {
+      response = await this.#fetch(`${this.#registryBaseUrl}/api/-/${index ? 'query' : 'search'}?${params.toString()}`, {
         headers: { accept: 'application/json' },
         signal: AbortSignal.timeout(10_000)
       })
@@ -1326,15 +1527,18 @@ export class ExtensionService {
       throw new ExtensionError('E-EXT-NETWORK', `Open VSX answered ${response.status}.`)
     }
     const body = (await response.json().catch(() => null)) as unknown
-    const entries = isRecord(body) && Array.isArray(body['extensions']) ? body['extensions'] : []
+    if (!isRecord(body) || !Array.isArray(body['extensions'])) {
+      throw new ExtensionError('E-EXT-NETWORK', 'The registry did not return an extension list. Retry the request.')
+    }
+    const entries = body['extensions'].slice(0, size)
     const results: OpenVsxExtension[] = []
     const seen = new Set<string>()
-    for (const entry of entries.slice(0, limit)) {
+    for (const entry of entries) {
       if (!isRecord(entry)) continue
       const namespace = idPart(entry['namespace'])
       const name = idPart(entry['name'])
       const version = versionPart(entry['version'])
-      if (namespace === null || name === null || version === null) continue
+      if (namespace === null || namespace.length > 80 || name === null || version === null) continue
       const key = `${namespace}.${name}`.toLowerCase()
       if (seen.has(key)) continue
       const icon = isRecord(entry['files']) && typeof entry['files']['icon'] === 'string' ? entry['files']['icon'] : null
@@ -1361,7 +1565,10 @@ export class ExtensionService {
     const total = isRecord(body) && typeof body['totalSize'] === 'number' && Number.isFinite(body['totalSize'])
       ? Math.max(0, Math.trunc(body['totalSize']))
       : offset + results.length
-    return { results, total, offset, limit, hasMore: offset + results.length < total, source: 'open-vsx' }
+    // Advance by registry slots, not the number remaining after validation.
+    const consumed = entries.length > 0 && offset + entries.length < total ? entries.length : size
+    return { results, total, offset, limit: consumed, hasMore: entries.length > 0 &&
+      offset + consumed < total && (!useSearchWindow || offset + consumed < 10_000), source: 'open-vsx' }
   }
 
   async catalogDetail(input: ExtensionCatalogDetailInput): Promise<ExtensionCatalogDetail> {
@@ -1422,7 +1629,39 @@ export class ExtensionService {
     }
   }
 
-  async #downloadRegistryArchive(namespace: string, name: string, version: string): Promise<{ archive: Buffer; sha256: string | null }> {
+  // A hint only. Review the selected archive separately, including its actual
+  // manifest, target and digest. Never substitute an older file automatically.
+  async #earlierRelease(id: string, version: string, host: string): Promise<string | null> {
+    if (!valid(version) || !valid(host)) return null
+    const query = new URLSearchParams({ extensionId: id, includeAllVersions: 'true', size: '40' })
+    try {
+      const raw = await this.#readCatalogFile(`${this.#registryBaseUrl}/api/-/query?${query}`, 2_000_000)
+      if (!raw) return null
+      const data: unknown = JSON.parse(raw)
+      if (!isRecord(data) || !Array.isArray(data['extensions'])) return null
+      let best: string | null = null
+      for (const row of data['extensions'].slice(0, 40)) {
+        if (!isRecord(row) || typeof row['namespace'] !== 'string' || typeof row['name'] !== 'string' ||
+            (row['namespace'] + '.' + row['name']).toLowerCase() !== id.toLowerCase()) continue
+        const candidate = versionPart(row['version'])
+        if (!candidate || !valid(candidate) || prerelease(candidate) || !lt(candidate, version) ||
+            row['preRelease'] || row['deprecated'] || row['downloadable'] === false) continue
+        const platform = row['targetPlatform'] ?? 'universal'
+        if (platform !== 'universal' && platform !== `${process.platform}-${process.arch}`) continue
+        const files = row['files']
+        if (!isRecord(files) || !files['download'] || !files['sha256']) continue
+        const engine = isRecord(row['engines']) ? row['engines']['vscode'] : null
+        if (typeof engine !== 'string' || !engine.trim() || engine.length > 256 || !satisfies(host, engine)) continue
+        if (best === null || gt(candidate, best)) best = candidate
+      }
+      return best
+    } catch {
+      // A registry failure must never hide the original compatibility error.
+      return null
+    }
+  }
+
+  async #downloadRegistryArchive(namespace: string, name: string, version: string, archivePath: string, allowRuntime: boolean): Promise<string | null> {
     const metadataUrl = `${this.#registryBaseUrl}/api/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}/${encodeURIComponent(version)}`
     let metadataResponse: Response
     try {
@@ -1476,29 +1715,54 @@ export class ExtensionService {
       if (match?.[1] === undefined) throw new ExtensionError('E-EXT-DOWNLOAD', 'The registry checksum could not be verified; nothing was installed.')
       expectedSha = match[1].toLowerCase()
     }
-    let archive: Buffer
+    // Platform-specific VSIX packages can include native runtimes. Allow the
+    // larger review only when the catalog supplies a digest. Count bytes even
+    // for chunked responses and never buffer the complete archive in memory.
+    const limit = allowRuntime && expectedSha ? MAX_HASHED_RUNTIME_BYTES : MAX_ARTIFACT_BYTES
+    const tooLarge = () => new ExtensionError('E-EXT-LIMIT', `The package exceeds the ${limit / 1048576} MiB review limit.`)
+    // Large platform archives can take several minutes. Limit stalled transfers
+    // separately from total duration and keep digest and size checks mandatory.
+    const transfer = new AbortController()
+    const idle = setTimeout(() => transfer.abort(new Error('No download progress for 90 seconds. Check your connection and retry.')), 90_000)
+    const deadline = setTimeout(() => transfer.abort(new Error('The package download exceeded 30 minutes. Retry on a faster connection.')), 1_800_000)
     try {
-      const response = await this.#fetch(downloadUrl, { signal: AbortSignal.timeout(60_000) })
-      if (!response.ok) throw new ExtensionError('E-EXT-DOWNLOAD', `The package download answered ${response.status}.`)
-      const length = Number(response.headers.get('content-length') ?? '0')
-      if (Number.isFinite(length) && length > MAX_ARTIFACT_BYTES) {
-        throw new ExtensionError('E-EXT-LIMIT', 'The package is larger than the 100 MB installation limit.')
+      const response = await this.#fetch(downloadUrl, { signal: transfer.signal })
+      idle.refresh()
+      if (!response.ok || !response.body) throw new ExtensionError('E-EXT-DOWNLOAD', `The package download answered ${response.status}.`)
+      if (Number(response.headers.get('content-length')) > limit) {
+        await response.body.cancel().catch(()=>undefined)
+        throw tooLarge()
       }
-      archive = Buffer.from(await response.arrayBuffer())
+      const hash = createHash('sha256')
+      const reader = response.body.getReader()
+      let total = 0
+      try {
+        const file = await open(archivePath, 'wx', 0o600)
+        try {
+          for (;;) {
+            const chunk = await reader.read()
+            if (chunk.done) break
+            if (chunk.value.byteLength === 0) continue
+            idle.refresh()
+            total += chunk.value.byteLength
+            if (total > limit) throw tooLarge()
+            hash.update(chunk.value)
+            await file.writeFile(chunk.value)
+          }
+        } finally { await file.close() }
+      } finally { await reader.cancel().catch(()=>undefined) }
+      if (expectedSha && hash.digest('hex') !== expectedSha) {
+        throw new ExtensionError('E-EXT-DOWNLOAD', 'The package checksum does not match the registry metadata. Nothing was installed.')
+      }
+      return expectedSha
     } catch (error) {
       if (error instanceof ExtensionError) throw error
+      if (transfer.signal.aborted) throw new ExtensionError('E-EXT-DOWNLOAD', transfer.signal.reason.message)
       throw new ExtensionError('E-EXT-DOWNLOAD', `The package could not be downloaded: ${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      clearTimeout(idle)
+      clearTimeout(deadline)
     }
-    if (archive.length > MAX_ARTIFACT_BYTES) {
-      throw new ExtensionError('E-EXT-LIMIT', 'The package is larger than the 100 MB installation limit.')
-    }
-    if (expectedSha !== null) {
-      const actual = createHash('sha256').update(archive).digest('hex')
-      if (actual !== expectedSha) {
-        throw new ExtensionError('E-EXT-DOWNLOAD', 'The package checksum does not match the registry metadata; nothing was installed.')
-      }
-    }
-    return { archive, sha256: expectedSha }
   }
 
   /**
@@ -1507,7 +1771,6 @@ export class ExtensionService {
    * only `installReviewed(token)` writes a package record.
    */
   async reviewRegistryInstall(namespace: string, name: string, version: string, allowRuntime = false): Promise<ExtensionInstallReview> {
-    const downloaded = await this.#downloadRegistryArchive(namespace, name, version)
     await mkdir(this.#root, { recursive: true })
     if (this.#reviews.size >= MAX_REVIEWS) {
       const oldest = [...this.#reviews.entries()].sort((a, b) => a[1].expiresAt - b[1].expiresAt)[0]
@@ -1520,7 +1783,7 @@ export class ExtensionService {
     const archivePath = join(directory, 'package.vsix')
     const extractDir = join(directory, 'payload')
     try {
-      await writeFile(archivePath, downloaded.archive)
+      const sha256 = await this.#downloadRegistryArchive(namespace, name, version, archivePath, allowRuntime)
       try {
         await extractZip(archivePath, extractDir)
       } catch (error) {
@@ -1538,13 +1801,27 @@ export class ExtensionService {
         throw new ExtensionError(
           'E-EXT-UNSUPPORTED',
           unsupported.length === 0
-            ? 'This package declares no contributions this build can activate.'
+            ? (activation.notes[0] ?? 'This package declares no contributions this build can activate.')
             : `This package only declares contributions this build cannot activate: ${unsupported.join(', ')}.`
         )
       }
+      let requirements: ExtensionInstallReview['requirements']
+      if (runtime) {
+        const host = await this.#runtimeVersion()
+        try {
+          requirements = runtimeRequirements(manifest, host)
+        } catch (error) {
+          if (host && error instanceof ExtensionError && error.code === 'E-EXT-UNSUPPORTED') {
+            const hint = await this.#earlierRelease(namespace + '.' + name, version, host)
+            if (hint) throw new ExtensionError(error.code,
+              error.message + ` In Versions, review ${hint}. Its listed API matches. Check release notes and security fixes before installing.`)
+          }
+          throw error
+        }
+      }
       const token = randomUUID()
       const expiresAt = this.#now() + REVIEW_TTL_MS
-      this.#reviews.set(token, { directory, archivePath, expiresAt, runtime })
+      this.#reviews.set(token, { directory, archivePath, expiresAt, runtime: runtime ? { id, version: manifest.version } : null })
       const timer = setTimeout(() => {
         const current = this.#reviews.get(token)
         if (current === undefined) return
@@ -1560,7 +1837,8 @@ export class ExtensionService {
         displayName: manifest.displayName,
         description: manifest.description,
         source: 'open-vsx',
-        sha256: downloaded.sha256,
+        ...(requirements ? { requirements } : {}),
+        sha256,
         permissions: [...manifest.permissions],
         tier: runtime ? 'runtime' : manifest.tier,
         compatibility: !runtime && unsupported.length === 0 ? 'compatible' : 'partial',
@@ -1742,8 +2020,8 @@ export class ExtensionService {
 
   /** Install exactly the staged archive the user reviewed; the token is single-use. */
   async installReviewed(token: string): Promise<InstalledExtension>
-  async installReviewed(token: string, installRuntime: (archive: string) => Promise<void>): Promise<InstalledExtension | null>
-  async installReviewed(token: string, installRuntime?: (archive: string) => Promise<void>): Promise<InstalledExtension | null> {
+  async installReviewed(token: string, installRuntime: RuntimeInstaller): Promise<InstalledExtension | null>
+  async installReviewed(token: string, installRuntime?: RuntimeInstaller): Promise<InstalledExtension | null> {
     const review = this.#reviews.get(token)
     if (review === undefined || review.expiresAt < this.#now()) {
       this.#reviews.delete(token)
@@ -1754,7 +2032,7 @@ export class ExtensionService {
     try {
       if (review.runtime) {
         if (!installRuntime) throw new ExtensionError('E-EXT-REVIEW', 'Workspace runtime installation requires a trusted coding project.')
-        await installRuntime(review.archivePath)
+        await installRuntime(review.archivePath, review.runtime)
         return null
       }
       const installed = await this.installFromVsixArchive(review.archivePath, 'open-vsx')

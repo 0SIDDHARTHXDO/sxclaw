@@ -1,3 +1,4 @@
+import { dirname } from 'node:path'
 /**
  * Managed Android Emulator lifecycle (VAVD-005/006/008, A3/A4/A7).
  *
@@ -14,6 +15,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { renderNativeLayout } from './android-native-layout'
 import { isValidSerial } from './android-device'
 import {
   AndroidToolError,
@@ -26,6 +28,7 @@ import {
 export type ManagedEmulatorPhase = 'starting' | 'booting' | 'running' | 'stopping' | 'stopped' | 'crashed' | 'failed'
 
 export interface ManagedEmulator {
+  readonly embedded?: boolean
   readonly avd: string
   readonly serial: string
   readonly port: number
@@ -46,6 +49,7 @@ export interface EmulatorChildHandle {
 }
 
 export type EmulatorSpawner = (input: {
+  readonly embedded?: boolean
   readonly emulatorPath: string
   readonly avd: string
   readonly port: number
@@ -70,6 +74,7 @@ export interface AndroidEmulatorServiceOptions {
 }
 
 interface RuntimeRecord {
+  embedded: boolean
   avd: string
   serial: string
   port: number
@@ -113,18 +118,18 @@ export function parseEmulatorSerial(serial: string): number | null {
 export const isEmulatorSerial = (serial: string): boolean => parseEmulatorSerial(serial) !== null
 
 /** The official emulator is started with exactly these argv tokens. */
-export function emulatorArgs(avd: string, port: number): string[] {
+export function emulatorArgs(avd: string, port: number, embedded=false): string[] {
   // -no-boot-anim skips rendering the boot animation (a standard CI speed-up):
   // boot completes sooner and the window shows the real home screen directly.
-  return ['-avd', avd, '-port', String(port), '-no-snapshot-save', '-no-boot-anim']
+  return ['-avd', avd, '-port', String(port), '-no-snapshot-save', '-no-boot-anim', ...(embedded ? ['-no-window','-no-audio'] : [])]
 }
 
-const defaultSpawner: EmulatorSpawner = ({ emulatorPath, avd, port, environment }) => {
-  const spec = commandSpec(emulatorPath, emulatorArgs(avd, port))
+const defaultSpawner: EmulatorSpawner = ({ emulatorPath, avd, port, environment, embedded }) => {
+  const spec = commandSpec(emulatorPath, emulatorArgs(avd, port, embedded))
   const child: ChildProcess = spawn(spec.command, [...spec.args], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    // The emulator opens its OWN window; hiding it would hide the Virtual Android Phone.
-    windowsHide: false,
+    windowsHide: !!embedded,
+    cwd:dirname(emulatorPath),
     windowsVerbatimArguments: spec.verbatim,
     env: environment
   })
@@ -165,6 +170,7 @@ export class AndroidEmulatorService {
   #snapshot(record: RuntimeRecord): ManagedEmulator {
     return {
       avd: record.avd,
+      ...(record.embedded ? {embedded:true} : {}),
       serial: record.serial,
       port: record.port,
       phase: record.phase,
@@ -274,7 +280,7 @@ export class AndroidEmulatorService {
    * is `starting`; boot completion arrives as an event (`running`) after the
    * real `sys.boot_completed` property becomes 1.
    */
-  async start(avd: string): Promise<ManagedEmulator> {
+  async start(avd: string, embedded=false): Promise<ManagedEmulator> {
     this.#requireOpen()
     const tools = this.#requireTools()
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(avd)) {
@@ -295,7 +301,7 @@ export class AndroidEmulatorService {
       let resolveExit: (code: number | null) => void = () => undefined
       const exited = new Promise<number | null>((resolve) => { resolveExit = resolve })
       const record: RuntimeRecord = {
-        avd,
+        avd, embedded,
         serial: `emulator-${port}`,
         port,
         phase: 'starting',
@@ -316,6 +322,7 @@ export class AndroidEmulatorService {
       try {
         const child = (this.#options.spawn ?? defaultSpawner)({
           emulatorPath: tools.emulator,
+          ...(embedded ? {embedded:true} : {}),
           avd,
           port,
           environment: this.#options.environment
@@ -377,6 +384,8 @@ export class AndroidEmulatorService {
     const poll = this.#options.pollIntervalMs ?? DEFAULT_POLL
     const deadline = this.#now() + (this.#options.bootTimeoutMs ?? DEFAULT_BOOT_TIMEOUT)
     let lastState = 'unreachable'
+    let launcher = ''
+    let firstBoot = 0
     while (this.#now() < deadline) {
       if (!this.#canPublishBoot(record, child)) return
       const state = await this.#adb(adb, ['-s', record.serial, 'get-state'], this.#adbTimeout)
@@ -394,6 +403,22 @@ export class AndroidEmulatorService {
         if (!this.#canPublishBoot(record, child)) return
         const value = (boot?.stdout ?? '').trim()
         if (boot?.exitCode === 0 && value === '1') {
+          // Android reports boot completion before Launcher can receive taps.
+          // Wait for two observations of a focused window. Still show the phone
+          // after a bounded delay so the user can respond to a system dialog.
+          if (record.embedded) {
+            if (!firstBoot) firstBoot=this.#now()
+            if (this.#now()-firstBoot < 30_000) {
+              const windows=await this.#adb(adb,['-s',record.serial,'shell','dumpsys','window','displays'],this.#adbTimeout)
+              if (!this.#canPublishBoot(record, child)) return
+              const focus=windows?.stdout.match(/mCurrentFocus=Window\{[^\n]*?\s([a-zA-Z0-9_.]+)\/([^\s}]+)/u)?.[1] ?? ''
+              if (!focus || launcher!==focus || windows?.stdout.includes('.FallbackHome')) {
+                launcher=focus
+                await sleep(poll)
+                continue
+              }
+            }
+          }
           record.phase = 'running'
           record.bootedAt = this.#now()
           this.#emit(record)
@@ -504,8 +529,9 @@ export class AndroidEmulatorService {
 
   /** Stop and start the same AVD again; the new process is observed from scratch. */
   async restart(avd: string): Promise<ManagedEmulator> {
+    const embedded=this.#records.get(avd)?.embedded ?? false
     if (this.isActive(avd)) await this.stop(avd)
-    return await this.start(avd)
+    return await this.start(avd,embedded)
   }
 
   /** Terminate every owned emulator, retaining ownership if any exit is unconfirmed. */
@@ -516,6 +542,149 @@ export class AndroidEmulatorService {
     if (stopped.some((confirmed) => !confirmed)) {
       throw new AndroidToolError('E-EMULATOR-SHUTDOWN-UNCONFIRMED', 'One or more emulator process exits were not observed; ownership is retained. Shutdown may be retried.')
     }
+  }
+
+  readonly #interacting = new Set<string>()
+
+  async interact(input: import('@openassist/shared-contracts').AndroidInteractInput, checkOwner: () => void, apks:readonly string[] = []) {
+    const { serial } = input
+    const embedded = input.action==='phone' || input.action==='touch' || input.action==='layout'
+    const packageName = embedded ? '' : input.packageName
+    const record = embedded ? this.#records.get(input.avd) : undefined
+    const verify = () => {
+      checkOwner()
+      if (embedded && (!record?.embedded || record.serial!==serial || record.phase!=='running' ||
+        this.#records.get(input.avd)!==record || !record.child))
+        throw new AndroidToolError('E-EMULATOR-OWNER','Reopen this phone in the IDE before using these controls.')
+    }
+    verify()
+    const adb = this.#options.adbPath
+    if (!isEmulatorSerial(serial) || !adb) throw new AndroidToolError('E-EMULATOR-SERIAL','Choose a running Android emulator with ADB.')
+    if (this.#interacting.has(serial)) throw new AndroidToolError('E-ANDROID-INPUT','Wait for the current interaction to finish.')
+    const shell = async (...args:string[]) => {
+      verify()
+      const result = await this.#adb(adb,['-s',serial,'shell',...args],30000)
+      if (!result || result.exitCode !== 0 || /^(?:Error|Exception|SecurityException)/mu.test(result.stdout)) {
+        throw new AndroidToolError('E-ANDROID-INPUT', 'Android rejected this operation. Install the debug APK and check the package and activity names.')
+      }
+      return result.stdout
+    }
+    this.#interacting.add(serial)
+    try {
+      if (input.action === 'layout') return await renderNativeLayout(input, adb, this.#options.environment, verify, apks[0])
+      if (!embedded) {
+        const info = await shell('dumpsys','package',packageName)
+        if (!info.includes('Package [' + packageName + ']') || !/\b(?:flags|pkgFlags)=\[[^\]]*\bDEBUGGABLE\b/u.test(info)) {
+          throw new AndroidToolError('E-ANDROID-DEBUGGABLE','Install the debug build of this package on the selected emulator first.')
+        }
+      }
+      if (input.action==='phone') {
+        if (input.command==='install') {
+          if (!apks.length || apks.length>64 || apks.some(path=>!path.toLowerCase().endsWith('.apk')))
+            throw new AndroidToolError('E-ANDROID-APK','Choose an APK or the base APK and its matching splits.')
+          verify()
+          const response=await this.#adb(adb,['-s',serial,apks.length===1?'install':'install-multiple','-R',...apks],180000)
+          const output=(response?.stdout??'')+'\n'+(response?.stderr??'')
+          if (response?.exitCode!==0 || !/^\s*Success\s*$/mu.test(output)) {
+            const code=output.match(/INSTALL_[A-Z_]+/u)?.[0]
+            const why:Record<string,string>={
+              INSTALL_FAILED_ALREADY_EXISTS:'This app is already installed. Manage it in Android Settings.',
+              INSTALL_FAILED_NO_MATCHING_ABIS:'Use an APK built for this emulator CPU or a universal APK.',
+              INSTALL_FAILED_OLDER_SDK:'Choose a newer Android system image.',
+              INSTALL_FAILED_MISSING_SPLIT:'Choose the base APK and all required splits together.',
+              INSTALL_FAILED_INSUFFICIENT_STORAGE:'Free space in this virtual phone.'
+            }
+            throw new AndroidToolError('E-ANDROID-APK',(code ? code+' · ' : '')+(why[code??'']??'Check the APK signature, ABI, SDK and matching splits.'))
+          }
+        } else if (input.command==='store') {
+          // Play updates can replace the launcher component during boot. Let
+          // Android resolve it at launch and observe focus rather than waiting
+          // for the storefront to finish loading over the network.
+          const intent = ['-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p','com.android.vending']
+          const resolved = await shell('cmd','package','resolve-activity','--brief',...intent)
+          if (!/^com\.android\.vending\/[\w.$]+\s*$/mu.test(resolved))
+            throw new AndroidToolError('E-ANDROID-PLAY','This image has no Play Store. Create a Pixel with a Google Play system image, or install an APK.')
+          try {
+            await shell('am','start',...intent)
+          } catch (error) {
+            verify()
+            if (!(error instanceof AndroidToolError) || error.code !== 'E-ANDROID-INPUT') throw error
+            throw new AndroidToolError('E-ANDROID-PLAY','Android could not open Play Store. Wait for the phone to finish starting and check that Play Store is enabled.')
+          }
+          // Play Store may spend most of the cold start resolving its first activity.
+          // Allow one bounded extension only when Android has already selected it.
+          const deadline = Date.now() + 45000
+          let display = await shell('dumpsys','window','displays')
+          while (!/mCurrentFocus=[^\n]*\scom\.android\.vending\//u.test(display)) {
+            if (/mCurrentFocus=[^\n]*(?:Application Not Responding|Application Error|App Error):/iu.test(display)) {
+              throw new AndroidToolError('E-ANDROID-PLAY', 'An Android system error dialog is blocking Play Store. Resolve it on the phone, then try again. If it recurs, restart the emulator and check available memory.')
+            }
+            const starting = /mFocusedApp=[^\n]*\scom\.android\.vending\//u.test(display) && /mCurrentFocus=null/u.test(display)
+            if (Date.now() >= deadline + (starting ? 25000 : 0)) throw new AndroidToolError('E-ANDROID-PLAY','Play Store did not come to the foreground. Check the phone for a system prompt or pending update.')
+            await sleep(500)
+            verify()
+            display = await shell('dumpsys','window','displays')
+          }
+        } else {
+          const keys={home:'3',back:'4',recent:'187',enter:'66',delete:'67'}
+          await shell('input','keyevent',keys[input.command])
+        }
+      } else if (input.action === 'gesture' || input.action==='touch') {
+        const { start, end, width, height } = input
+        if ([start,end].some(p => p.x >= width || p.y >= height)) throw new AndroidToolError('E-ANDROID-INPUT','Choose a point inside the app.')
+        const display = await shell('dumpsys','window','displays')
+        const pixels = display.match(/\bcur=(\d+)x(\d+)/u)
+        if (!pixels || Number(pixels[1]) !== width || Number(pixels[2]) !== height)
+          throw new AndroidToolError('E-ANDROID-INPUT','Emulator resolution changed. Capture a new frame.')
+        const focus = display.match(/mCurrentFocus=Window\{[^\n]*?\s([a-zA-Z0-9_.]+)\//u)
+        if (!embedded && focus?.[1] !== packageName) throw new AndroidToolError('E-ANDROID-FOCUS','The selected app is no longer in front. Relaunch it before interacting.')
+        if (Math.hypot(end.x - start.x,end.y - start.y) < 10) await shell('input','tap',String(start.x),String(start.y))
+        else await shell('input','swipe',String(start.x),String(start.y),String(end.x),String(end.y),'320')
+      } else {
+        let target = packageName + '/androidx.compose.ui.tooling.PreviewActivity'
+        if (input.action === 'launch') {
+          const resolution = await shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',packageName)
+          const launcher = resolution.trim().split(/\r?\n/u).at(-1)
+          if (!launcher?.startsWith(packageName+'/') || !/^[\w.]+\/[\w.]+$/u.test(launcher))
+            throw new AndroidToolError('E-ANDROID-LAUNCHER','No exported launcher activity found in this debug build.')
+          target = launcher
+        }
+        if (input.action === 'compose') {
+          const resolved=await shell('cmd','package','resolve-activity','--brief','-n',target)
+          if (resolved.trim().split(/\r?\n/u).at(-1) !== target) {
+            throw new AndroidToolError('E-ANDROID-TOOLING',
+              'This installed APK has no Compose PreviewActivity. Add androidx.compose.ui:ui-tooling as a debug dependency, rebuild and install the new debug APK on this emulator.')
+          }
+        }
+        // Reusing an existing task can otherwise leave PreviewActivity above the launcher.
+        // Preserve the rest of the app's back stack and allow launcher redirects.
+        const result = await shell('am','start','-W',...(input.action==='compose' ? ['--activity-clear-top'] : ['--activity-reorder-to-front']),'-n',target,...(input.action==='compose' ? ['--es','composable',input.component] : []))
+        if (!/Status: ok/u.test(result)) throw new AndroidToolError('E-ANDROID-INPUT','Unable to start this screen. Check the debug variant and UI tooling dependency.')
+      }
+      await new Promise(resolve => setTimeout(resolve, input.action === 'gesture' || input.action==='touch' ? 250 : 650))
+      verify()
+      if (!embedded) {
+        // An ActivityManager launch may finish before WindowManager assigns input focus.
+        // Retry only the observation. Never replay a tap or launch.
+        const until=Date.now()+(input.action==='gesture'?0:10000)
+        for (;;) {
+          const activity=(await shell('dumpsys','window','displays')).match(/mCurrentFocus=Window\{[^\n]*?\s([a-zA-Z0-9_.]+)\/([^\s}]+)/u)
+          const tooling=activity?.[2]==='androidx.compose.ui.tooling.PreviewActivity'
+          if(activity?.[1]===packageName && (input.action==='compose'?tooling:input.action!=='launch'||!tooling))break
+          if(Date.now()>=until) throw new AndroidToolError('E-ANDROID-FOCUS','Screen did not stay in front. Check Logcat for launch or composable errors.')
+          await sleep(400)
+        }
+      }
+      verify()
+      try {
+        return await this.screenshot(serial)
+      } catch (error) {
+        // The input has already been delivered. Only retry the read, once.
+        if (!(error instanceof AndroidToolError) || error.code !== 'E-EMULATOR-CAPTURE-TIMEOUT') throw error
+        verify()
+        return await this.screenshot(serial)
+      }
+    } finally { this.#interacting.delete(serial) }
   }
 
   /**
@@ -529,6 +698,7 @@ export class AndroidEmulatorService {
     const capture = this.#options.screenshot ?? (async (value: string) => {
       const result = await spawnToolBinary(adb, ['-s', value, 'exec-out', 'screencap', '-p'], 30_000, SCREENSHOT_MAX, this.#options.environment)
       if (result.truncated) throw new AndroidToolError('E-EMULATOR-SCREENSHOT', 'The screenshot exceeded the 12 MB cap and was discarded.')
+      if (result.exitCode === null) throw new AndroidToolError('E-EMULATOR-CAPTURE-TIMEOUT', 'Screen capture timed out or stopped. Refresh the preview before repeating any action.')
       if (result.exitCode !== 0) {
         throw new AndroidToolError('E-EMULATOR-SCREENSHOT', `adb screencap failed (${result.exitCode ?? 'no exit'}). ${result.stderr.trim().slice(-1_000)}`.trim())
       }

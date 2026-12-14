@@ -584,6 +584,7 @@ import {
   androidEmulatorInputSchema,
   androidEmulatorStopDataSchema,
   androidScreenshotDataSchema,
+  androidInteractInputSchema,
   androidScreenshotInputSchema,
   androidVirtualStatusDataSchema,
   flutterCommandDataSchema,
@@ -595,6 +596,7 @@ import {
   type AndroidAvdCreateInput,
   type AndroidAvdDeleteInput,
   type AndroidEmulatorInput,
+  type AndroidInteractInput,
   type AndroidScreenshotInput,
   type FlutterCommandInput,
   type FlutterRunInput
@@ -665,6 +667,11 @@ import {
   type CodeSettingsPatch
 } from './code-settings'
 import {
+  remoteWorkspaceInputSchema,
+  remoteLanguageInputSchema,
+  remoteLanguageResultSchema,
+  remoteFilesInputSchema,
+  remoteFilesResultSchema,
   codeTermCreateInputSchema,
   codeTermEventSchema,
   codeTermExecInputSchema,
@@ -872,6 +879,8 @@ export const IPC_CHANNELS = {
   cloudDisconnect: 'cloud:disconnect',
   perfRendererTimeline: 'perf:renderer-timeline',
   ideDocumentClose: 'ide:document-close',
+  ideSignature: 'ide:signature',
+  ideFixes: 'ide:fixes',
   ideHover: 'ide:hover',
   ideDefinition: 'ide:definition',
   ideReferences: 'ide:references',
@@ -907,6 +916,7 @@ export const IPC_CHANNELS = {
   codeRemoveRecent: 'code:remove-recent',
   codeListDir: 'code:list-dir',
   codeInspectFile: 'code:inspect-file',
+  codeOpenCapture: 'code:open-capture',
   codeReadFile: 'code:read-file',
   codeWriteFile: 'code:write-file',
   codeCreateEntry: 'code:create-entry',
@@ -943,10 +953,14 @@ export const IPC_CHANNELS = {
   codeRenameEntry: 'code:rename-entry',
   codeMoveEntry: 'code:move-entry',
   codeSearchText: 'code:search-text',
+  codeCancelPanelSearch: 'code:cancel-panel-search',
   codeGetUiState: 'code:get-ui-state',
   codeSetUiState: 'code:set-ui-state',
   codeEvent: 'code:event',
   codeTermListState: 'code-term:list-state',
+  remoteWorkspace: 'code-term:remote-workspace',
+  remoteLanguage: 'code-term:remote-language',
+  remoteFiles: 'code-term:remote-files',
   codeTermCreate: 'code-term:create',
   codeTermWrite: 'code-term:write',
   codeTermResize: 'code-term:resize',
@@ -992,9 +1006,12 @@ export const IPC_CHANNELS = {
   codeGitStashDrop: 'code-git:stash-drop',
   codeGitEvent: 'code-git:event',
   codeTasksDetect: 'code-tasks:detect',
+  desktopLibraries: 'code-tasks:desktop-libraries',
+  controlPreview: 'code-tasks:control-preview',
   codeTasksState: 'code-tasks:state',
   codeTaskRun: 'code-tasks:run',
   codeRunFile: 'code-tasks:run-file',
+  codeNotebook: 'code-tasks:notebook',
   codeProjectsDetect: 'code-projects:detect',
   codeFormatDocument: 'code:format-document',
   codeLintFile: 'code:lint-file',
@@ -1023,6 +1040,7 @@ export const IPC_CHANNELS = {
   androidEmulatorStop: 'android:emulator-stop',
   androidEmulatorRestart: 'android:emulator-restart',
   androidEmulatorEvent: 'android:emulator-event',
+  androidInteract: 'android:interact',
   androidScreenshot: 'android:screenshot',
   androidFlutterStatus: 'android:flutter-status',
   androidFlutterState: 'android:flutter-state',
@@ -1374,7 +1392,29 @@ export const codeFsListResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
 
+const androidSizeRowSchema = z.object({
+  label: z.string().max(320),
+  count: z.number().int().nonnegative(),
+  compressed: z.number().int().nonnegative(),
+  expanded: z.number().int().nonnegative()
+})
+export const androidArchiveSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(false), reason: z.string().max(200) }),
+  z.object({
+    ok: z.literal(true),
+    groups: z.array(androidSizeRowSchema).max(8),
+    largest: z.array(androidSizeRowSchema).max(20),
+    entries: z.number().int().nonnegative()
+  })
+])
+export type AndroidArchive = z.infer<typeof androidArchiveSchema>
 export const codeFileInspectionSchema = z.object({
+  archive: androidArchiveSchema.optional(),
+  gpuCapture: z.object({
+    api:z.string().max(255),build:z.string().max(16),version:z.number().int(),
+    width:z.number().int().nonnegative(),height:z.number().int().nonnegative(),
+    packed:z.string().regex(/^\d{1,20}$/),original:z.string().regex(/^\d{1,20}$/)
+  }).strict().optional(),
   format: z.enum(['binary', 'text']),
   size: z.number().int().nonnegative(),
   modifiedAt: z.number().int().nonnegative(),
@@ -1525,10 +1565,47 @@ export const codeGitRecoverDiscardApiResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
 
+export const desktopLibraryInput=z.discriminatedUnion('action',[
+  z.object({action:z.literal('search'),query:z.string().trim().min(2).max(100),page:z.number().int().min(0).max(1000)}).strict(),
+  z.object({action:z.literal('review'),token:z.uuid(),project:z.string().min(1).max(1024)}).strict(),
+  z.object({action:z.literal('gallery'),query:z.string().trim().min(2).max(100),page:z.number().int().min(0).max(1000)}).strict(),
+  z.object({action:z.literal('listing'),id:z.string().min(3).max(301)}).strict(),
+  z.object({action:z.literal('marketplace'),query:z.string().max(100)}).strict(),
+  z.object({action:z.literal('inventory')}).strict(),
+  z.object({action:z.literal('addSxToolkit')}).strict(),
+  z.object({action:z.literal('inspectControls')}).strict(),
+  z.object({action:z.literal('openVendorForm')}).strict(),
+  z.object({action:z.literal('openVendorHost')}).strict(),
+  z.object({action:z.literal('installVsix')}).strict()
+])
+export const desktopLibraryResult=z.object({
+  controlTypes:z.array(z.string().max(180)).max(512).optional(),
+  extensions:z.array(z.object({id:z.string(),title:z.string(),publisher:z.string(),description:z.string(),version:z.string(),targets:z.string(),trial:z.boolean()})).max(20).optional(),
+  installed:z.array(z.object({id:z.string(),title:z.string(),version:z.string(),publisher:z.string()})).max(250).optional(),
+  items:z.array(z.object({token:z.uuid(),id:z.string(),version:z.string(),description:z.string(),authors:z.string()})).max(20).optional(),
+  projects:z.array(z.string()).optional(),more:z.boolean().optional(),taskId:z.string().optional(),
+  message:z.string().max(500).optional(),error:z.string().max(500).optional()
+}).strict()
 export const codeTasksStateResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: codeTasksStateSchema }),
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
+
+export const codeNotebookInputSchema = z.discriminatedUnion('action', [
+  z.object({action:z.literal('run'), path:z.string().min(1).max(2048), hash:z.string().regex(/^[a-f0-9]{64}$/), index:z.number().int().min(0).max(100000)}).strict(),
+  z.object({action:z.literal('stop'), path:z.string().min(1).max(2048)}).strict(),
+  z.object({action:z.literal('interrupt'), path:z.string().min(1).max(2048)}).strict()
+])
+export const codeNotebookResultSchema = z.discriminatedUnion('ok', [
+  z.object({ok:z.literal(true),data:z.object({
+    status:z.enum(['done','error','stopped','interrupting']),
+    text:z.string().max(65536), count:z.number().int().nonnegative().optional(),
+    variables:z.array(z.string().max(128)).max(100).optional(), png:z.string().max(1500000).optional()
+  }).strict()}),
+  z.object({ok:z.literal(false),error:apiErrorSchema})
+])
+export type CodeNotebookInput = z.infer<typeof codeNotebookInputSchema>
+export type CodeNotebookResult = z.infer<typeof codeNotebookResultSchema>
 
 export const codeTaskRunResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: codeTaskRunSchema }),
@@ -2311,6 +2388,8 @@ export interface DesktopApi {
     documentClose: (input: IdeSessionId) => Promise<ReturnType<typeof ideSessionResultSchema.parse>>
     /** Cancel an in-flight hover/definition/references query by its caller id. */
     cancelQuery: (input: IdeCancelQueryInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
+    signature: (input: IdePosition) => Promise<ReturnType<typeof ideQueryResultSchema.parse>>
+    fixes: (input: IdePosition) => Promise<ReturnType<typeof ideQueryResultSchema.parse>>
     hover: (input: IdePosition) => Promise<ReturnType<typeof ideQueryResultSchema.parse>>
     definition: (input: IdePosition) => Promise<ReturnType<typeof ideQueryResultSchema.parse>>
     references: (input: IdePosition) => Promise<ReturnType<typeof ideQueryResultSchema.parse>>
@@ -2419,6 +2498,7 @@ export interface DesktopApi {
     closeFolder: () => Promise<ReturnType<typeof codeStateResultSchema.parse>>
     removeRecent: (input: CodeWorkspaceId) => Promise<ReturnType<typeof codeStateResultSchema.parse>>
     listDir: (input: CodeFsListInput) => Promise<ReturnType<typeof codeFsListResultSchema.parse>>
+    openCapture?: (input: CodeFsPathInput, replayOnce?: boolean) => Promise<ReturnType<typeof import('./build').buildRevealResultSchema.parse>>
     inspectFile: (input: CodeFsPathInput) => Promise<ReturnType<typeof codeInspectResultSchema.parse>>
     readFile: (input: CodeFsPathInput) => Promise<ReturnType<typeof codeFsReadResultSchema.parse>>
     writeFile: (input: CodeFsWriteInput) => Promise<ReturnType<typeof codeFsWriteResultSchema.parse>>
@@ -2433,6 +2513,7 @@ export interface DesktopApi {
     deleteEntry: (input: CodeFsPathInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     renameEntry: (input: CodeFsRenameInput) => Promise<ReturnType<typeof codeFsEntryMutationResultSchema.parse>>
     moveEntry: (input: CodeFsMoveInput) => Promise<ReturnType<typeof codeFsEntryMutationResultSchema.parse>>
+    cancelPanelSearch: () => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     searchText: (input: CodeFsSearchInput) => Promise<ReturnType<typeof codeSearchResultSchema.parse>>
     getUiState: (input: CodeWorkspaceId) => Promise<ReturnType<typeof codeUiStateResultSchema.parse>>
     setUiState: (input: CodeUiStateInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
@@ -2449,6 +2530,9 @@ export interface DesktopApi {
    */
   readonly codeterm: {
     getState: () => Promise<ReturnType<typeof codeTermStateResultSchema.parse>>
+    remoteWorkspace: (input:ReturnType<typeof remoteWorkspaceInputSchema.parse>)=>Promise<boolean>
+    remoteLanguage: (input: ReturnType<typeof remoteLanguageInputSchema.parse>) => Promise<ReturnType<typeof remoteLanguageResultSchema.parse>>
+    remoteFiles: (input: ReturnType<typeof remoteFilesInputSchema.parse>) => Promise<ReturnType<typeof remoteFilesResultSchema.parse>>
     create: (input: CodeTermCreateInput) => Promise<ReturnType<typeof codeTermSessionResultSchema.parse>>
     write: (input: CodeTermWriteInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     resize: (input: CodeTermResizeInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
@@ -2559,10 +2643,13 @@ export interface DesktopApi {
     onEvent: (listener: (run: import('./ctest').CtestRun) => void) => () => void
   }
   readonly codetasks: {
+    desktopLibraries?: (input:z.infer<typeof desktopLibraryInput>)=>Promise<z.infer<typeof desktopLibraryResult>>
+    controlPreview?: (command:string[])=>Promise<string>
     getState: () => Promise<ReturnType<typeof codeTasksStateResultSchema.parse>>
     detect: () => Promise<ReturnType<typeof codeTasksStateResultSchema.parse>>
     run: (input: CodeTaskIdInput) => Promise<ReturnType<typeof codeTaskRunResultSchema.parse>>
     /** E14.1 — run the active editor file through the same managed lifecycle. */
+    notebook: (input: CodeNotebookInput) => Promise<CodeNotebookResult>
     runFile: (input: CodeRunFileInput) => Promise<ReturnType<typeof codeTaskRunResultSchema.parse>>
     stop: (input: CodeTaskRunIdInput) => Promise<ReturnType<typeof emptyOkResultSchema.parse>>
     onEvent: (listener: (event: ReturnType<typeof codeTaskEventSchema.parse>) => void) => () => void
@@ -2594,6 +2681,7 @@ export interface DesktopApi {
     startEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorResultSchema.parse>>
     stopEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorStopResultSchema.parse>>
     restartEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorResultSchema.parse>>
+    interact: (input: AndroidInteractInput) => Promise<ReturnType<typeof androidScreenshotResultSchema.parse>>
     screenshot: (input: AndroidScreenshotInput) => Promise<ReturnType<typeof androidScreenshotResultSchema.parse>>
     flutterStatus: () => Promise<ReturnType<typeof androidFlutterStatusResultSchema.parse>>
     flutterState: () => Promise<ReturnType<typeof androidFlutterStateResultSchema.parse>>
@@ -2766,7 +2854,13 @@ export interface DesktopApi {
    * error rather than silently failing.
    */
   readonly extensions: {
-    tool: (input: {action: 'list' | 'python' | 'select' | 'run' | 'install'; value?: string}) => Promise<{id: string; name: string; version: string; icon?: string}[]>
+    tool: (input: {
+      action: 'list' | 'python' | 'select' | 'run' | 'install' | 'uninstall' | 'commands' | 'invoke' | 'format' | 'workspace' | 'closeDock'
+      dockId?: string | undefined
+      value?: string | undefined
+      commandId?: string | undefined
+      editorFile?: string | undefined
+    }) => Promise<{id: string; name: string; version: string; icon?: string; hasCommands?: boolean; sidebarViews?: {id: string; title: string}[]}[]>
     state: () => Promise<ReturnType<typeof extensionsStateResultSchema.parse>>
     /** Search Open VSX (never the Microsoft Marketplace). */
     search: (input: ExtensionSearchInput) => Promise<ReturnType<typeof extensionSearchResultSchema.parse>>

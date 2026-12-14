@@ -1,3 +1,57 @@
+# Windows x64 extension checks | 13 December 2026
+
+Use Open VSX or a publisher-authorized local VSIX. The bundled host handles executable packages and contributions that require the full workspace API. A gallery install can succeed without adding a sidebar. The publisher determines which commands, panels, language tools or themes appear. Dependencies may need their own network access or compatible platform builds.
+
+| Test | Result | Record |
+|---|---|---|
+| Cline, Kilo Code and a local webview | Opened in the current window and switched panels | dock84.json |
+| Python and Code Runner | Selected an interpreter and executed the 300-module fixture | real90.json |
+| Prettier | Verified formatter output and unchanged disk contents before save | real90.json |
+| Four themes and two snippet packages | Applied editor colors and inserted JavaScript and Python snippets | real90.json |
+| Local VSIX | Editor commands, undo, tree, webview and restart | real90.json |
+| Extension SecretStorage | Restored a synthetic secret after restart and removed it on request | vault88.json |
+| Gallery | Reviewed package, installed it and verified the version badge | market82.json |
+
+The following additional checks fetched the published archives, compared registry SHA-256 values and read their manifests. They do not measure activation or account login. Versions are recorded in [the review results](session-quality/open-vsx-reviews-2026-12-13.json).
+
+| Package | Version | Check |
+|---|---|---|
+| usernamehw.errorlens | 3.30.0 | Passed |
+| dbaeumer.vscode-eslint | 3.0.34 | Passed |
+| redhat.vscode-yaml | 2.1.2026121108 | Passed |
+| vscode-icons-team.vscode-icons | 13.0.0 | Passed |
+| vscodevim.vim | 1.33.1 | Passed |
+| tamasfe.even-better-toml | 0.21.2 | Passed |
+| yzhang.markdown-all-in-one | 3.6.2 | Passed |
+| esbenp.prettier-vscode | 12.4.0 | Passed |
+| formulahendry.code-runner | 0.12.2 | Passed |
+| ritwickdey.liveserver | 5.7.10 | Passed |
+| foxundermoon.shell-format | 7.2.8 | Passed |
+| PKief.material-icon-theme | 5.41.0 | Passed |
+
+A local trusted workspace can persist data from the standard SecretStorage API when OS encryption is available. Each SXCLAW account has its own storage. Publisher-specific sign-in methods can still require a new login. The previous supervised profiles were kept separate.
+
+Microsoft restricts access to its Marketplace for alternative products. See the [VS Code FAQ](https://code.visualstudio.com/Docs/supporting/faq). Compatibility depends on API version, native modules, publisher entitlements and external services.
+
+# Workspace sidebar panels | 13 December 2026
+
+Install an extension in a trusted web or language workspace. When a package contributes a webview in its own sidebar container, its icon opens the panel in the existing right dock. The drop-down beside SXCLAW lists the declared panels. Switching to SXCLAW retains the active webview session. Close it with X to end the session before starting another extension operation. Opening a different panel replaces the previous session. A saved editor file supplies initial context. Changes to another file after opening are not guaranteed to synchronize into the extension editor.
+
+This feature uses the workspace runtime. Themes, snippets, commands and explorer trees keep their existing surfaces. Installation does not force an extension to become the default assistant. Review the publisher before installing executable extensions. The runtime can access project files.
+
+| Scope | Evidence |
+|---|---|
+| Cline 4.1.28 | Installed, displayed onboarding, switched to SXCLAW and back, opened provider configuration. Tested browser consent cancellation separately. A supervised browser login returned to the publisher account screen in SXCLAW and showed Log out. |
+| Kilo Code 7.8.40 | Downloaded the Windows x64 artifact via Open VSX and verified SHA-256. Installed the same version via local VSIX, opened its sidebar, selected Review First, opened Profile and confirmed a supervised browser login via the Log Out action. Returned to the editor. |
+| Invoice fixture | Custom icon, rendered webview, resize, real button click and workspace file write. |
+| Prettier and command fixture | Formatting, save, editor commands, undo, restart, quick pick, trees, custom editor and in-window return. |
+
+Publisher actions such as Profile and Settings appear when the active webview declares a matching navigation action with a visible title. Notifications now have a scrollable area below the extension, so onboarding controls remain clickable. A secondary editor webview from the same extension can open in this dock. Use **Back to extension** to return to the sidebar. Other kinds of editor tabs can still require the full extension workspace.
+
+The supervised tests used temporary profiles. They checked the signed-in UI only. Account persistence, sign-out, paid inference and other publishers' authentication flows were outside this check. The host does not forward SXCLAW credentials to these extensions.
+
+Evidence in `session-quality/` includes `interactive54.txt`, `kilo69.txt` `registry61.txt` and `dock75.json`. The final three desktop checks used fresh extension homes. See [Cline onboarding](session-quality/cline75.png) and [Kilo profile](session-quality/kilo-profile74.png) for examples before sign-in. Earlier tests are recorded in `dock50.json`, `dockreg51.json`, `dock52.json`, `sidebars50.json` and `sidebar40.txt`.
+
 # Extension compatibility matrix — rc70 update (2026-11-25)
 
 The Tier 1 runtime now loads relative CommonJS and JSON files from the installed extension

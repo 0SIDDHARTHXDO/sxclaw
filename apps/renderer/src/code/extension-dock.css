@@ -1,0 +1,27 @@
+.sx-panel-tabs {
+  display:flex; align-items:center; gap:4px; flex:none; padding:6px 8px;
+  border-bottom:1px solid var(--border); background:var(--sidebar);
+  font:500 13px/1.5 system-ui,sans-serif;
+}
+.sx-panel-tabs button,.sx-panel-picker {
+  appearance:none; display:inline-flex; align-items:center; justify-content:center;
+  position:relative; gap:6px; min-height:32px; padding:4px 7px; flex:none;
+  border:1px solid transparent; border-radius:7px; background:transparent;
+  color:var(--text-secondary); cursor:pointer; font:inherit;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+.sx-panel-tabs .sx-panel-current { flex:1; min-width:0 }
+.sx-panel-current span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.sx-panel-current img { flex:none; width:16px; height:16px; object-fit:contain }
+.sx-panel-tabs :is(button,.sx-panel-picker):hover { background:var(--bg-raised); color:var(--text-primary); border-color:var(--border) }
+.sx-panel-tabs :is(button:focus-visible,.sx-panel-picker:focus-within) { outline:2px solid var(--accent); outline-offset:1px }
+.sx-panel-tabs button[aria-pressed=true] { background:var(--accent-soft); color:var(--text-primary); border-color:var(--border) }
+.sx-panel-tabs button:active { transform:translateY(1px) }
+.sx-panel-picker select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.sx-panel-host:not([hidden]) { flex:1 1 0; min-height:0; display:grid; place-items:center; overflow:hidden }
+.sx-panel-host:not([hidden]) ~ .code-ai-dock { display:none !important }
+.sx-panel-host span,.sx-panel-error { display:flex; align-items:center; gap:8px; padding:12px; color:var(--text-secondary); font:400 14px/1.5 system-ui,sans-serif; overflow-wrap:anywhere }
+.sx-panel-error { color:var(--text-primary); border-bottom:1px solid var(--border); max-height:140px; overflow:auto }
+.sx-panel-error button { background:var(--bg-raised); padding:5px 8px; border:1px solid var(--border); border-radius:6px; cursor:pointer }
+@keyframes sx-panel-spin { to { transform:rotate(360deg) } }
+@media (prefers-reduced-motion:no-preference) { .sx-panel-host span svg { animation:sx-panel-spin 1s linear infinite } }

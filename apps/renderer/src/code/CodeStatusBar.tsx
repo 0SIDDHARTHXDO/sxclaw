@@ -97,7 +97,7 @@ export function CodeStatusBar({ text }: { text: LocalizedText }): React.JSX.Elem
             type="button"
             className="code-status-branch"
             onClick={() => setSidebarTab('git')}
-            title={text.codeGitBranchesTitle}
+            title={text.codeGitBranchesTitle + " · " + git.branch}
           >
             <GitBranch size={11} aria-hidden="true" />
             <span>{git.branch}</span>

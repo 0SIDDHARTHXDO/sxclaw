@@ -148,3 +148,91 @@ test('formatter preserves split UTF-8 characters and rejects oversized output wi
     await rm(root, {recursive: true, force: true, maxRetries: 8})
   }
 })
+
+test('installs the optional Kotlin formatter and formats an unsaved buffer in the editor', async () => {
+  test.skip(process.env.SXCLAW_TEST_KTFMT_INSTALL !== '1', 'Downloads the pinned Windows x64 formatter.')
+  test.setTimeout(240_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-kotlin-format-'))
+  const file = join(root, 'Prices.kt')
+  const source = 'package qa\nclass Prices{fun total(n:Int):Int{val gross=n * 2;return gross+1}}\n'
+  await mkdir(join(root, 'app/src/main'), { recursive: true })
+  await writeFile(join(root, 'app/src/main/AndroidManifest.xml'), '<manifest package="qa.prices"/>')
+  await writeFile(join(root, 'settings.gradle.kts'), 'rootProject.name = "Prices"\ninclude(":app")\n')
+  await writeFile(join(root, 'build.gradle.kts'), 'plugins { id("com.android.application") version "8.7.3" apply false }')
+  await writeFile(file, source)
+  const instance = await launchApp()
+  try {
+    const { page } = instance
+    await enterApp(page)
+    await enterCode(page)
+    await page.evaluate(async path => window.desktopApi.codefs.openFolder({ path }), root)
+    const dialog = page.locator('.trustflow-dialog')
+    await dialog.getByRole('button', { name: 'Trust folder', exact: true }).click()
+    const formatter = dialog.locator('.trustflow-row').filter({ hasText: 'Kotlin formatter (ktfmt)' })
+    await expect(formatter).toContainText('optional')
+    await formatter.getByRole('checkbox').check()
+    await dialog.getByRole('button', { name: 'Approve selected tools', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => page.evaluate(async workspacePath => {
+      const result = await window.desktopApi.projectSetup.pending({ workspacePath })
+      if (!result.ok) throw new Error(result.error.message)
+      const dependency = result.data.dependencies.find(row => row.entry.tool === 'ktfmt')
+      if (dependency?.entry.state === 'failed') throw new Error(dependency.entry.message ?? 'Kotlin formatter installation failed')
+      return dependency?.status
+    }, root), { timeout: 120_000 }).toBe('installed')
+    await page.locator('.code-tree').getByText('Prices.kt', { exact: true }).click()
+    const pane = page.locator('.code-editor-body[data-group="primary"]')
+    const editor = pane.locator('.monaco-editor')
+    await expect(editor.locator('.view-lines')).toContainText('class Prices')
+    await editor.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.insertText('// unsaved')
+    await pane.getByRole('button', { name: 'Format document', exact: true }).click()
+    await expect(editor.locator('.view-lines')).toContainText('return gross + 1')
+    expect(await readFile(file, 'utf8')).toBe(source)
+    await editor.click()
+    await page.keyboard.press('Control+s')
+    const formatted = 'package qa\n\nclass Prices {\n    fun total(n: Int): Int {\n        val gross = n * 2\n        return gross + 1\n    }\n}\n// unsaved\n'
+    await expect.poll(async () => (await readFile(file, 'utf8')).replace(/\r\n/g, '\n')).toBe(formatted)
+  } finally {
+    await closeApp(instance)
+    await rm(root, { recursive: true, force: true, maxRetries: 8 })
+  }
+})
+
+test('formats a C++ document using the project style and preserves its executable output', async () => {
+  test.skip(process.env.SXCLAW_TEST_CLANG_FORMAT !== '1', 'Requires clang-format and a C++ compiler.')
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-cpp-format-'))
+  const file = join(root, 'main.cpp')
+  const original = '#include <cstdio>\nint main(){std::puts("42");return 0;}\n'
+  await writeFile(file, original)
+  await writeFile(join(root, '.clang-format'), 'BasedOnStyle: LLVM\nIndentWidth: 4\nAllowShortFunctionsOnASingleLine: None\n')
+  const instance = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: root } })
+  try {
+    const { page } = instance
+    await enterApp(page)
+    await enterCode(page)
+    await openFolder(page, root)
+    const trust = page.locator('.trust-bar-state')
+    if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+    await expect(trust).toHaveAttribute('data-trust', 'trusted')
+    const close = page.locator('.trustflow-dialog').getByRole('button', {name: 'Close', exact: true})
+    await page.addLocatorHandler(close, () => close.click())
+    await page.locator('.code-tree').getByText('main.cpp', {exact: true}).click()
+    const pane = page.locator('.code-editor-body[data-group="primary"]')
+    await pane.getByRole('button', {name: 'Format document', exact: true}).click()
+    await expect(pane.locator('.view-line')).toHaveCount(6)
+    expect(await readFile(file, 'utf8')).toBe(original)
+    await pane.locator('.monaco-editor').click()
+    await page.keyboard.press('Control+s')
+    const expected = '#include <cstdio>\nint main() {\n    std::puts("42");\n    return 0;\n}\n'
+    await expect.poll(async () => (await readFile(file, 'utf8')).replace(/\r\n/g, '\n')).toBe(expected)
+    const { execFileSync } = await import('node:child_process')
+    const executable = join(root, process.platform === 'win32' ? 'example.exe' : 'example')
+    execFileSync(process.env.SXCLAW_TEST_CXX ?? 'g++', [file, '-o', executable], { timeout: 30_000 })
+    expect(execFileSync(executable, { encoding: 'utf8', timeout: 10_000 }).trim()).toBe('42')
+  } finally {
+    await closeApp(instance)
+    await rm(root, { recursive: true, force: true, maxRetries: 8 })
+  }
+})

@@ -19,6 +19,10 @@ export function diagnoseRepair(output: string): { kind: 'packages' | 'tools'; de
 
 /** Explanations for failures that reinstalling a toolchain would not resolve. */
 const buildAdvice: readonly [RegExp, string][] = [
+  [/System\.DllNotFoundException\b|Unable to load shared library/i, 'Check the native DLL beside the running app and its own dependencies. Match the process architecture, copy the native output into the active build directory and inspect the DLL with dumpbin /DEPENDENTS in a Visual Studio developer terminal.'],
+  [/System\.EntryPointNotFoundException\b/i, 'The native library loaded. Compare the exact C# EntryPoint with dumpbin /EXPORTS for that DLL. Check case, C++ name decoration and the deployed library version. Rebuild and copy the matching DLL.'],
+  [/System\.BadImageFormatException\b|0x8007000b\b/i, 'Check the managed process and native DLL architectures (x86, x64 or ARM64) and the file format. Inspect the binary with dumpbin /HEADERS. Rebuild both targets for the same platform and replace stale build outputs.'],
+  [/System\.(?:MarshalDirectiveException|AccessViolationException)\b/i, 'Inspect the managed and native call boundary. Compare parameter widths, struct layout, calling convention and buffer lifetime. Reproduce with matching Debug binaries and symbols before continuing.'],
   [/ENOSPC|no space left on device|not enough (?:space|disk space)/i, 'Free disk space on the drive used for build output and temporary files, then retry the same build.'],
   [/heap out of memory|Java heap space|GC overhead limit exceeded|fatal error C1060|running out of heap space/i, 'Close other build processes and reduce parallel workers. For a JVM or Node build, check its heap limit against the available RAM before retrying.'],
   [/NU1301|PKIX path building failed|certificate verify failed|EAI_AGAIN|ETIMEDOUT|Could not resolve host/i, 'Check network access to the package source named in the output. Verify its URL, proxy and certificate settings, then retry the restore.'],

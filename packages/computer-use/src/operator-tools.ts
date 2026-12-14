@@ -769,6 +769,15 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
     inputSchema: {type:'object',properties:{query:{type:'string'},cursor:{type:'integer',minimum:0},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['query','reasoning','expected_state'],additionalProperties:false}
   },
   {
+    name: 'calculate',
+    description: 'Check totals, averages, products or percentage changes locally using numeric values from your sources. For percent_change supply [original, final]. Results use floating-point arithmetic.',
+    inputSchema: { type: 'object', properties: {
+      operation: { type: 'string', enum: ['sum','mean','product','percent_change'] },
+      values: { type: 'array', items: { type: 'number' }, minItems: 1, maxItems: 500 },
+      reasoning: { type: 'string' }, expected_state: expectedStateSchema
+    }, required: ['operation','values','reasoning','expected_state'], additionalProperties: false }
+  },
+  {
     name: 'workspace_survey',
     description: 'Inventory the selected project folder, largest files and extensions. Set duplicates to compare same-size files by SHA-256. Reports coverage and skipped candidates; files are never modified.',
     inputSchema: {

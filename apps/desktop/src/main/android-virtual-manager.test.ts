@@ -64,7 +64,8 @@ describe('AndroidVirtualManager status composition', () => {
     expect(status.avds).toHaveLength(1)
     expect(status.avds[0]).toMatchObject({ name: 'Foo', tag: 'google_apis', abi: 'x86_64', device: 'pixel_7', registered: true, broken: false })
     expect(status.images).toEqual([
-      expect.objectContaining({ id: 'system-images;android-35;google_apis;x86_64', installed: true, compatible: true, license: 'sdk' })
+      expect.objectContaining({ id: 'system-images;android-35;google_apis;x86_64', installed: true, compatible: true, license: 'sdk' }),
+      expect.objectContaining({ id: 'system-images;android-35;google_apis_playstore;x86_64', installed: false, compatible: true, license: 'play' })
     ])
     expect(status.emulators).toEqual([])
     expect(status.warnings.join('\n')).toContain('avdmanager')

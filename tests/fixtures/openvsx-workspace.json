@@ -1,0 +1,57 @@
+[
+  {
+    "id": "ecmel.vscode-html-css",
+    "version": "2.1.0",
+    "sha256": "7b1c0b4365eb5dd42345372b027de01d1e46884b04e4cb85db369cb3837ed9cc"
+  },
+  {
+    "id": "zignd.html-css-class-completion",
+    "version": "1.20.0",
+    "sha256": "6684f143859ff59143caffc2ea24afdeaea2816d2b702668810131e5d2badf9e"
+  },
+  {
+    "id": "vincaslt.highlight-matching-tag",
+    "version": "0.10.1",
+    "sha256": "75ae153fc58c018ac48f22a263cb56263a5e2401268cedcaf64af104dddf6ac9"
+  },
+  {
+    "id": "formulahendry.auto-close-tag",
+    "version": "0.5.15",
+    "sha256": "eee18c2bc3512e4755f596f98d104fcc5003f1d46e4c3cd3c70cbe7583e6bc2f"
+  },
+  {
+    "id": "formulahendry.auto-rename-tag",
+    "version": "0.1.10",
+    "sha256": "7c94f9a7971a1fbb4f74969597612e8a20e871283c930bfa54f333386c86d4d3"
+  },
+  {
+    "id": "usernamehw.errorlens",
+    "version": "3.30.0",
+    "sha256": "b236000f50998b992289b2d354dcbd4fc99b64c75850eebcbb986f7a210c34f4"
+  },
+  {
+    "id": "dbaeumer.vscode-eslint",
+    "version": "3.0.34",
+    "sha256": "ca5334d46f6a39079e751ef4601bfc9f86bc3a46483e87291ec609239d161308"
+  },
+  {
+    "id": "editorconfig.editorconfig",
+    "version": "0.18.2",
+    "sha256": "cbc0370ff204bc16d84a3ee6830536fc04355856fa0e895ab064e1a03cfcb84a"
+  },
+  {
+    "id": "christian-kohler.path-intellisense",
+    "version": "2.8.0",
+    "sha256": "a856e4436f4d9b4b03d581ec10f826fe79eeb6cb34f5eb9d5b013fd817aeb940"
+  },
+  {
+    "id": "streetsidesoftware.code-spell-checker",
+    "version": "4.10.0",
+    "sha256": "0b587a38c4c78887a782158f727bbdaddfab2deae3ce0d80efbab40d56475638"
+  },
+  {
+    "id": "esbenp.prettier-vscode",
+    "version": "12.4.0",
+    "sha256": "fb730ea4306d09cdc0a3aaa9e9baae28058cc97a4fbfce8b056b377a0639a9fe"
+  }
+]

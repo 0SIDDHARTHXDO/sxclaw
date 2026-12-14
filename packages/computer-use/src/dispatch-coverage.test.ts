@@ -45,6 +45,7 @@ const OBSERVE_DISPATCHED: readonly string[] = [
   'remember_preference',
   'workspace_batch',
   'research_find',
+  'calculate',
   'workspace_survey',
   'project_tasks','project_run',
   'web_search',

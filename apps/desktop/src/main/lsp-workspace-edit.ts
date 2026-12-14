@@ -8,6 +8,8 @@
  * revision check and the write; nothing here touches disk.
  */
 
+import { MAX_IDE_RENAME_FILES as MAX_FILES } from '@openassist/shared-contracts'
+
 export type WorkspaceEditErrorCode = 'unsupported-operation' | 'outside-workspace' | 'invalid-edit'
 
 export class WorkspaceEditError extends Error {
@@ -33,7 +35,7 @@ export interface NormalizedFileEdit {
   readonly edits: readonly NormalizedTextEdit[]
 }
 
-const MAX_FILES = 50
+
 const MAX_EDITS_PER_FILE = 500
 const MAX_NEW_TEXT = 10_000
 

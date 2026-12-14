@@ -13,7 +13,7 @@
 
 import { accessSync, constants, existsSync, statfsSync } from 'node:fs'
 import { cpus as osCpus, freemem, homedir, totalmem } from 'node:os'
-import { join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import type { ToolRunResult, ToolRunner } from './android-process'
 
 export const MIN_HOST_RAM_BYTES = 4 * 1024 ** 3
@@ -194,8 +194,8 @@ export function deriveHypervisor(input: {
     parts.push(input.kvm.accessible ? '/dev/kvm is accessible' : input.kvm.exists ? '/dev/kvm exists but is not writable by this user' : '/dev/kvm does not exist')
   }
   if (input.accel !== null) {
-    parts.push(verified ? 'emulator -accel-check reports a usable accelerator' : input.accel.ok === false ? 'emulator -accel-check reports no usable accelerator' : 'emulator -accel-check did not give a usable verdict')
-    if (!verified && detail) parts.push(detail.slice(0, 2_000))
+    parts.push(verified ? 'The SDK reports a usable accelerator' : input.accel.ok === false ? 'The SDK reports no usable accelerator' : 'The SDK did not give a usable verdict')
+    if (!verified && detail) parts.push(detail.slice(0, 2_000).replace(/\.$/u, ''))
   } else {
     parts.push('the emulator binary is not installed, so -accel-check could not run')
   }
@@ -394,6 +394,24 @@ export async function probeAndroidHost(options: AndroidHostProbeOptions): Promis
       const exit = result.exitCode === null ? 'timed out or was cancelled' : `exited with code ${result.exitCode}${platform === 'win32' ? ` (0x${(result.exitCode >>> 0).toString(16).toUpperCase().padStart(8, '0')})` : ''}`
       // Even a success-looking line cannot establish readiness after a failed probe.
       accel = { ok: null, detail: `The emulator acceleration check ${exit}.${accel.detail ? ` ${accel.detail}` : ''}` }
+      // Some Windows SDKs cannot start the Qt launcher. Its sibling diagnostic
+      // executable queries the same hypervisor without loading the graphics UI.
+      if (platform === 'win32' && result.exitCode !== null && isAbsolute(options.emulatorPath)) {
+        const diagnostic = join(dirname(options.emulatorPath), 'emulator-check.exe')
+        if ((options.exists ?? existsSync)(diagnostic)) {
+          const fallback = await options.run(diagnostic, ['accel'], 30_000)
+          if (fallback.exitCode === 0) {
+            const checked = parseAccelCheck(`${fallback.stdout}\n${fallback.stderr}`)
+            if (checked.ok === true) {
+              const launcher = await options.run(options.emulatorPath, ['-version'], 15_000)
+              accel = launcher.exitCode === 0 ? checked : {
+                ok: null,
+                detail: 'The SDK diagnostic verified hardware acceleration, but the emulator launcher failed its version check (exit ' + String(launcher.exitCode) + '). Check the selected SDK, ANDROID_HOME and local.properties. Repair the Android Emulator package if the paths are correct. Launcher: ' + options.emulatorPath + '.'
+              }
+            } else if (checked.ok === false) accel = checked
+          }
+        }
+      }
     }
   }
 

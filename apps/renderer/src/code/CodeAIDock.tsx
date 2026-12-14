@@ -565,8 +565,10 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
 
       {composer.trim() && <button className="code-mini-toggle" disabled={streaming || sending} onClick={() => void prepareSend(composer.trim())}>Review context</button>}
       {contextControl}
-      {modelControls}
-      {effortControl}
+      <div className="ide-composer-toolbar">
+        {modelControls}
+        {effortControl}
+      </div>
       <div className="code-ai-composer">
         <textarea
           ref={composerRef}

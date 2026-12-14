@@ -109,8 +109,8 @@ export type ExtensionTheme = z.infer<typeof extensionThemeSchema>
  * grammar never ships in every `extensions.state()` response.
  */
 export const extensionGrammarSchema = z.object({
-  /** The contributed language this grammar tokenizes. */
-  language: languageIdSchema,
+  /** Null marks an included scope with no independent tokens provider. */
+  language: languageIdSchema.nullable(),
   scopeName: z.string().min(1).max(200),
   /** Package-relative path, verified to stay inside the extension at install and read time. */
   path: z.string().min(1).max(500)
@@ -119,7 +119,7 @@ export type ExtensionGrammarContribution = z.infer<typeof extensionGrammarSchema
 
 export const extensionActivationSchema = z.object({
   languages: z.array(extensionLanguageContributionSchema).max(200),
-  snippets: z.array(extensionSnippetSchema).max(2_000),
+  snippets: z.array(extensionSnippetSchema).max(10_000),
   // Up to 200 installed packages, each with at most 10 parsed themes.
   themes: z.array(extensionThemeSchema).max(2_000),
   /** TextMate grammars for contributed languages (built-in languages keep Monarch). */
@@ -246,7 +246,7 @@ export const installedExtensionSchema = z.object({
   active: z.object({
     languages: z.array(languageIdSchema).max(100),
     snippets: z.number().int().nonnegative(),
-    themes: z.array(z.object({ id: z.string().min(1).max(200), label: z.string().min(1).max(120) }).strict()).max(20),
+    themes: z.array(z.object({ id: z.string().min(1).max(200), label: z.string().min(1).max(120) }).strict()).max(512),
     /** TextMate grammars active by scope name. */
     grammars: z.array(z.string().min(1).max(200)).max(50),
     /** Active views (tree + webview), in contribution order. */
@@ -303,7 +303,7 @@ export const openVsxExtensionSchema = z.object({
 }).strict()
 export type OpenVsxExtension = z.infer<typeof openVsxExtensionSchema>
 
-export const extensionCatalogSortSchema = z.enum(['relevance', 'downloads', 'updated'])
+export const extensionCatalogSortSchema = z.enum(['relevance', 'downloads', 'updated', 'universal', 'native'])
 export type ExtensionCatalogSort = z.infer<typeof extensionCatalogSortSchema>
 
 export const extensionSearchInputSchema = z.object({
@@ -355,6 +355,15 @@ export const extensionCatalogDetailResultSchema = z.discriminatedUnion('ok', [
 export type ExtensionCatalogDetailResult = z.infer<typeof extensionCatalogDetailResultSchema>
 
 export const extensionInstallReviewSchema = z.object({
+  requirements: z.object({
+    engine: z.string().max(256).nullable(),
+    host: z.string().max(64).nullable(),
+    status: z.enum(['matches', 'check', 'unknown']),
+    dependencies: z.array(z.string().max(210)).max(256),
+    bundled: z.array(z.string().max(210)).max(256),
+    proposed: z.array(z.string().max(128)).max(256),
+    limited: z.boolean()
+  }).strict().optional(),
   token: z.string().min(32).max(128),
   namespace: z.string().min(1).max(80),
   name: z.string().min(1).max(120),
@@ -414,7 +423,7 @@ export type ExtensionGrammarInput = z.infer<typeof extensionGrammarInputSchema>
 
 export const extensionGrammarSourceSchema = z.object({
   id: idSchema,
-  language: languageIdSchema,
+  language: languageIdSchema.nullable(),
   scopeName: z.string().min(1).max(200),
   /** Grammar text — JSON, JSONC or plist — capped by the main process. */
   content: z.string().max(8 * 1024 * 1024)
@@ -713,7 +722,7 @@ export const extensionSearchResultSchema = z.discriminatedUnion('ok', [
 export type ExtensionSearchResult = z.infer<typeof extensionSearchResultSchema>
 
 export const extensionInstallResultSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), data: z.union([z.object({ extension: installedExtensionSchema }).strict(), z.object({ runtimeInstalled: z.literal(true) }).strict()]) }).strict(),
+  z.object({ ok: z.literal(true), data: z.union([z.object({ extension: installedExtensionSchema }).strict(), z.object({ runtimeInstalled: z.literal(true), packageFile: z.string().min(1).optional() }).strict()]) }).strict(),
   z.object({ ok: z.literal(false), error: errorSchema }).strict()
 ])
 export type ExtensionInstallResult = z.infer<typeof extensionInstallResultSchema>

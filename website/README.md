@@ -5,7 +5,7 @@
 From the repository root, run the following with Node 22 or later. Open the address printed by the server. This serves the real local installer and its version without GitHub access.
 
 ```sh
-node website/server.mjs release/rc122-workspace/SXCLAW-Setup-0.1.1-rc.1-x64.exe
+node website/server.mjs release/windows-0.1.28/SXCLAW-Setup-0.1.28-x64.exe
 ```
 
 ## One-time setup for sxclawai.com
@@ -16,9 +16,11 @@ node website/server.mjs release/rc122-workspace/SXCLAW-Setup-0.1.1-rc.1-x64.exe
 4. Add `sxclawai.com` under the Vercel project's Domains settings. Set the DNS record displayed by Vercel at the domain registrar, then wait for domain and TLS verification.
 5. Enable GitHub Actions for the private repo. The included Windows downloads workflow needs permission to write to the `sxclaw-downloads` branch. The workflow uses GitHub's temporary job token.
 
-## Publish your first installer
+6. In GitHub Settings → Secrets and variables → Actions → Variables, set `WINDOWS_PUBLISHER_THUMBPRINT` to the approved Windows code-signing certificate's public, 40-character hexadecimal thumbprint without spaces. Never store a certificate private key here. Update this value when the approved certificate changes. A Windows runner checks the installer signature and timestamp. The metadata writer separately downloads the asset and requires the same SHA-256.
 
-Open **Releases → Draft a new release** in that private repository. Choose the commit that contains the workflow. For this build use tag `v0.1.1-rc.1` and attach `SXCLAW-Setup-0.1.1-rc.1-x64.exe`. Click **Publish release**. The EXE is the only asset you need to upload.
+## Publish a signed stable installer
+
+Open **Releases → Draft a new release** in that private repository. Choose the commit that contains the workflow. After testing the signed build, use the exact stable tag `vX.Y.Z` and attach the corresponding signed `SXCLAW-Setup-X.Y.Z-x64.exe`. Add English release notes and select **Publish release**. Drafts, prereleases and unsigned installers cannot enter the stable catalog through the workflow. The EXE is the only asset you need to upload.
 
 Production website deployment is manual. In Vercel, choose Deployments → Create Deployment and select the latest commit on `main`. The new website reads `windows/latest-setup.json`; the previous deployment continues reading its existing release metadata until you switch over.
 

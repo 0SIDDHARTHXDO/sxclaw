@@ -1,3 +1,4 @@
+import { MAX_DESKTOP_PROJECTS } from '@openassist/shared-contracts'
 /**
  * .NET / C# managed debugging foundation (Master PRD DOT-006).
  *
@@ -24,7 +25,7 @@
  */
 
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath, lstat } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import type { CodeTask } from '@openassist/shared-contracts'
 import { dapServersFor, findServerSpec, resolveExecutable, type ProbeOptions } from '@openassist/computer-use'
@@ -212,7 +213,7 @@ const absoluteFromRelative = (root: string, relativePath: string): string =>
   join(root, ...relativePath.split('/'))
 
 /** Bounded `.csproj` discovery; symlinks are not followed. */
-export function discoverDotnetProjects(root: string, max = 20): string[] {
+export function discoverDotnetProjects(root: string, max: number = MAX_DESKTOP_PROJECTS): string[] {
   const found: string[] = []
   const walk = (directory: string, depth: number): void => {
     if (found.length >= max || depth > 4) return
@@ -238,7 +239,7 @@ export function discoverDotnetProjects(root: string, max = 20): string[] {
 }
 
 /** Project entries for the status surface; unreadable files are skipped. */
-export async function readDotnetProjects(root: string, max = 20): Promise<DotnetProjectEntry[]> {
+export async function readDotnetProjects(root: string, max: number = MAX_DESKTOP_PROJECTS): Promise<DotnetProjectEntry[]> {
   const entries: DotnetProjectEntry[] = []
   for (const path of discoverDotnetProjects(root, max)) {
     try {
@@ -255,6 +256,41 @@ export async function readDotnetProjects(root: string, max = 20): Promise<Dotnet
     }
   }
   return entries
+}
+
+// Classic WinForms outputs are .NET Framework executables or libraries,
+// without the .runtimeconfig.json required by the CoreCLR debugger.
+// Resolve only a single declared local Debug output. Never evaluate targets.
+export async function frameworkPreview(root:string,project:string):Promise<string|null>{
+  const relativePath=normalizeWorkspaceRelative(project)
+  if(!relativePath || !relativePath.toLowerCase().endsWith('.csproj'))return null
+  const file=absoluteFromRelative(root,relativePath)
+  const dir=dirname(file)
+  try{
+    const stat=await lstat(file)
+    if(!stat.isFile() || stat.size>MAX_PROJECT_FILE_BYTES ||
+       (await realpath(file)).toLowerCase()!==file.toLowerCase())return null
+    const xml=(await readFile(file,'utf8')).replace(/<!--[\s\S]*?-->/gu,'')
+    if(!/<(?:UseWindowsForms>\s*true\s*<\/UseWindowsForms>|Reference\s+[^>]*Include\s*=\s*["']System\.Windows\.Forms[,"'])/iu.test(xml))return null
+    const info=parseDotnetProject(xml)
+    const frameworks=[...info.targetFrameworks,...tagValues(xml,'TargetFrameworkVersion').map(v=>'net'+v.replace(/^v/iu,'').replace(/\./gu,''))]
+    if(frameworks.length!==1 || !/^net4(?:[5-8]\d?|0)$/iu.test(frameworks[0]!))return null
+    const name=info.assemblyName??basename(file).slice(0,-7)
+    if(!/^[\p{L}\p{N}_][\p{L}\p{N}._ -]{0,127}$/u.test(name))return null
+    const output=info.outputType?.toLowerCase()??'library'
+    if(!['exe','winexe','library'].includes(output))return null
+    const artifact=name+(output==='library'?'.dll':'.exe')
+    const found:string[]=[]
+    for(const candidate of ['./bin/Debug/'+artifact,'./bin/Debug/'+frameworks[0]+'/'+artifact]){
+      const path=join(dir,candidate)
+      const item=await lstat(path).catch(()=>null)
+      if(!item)continue
+      if(!item.isFile() || (await realpath(path)).toLowerCase()!==path.toLowerCase() ||
+         Math.max(stat.mtimeMs,newestSourceMtime(dir)??0)>item.mtimeMs)return null
+      found.push(candidate)
+    }
+    return found.length===1 ? found[0]! : null
+  }catch{return null}
 }
 
 function newestSourceMtime(directory: string): number | null {
@@ -301,6 +337,7 @@ function newestSourceMtime(directory: string): number | null {
  * are reported as ambiguous: the debugger must never pick one at random.
  */
 export async function resolveDotnetArtifacts(input: {
+  readonly requireExecutable?: boolean
   readonly workspaceRoot: string
   readonly project: string
   readonly configuration: 'Debug' | 'Release'
@@ -327,6 +364,9 @@ export async function resolveDotnetArtifacts(input: {
     info = parseDotnetProject(await readFile(projectAbsolute, 'utf8'))
   } catch {
     return { ok: false, code: 'E-DOTNET-UNREADABLE', message: `${project} could not be read.` }
+  }
+  if (input.requireExecutable && !/^(?:win)?exe$/iu.test(info.outputType?.trim() ?? '')) {
+    return {ok:false, code:'E-DOTNET-PROJECT',message:'Select a runnable project with an Exe or WinExe output.'}
   }
   if (info.targetFrameworks.length === 0) {
     return {

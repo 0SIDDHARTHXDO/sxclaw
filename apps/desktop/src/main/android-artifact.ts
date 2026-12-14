@@ -1,4 +1,5 @@
 /** Successful-run evidence, not a full evaluated Gradle input graph or signing verification. */
+import { apkContents } from './apk-contents'
 import { createHash } from 'node:crypto'
 import { constants, lstatSync, type Stats } from 'node:fs'
 import { chmod, mkdtemp, open, opendir, rm, type FileHandle } from 'node:fs/promises'
@@ -164,7 +165,12 @@ export async function captureAndroidSourceFingerprint(input: AndroidArtifactTarg
     if (depth > ANDROID_ARTIFACT_LIMITS.sourceDepth) fail('Android source depth exceeds the fingerprint limit.')
     const before = lstatSync(safePath(path, 'directory', selected.root))
     observed.push({ path, kind: 'directory', identity: identity(before) })
-    hash.update(JSON.stringify([posix(relative(base, path)), directoryIdentity(before)]))
+    // Kotlin creates these empty session directories on first compile. Ignore
+    // only their directory identities. Still traverse and hash every file.
+    const relativeDirectory = posix(relative(base, path))
+    if (relativeDirectory !== '.kotlin' && relativeDirectory !== '.kotlin/sessions') {
+      hash.update(JSON.stringify([relativeDirectory, directoryIdentity(before)]))
+    }
     const names = await entries(path, selected.root, ANDROID_ARTIFACT_LIMITS.sourceEntries)
     for (const name of names) {
       if (++count > ANDROID_ARTIFACT_LIMITS.sourceEntries) fail('Android source entry limit exceeded.')
@@ -297,6 +303,12 @@ export async function inspectBuiltAndroidApk(input: AndroidArtifactTarget & {
     checkAbort(input.signal)
     if (inspected.exitCode !== 0) return null
     const facts = parseApkBadging(inspected.stdout)
+    let contents: NonNullable<AndroidBuildData['apk']>['contents']
+    const apk = await checkedFile(join(input.root, output.path), input.root, ANDROID_ARTIFACT_LIMITS.apkBytes)
+    try {
+      contents = await apkContents(apk.handle, apk.stat.size).catch(() => undefined)
+      await checkFile(apk, input.root)
+    } finally { await apk.handle.close() }
     const after = await androidArtifactIdentity(input.root, output.path, input.signal)
     const toolAfter = await digestFile(aapt, dirname(aapt), 128 * 1024 * 1024)
     if (facts === null || facts.packageName !== output.applicationId || JSON.stringify(before) !== JSON.stringify(after) || JSON.stringify(toolBefore) !== JSON.stringify(toolAfter) || JSON.stringify(await discoverOutput(input)) !== JSON.stringify(output)) return null
@@ -305,7 +317,7 @@ export async function inspectBuiltAndroidApk(input: AndroidArtifactTarget & {
     checkAbort(input.signal)
     return Object.freeze({
       // aapt badging does not verify signatures. null means UNKNOWN, not unsigned.
-      apk: Object.freeze({ path: output.path, bytes: before.bytes, unsigned: null, signature: 'unknown' as const, sha256: before.sha256, packageName: facts.packageName, inspection: 'aapt-badging' as const }),
+      apk: Object.freeze({ path: output.path, bytes: before.bytes, unsigned: null, signature: 'unknown' as const, sha256: before.sha256, packageName: facts.packageName, inspection: 'aapt-badging' as const, ...(contents ? {contents} : {}) }),
       activity: facts.activity, minSdk: facts.minSdk, fileIdentity: before.fileIdentity
     })
   } catch { return null }

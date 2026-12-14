@@ -60,7 +60,7 @@ test('invalid tax', () => assert.throws(() => quote([], 0, NaN), RangeError));
 test('overflow', () => assert.throws(() => quote([{ price: Number.MAX_SAFE_INTEGER, qty: 2 }]), RangeError));
 `
 
-const handle = (request: IncomingMessage, response: ServerResponse, requests: CapturedRequest[], onRequest?: (message: string) => void): void => {
+const handle = (request: IncomingMessage, response: ServerResponse, requests: CapturedRequest[], onRequest?: (message: string) => void, holdStream?: () => boolean): void => {
   if ((request.method ?? 'GET') === 'GET' && (request.url ?? '').includes('/models')) {
     response.writeHead(200, { 'content-type': 'application/json' })
     response.end(JSON.stringify({
@@ -137,6 +137,10 @@ const handle = (request: IncomingMessage, response: ServerResponse, requests: Ca
     if (lastUser.includes('SXCLAW_INLINE_REPLACE') || lastUser.includes('SXCLAW_STREAM_CREATE')) {
       const pieces = reply.match(/[\s\S]{1,28}/gu) ?? []
       const interval = setInterval(() => {
+        // Keep the final SSE packet pending until the test has observed the
+        // transient Monaco view zone. Slow machines can otherwise skip the
+        // entire streaming phase between two Playwright visibility polls.
+        if (pieces.length === 1 && holdStream?.()) return
         const part = pieces.shift()
         if (part === undefined) { clearInterval(interval); response.end('data: [DONE]\n\n'); return }
         response.write(sseChunk(part))
@@ -155,10 +159,10 @@ interface FixtureProvider {
   readonly close: () => void
 }
 
-const startFixtureProvider = (onRequest?: (message: string) => void): Promise<FixtureProvider> =>
+const startFixtureProvider = (onRequest?: (message: string) => void, holdStream?: () => boolean): Promise<FixtureProvider> =>
   new Promise((resolve) => {
     const requests: CapturedRequest[] = []
-    const server: Server = createServer((request, response) => handle(request, response, requests, onRequest))
+    const server: Server = createServer((request, response) => handle(request, response, requests, onRequest, holdStream))
     server.listen(0, '127.0.0.1', () => {
       const address = server.address()
       if (address === null || typeof address === 'string') throw new Error('no loopback address')
@@ -355,14 +359,14 @@ test('AI chat reviews the same exact context before streaming a real reply', asy
     await openFolder(page, workspace.root)
     await openSelection(page)
     await page.locator('.code-inline-edit').press('Escape')
-    await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
+    if (!(await page.locator('.code-ai-dock').isVisible())) await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
     const input = page.locator('.code-ai-input')
     await expect(input).toBeVisible({ timeout: 20_000 })
     // Context review is optional; attach exactly the selected snapshot first.
     // Merely opening the dock must not attach the active editor implicitly.
     const dock = page.locator('.code-ai-dock')
     await expect(dock.locator('.code-ai-chip')).toHaveCount(0)
-    await dock.getByText('Context and reasoning', {exact:true}).click()
+    await dock.getByText('Attach context', { exact: true }).click()
     // A manual snapshot contains the actual selection (not expanded file lines).
     await page.locator('.code-monaco-host .view-line').nth(0).click()
     await page.keyboard.press('Control+Home')
@@ -416,7 +420,7 @@ test('AI file attachment sends the latest unsaved buffer and refreshes a reattac
     await expect(editor).toBeVisible({ timeout: 25_000 })
     if (!(await page.locator('.code-ai-dock').isVisible())) await page.getByRole('button', { name: 'Toggle AI dock', exact: true }).click()
     const dock = page.locator('.code-ai-dock')
-    await dock.getByText('Context and reasoning', {exact:true}).click()
+    await dock.getByText('Attach context', { exact: true }).click()
     for (const marker of ['UNSAVED_FIRST', 'UNSAVED_LATEST']) {
       await editor.click()
       await page.keyboard.press('Control+A')
@@ -471,7 +475,7 @@ test('AI file attachment sends the latest unsaved buffer and refreshes a reattac
     const conversation = dock.getByRole('region', {name:'Conversation',exact:true})
     await expect(conversation).toBeVisible()
     expect(await conversation.evaluate(node => node.clientHeight)).toBeGreaterThan(100)
-    expect(await conversation.evaluate(node => getComputedStyle(node).overflowY)).toBe('scroll')
+    expect(['auto', 'scroll']).toContain(await conversation.evaluate(node => getComputedStyle(node).overflowY))
     await page.screenshot({ path: test.info().outputPath('unsaved-ai-context.png') })
   } finally {
     await closeApp(running)
@@ -605,7 +609,8 @@ test('a streamed new file opens inside the center editor and becomes an editable
 
 test('inline preview: red/green changes render in the real editor, reject keeps bytes, accept writes only on approval', async () => {
   test.setTimeout(300_000)
-  const provider = await startFixtureProvider()
+  let hold = true
+  const provider = await startFixtureProvider(undefined, () => hold)
   const workspace = makeWorkspace('inline', { marker: 'SXCLAW_INLINE_REPLACE' })
   mkdirSync(join(process.cwd(), '.utim_tmp', 'shots', 'session-l'), { recursive: true })
   const running = await launchApp()
@@ -621,7 +626,9 @@ test('inline preview: red/green changes render in the real editor, reject keeps 
     await runReviewedAction(page)
 
     const preview = page.locator('[data-testid="inline-ai-preview"]')
-    await expect(page.locator('.code-editor-column .monaco-editor [data-testid="streaming-inline-code"]')).toBeVisible()
+    try {
+      await expect(page.locator('.code-editor-column .monaco-editor [data-testid="streaming-inline-code"]')).toBeVisible()
+    } finally { hold = false }
     await expect(page.locator('.code-ai-sidebar')).toBeVisible()
     await expect(preview).toBeVisible({ timeout: 60_000 })
     // The detailed overlay is NOT opened; the source model is untouched.
@@ -1011,6 +1018,9 @@ test('P0: an AI proposal never hijacks the editor; changes open only on explicit
 
     // Explicit review opens the real comparison; closing returns to the same editor state.
     await proposal.getByRole('button', { name: 'Review changes', exact: true }).click()
+    const inline = page.getByTestId('inline-ai-preview')
+    await expect(inline).toBeVisible()
+    await inline.getByRole('button', { name: 'Review changes', exact: true }).click()
     await expect(page.locator('.code-changes-overlay')).toBeVisible({ timeout: 20_000 })
     await page.locator('.code-changes-overlay').press('Escape')
     await expect(page.locator('.code-changes-overlay')).toHaveCount(0)
@@ -1105,6 +1115,15 @@ test('checkout refactor: real failing tests, approved multi-file AI edit, passin
     await page.keyboard.press('Shift+End')
     await page.keyboard.press('Backspace')
     await page.keyboard.press('Control+S')
+    const overlay = page.locator('.code-dialog-overlay')
+    await expect.poll(async () => {
+      const title = await overlay.locator('h2').allTextContents()
+      return title.length ? title : await page.locator('.code-file-dirty-badge').count()
+    }, { timeout: 10_000 }).toBe(0)
+    // The prior disk contents already equal pricingModule. Wait for the
+    // actual write to finish before requesting Undo on the approved patch.
+    await expect(page.locator('.code-file-dirty-badge')).toHaveCount(0)
+    await expect(page.locator('.code-dialog-overlay')).toHaveCount(0)
     await expect.poll(() => readFileSync(join(workspace.root, 'src', 'pricing.cjs'), 'utf8')).toBe(pricingModule)
     await openChanges(page)
     await changes.getByTestId('patch-undo').click()

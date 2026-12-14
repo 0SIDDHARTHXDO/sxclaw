@@ -103,6 +103,7 @@ export function classifyRisk(action: string, args: Record<string, unknown>): 'lo
     action === 'research_review' ||
     action === 'desktop_diagnostics' ||
     action === 'research_find' ||
+    action === 'calculate' ||
     action === 'workspace_survey' ||
     action === 'project_tasks' ||
     action === 'web_search' ||
@@ -323,6 +324,20 @@ export function detectRepeatedAction(
   name: string,
   signature: string
 ): boolean {
-  const identical = history.filter((item) => item.name === name && item.signature === signature && !item.ok)
-  return identical.length >= 2
+  return unresolvedActionFailures(history, name, signature) >= 2
+}
+
+export function unresolvedActionFailures(
+  history: readonly { readonly name: string; readonly signature: string; readonly ok: boolean }[],
+  name: string,
+  signature: string
+): number {
+  let failures = 0
+  for (let index = history.length - 1; index >= 0; index--) {
+    const item = history[index]
+    if (item?.name !== name || item.signature !== signature) continue
+    if (item.ok) break
+    failures++
+  }
+  return failures
 }

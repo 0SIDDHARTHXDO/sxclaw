@@ -55,6 +55,26 @@ describe('device preview ownership and scheduling', () => {
     preview.dispose(); publish.mockClear(); pending.resolve(frame('late')); await request
     expect(publish).not.toHaveBeenCalled()
   })
+  it('drops hidden interaction frames but keeps a queued refresh across hide and show', async () => {
+    const first = deferred()
+    const capture = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(frame('fresh'))
+    let state!: DevicePreviewState
+    const preview = createDevicePreview(capture, value => { state = value })
+    preview.select('phone')
+    const request = preview.refresh()
+    void preview.refresh()
+    preview.setVisible(false)
+    preview.present('phone', frame('late'))
+    first.resolve(frame('stale'))
+    await request
+    expect(state.frame).toBeNull()
+    expect(capture).toHaveBeenCalledTimes(1)
+    preview.setVisible(true)
+    await Promise.resolve()
+    expect(state.frame).toEqual(frame('fresh'))
+    expect(capture).toHaveBeenCalledTimes(2)
+    preview.dispose()
+  })
   it('defers an explicitly requested hidden snapshot until it becomes visible', async () => {
     const capture = vi.fn().mockResolvedValue(frame('one'))
     const preview = createDevicePreview(capture, () => {})

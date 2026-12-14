@@ -18,6 +18,8 @@
  *     saw is the command that ran — verbatim, no rewriting.
  */
 
+import { guestExec } from './remote-runtime'
+import { sshIdentityArgs } from './ssh-session-identity'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -67,6 +69,8 @@ export class CodeTerminalError extends Error {
 }
 
 export interface CodeTerminalServiceOptions {
+  readonly isTrusted?: () => boolean
+  readonly knownHosts?: string
   readonly getWorkspaceRoot: () => string | null
   readonly onEvent: (event: CodeTermEvent) => void
   /** Overridable in tests; defaults to process.env. */
@@ -222,11 +226,38 @@ export class CodeTerminalService {
     if (!shell.available) {
       throw new CodeTerminalError('E-TERM-SHELL-MISSING', `${shell.label} is not available: ${shell.note ?? 'not installed'}.`)
     }
+    const remote = input.remote
+    if (remote && (createdBy !== 'user' || !this.#options.isTrusted?.())) {
+      throw new CodeTerminalError('E-TERM-TRUST', 'Open and trust the project before connecting to a remote terminal.')
+    }
     const cwd = this.#confineCwd(input.cwd)
+    let executable = shell.executable
+    let args = [...(DEFAULT_SHELL_ARGS[shell.id] ?? [])]
+    if (remote?.kind==='docker' || remote?.kind==='podman') {
+      const spec=guestExec(remote,['/bin/sh'],true)
+      executable=spec.client
+      args=spec.args
+    } else if (remote) {
+      const name = remote.kind + (process.platform === 'win32' ? '.exe' : '')
+      const ssh = remote.kind === 'ssh' || remote.kind === 'sftp'
+      const client = remote.kind === 'wsl'
+        ? (process.platform === 'win32' ? windowsSystem32('wsl.exe') : null)
+        : (ssh && process.platform === 'win32' ? windowsSystem32('OpenSSH/' + name) : null)
+          ?? findOnPath(name, process.env)
+      if (!client) throw new CodeTerminalError('E-TERM-SHELL-MISSING', 'Install ' + (ssh ? 'OpenSSH Client' : remote.kind) + ' on this PC and reopen SXCLAW.')
+      executable = client
+      const forward = remote.kind === 'ssh' ? remote.forward : undefined
+      args = remote.kind === 'wsl' ? ['--distribution',remote.target,'--cd','~']
+        : [...sshIdentityArgs(remote), '-o', 'ForwardAgent=no', ...(forward
+            ? ['-F', 'none', '-o', 'ExitOnForwardFailure=yes', '-L', '127.0.0.1:' + forward.local + ':127.0.0.1:' + forward.remote]
+            : [...('chooseKey' in remote && remote.chooseKey ? ['-F','none'] : []), '-o', 'ClearAllForwardings=yes']), '-o', 'StrictHostKeyChecking=ask',
+            ...(this.#options.knownHosts ? ['-o', 'UserKnownHostsFile="' + this.#options.knownHosts.replace(/\\/gu, '/') + '"'] : []),
+            ...('port' in remote && remote.port ? [remote.kind === 'sftp' ? '-P' : '-p', String(remote.port)] : []), remote.target]
+    }
     const id = randomUUID()
     let ptyProcess: nodePtyModule.IPty
     try {
-      ptyProcess = nodePty.spawn(shell.executable, [...(DEFAULT_SHELL_ARGS[shell.id] ?? [])], {
+      ptyProcess = nodePty.spawn(executable, args, {
         name: 'xterm-256color',
         cwd,
         env: this.#childEnv(),
@@ -267,7 +298,9 @@ export class CodeTerminalService {
     const started: CodeTermSession = {
       id,
       shellId: shell.id,
-      title: input.title ?? shell.label,
+      ...(remote ? {remote} : {}),
+      title: remote ? (remote.kind.toUpperCase() + ' · ' + remote.target + ('port' in remote && remote.port ? ':' + remote.port : '') +
+        (remote.kind === 'ssh' && remote.forward ? ' → localhost:' + remote.forward.local : '')).slice(0,120) : input.title ?? shell.label,
       cwd: input.cwd,
       state: 'running',
       exitCode: null,
@@ -323,9 +356,9 @@ export class CodeTerminalService {
     if (old === undefined) {
       throw new CodeTerminalError('E-TERM-NOT-FOUND', 'No terminal session with that id exists.')
     }
-    const { shellId, cwd, title, createdBy } = old.session
+    const { shellId, cwd, title, createdBy, remote } = old.session
     this.kill(sessionId)
-    return this.create({ shellId, cwd, title, cols: 100, rows: 28 }, createdBy)
+    return this.create({ shellId, cwd, title, ...(remote ? {remote} : {}), cols: 100, rows: 28 }, createdBy)
   }
 
 

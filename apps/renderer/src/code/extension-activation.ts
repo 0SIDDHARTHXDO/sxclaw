@@ -11,6 +11,7 @@
  */
 
 import type * as MonacoNamespace from 'monaco-editor'
+import { snippetStartColumn } from './snippet-range'
 import { useShellStore } from '../store'
 import { BUILTIN_LANGUAGE_IDS, languageIdForPath, setContributedLanguageExtensions } from './editor-language'
 import { monacoThemeId, themeToMonaco } from './extension-theme'
@@ -210,30 +211,45 @@ export async function refreshExtensionActivation(): Promise<void> {
   const snippetsByLanguage = new Map<string, typeof activation.snippets>()
   for (const snippet of activation.snippets) {
     const existing = snippetsByLanguage.get(snippet.language) ?? []
-    if (existing.length >= 500) continue
     existing.push(snippet)
     snippetsByLanguage.set(snippet.language, existing)
   }
   for (const [language, snippets] of snippetsByLanguage) {
+    // Avoid joining every snippet body on each keystroke. Large packs can
+    // narrow by prefix as the word grows instead of losing entries after 500.
+    const entries = snippets.map(snippet => ({
+      snippet,
+      body: snippet.body.join('\n'),
+      search: [snippet.name, ...snippet.prefixes].map(key => key.toLowerCase())
+    }))
     try {
       disposables.push(
         monaco.languages.registerCompletionItemProvider(language, {
           provideCompletionItems(model, position) {
             const word = model.getWordUntilPosition(position)
+            const beforeCursor = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
             const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn)
+            const query = word.word.toLowerCase()
+            const matches = entries.length > 1000 && query
+              ? entries.filter(item => item.search.some(key => key.includes(query)))
+              : entries
             return {
-              suggestions: snippets.map((snippet) => ({
-                label: {
-                  label: snippet.name,
-                  description: snippet.description ?? snippet.prefixes.join(', ')
-                },
-                kind: monaco.languages.CompletionItemKind.Snippet,
-                insertText: snippet.body.join('\n'),
-                insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-                filterText: [snippet.name, ...snippet.prefixes].join(' '),
-                ...(snippet.description === null ? {} : { documentation: snippet.description }),
-                range
-              }))
+              incomplete: entries.length > 1000,
+              suggestions: matches.slice(0, 1000).map(({snippet,body}) => {
+                const start = snippetStartColumn(beforeCursor, word.startColumn, snippet.prefixes)
+                return {
+                  label: {
+                    label: snippet.name,
+                    description: snippet.description ?? snippet.prefixes.join(', ')
+                  },
+                  kind: monaco.languages.CompletionItemKind.Snippet,
+                  insertText: body,
+                  insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                  filterText: [snippet.name, ...snippet.prefixes].join(' '),
+                  ...(snippet.description === null ? {} : { documentation: snippet.description }),
+                  range: start === word.startColumn ? range : new monaco.Range(position.lineNumber, start, position.lineNumber, word.endColumn)
+                }
+              })
             }
           }
         })

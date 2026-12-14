@@ -8,6 +8,31 @@ import { ActuationLease } from './lease'
 import { settleAfterAction } from './settle'
 import type { Observation } from './types'
 
+it('returns a local calculation to the next model turn on an unchanged desktop', async () => {
+  let turns = 0
+  let answer = ''
+  const adapter: ModelAdapter = {
+    id: 'fixture', label: 'Fixture', baseUrl: 'memory://fixture', listModels: async () => [],
+    async *streamChat(request) {
+      expect(request.tools?.some(tool => tool.name === 'calculate')).toBe(true)
+      const calculate = turns++ === 0
+      if (!calculate) answer = JSON.stringify(request.messages.filter(message => message.role === 'tool'))
+      const args = calculate ? { operation: 'percent_change', values: [240, 300], expected_state: { summary: 'Check growth', predicates: [] } } : { reason: 'Fixture finished' }
+      yield { type: 'tool_call_delta', index: 0, id: 'turn' + turns, name: calculate ? 'calculate' : 'task_failed', argumentsDelta: JSON.stringify(args) }
+      yield { type: 'finish', reason: 'tool_calls' }
+    }
+  }
+  const lease = new ActuationLease()
+  lease.acquire('numbers')
+  await new OperatorLoop().run({ sessionId: 'numbers', task: 'Check growth from 240 to 300', model: 'fixture', adapter,
+    host: new FixtureDesktopHost({ id: 'numbers', description: 'Test', width: 40, height: 40, windows: [] }),
+    acl: new AppAccessControl(), audit: new AuditChain(), lease, autonomyLevel: 1,
+    advertisedCapabilities: ['vision','tools'], maxSteps: 3, maxDurationMs: 10000, signal: new AbortController().signal,
+    physical: { width: 40, height: 40 }, isPaused: () => false, onStatus: () => {}, sleep: async () => {} })
+  expect(answer).toContain('25')
+  expect(turns).toBe(2)
+})
+
 it.each([true, false])('reviews the public search query before dispatch (approved=%s)', async approved => {
   const query = 'official documentation for preview settings'
   const resultText = 'Fixture documentation https://example.test/manual'

@@ -119,6 +119,17 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const [stopOnEntry, setStopOnEntry] = useState(false)
   const [dotnetProject, setDotnetProject] = useState('')
   const [dotnetConfiguration, setDotnetConfiguration] = useState<'Debug' | 'Release'>('Debug')
+  const [mixed,setMixed]=useState(false)
+  const [mixedEngine,chooseMixed]=useState('jit')
+  const aotEngine=mixedEngine==='aot'
+  const [aotExe,chooseAotExe]=useState('')
+  const useAot=mixed && aotEngine
+  const suggestedAot=dotnetProject.replace(/([^/\\]+)\.csproj$/iu,'bin/SXCLAW-AOT/$1/$1.exe')
+  const aotTarget=aotExe.trim() || suggestedAot
+  useEffect(()=>chooseAotExe(''),[dotnetProject])
+  const [argumentLines,setArgumentLines]=useState('')
+  const dotnetArgs=argumentLines ? argumentLines.split(/\r?\n/u) : []
+  const invalidArgs=dotnetArgs.length>64 || dotnetArgs.some(item=>item.length>500 || item.includes('\0'))
   const [dotnetBuild, setDotnetBuild] = useState(true)
   const [nativeKind, setNativeKind] = useState<'project' | 'executable'>('project')
   const [nativeProject, setNativeProject] = useState('')
@@ -257,7 +268,7 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   }, [mode, flutterChecked, flutterLoading, loadFlutter])
 
   const dotnetProjectStatus = dotnetStatus?.projects.find((project) => project.path === dotnetProject) ?? null
-  const dotnetReady = dotnetStatus !== null && dotnetStatus.adapterAvailable &&
+  const dotnetReady = dotnetStatus !== null && (mixed || dotnetStatus.adapterAvailable) &&
     (dotnetBuild ? dotnetProjectStatus?.buildReady === true : dotnetProjectStatus?.runReady === true)
   // The root project is represented by '.' in the select because '' means "none".
   const nativeProjectValue = nativeProject === '.' ? '' : nativeProject
@@ -540,7 +551,7 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             </div>
           )}
           {dotnetProjectStatus !== null && <p className="panel-description code-debug-note">{dotnetProjectStatus.sdkReason}</p>}
-          {dotnetStatus !== null && !dotnetStatus.adapterAvailable && (
+          {!mixed && dotnetStatus !== null && !dotnetStatus.adapterAvailable && (
             <p className="panel-description code-debug-note">{dotnetStatus.adapterInstallHint}</p>
           )}
           {dotnetStatus !== null && dotnetStatus.sdkVersions.length === 0 && (
@@ -570,34 +581,67 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             className="code-inline-input"
             value={dotnetConfiguration}
             onChange={(event) => setDotnetConfiguration(event.target.value === 'Release' ? 'Release' : 'Debug')}
-            disabled={dotnetLaunching}
+            disabled={dotnetLaunching || (mixed && mixedEngine!=='jit')}
           >
             <option value="Debug">Debug</option>
             <option value="Release">Release</option>
           </NativeSelect>
           <label className="toggle-row code-debug-toggle">
-            <input type="checkbox" checked={dotnetBuild} onChange={(event) => setDotnetBuild(event.target.checked)} disabled={dotnetLaunching} />
+            <input type="checkbox" checked={!useAot && dotnetBuild} onChange={(event) => setDotnetBuild(event.target.checked)} disabled={useAot || dotnetLaunching || nativeLaunching} />
             <span>{text.codeDebugDotnetBuildFirst}</span>
           </label>
+          {navigator.platform.startsWith('Win') && <label className="toggle-row code-debug-toggle">
+            <input type="checkbox" checked={mixed} disabled={dotnetLaunching} onChange={e=>{
+              setMixed(e.target.checked)
+              if(e.target.checked && mixedEngine!=='jit')setDotnetConfiguration('Debug')
+            }}/>
+            <span>Mixed C# + C++ debugging</span>
+          </label>}
+          {mixed && <label className="section-label">Mixed debugger
+            <select aria-label="Mixed debugger" value={mixedEngine} disabled={nativeLaunching||dotnetLaunching}
+              onChange={e=>{
+                chooseMixed(e.target.value)
+                if(e.target.value!=='jit')setDotnetConfiguration('Debug')
+              }}>
+              <option value="jit">.NET JIT + C++ · LLDB</option>
+              <option value="desktop">.NET + native · Visual Studio</option>
+              <option value="aot">NativeAOT + C++ · LLDB</option>
+            </select>
+          </label>}
+          {useAot ? <>
+            <p className="panel-description">Run Publish NativeAOT Debug in Tasks for a compatible console project. Keep the native DLL and PDBs beside the published EXE. Requires x64 build tools and lldb-dap. Republish after source changes.</p>
+            <label className="section-label" htmlFor="aot-exe">Published executable</label>
+            <input id="aot-exe" className="code-inline-input" placeholder={suggestedAot} value={aotExe}
+              onChange={event=>chooseAotExe(event.target.value)} disabled={nativeLaunching}/>
+          </> : mixed && mixedEngine==='jit' ? <p className="panel-description">Choose Debug or Release with matching portable PDBs. Set C# line breakpoints before launch. Conditions can compare a signed integer with a constant, e.g. count &gt;= 20. LLDB runs a temporary instrumented copy of your unsigned x64 app. Step into, over or out of synchronous C# methods. Step Over follows awaits across threads in C# async methods and streams with portable symbols, including supported optimized state machines. Some locals may be optimized away. Inspect up to eight async callers. Step Out targets the calling async flow for directly nested calls. Inspect captured numeric and Boolean values. Watches support integer arithmetic and comparisons. Step across the entry assembly and up to 64 unsigned project libraries with portable symbols on the same thread (4,096 probes per assembly). Requires lldb-dap and portable PDBs. Install the .NET 10 runtime for managed callers at native stops.</p> : mixed ? <p className="panel-description">Use line or conditional breakpoints in C# and C++. Watch locals, arguments and nested fields. Requires a .NET app host, symbols and Visual Studio 2022 or 2026 with both desktop workloads.</p> : (
           <label className="toggle-row code-debug-toggle">
             <input type="checkbox" checked={stopOnEntry} onChange={(event) => setStopOnEntry(event.target.checked)} disabled={dotnetLaunching} />
             <span>{text.ideStopOnEntry}</span>
           </label>
+          )}
+          <details className="sx-launch-args">
+            <summary>Launch arguments{dotnetArgs.length ? ' · '+dotnetArgs.length : ''}</summary>
+            <textarea aria-label="Launch arguments" rows={3} spellCheck={false}
+              placeholder="One argument per line. Spaces stay together."
+              disabled={dotnetLaunching} value={argumentLines} onChange={e=>setArgumentLines(e.target.value)} />
+            {invalidArgs && <p role="alert">Use up to 64 arguments of at most 500 characters each.</p>}
+          </details>
           <button
             className="code-primary-button"
-            disabled={dotnetLaunching || !dotnetReady || dotnetProject.length === 0}
-            onClick={() => void launchDotnet({
+            disabled={invalidArgs || dotnetLaunching || nativeLaunching || (useAot ? !/\.exe$/iu.test(aotTarget) : !dotnetReady || dotnetProject.length === 0)}
+            onClick={() => useAot ? void launchNative({project:null,target:null,executable:aotTarget,adapterId:'lldb-dap',
+              build:false,configuration:'Debug',args:dotnetArgs,stopOnEntry:false}) : void launchDotnet({
               project: dotnetProject,
               configuration: dotnetConfiguration,
               build: dotnetBuild,
-              stopOnEntry
+              mixed, portableJit:mixed && mixedEngine==='jit', args:dotnetArgs, stopOnEntry:mixed ? false : stopOnEntry
             })}
           >
-            {dotnetLaunching
+            {dotnetLaunching || nativeLaunching
               ? <><LoaderCircle size={13} className="spin" /> {text.codeDebugDotnetLaunching}</>
-              : <><Play size={13} /> {text.codeDebugDotnetLaunch}</>}
+              : <><Play size={13} /> {useAot?'Debug published EXE':text.codeDebugDotnetLaunch}</>}
           </button>
-          <p className="panel-description code-debug-note">{text.codeDebugDotnetNote}</p>
+          {!mixed && <p className="panel-description code-debug-note">{text.codeDebugDotnetNote}</p>}
         </div>
       ) : mode === 'flutter' ? (
         <div className="code-debug-launch">

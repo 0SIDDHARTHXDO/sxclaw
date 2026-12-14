@@ -14,7 +14,7 @@ const cleanupSchema = z.array(z.string().regex(/^provider-[a-zA-Z0-9_-]+$/u))
 const revisionKey = (id: string): string => `provider.registry.revision.${id}`
 
 export class ProviderRegistryError extends Error {
-  constructor(readonly code: 'E-PROVIDER-NOT-FOUND' | 'E-PROVIDER-STALE' | 'E-PROVIDER-KEY-REQUIRED', message: string) {
+  constructor(readonly code: 'E-PROVIDER-DISABLED' | 'E-PROVIDER-NOT-FOUND' | 'E-PROVIDER-STALE' | 'E-PROVIDER-KEY-REQUIRED', message: string) {
     super(message)
     this.name = 'ProviderRegistryError'
   }
@@ -194,10 +194,12 @@ export class ProviderRegistryService {
   }
 
   snapshot(id: string, operation: ProviderSnapshot['operation']): ProviderSnapshot {
+    const provider = this.#require(id)
+    if (!provider.enabled) throw new ProviderRegistryError('E-PROVIDER-DISABLED', 'Turn on this provider in Settings to use its models.')
     const key = `${id}/${operation}`
     const sequence = (this.#sequences.get(key) ?? 0) + 1
     this.#sequences.set(key, sequence)
-    return { provider: this.#require(id), revision: this.#database.settings.get(revisionKey(id), z.string()) ?? null, operation, sequence }
+    return { provider, revision: this.#database.settings.get(revisionKey(id), z.string()) ?? null, operation, sequence }
   }
 
   #assertCurrent(snapshot: ProviderSnapshot): void {

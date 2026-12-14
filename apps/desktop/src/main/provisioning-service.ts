@@ -142,6 +142,7 @@ export class ProvisioningService {
   #recordSystemConsent: ((input: { readonly target: string }) => string | null) | undefined
   /** E8.1: jobs run on a queue in the backend — one at a time, in submission order. */
   #queue: Promise<void> = Promise.resolve()
+  readonly #installs = new Map<string, { id: string; done: Promise<EnvInstallJob> }>()
   /** Bundled hydration is entry-point agnostic (startup + retry IPC): concurrent
    *  calls share one run so a retry button cannot create duplicate jobs. */
   #hydrationInFlight: Promise<EnvInstallJob[]> | null = null
@@ -235,6 +236,16 @@ export class ProvisioningService {
       )
     }
 
+    // Only identical requests share an approval. A changed catalog, a retry
+    // or a different trigger must go through its own review.
+    const key = JSON.stringify([entry, input.trigger, input.retryOfJobId ?? null])
+    const active = this.#installs.get(key)
+    if (active) {
+      const current = this.#environment.getInstallJob(active.id)
+      if (current && ACTIVE_JOB_STATES.includes(current.state)) {
+        return { job: current, done: active.done }
+      }
+    }
     const now = this.#now()
     const job = this.#environment.createInstallJob({
       id: this.#createId(),
@@ -256,7 +267,12 @@ export class ProvisioningService {
       retryOfJobId: input.retryOfJobId ?? null
     })
     const run = this.#queue.then(() => this.#runJobBody(job.id, entry, input.trigger), () => this.#runJobBody(job.id, entry, input.trigger))
-    this.#queue = run.then(() => undefined, () => undefined)
+    this.#installs.set(key, { id: job.id, done: run })
+    const release = () => {
+      if (this.#installs.get(key)?.id === job.id) this.#installs.delete(key)
+      this.#cancelledJobs.delete(job.id)
+    }
+    this.#queue = run.then(release, release)
     return { job, done: run }
   }
 
@@ -688,6 +704,9 @@ export class ProvisioningService {
     if (job === undefined) {
       throw new ProvisioningError('E-INSTALL-JOB-UNKNOWN', `Install job ${jobId} disappeared before it ran.`)
     }
+    // A job cancelled before it reached the head of the queue has no
+    // AbortController yet. Never ask for consent or start a transfer for it.
+    if (job.state === 'cancelled') return job
     const now = this.#now()
     const ledgerRunId = `install-${job.id}`
     const controller = new AbortController()
@@ -722,6 +741,7 @@ export class ProvisioningService {
       // --- E8.2 consent -------------------------------------------------------
       const destinationDir = join(this.#storeRoot, 'toolchains', entry.id, installDirName(entry.artifact))
       await patch({ state: 'awaitingConsent' })
+      controller.signal.throwIfAborted()
       const approved = await this.#requestConsent({
         jobState: 'awaitingConsent',
         toolchainId: entry.id,
@@ -734,6 +754,7 @@ export class ProvisioningService {
         freeBytes: this.#freeBytes(),
         systemNote: 'No admin rights needed · PATH unchanged · Used only by SXCLAW processes'
       })
+      controller.signal.throwIfAborted()
       const decisionId = this.#recordConsent?.({ approved, target: `environment.install:${entry.id}` }) ?? null
       if (!approved) {
         await patch({ state: 'denied', endedAt: this.#now(), consentDecisionId: decisionId })
@@ -1060,6 +1081,10 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
   }
   if (entry.tool === 'node' || entry.tool === 'dotnet' || entry.tool === 'cmake') {
     return await probeNativeProjectTool(entry.tool, home, scratch, signal, entry.version)
+  }
+  else if (entry.tool === 'ktfmt') {
+    executable = join(home, 'ktfmt.exe')
+    args = ['--version']
   }
   else if (entry.tool === 'php') {
     executable = join(home, process.platform === 'win32' ? 'php.exe' : 'php')

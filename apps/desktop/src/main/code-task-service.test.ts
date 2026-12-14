@@ -605,10 +605,10 @@ describe('CodeTaskService — manifest and workspace safety', () => {
   })
 
   it('bounds detection and ignores invalid scripts and option-shaped names', async () => {
-    const scripts = Object.fromEntries(Array.from({ length: 80 }, (_, index) => [`task${index}`, 'echo task']))
+    const scripts = Object.fromEntries(Array.from({ length: 540 }, (_, index) => [`task${index}`, 'echo task']))
     const fixture = createFixture({ 'package.json': JSON.stringify({ scripts: { '-danger': 'echo no', nonstring: {}, ...scripts } }) })
     const result = await fixture.service.detect()
-    expect(result.tasks).toHaveLength(64)
+    expect(result.tasks).toHaveLength(512)
     expect(result.tasks.some((task) => task.id === 'npm:-danger' || task.id === 'npm:nonstring')).toBe(false)
   })
 })
@@ -940,6 +940,17 @@ describe('CodeTaskService — run current file (E14.1)', () => {
     throw new Error(`task ${taskId} did not settle`)
   }
 
+  it.runIf(process.platform==='win32')('skips directories matching an executable earlier on PATH',async()=>{
+    const fixture=createFixture({'hello.js':'console.log("tool started")'})
+    const tools=join(dirname(fixture.root),'tools')
+    for(const folder of ['node','node.exe'])mkdirSync(join(tools,folder),{recursive:true})
+    vi.stubEnv('PATH',tools+';'+dirname(process.execPath)+';'+process.env.PATH)
+    try{
+      const run=await fixture.service.runFile('hello.js')
+      expect(await waitForTerminal(fixture.events,run.taskId)).toMatchObject({state:'passed',exitCode:0})
+    }finally{vi.unstubAllEnvs()}
+  })
+
   it('runs a workspace JavaScript file and shows its real output', async () => {
     const fixture = createFixture({ 'hello.js': 'process.stdout.write("hello-file")' })
     const run = await fixture.service.runFile('hello.js')
@@ -960,6 +971,15 @@ describe('CodeTaskService — run current file (E14.1)', () => {
     await expect(fixture.service.runFile('note.txt')).rejects.toMatchObject({ code: 'E-TASK-FILE-UNSUPPORTED' })
     await expect(fixture.service.runFile('missing.js')).rejects.toMatchObject({ code: 'E-TASK-FILE-MISSING' })
   })
+  it.runIf(process.env.SXCLAW_TEST_NATIVE === '1' && process.platform === 'win32')('builds a detected C++ file using the installed Windows toolchain', async () => {
+    const fixture = createFixture({ 'Order Total.cpp': '#include <iostream>\nint main(){std::cout << 6*7;}' })
+    const task=(await fixture.service.detect()).tasks.find(t=>t.id==='compile-file:build')
+    expect(task).toBeDefined()
+    const result=await fixture.service.runToCompletion(task!.id)
+    expect(result.run.state,result.output.slice(-1200)).toBe('passed')
+    expect(existsSync(join(fixture.root,'Order Total.cpp.exe'))).toBe(true)
+  },90_000)
+
   it.runIf(process.env.SXCLAW_TEST_NATIVE === '1')('compiles and executes C++ and reports a broken edit without running an old executable', async () => {
     const fixture = createFixture({ 'src folder/main.cpp': '#include <cstdio>\nint main(){std::puts("native-file-ok");}' })
     const path = 'src folder/main.cpp'
@@ -997,7 +1017,13 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
   it('offers CMake configure/build/ctest for a CMake project at the root', async () => {
     const fixture = createFixture({ 'CMakeLists.txt': 'cmake_minimum_required(VERSION 3.20)\nproject(demo)' })
     const state = await fixture.service.detect()
-    const cmake = state.tasks.filter((task) => task.source === 'cmake')
+    const cmake = state.tasks.filter((task) => task.source === 'cmake' && task.id.startsWith('cmake:'))
+    const analysis = state.tasks.filter(task => task.id.startsWith('analysis:'))
+    for (const task of analysis) {
+      expect(task.source).toBe('cmake')
+      expect(task.argv.some(arg => arg.startsWith('build/sxclaw-'))).toBe(true)
+      for (const dependency of task.dependsOn ?? []) expect(analysis.some(candidate => candidate.id === dependency)).toBe(true)
+    }
     expect(cmake.map((task) => task.argv)).toEqual([
       ['cmake', '-S', '.', '-B', 'build'],
       ['cmake', '--build', 'build'],
@@ -1010,17 +1036,34 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
     const sln = createFixture({ 'Demo.sln': 'Microsoft Visual Studio Solution File' })
     const fromSln = await sln.service.detect()
     expect(fromSln.tasks.filter((task) => task.source === 'dotnet').map((task) => task.argv)).toEqual([
+      ['dotnet', 'restore', './Demo.sln'],
       ['dotnet', 'restore'],
       ['dotnet', 'build', '--no-restore'],
-      ['dotnet', 'build', '--configuration', 'Release', '--no-restore'],
-      ['dotnet', 'run', '--no-restore']
+      ['dotnet', 'build', '--configuration', 'Release', '--no-restore']
     ])
+    const runnable = createFixture({
+      'Shop.slnx':'<Solution><Project Path="Server App/Server.csproj"/><Project Path="Lib/Lib.csproj"/></Solution>',
+      'Server App/Server.csproj':'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>',
+      'Lib/Lib.csproj':'<Project Sdk="Microsoft.NET.Sdk"/>'
+    })
+    expect((await runnable.service.detect()).tasks.find(task => task.id.startsWith('dotnet:focus:'))?.argv)
+      .toEqual(['dotnet','build','./Server App/Server.csproj','--no-restore'])
+    expect((await runnable.service.detect()).tasks.find(task => task.id === 'dotnet:run')?.argv)
+      .toEqual(['dotnet','run','--no-restore','--project','./Server App/Server.csproj'])
     const csproj = createFixture({ 'App.csproj': '<Project Sdk="Microsoft.NET.Sdk"/>' })
     const appTasks = (await csproj.service.detect()).tasks
     expect(appTasks.some((task) => task.id === 'dotnet:run')).toBe(true)
     expect(appTasks.some((task) => task.id === 'dotnet:test')).toBe(false)
     const testProject = createFixture({ 'Tests.csproj': '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><PackageReference Include="xunit" Version="2.9.2"/></ItemGroup></Project>' })
     expect((await testProject.service.detect()).tasks.some((task) => task.id === 'dotnet:test')).toBe(true)
+  })
+
+  it.each(['conanfile.txt', 'conanfile.py'])('offers an explicit Conan restore for %s in a CMake project', async manifest => {
+    const fixture = createFixture({ 'CMakeLists.txt': 'project(Consumer LANGUAGES CXX)', [manifest]: '' })
+    const { tasks } = await fixture.service.detect()
+    expect(tasks.find(task => task.id === 'conan:restore')).toMatchObject({
+      network: true, argv: ['conan', 'install', '.', '--output-folder=build/conan', '--build=missing']
+    })
   })
 
   it('discovers Android direct-distribution tasks without requiring wrapper scripts', async () => {
@@ -1415,7 +1458,23 @@ describe('CodeTaskService — per-run concurrency lease', () => {
   }, 240_000)
 
   it('queues a fifth suite until one of four leased processes ends', async () => {
-    const fixture = leaseFixture()
+    // A slow process start must not consume another worker's entire test window.
+    // Keep the first four alive until every worker has recorded a real start.
+    const fixture = createFixture({
+      'package.json': scripts,
+      'hold.js': [
+        "const fs = require('node:fs')",
+        'const marks = process.argv[2]',
+        "fs.appendFileSync(marks, 'start ' + Date.now() + '\\n')",
+        'const deadline = Date.now() + 30000',
+        'const poll = setInterval(() => {',
+        "  if (fs.existsSync('release-workers')) {",
+        '    clearInterval(poll)',
+        "    fs.appendFileSync(marks, 'end ' + Date.now() + '\\n')",
+        '  } else if (Date.now() > deadline) process.exit(1)',
+        '}, 50)'
+      ].join('\n')
+    })
     const marks = ['marks-0.txt', 'marks-1.txt', 'marks-2.txt', 'marks-3.txt', 'marks-4.txt']
     const lease = fixture.service.createConcurrencyLease(4)
     const firstFour = [0, 1, 2, 3].map((index) => lease.runToCompletion(`npm:hold${index}`))
@@ -1429,6 +1488,11 @@ describe('CodeTaskService — per-run concurrency lease', () => {
       expect(runs.filter((run) => run.state === 'running')).toHaveLength(4)
       expect(runs.filter((run) => run.state === 'queued')).toHaveLength(1)
     }, { timeout: 15_000 })
+    await vi.waitFor(() => {
+      for (const mark of marks.slice(0, 4)) expect(readFileSync(join(fixture.root, mark), 'utf8')).toMatch(/^start /u)
+      expect(existsSync(join(fixture.root, marks[4]!))).toBe(false)
+    }, { timeout: 20_000 })
+    writeFileSync(join(fixture.root, 'release-workers'), 'go')
     await Promise.all([...firstFour, fifth])
     const intervals = readIntervals(fixture.root, marks)
     expect(intervals).toHaveLength(5)
@@ -1571,4 +1635,73 @@ describe('CodeTaskService — transient linker-lock retry (AH)', () => {
     expect(run.run.state).toBe('failed')
     expect(run.output).not.toContain('Retrying the same build once')
   }, 30_000)
+})
+
+it.runIf(process.env.SXCLAW_TEST_ANALYSIS === '1')('finds a real C++ memory error and validates a repaired build with MSVC', async () => {
+  const fixture = createFixture({
+    'CMakeLists.txt': 'cmake_minimum_required(VERSION 3.20)\nproject(checked LANGUAGES CXX)\nadd_executable(checked main.cpp)\nenable_testing()\nadd_test(NAME bounds COMMAND checked)\n',
+    'main.cpp': 'int main(int argc, char**){ volatile int* items=new int[1]; items[argc]=7; delete[] items; return 0; }'
+  }, {runTimeoutMs: 120_000})
+  const broken = await fixture.service.runToCompletion('analysis:asan:test')
+  expect(broken.output, JSON.stringify(broken).slice(-2000)).toContain('heap-buffer-overflow')
+  expect(broken.run.state).toBe('failed')
+  writeFileSync(join(fixture.root,'main.cpp'),'int main(){ int* items=new int[1]; items[0]=7; delete[] items; return 0; }')
+  const repaired = await fixture.service.runToCompletion('analysis:asan:test')
+  expect(repaired.run.state, repaired.output).toBe('passed')
+  writeFileSync(join(fixture.root,'.clang-tidy'),"Checks: '-*,modernize-use-nullptr'\n")
+  writeFileSync(join(fixture.root,'main.cpp'),'int main(){ int* p = 0; return p != nullptr; }')
+  const tidy = await fixture.service.runToCompletion('analysis:tidy:build')
+  expect(tidy.output, JSON.stringify(tidy).slice(-2000)).toContain('modernize-use-nullptr')
+}, 300_000)
+
+it.runIf(process.env.SXCLAW_TEST_EVALUATION === '1')('evaluates real conditional SDK imports without running a build target',async()=>{
+  const fixture=createFixture({
+    'App.csproj':'<Project Sdk="Microsoft.NET.Sdk"><Import Project="local.props"/><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><Target Name="Build"><Error Text="must not build"/></Target></Project>',
+    'local.props':"<Project><PropertyGroup><OutputType>Library</OutputType><OutputType Condition=\"'$(Configuration)'=='Release'\">Exe</OutputType></PropertyGroup><ItemGroup><PackageReference Include=\"Test.Library\" Version=\"1.2.3\"/></ItemGroup></Project>"
+  },{runTimeoutMs:90_000})
+  const tasks=(await fixture.service.detect()).tasks.filter(task=>task.id.startsWith('evaluate:'))
+  expect(tasks).toHaveLength(2)
+  for(const task of tasks) {
+    const result=await fixture.service.runToCompletion(task.id)
+    expect(result.run.state,result.output.slice(-800)).toBe('passed')
+    const data=JSON.parse(result.output.slice(result.output.indexOf('{')))
+    expect(data.Properties.OutputType).toBe(task.id.endsWith('Release')?'Exe':'Library')
+    expect(data.Items.PackageReference[0].Identity).toBe('Test.Library')
+  }
+},180_000)
+
+describe('Desktop designer and NativeAOT task boundaries',()=>{
+  it('requires trust before starting a preview and rejects invalid sessions and commands',async()=>{
+    let trusted=false
+    const {service}=createFixture({},{getWorkspaceTrust:()=>trusted?'trusted':'untrusted'})
+    const id='dotnet:designer:WinForms:0011223344556677'
+    await expect(service.controlPreview(['start',id,'Preview'])).rejects.toMatchObject({code:'E-TASK-UNTRUSTED-WORKSPACE'})
+    trusted=true
+    await expect(service.controlPreview(['start',id,'Preview'])).rejects.toThrow(/Build Debug/u)
+    await expect(service.controlPreview(['set','expired','Width','700'])).rejects.toThrow(/Start the preview/u)
+    for(const command of [[1],['set','id','Width','1','extra'],['set','id','X','a'.repeat(1025)],['start',id,'Type\0Name']]){
+      await expect(service.controlPreview(command)).rejects.toThrow(/Invalid control input/u)
+    }
+  })
+  it.runIf(process.platform==='win32'&&process.arch==='x64')('offers explicit network-reviewed publishing for console executables',async()=>{
+    const {service}=createFixture({'My Ledger.csproj':'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup></Project>'})
+    const publish=(await service.detect()).tasks.find(t=>t.id.startsWith('dotnet:aot:'))
+    expect(publish?.network).toBe(true)
+    expect(publish?.argv).toEqual(['dotnet','publish','./My Ledger.csproj','-c','Debug','-r','win-x64','-p:PublishAot=true','-p:DebugSymbols=true','-o','./bin/SXCLAW-AOT/My Ledger'])
+  })
+  it.each(['<OutputType>Library</OutputType>','<UseWPF>true</UseWPF><OutputType>Exe</OutputType>','<UseWindowsForms>true</UseWindowsForms><OutputType>Exe</OutputType>'])('does not offer console publishing for %s',async body=>{
+    const {service}=createFixture({'App.csproj':'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'+body+'</PropertyGroup></Project>'})
+    expect((await service.detect()).tasks.some(t=>t.id.startsWith('dotnet:aot:'))).toBe(false)
+  })
+})
+
+it('does not return the pre-build catalog when concurrent refreshes race',async()=>{
+  const {service,root}=createFixture({'package.json':JSON.stringify({scripts:{old:'node old.js'}})})
+  expect((await service.detect()).tasks.some(t=>t.id==='npm:old')).toBe(true)
+  writeFileSync(join(root,'package.json'),JSON.stringify({scripts:{preview:'node preview.js'}}))
+  const states=await Promise.all([service.detect(),service.detect(),service.detect()])
+  for(const state of states){
+    expect(state.tasks.some(t=>t.id==='npm:preview')).toBe(true)
+    expect(state.tasks.some(t=>t.id==='npm:old')).toBe(false)
+  }
 })

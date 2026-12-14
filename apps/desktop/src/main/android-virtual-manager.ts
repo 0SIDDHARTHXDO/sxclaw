@@ -24,7 +24,8 @@ import {
 import { AndroidEmulatorService, type ManagedEmulator } from './android-emulator'
 import { findJdk, type AndroidSdkLayout } from './android-toolchain'
 import { measureFreeBytes, probeAndroidHost, resolveAvdRoot, type AndroidHostReport } from './android-host'
-import { envToolRunner } from './android-process'
+import { dirname } from 'node:path'
+import { envToolRunner, spawnTool } from './android-process'
 import { FlutterDiscoveryService, FlutterRunService, type FlutterRunState, type FlutterStatus } from './flutter'
 
 export interface AndroidVirtualTools {
@@ -218,7 +219,7 @@ export class AndroidVirtualManager {
       sdkRoot: layout?.root ?? null,
       avdRoot,
       emulatorPath: layout?.emulatorPath ?? null,
-      run: async (file, args, timeoutMs) => await envToolRunner(() => environment)(file, args, timeoutMs, environment)
+      run: async (file, args, timeoutMs) => await spawnTool(file,args,timeoutMs,environment,undefined,dirname(file))
     })
     this.#host = { key, at: this.#now(), report }
     return report
@@ -264,7 +265,9 @@ export class AndroidVirtualManager {
     const images = systemImageOptions({
       sdkRoot: layout?.root ?? null,
       installed: layout?.systemImages ?? [],
-      packageIds: [],
+      // Pinned Pixel preset. sdkmanager resolves the current revision after approval.
+      // Do not require a network catalog request just to inspect local AVDs.
+      packageIds: ['system-images;android-35;google_apis_playstore;x86_64'],
       hostArch: this.#options.hostArch ?? process.arch
     })
     const emulators = emulatorService.list()
@@ -310,8 +313,8 @@ export class AndroidVirtualManager {
     })
   }
 
-  async emulatorStart(avd: string): Promise<ManagedEmulator> {
-    return await this.#mutate(avd, async () => await this.#emulatorService().start(avd))
+  async emulatorStart(avd: string, embedded=false): Promise<ManagedEmulator> {
+    return await this.#mutate(avd, async () => await this.#emulatorService().start(avd,embedded))
   }
 
   async stopOwnedEmulator(avd: string): Promise<{ stopped: boolean }> {
@@ -324,6 +327,10 @@ export class AndroidVirtualManager {
 
   async emulatorRestart(avd: string): Promise<ManagedEmulator> {
     return await this.#mutate(avd, async () => await this.#emulatorService().restart(avd))
+  }
+
+  async interact(input: import('@openassist/shared-contracts').AndroidInteractInput, verify: () => void, apks?:readonly string[]) {
+    return this.#emulatorService().interact(input, verify, apks)
   }
 
   async screenshot(serial: string): Promise<{ base64: string; bytes: number; capturedAt: number }> {

@@ -1,0 +1,35 @@
+{
+  "date": "14 December 2026",
+  "contact": "siddharthptru@gmail.com",
+  "intro": "SXCLAW saves work on your device. Features that connect to an online service send information to that service. This notice covers the Windows app and sxclawai.com.",
+  "sections": [
+    [
+      "Your Windows profile",
+      "Chats, managed attachments, memory, project history, task records, settings and diagnostic logs can remain on this PC. Signing out or changing SXCLAW accounts leaves local history accessible in the same Windows profile. Use a separate Windows account on shared PCs."
+    ],
+    [
+      "Accounts and email",
+      "You can continue offline. For account features, Supabase processes sign-in details, your email address, profile information and session identifiers. Google handles Google sign-in if selected. Our email service, Resend, handles addresses and verification or recovery emails. Keep codes and login links private."
+    ],
+    [
+      "AI and search",
+      "The endpoint you select receives requests for responses or capability checks. Requests can include prompts, prior messages, enabled memory, code, file contents, attachments and tool results. Provider credentials authenticate requests to the configured endpoint. Check custom endpoints carefully. Search services receive queries, and websites you visit receive network requests."
+    ],
+    [
+      "Computer Use and connected tools",
+      "When you enable Computer Use, tasks can expose screenshots, visible text and app activity to the chosen model. Close private windows first. Stop the task with F4 or the stop control. Remote workspaces, extensions, package managers and voice services can process files, commands, audio or other inputs under their own policies. Review permissions before enabling them."
+    ],
+    [
+      "Website, downloads and updates",
+      "Visiting the site, checking for updates or downloading packages connects to hosting and distribution services such as Vercel, GitHub and software publishers. They can receive your IP address, request time, requested path and client details to serve requests and troubleshoot errors. Offline sign-in does not block network features."
+    ],
+    [
+      "What you can remove",
+      "Delete conversations from chat history, remove saved notes in Memory and delete provider entries in Settings. Delete project files and exported results separately. Local backups and logs may retain copies. Revoke a provider key at its source if exposed. Removing local data cannot recall requests sent to another service."
+    ],
+    [
+      "Privacy requests",
+      "Email the developer, Siddharth, to request access, correction or deletion of account data, withdraw permission for future processing or raise a concern. Use the email linked to your account and describe the request. We may need to verify ownership. Never include a password, API key or sign-in code. Connected services control their own retention and may process data outside your country."
+    ]
+  ]
+}

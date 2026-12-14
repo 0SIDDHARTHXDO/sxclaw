@@ -15,6 +15,8 @@
  * so a name containing quotes can never break the generated source.
  */
 
+import { windowsProfileHeader } from './windows-profile-header'
+import { timingHeader } from './cpp-timing'
 import type { CodeProjectTemplate } from '@openassist/shared-contracts'
 
 export interface TemplateFile {
@@ -152,7 +154,8 @@ const emptyFiles = (projectName: string): TemplateFile[] => [
  * and corrupt electron-vite's esm-shim splice (see the test's hazard note).
  */
 const cppCmakeFiles = (projectName: string): TemplateFile[] => {
-  const target = toPackageName(projectName).replace(/[^a-z0-9_-]+/g, '-')
+  const slug = toPackageName(projectName).replace(/[^a-z0-9_-]+/g, '-')
+  const target = slug === 'sxclaw_profile' ? 'sxclaw_profile_app' : slug
   return [
     {
       path: 'CMakeLists.txt',
@@ -163,22 +166,72 @@ const cppCmakeFiles = (projectName: string): TemplateFile[] => {
         'set(CMAKE_CXX_STANDARD 20)',
         'set(CMAKE_CXX_STANDARD_REQUIRED ON)',
         '',
-        `add_executable(${target} src/main.cpp)`
+        `add_executable(${target} src/main.cpp)`,
+        'add_custom_target(sxclaw_profile',
+        `  COMMAND "\${CMAKE_COMMAND}" -E env SXCLAW_PROFILE=1 "$<TARGET_FILE:${target}>"`,
+        `  DEPENDS ${target}`,
+        '  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)'
       )
     },
     {
       path: 'src/main.cpp',
       content: text(
         '#include <iostream>',
+        '#include "sxclaw_trace.hpp"',
+        '#include "sxclaw_windows.hpp"',
         '',
         'int main() {',
+        '  sxclaw::Trace trace;',
+        '  sxclaw::Trace::Scope main_scope(trace, "main");',
+        '#ifdef _WIN32',
+        '  sxclaw::WindowsProfile metrics;',
+        '  if (metrics.enabled()) {',
+        '    sxclaw::AllocationLog log("Sample buffer");',
+        '    std::pmr::vector<int> values(&log);',
+        '    values.resize(256);',
+        '    if (!log.snapshot()) std::cerr << "Allocation capture unavailable" << std::endl;',
+        '  }',
+        '  if (metrics.enabled() && !metrics.heap()) std::cerr << "Heap capture unavailable" << std::endl;',
+        '#endif',
         `  std::cout << "Hello from ${projectName.replace(/["\\]/g, '')}" << std::endl;`,
+        '#ifdef _WIN32',
+        '  if (metrics.enabled() && !metrics.heap()) std::cerr << "Heap capture unavailable" << std::endl;',
+        '#endif',
         '  return 0;',
         '}'
       )
     },
-    { path: 'README.md', content: text('# ' + projectName, '', 'A C++ project scaffolded by SXCLAW. Build with CMake: `cmake -S . -B build` then `cmake --build build`.') },
-    { path: '.gitignore', content: text('build/', 'cmake-build-*/', '*.o', '*.obj', '.DS_Store') }
+    { path: 'src/sxclaw_windows.hpp', content: windowsProfileHeader },
+    { path: 'src/sxclaw_trace.hpp', content: timingHeader },
+    { path: 'README.md', content: text('# ' + projectName, '',
+      'Configure with `cmake -S . -B build` and build with `cmake --build build`.',
+      '', '## Profile native code', '',
+      'Select **Profile native scopes** in Tasks or run `cmake --build build --target sxclaw_profile`.',
+      'This runs your executable. Open the new native-*.speedscope.json file and select **Thread profile**.',
+      'Add `sxclaw::Trace::Scope timed(trace, "Calculate totals");` inside any block you want to measure.',
+      'Use one Trace per thread. Nested scopes measure elapsed time including any waits.',
+      'Normal runs leave tracing off. Each file is limited to 20,000 scopes and 1,024 distinct labels.',
+      '', '## Windows memory and GPU timing', '',
+      'Open native-*.counters.json with Runtime counters. Two snapshots cover the default process heap.',
+      'Use metrics.heap(handle, "name") for another synchronized Windows heap owned by the app.',
+      'Heap capture briefly locks the heap. Use outside locks, callbacks and allocators. Compare like-named snapshots.',
+      'Define SXCLAW_D3D11 before including sxclaw_windows.hpp for Direct3D 11 timings.',
+      'Use metrics.gpu(context, "Frame", [&]{ render(); }) with an immediate context. Link d3d11.',
+      'For allocation lifetimes use sxclaw::AllocationLog log("Cache") with std::pmr containers backed by &log.',
+      'Call log.snapshot() and open the .allocations.json file with Allocations. Only the first 30,000 blocks are tracked.',
+      'To trace ordinary C++ new and delete, define SXCLAW_TRACK_NEW in exactly one C++ file before including the header.',
+      'Call sxclaw::beginNewTrace() and sxclaw::endNewTrace() there around the work. Use a profiling build only.',
+      'This replaces global operators in that target. Avoid combining with other allocator replacements. DLL heaps and malloc are separate.',
+      'Define SXCLAW_D3D12 or SXCLAW_VULKAN for DirectTimer or VulkanTimer. Call init, then begin and end around the commands.',
+      'Collect after the matching queue fence signals. Keep a separate timer for each in-flight range.',
+      'Optional GPU replay requires a dedicated, replay-safe offscreen command list. Never resubmit present or one-time buffers.',
+      'After collect, keep the resources and recording unchanged and call timer.replay(list, fence, nextValue) for D3D12',
+      'or timer.replay(buffer, queue, fence) for Vulkan. Wait on the dedicated fence and collect again after each submission.',
+      'Declare add_custom_target(sxclaw_replay ...) in CMakeLists.txt to expose your replay workload in Tasks.',
+      'The callback runs once even when tracing is off. Timing waits for the device and can change throughput.',
+      'A false return indicates no usable timing. Each recording holds at most 10,000 readings.'
+    ) },
+    { path: '.gitignore', content: text('build/', 'cmake-build-*/', 'native-*.speedscope.json', 'native-*.counters.json', '*.o', '*.obj', '.DS_Store') }
   ]
 }
 

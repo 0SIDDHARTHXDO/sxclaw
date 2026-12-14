@@ -744,6 +744,12 @@ export class ExtensionHostManager {
   }
 
   async #sendCommand(session: HostSession, command: string, args: readonly unknown[]): Promise<unknown> {
+    // Path and trust checks for previously submitted editor events are asynchronous.
+    // Keep the resulting notifications ahead of the command on the host channel.
+    await this.#documentEventQueue
+    if (session.state !== 'running' || !session.child) {
+      throw new ExtensionHostError('E-EXT-COMMAND', 'The extension stopped before the command could run.')
+    }
     const requestId = this.#nextRequestId
     this.#nextRequestId += 1
     const result = new Promise<unknown>((resolvePromise, rejectPromise) => {
@@ -1653,6 +1659,22 @@ export class ExtensionHostManager {
   async #openTextDocument(session: HostSession, raw: unknown, edit: ExtensionDocumentEdit | null = null, save: ExtensionDocumentSave | null = null, batch: ExtensionDocumentBatch | null = null): Promise<ExtensionDocumentSnapshot> {
     const { realRoot, real } = await this.#resolveWorkspaceUri(session, raw)
     const root = session.workspaceRoot!
+    const path = relative(realRoot, real).replace(/\\/gu, '/')
+    const document = await this.#editorRequest(root, path, edit, save, batch)
+    this.#requireWorkspaceRead(session)
+    if (document !== null) return document
+    if (edit !== null || save !== null || batch !== null) throw new Error('Edits and saves require an open editor document.')
+    const text = Buffer.from(await this.#readWorkspaceUri(session, raw), 'base64').toString('utf8')
+    return { text, languageId: 'plaintext', version: 1, isDirty: false }
+  }
+
+  async runtimeEditor(root: string, path: string, edit: ExtensionDocumentEdit | null = null): Promise<ExtensionDocumentSnapshot> {
+    const document = await this.#editorRequest(root, path, edit, null, null)
+    if (!document) throw new Error('Open the file in the editor before running this command.')
+    return document
+  }
+
+  async #editorRequest(root: string, path: string, edit: ExtensionDocumentEdit | null, save: ExtensionDocumentSave | null, batch: ExtensionDocumentBatch | null): Promise<ExtensionDocumentSnapshot | null> {
     if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
     if (this.#options.onDocumentRequest === undefined) throw new Error('The editor document bridge is unavailable.')
     if (this.#documents.size >= 32) throw new Error('Too many pending document requests.')
@@ -1660,15 +1682,11 @@ export class ExtensionHostManager {
     const document = await new Promise<ExtensionDocumentSnapshot | null>((resolve, reject) => {
       const timer = setTimeout(() => { this.#documents.delete(requestId); reject(new Error('The editor did not answer the document request.')) }, 5_000)
       this.#documents.set(requestId, { resolve, reject, timer })
-      try { this.#options.onDocumentRequest!({ requestId, root, path: relative(realRoot, real).replace(/\\/gu, '/'), edit, save, batch, expiresAt: Date.now() + 5_000 }) }
+      try { this.#options.onDocumentRequest!({ requestId, root, path, edit, save, batch, expiresAt: Date.now() + 5_000 }) }
       catch (error) { clearTimeout(timer); this.#documents.delete(requestId); reject(error) }
     })
-    this.#requireWorkspaceRead(session)
     if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
-    if (document !== null) return extensionDocumentSnapshotSchema.parse(document)
-    if (edit !== null || save !== null || batch !== null) throw new Error('Edits and saves require an open editor document.')
-    const text = Buffer.from(await this.#readWorkspaceUri(session, raw), 'base64').toString('utf8')
-    return { text, languageId: 'plaintext', version: 1, isDirty: false }
+    return document === null ? null : extensionDocumentSnapshotSchema.parse(document)
   }
 
   async #statWorkspaceUri(

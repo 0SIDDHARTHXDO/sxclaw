@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { readFileSync, mkdtempSync, readdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { crc32 } from 'node:zlib'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import { ExtensionError, ExtensionService } from './extension-service'
@@ -18,7 +18,7 @@ afterAll(() => {
   for (const server of servers) server.close()
   for (const database of openDatabases) database.close()
   for (const directory of temporaryDirectories) rmSync(directory, { recursive: true, force: true })
-})
+}, process.env.SXCLAW_VSIX_CORPUS ? 240_000 : 30_000)
 
 const u16le = (value: number): Buffer => {
   const buffer = Buffer.alloc(2)
@@ -69,6 +69,7 @@ const makeHarness = (fetchImpl?: typeof fetch) => {
   const database = openDatabase(dbPath)
   openDatabases.push(database)
   const service = new ExtensionService({
+    runtimeVersion: async () => '1.143.17232',
     extensions: database.extensions,
     extensionConfiguration: database.extensionConfiguration,
     extensionsRoot,
@@ -78,6 +79,53 @@ const makeHarness = (fetchImpl?: typeof fetch) => {
 }
 
 describe('Open VSX query compatibility', () => {
+  it('uses the full platform index beyond the ranked search window', async () => {
+    const { service } = makeHarness(async url => {
+      const request = new URL(String(url))
+      expect(request.pathname).toBe('/api/-/query')
+      expect(request.searchParams.get('targetPlatform')).toBe('universal')
+      expect(request.searchParams.has('sortBy')).toBe(false)
+      expect(request.searchParams.get('offset')).toBe('12000')
+      const row = {namespace:'publisher', name:'library', version:'1.0.0'}
+      return Response.json({extensions:[row,row], totalSize:24000})
+    })
+    const page = await service.search({query:'',offset:12000,limit:24,category:null,sortBy:'universal'})
+    expect(page.results).toHaveLength(1)
+    expect(page).toMatchObject({offset:12000,limit:2,hasMore:true,total:24000})
+  })
+
+  it('preserves category and text filters on targeted native searches', async () => {
+    const { service } = makeHarness(async url => {
+      const request = new URL(String(url))
+      expect(request.pathname).toBe('/api/-/search')
+      expect(request.searchParams.get('targetPlatform')).toBe(process.platform+'-'+process.arch)
+      expect(request.searchParams.get('query')).toBe('test')
+      expect(request.searchParams.get('category')).toBe('Debuggers')
+      return Response.json({extensions:[], totalSize:0})
+    })
+    await service.search({query:'test',offset:0,limit:24,category:'Debuggers',sortBy:'native'})
+  })
+
+  it('finishes the last ranked page without requesting a forbidden index range', async()=>{
+    const {service}=makeHarness(async url=>{
+      expect(new URL(String(url)).searchParams.get('size')).toBe('4')
+      return Response.json({totalSize:25000,extensions:[1,2,3,4].map(i=>({namespace:'pub',name:'x'+i,version:'1.0.0'}))})
+    })
+    const input={query:'',offset:9996,limit:24,category:null,sortBy:'downloads' as const}
+    expect(await service.search(input)).toMatchObject({hasMore:false,limit:4,total:25000})
+    await expect(service.search({...input,offset:10000})).rejects.toThrow('10,000')
+  })
+
+  it.runIf(process.env.SXCLAW_QA_FULL_INDEX === '1')('reads live universal and native registry pages',async()=>{
+    const {service}=makeHarness()
+    for(const sortBy of ['universal','native'] as const){
+      const page=await service.search({query:'',offset:sortBy==='universal'?12000:0,limit:24,category:null,sortBy})
+      expect(page.results).toHaveLength(24)
+      expect(page.hasMore).toBe(true)
+      console.log(sortBy,page.offset,page.results.length,page.total)
+    }
+  },40000)
+
   it('browses an empty query with the real downloadCount sorting field', async () => {
     const requested: URL[] = []
     const { service } = makeHarness(async (url) => {
@@ -186,6 +234,213 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     expect(existsSync(join(harness.extensionsRoot, 'acme.sample-language-1.0.0'))).toBe(false)
   })
 
+  it('streams multiple chunks to review and keeps large runtime archives behind a digest', async () => {
+    const bytes = buildVsix(packageJson({ main:'./out/extension.js' }))
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const check = (hash:string | undefined, size?:number) => makeHarness(async input => {
+      if (!String(input).endsWith('.vsix')) return Response.json({files:{download:'https://open-vsx.org/runtime.vsix',sha256:hash}})
+      const body = new ReadableStream<Uint8Array>({start(controller) {
+        controller.enqueue(bytes.subarray(0,19))
+        controller.enqueue(bytes.subarray(19))
+        controller.close()
+      }})
+      return new Response(body,{headers:size ? {'content-length':String(size)} : {}})
+    }).service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
+    await expect(check(sha256)).resolves.toMatchObject({sha256,tier:'runtime'})
+    await expect(check('0'.repeat(64))).rejects.toMatchObject({code:'E-EXT-DOWNLOAD'})
+    await expect(check(undefined, 153349129)).rejects.toMatchObject({code:'E-EXT-LIMIT'})
+    await expect(check(sha256, 268435457)).rejects.toMatchObject({code:'E-EXT-LIMIT'})
+  })
+
+  it.runIf(process.env.SXCLAW_QA_KILO_REGISTRY === '1' && process.platform === 'win32' && process.arch === 'x64')(
+    'reviews the published Kilo Windows runtime archive using the catalog checksum',async()=>{
+      const harness=makeHarness()
+      const review=await harness.service.reviewRegistryInstall('kilocode','kilo-code','7.8.40',true)
+      expect(review).toMatchObject({name:'kilo-code',tier:'runtime',sha256:'e777ef234999ad5228c0b054dec168ff00848807dbe6375f922c0b172951ca85'})
+      expect(harness.database.extensions.list()).toEqual([])
+    },1_850_000
+  )
+
+  it.each([false, true])('distinguishes a stalled VSIX from a progressing download, stalled=%s',async stalled=>{
+    const bytes = buildVsix(packageJson({main:'entry.js',engines:{vscode:'^1.90.0'}}))
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
+    const harness=makeHarness(async (input,options)=>{
+      if(!String(input).endsWith('.vsix')) return Response.json({files:{download:'https://open-vsx.org/sample.vsix',sha256}})
+      const signal=options!.signal!
+      let i=0
+      const stream=new ReadableStream<Uint8Array>({
+        async pull(controller){
+          await vi.advanceTimersByTimeAsync(stalled ? 91_000 : 65_000)
+          signal.throwIfAborted()
+          const width=Math.ceil(bytes.length/5)
+          controller.enqueue(Uint8Array.from(bytes.subarray(i*width,(i+1)*width)))
+          if(++i===5) controller.close()
+        }
+      },{highWaterMark:0})
+      return new Response(stream)
+    })
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
+    try{
+      const review=harness.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
+      if(stalled) await expect(review).rejects.toThrow('No download progress')
+      else await expect(review).resolves.toMatchObject({sha256,tier:'runtime'})
+      expect(harness.database.extensions.list()).toEqual([])
+      // A successful review keeps only its single-use token expiry timer.
+      expect(vi.getTimerCount()).toBe(stalled ? 0 : 1)
+    }finally{vi.useRealTimers()}
+  })
+
+  it.each([
+    {extensionPack:['example.language']},
+    {extensionDependencies:['example.language']},
+    {contributes:{iconThemes:[{id:'night',path:'./icons.json'}]}},
+    {contributes:{localizations:[{languageId:'en'}]}},
+    {contributes:{jsonValidation:[{fileMatch:'invoice.json',url:'./invoice.json'}]}}
+  ])('routes declarative workspace contributions to runtime review: %j', async entry => {
+    const bytes = buildVsix(packageJson(entry))
+    const harness = makeHarness(async input => String(input).endsWith('.vsix')
+      ? new Response(Uint8Array.from(bytes))
+      : Response.json({files:{download:'https://open-vsx.org/bundle.vsix'}}))
+    const review = await harness.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
+    expect(review.tier).toBe('runtime')
+    expect(harness.database.extensions.list()).toEqual([])
+  })
+
+  it('reviews required hosts, packs, API proposals and dependencies before installing', async () => {
+    const bytes = buildVsix(packageJson({
+      main: 'entry.js', engines: {vscode:'^1.90.0'}, extensionPack:['one.two'],
+      extensionDependencies:['first.dep','first.dep'], enabledApiProposals:['testApi@2']
+    }))
+    const harness = makeHarness(async input => String(input).endsWith('.vsix')
+      ? new Response(Uint8Array.from(bytes))
+      : Response.json({files:{download:'https://open-vsx.org/sample.vsix'}}))
+    const review = await harness.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
+    expect(review.requirements).toEqual({
+      status:'matches', host:'1.143.17232', engine:'^1.90.0', dependencies:['first.dep'],
+      bundled:['one.two'], proposed:['testApi@2'], limited:false
+    })
+    expect(harness.database.extensions.list()).toEqual([])
+  })
+
+  it.each(['customEditors','markdown.previewStyles','problemMatchers','languageModelTools'])(
+    'routes host contributions without a main entry through review (%s)', async key => {
+      const bytes = buildVsix(packageJson({ contributes: { [key]: ['sample'] } }))
+      const h = makeHarness(async input => String(input).endsWith('.vsix')
+        ? new Response(Uint8Array.from(bytes))
+        : Response.json({files:{download:'https://open-vsx.org/host.vsix'}}))
+      const review = await h.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
+      expect(review.tier).toBe('runtime')
+      let identity
+      await h.service.installReviewed(review.token, async (_, expected) => { identity = expected })
+      expect(identity).toEqual({id:'acme.sample-language',version:'1.0.0'})
+    })
+
+  it('keeps native language highlighting when a grammar also ships problem matchers', async () => {
+    const h = makeHarness()
+    const manifest = JSON.parse(packageJson({}).toString('utf8'))
+    manifest.contributes.problemMatchers = [{name:'cc',owner:'compiler'}]
+    const file = writeVsix(h.directory,'language.vsix',buildVsix(Buffer.from(JSON.stringify(manifest))))
+    await h.service.installFromVsixArchive(file,'vsix')
+    expect(h.service.state().activation.languages.length).toBeGreaterThan(0)
+  })
+
+  it('checks platform in the VSIX XML even without package metadata', async () => {
+    const h=makeHarness()
+    const install=vi.fn(async()=>{})
+    const foreign=process.platform==='win32'?'linux-x64':'win32-x64'
+    const xml=(platform:string)=>'<PackageManifest><Metadata><!-- <Identity TargetPlatform="universal"/> -->'+
+      '<Identity Publisher="acme" Id="sample-language" TargetPlatform = "' + platform + '"/></Metadata></PackageManifest>'
+    const run=(platform:string)=>h.service.installLocalRuntime(writeVsix(h.directory,platform+'.vsix',
+      buildVsix(packageJson({main:'extension.js'}),[{name:'extension.vsixmanifest',data:Buffer.from(xml(platform))}])),install)
+    await expect(run(foreign)).rejects.toMatchObject({code:'E-EXT-UNSUPPORTED'})
+    expect(install).not.toHaveBeenCalled()
+    await run(process.platform+'-'+process.arch)
+    await run('universal')
+    expect(install).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects incompatible native binaries and passes universal packages to the host', async () => {
+    const h = makeHarness()
+    const incompatible = process.platform === 'win32' ? 'linux-x64' : 'win32-x64'
+    const install = (targetPlatform: string) => {
+      const bytes = buildVsix(packageJson({main:'extension.js', __metadata: {targetPlatform}}))
+      const file = writeVsix(h.directory, targetPlatform+'.vsix', bytes)
+      return h.service.installLocalRuntime(file, async (_, expected) => {
+        expect(expected).toEqual({id:'acme.sample-language',version:'1.0.0'})
+      })
+    }
+    await expect(install(incompatible)).rejects.toThrow(/universal VSIX/)
+    await expect(install('universal')).resolves.toBeUndefined()
+  })
+
+  it('suggests the newest older stable release for the same ID and platform without installing it', async () => {
+    const bytes = buildVsix(packageJson({main:'bundle.js', engines:{vscode:'^1.200.0'}}))
+    const base = { namespace:'Acme', name:'sample-language', targetPlatform:'universal', engines:{vscode:'^1.100.0'},
+      files:{download:'https://open-vsx.org/old.vsix', sha256:'https://open-vsx.org/old.sha256'} }
+    const requests: string[] = []
+    const h = makeHarness(async input => {
+      const url = String(input)
+      requests.push(url)
+      if (url.endsWith('future.vsix')) return new Response(Uint8Array.from(bytes))
+      if (url.includes('/-/query?')) return Response.json({extensions:[
+        {...base,version:'0.3.0'}, {...base,version:'0.10.0'}, {...base,version:'0.9.0'},
+        {...base,version:'0.11.0',namespace:'other'}, {...base,version:'0.12.0',targetPlatform:'other'},
+        {...base,version:'0.13.0',deprecated:true}, {...base,version:'0.14.0-beta.1'},
+        {...base,version:'0.15.0',engines:{vscode:'^1.200.0'}}, {...base,version:'0.16.0',files:{}},
+        {...base,version:'0.17.0',preRelease:true}, {...base,version:'1.1.0'}
+      ]})
+      return Response.json({files:{download:'https://open-vsx.org/future.vsix'}})
+    })
+    await expect(h.service.reviewRegistryInstall('acme','sample-language','1.0.0',true))
+      .rejects.toMatchObject({code:'E-EXT-UNSUPPORTED', message:expect.stringContaining('review 0.10.0')})
+    expect(requests.filter(url=>url.endsWith('.vsix'))).toEqual(['https://open-vsx.org/future.vsix'])
+    expect(readdirSync(h.extensionsRoot)).toEqual([])
+  })
+
+  it.runIf(process.env.SXCLAW_QA_VERSION_HINT === '1')('reviews the actual earlier API-compatible release without executing it', async () => {
+    const h = makeHarness()
+    await expect(h.service.reviewRegistryInstall('harehare','vscode-mq','0.11.1',true))
+      .rejects.toMatchObject({code:'E-EXT-UNSUPPORTED', message:expect.stringContaining('review 0.10.0')})
+    const offer = await h.service.reviewRegistryInstall('harehare','vscode-mq','0.10.0',true)
+    expect(offer.requirements?.status).toBe('matches')
+    expect(offer.sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(h.database.extensions.list()).toEqual([])
+  }, 120_000)
+
+  it('refuses future API versions before passing a local or registry archive to the host', async () => {
+    const bytes = buildVsix(packageJson({browser:'bundle.js', engines:{vscode:'^1.200.0'}}))
+    const harness = makeHarness(async input => String(input).endsWith('.vsix')
+      ? new Response(Uint8Array.from(bytes))
+      : Response.json({files:{download:'https://open-vsx.org/future.vsix'}}))
+    const file = join(harness.directory,'future.vsix')
+    writeFileSync(file, bytes)
+    const error = {code:'E-EXT-UNSUPPORTED',message:expect.stringContaining('1.200.0')}
+    await expect(harness.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)).rejects.toMatchObject(error)
+    await expect(harness.service.installLocalRuntime(file, async () => { throw Error('unexpected install') })).rejects.toMatchObject(error)
+    expect(readdirSync(harness.extensionsRoot)).toEqual([])
+  })
+
+  // Explicit network qualification. Download and inspect package manifests,
+  // without activating publisher code or granting extension permissions.
+  it.runIf(process.env.SXCLAW_QA_PUBLISHERS === '1').each([
+    'usernamehw.errorlens','dbaeumer.vscode-eslint','redhat.vscode-yaml',
+    'vscode-icons-team.vscode-icons','vscodevim.vim','tamasfe.even-better-toml',
+    'yzhang.markdown-all-in-one','esbenp.prettier-vscode','formulahendry.code-runner',
+    'ritwickdey.liveserver','foxundermoon.shell-format','PKief.material-icon-theme'
+  ])('Open VSX publisher review %s',async id=>{
+    const [ns,name]=id.split('.')
+    const response=await fetch('https://open-vsx.org/api/'+ns+'/'+name+'/latest',{signal:AbortSignal.timeout(30000)})
+    expect(response.ok).toBe(true)
+    const {version}=await response.json() as {version:string}
+    const harness=makeHarness()
+    const review=await harness.service.reviewRegistryInstall(ns!,name!,version,true)
+    expect((review.namespace+'.'+review.name).toLowerCase()).toBe(id.toLowerCase())
+    expect(review.version).toBe(version)
+    if (review.tier === 'runtime') expect(review.requirements?.host).toBe('1.143.17232')
+    expect(harness.database.extensions.list()).toEqual([])
+    console.log('OPENVSX_REVIEW',id,version,review.tier,review.sha256 ? 'digest checked':'no digest')
+  },300000)
+
   it('selects the native registry artifact and validates a checksum file', async () => {
     const bytes = buildVsix(packageJson({ icon: 'icon.png' }))
     const checksum = createHash('sha256').update(bytes).digest('hex')
@@ -241,6 +496,25 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     expect((await registry.service.installReviewed(review.token)).active.themes).toHaveLength(1)
   })
 
+  it('resolves nested TextMate palettes, respects color overrides and confines package paths',async()=>{
+    const h=makeHarness()
+    const manifest=packageJson({contributes:{themes:[{label:'Night',path:'themes/night.json'},{label:'Unsafe',path:'themes/bad.json'}]}})
+    const palette='<plist><dict><key>settings</key><array>'+
+      '<dict><key>settings</key><dict><key>background</key><string>#101010</string><key>foreground</key><string>#dddddd</string></dict></dict>'+
+      '<dict><key>scope</key><string>keyword</string><key>settings</key><dict><key>foreground</key><string>#ef3344</string></dict></dict>'+
+      '</array></dict></plist>'
+    const bytes=buildVsix(manifest,[
+      {name:'extension/themes/night.json',data:Buffer.from(JSON.stringify({tokenColors:'./night.tmTheme',colors:{'editor.background':'#121212'}}))},
+      {name:'extension/themes/night.tmTheme',data:Buffer.from(palette)},
+      {name:'extension/themes/bad.json',data:Buffer.from(JSON.stringify({tokenColors:'../../outside.tmTheme',colors:{'editor.background':'#111111'}}))}
+    ])
+    await h.service.installFromVsixArchive(writeVsix(h.directory,'night.vsix',bytes),'vsix')
+    const activation=h.service.state().activation
+    expect(activation.themes[0]).toMatchObject({colors:{'editor.background':'#121212','editor.foreground':'#dddddd'},
+      tokenColors:[{scopes:['keyword'],foreground:'#ef3344'}]})
+    expect(activation.notes.join(' ')).toContain('non-local TextMate palette')
+  })
+
   it('refuses a theme-only package with a missing theme file', async () => {
     const harness = makeHarness()
     const manifest = Buffer.from(JSON.stringify({
@@ -260,15 +534,29 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     colors['editor.background']='#223344'
     const theme = Buffer.from(JSON.stringify({colors,tokenColors:[]}))
     for (const name of ['first-pack','second-pack']) {
-      const themes = Array.from({length:6},(_,index)=>({label:`Theme ${index}`,path:'themes/night.json'}))
+      const themes = Array.from({length:25},(_,index)=>({label:`Theme ${index}`,path:'themes/night.json'}))
       const archive=buildVsix(packageJson({name,contributes:{themes}}),[
         {name:'extension/themes/night.json',data:Buffer.from('{"include":"../base.json"}')},
         {name:'extension/base.json',data:theme}
       ])
       await harness.service.installFromVsixArchive(writeVsix(harness.directory,`${name}.vsix`,archive),'vsix')
     }
-    expect(harness.service.state().activation.themes).toHaveLength(12)
+    expect(harness.service.state().activation.themes).toHaveLength(50)
     expect(harness.service.state().activation.themes.every(theme=>theme.colors['editor.background']==='#223344')).toBe(true)
+  })
+
+  it('selects the canonical grammar even when a macro is first and retains helper scopes', async () => {
+    const harness = makeHarness()
+    const grammars = [
+      { language: 'cpp', scopeName: 'source.cpp.embedded.macro', path: 'macro.json' },
+      { language: 'cpp', scopeName: 'source.cpp', path: 'cpp.json' },
+      { scopeName: 'source.c.platform', path: 'platform.json' }
+    ]
+    const archive = buildVsix(packageJson({contributes:{languages:[{id:'cpp',extensions:['.cpp']}],grammars}}),
+      grammars.map(g => ({name:'extension/'+g.path, data:Buffer.from(JSON.stringify({scopeName:g.scopeName,patterns:[]}))})))
+    const ext = await harness.service.installFromVsixArchive(writeVsix(harness.directory,'cpp.vsix',archive),'vsix')
+    expect(harness.service.state().activation.grammars.map(g=>g.language)).toEqual([null,'cpp',null])
+    expect((await harness.service.readGrammar(ext.id,'source.c.platform')).content).toContain('source.c.platform')
   })
 
   it('activates a contributed TextMate grammar and serves its text by scope (Milestone 40)', async () => {
@@ -849,3 +1137,61 @@ describe('ExtensionService — contributed UI, configuration and secure assets',
     expect(harness.database.extensions.list()).toEqual([])
   })
 })
+
+// Offline activation corpus. Each package gets an isolated registry, and the only
+// permitted actions are parsing data and loading declarative contributions.
+it.runIf(process.env.SXCLAW_VSIX_CORPUS)('activates publisher themes, snippets and grammars from a hashed local corpus',async()=>{
+  const root=process.env.SXCLAW_VSIX_CORPUS!
+  const entries=JSON.parse(readFileSync(join(root,'sample.json'),'utf8')) as Array<{id:string;version:string;sha256:string;kinds:string[]}>
+  const rows=[]
+  for(const entry of entries){
+    expect(entry.id).toMatch(/^[a-z0-9_-]+\.[a-z0-9_.-]+$/)
+    const file=join(root,entry.id+'.vsix')
+    expect(createHash('sha256').update(readFileSync(file)).digest('hex')).toBe(entry.sha256)
+    const {service,database}=makeHarness()
+    try{
+      const result=await service.installFromVsixArchive(file,'vsix')
+      expect(result.id.toLowerCase()).toBe(entry.id)
+      expect(result.version).toBe(entry.version)
+      const active=service.state().activation
+      const themes=active.themes.filter(item=>Object.keys(item.colors).length || item.tokenColors.length).length
+      const snippets=active.snippets.filter(item=>item.prefixes.length).length
+      let grammars=0
+      const syntax: Array<{scopeName:string;content:string}> = []
+      for(const g of active.grammars){
+        const source=await service.readGrammar(result.id,g.scopeName)
+        if(source.content.length>0)grammars++
+        syntax.push({scopeName:g.scopeName,content:source.content})
+      }
+      // Only the sanitized, inert contributions cross into the renderer test.
+      if (process.env.SXCLAW_VSIX_DATA) {
+        writeFileSync(join(process.env.SXCLAW_VSIX_DATA,entry.id+'.json'),JSON.stringify({
+          id: entry.id, version: entry.version, sha256: entry.sha256, syntax,
+          themes:active.themes, snippets:active.snippets
+        }))
+      }
+      rows.push({...entry,themes,snippets,grammars,usable:themes+snippets+grammars>0,notes:active.notes.slice(0,3)})
+    }catch(error){
+      if(!(error instanceof ExtensionError))throw error
+      if(error.code==='E-EXT-VSCODE-API'){
+        await service.installLocalRuntime(file,async copy=>{
+          expect(createHash('sha256').update(readFileSync(copy)).digest('hex')).toBe(entry.sha256)
+        })
+        rows.push({...entry,usable:false,runtimeReviewed:true})
+      }else rows.push({...entry,usable:false,error:error.code,reason:error.message.slice(0,160)})
+    }finally{
+      database.close()
+      openDatabases.splice(openDatabases.indexOf(database),1)
+    }
+  }
+  writeFileSync(join(root,'activation.json'),JSON.stringify(rows,null,2))
+  const count=rows.filter(row=>row.usable).length
+  console.log('Packages with active editor contributions',count,'of',entries.length)
+  expect(count).toBeGreaterThanOrEqual(100)
+  for(const row of rows){
+    if(!('reason' in row))continue
+    // The pinned HTML archive is intentionally comment-only upstream.
+    expect(row.id+'@'+row.version).toBe('abusaidm.html-snippets@0.2.1')
+    expect(row.reason).toContain('only contains comments')
+  }
+},600000)

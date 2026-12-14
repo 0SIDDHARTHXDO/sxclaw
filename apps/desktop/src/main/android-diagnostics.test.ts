@@ -21,6 +21,15 @@ const OUTPUT = [
 ].join('\n')
 
 describe('parseAndroidDiagnostics', () => {
+  it('preserves the file, line and column from current Kotlin Gradle output', () => {
+    const rows = parseAndroidDiagnostics("e: file:///D:/My%20Project/app/MainActivity.kt:10:27 Unresolved reference 'missingComparisonSymbol'.")
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      severity: 'error', source: 'kotlin', line: 10, column: 27,
+      message: "Unresolved reference 'missingComparisonSymbol'."
+    })
+    expect(rows[0]?.file?.replace(/\\/gu, '/')).toContain('My Project/app/MainActivity.kt')
+  })
   it('parses Kotlin (URI and plain), javac, resources, task failures and the Gradle summary', () => {
     const diagnostics = parseAndroidDiagnostics(OUTPUT)
     const byMessage = (needle: string) => diagnostics.find((entry) => entry.message.includes(needle))

@@ -61,3 +61,19 @@ test.skipIf(!existsSync(join(vs, 'VC/Tools/MSVC')))('configures builds and runs 
     expect(output.join('')).toContain('cmake-answer=42')
   } finally { await service.shutdown() }
 }, 120000)
+
+test('keeps deep solution entries and an executable beyond the initial project page', async () => {
+  const root = await fixture()
+  const entries = Array.from({length:101}, (_,i) => 'Lib' + i + '/Lib.csproj')
+  const app = 'Source/Apps/Regions/East/Orders/Checkout/Checkout.csproj'
+  entries.push(app)
+  for (const project of entries) {
+    await mkdir(join(root,project,'..'), {recursive:true})
+    const output = project === app ? '<OutputType>Exe</OutputType>' : ''
+    await writeFile(join(root,project),'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'+output+'<TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>')
+  }
+  await writeFile(join(root,'Orders.slnx'),'<Solution>'+entries.map(path => '<Project Path="'+path+'"/>').join('')+'</Solution>')
+  const models = await developmentModels(root)
+  expect(models).toHaveLength(entries.length)
+  expect(models.find(item => item.project === app)?.facts).toContainEqual({label:'Output type',value:'Exe'})
+}, 60000)

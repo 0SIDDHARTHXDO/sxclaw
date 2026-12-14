@@ -13,6 +13,7 @@ import {
   Check,
   Download,
   ExternalLink,
+  FolderOpen,
   LoaderCircle,
   Package,
   Search,
@@ -85,6 +86,9 @@ function ExternalButton({ url, label }: { url: string; label: string }): React.J
 
 function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: LocalizedText }): React.JSX.Element {
   const installed = useExtensionsStore((state) => state.state?.installed ?? NO_INSTALLED)
+  const runtimeList = useExtensionsStore(state=>state.runtimePackages)
+  const parents=useMarketplaceStore(state=>state.parents)
+  const dependency=useMarketplaceStore(state=>state.openDependency)
   const extensionHosts = useExtensionsStore((state) => state.hosts)
   const installing = useMarketplaceStore((state) => state.installing)
   const reviewing = useMarketplaceStore((state) => state.reviewing)
@@ -98,7 +102,9 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
   const setSidebarTab = useCodeStore((state) => state.setSidebarTab)
   const closeMarketplace = useMarketplaceStore((state) => state.closeMarketplace)
   const [tab, setTab] = useState<'readme' | 'changelog' | 'license'>('readme')
-  const current = installed.find((extension) => extension.id === installedId(detail.namespace, detail.name))
+  const id = installedId(detail.namespace, detail.name)
+  const current = installed.find((extension) => extension.id === id)
+  const runtime = useExtensionsStore(state => state.runtimePackages.find(item => item.id.toLowerCase() === id))
   useEffect(() => setTab('readme'), [detail.namespace, detail.name, detail.version])
   const markdown = tab === 'readme' ? detail.readme : tab === 'changelog' ? detail.changelog : null
 
@@ -148,19 +154,19 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
         <div>
           <strong>{text.codeMarketplaceCompatibilityReview}</strong>
           <span className={current === undefined ? 'code-market-missing' : current.status === 'verified-compatible' ? 'code-market-ok' : 'code-market-unverified'}>
-            {current === undefined ? 'Not reviewed' : current.status.replace(/-/gu, ' ')}
+            {runtime ? 'Workspace extension' : current === undefined ? 'Not reviewed' : current.status.replace(/-/gu, ' ')}
           </span>
         </div>
         <div>
           <strong>{text.codeMarketplacePermissionReview}</strong>
           <span className={current === undefined ? 'code-market-missing' : current.permissions.approved.length === current.permissions.declared.length ? 'code-market-ok' : 'code-market-unverified'}>
-            {current === undefined ? 'Pending install review' : `${current.permissions.approved.length}/${current.permissions.declared.length} approved`}
+            {runtime ? 'Runs with your user account' : current === undefined ? 'Pending install review' : `${current.permissions.approved.length}/${current.permissions.declared.length} approved`}
           </span>
         </div>
         <div>
           <strong>{text.codeMarketplaceRuntimeActivation}</strong>
           <span className={current === undefined || extensionHosts[current.id]?.state !== 'running' ? 'code-market-missing' : 'code-market-ok'}>
-            {current === undefined ? 'Not installed' : extensionHosts[current.id]?.state ?? 'not activated'}
+            {runtime ? 'Installed · ' + runtime.version : current === undefined ? 'Not installed' : extensionHosts[current.id]?.state ?? 'not activated'}
           </span>
         </div>
       </div>
@@ -175,7 +181,7 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
             {detail.versions.map((version) => <option key={version} value={version}>{version}</option>)}
           </NativeSelect>
         </label>
-        {current === undefined ? (
+        {current === undefined && runtime?.version !== detail.version ? (
           <button type="button" className="code-primary-button" disabled={installing || reviewing || review !== null} onClick={() => void reviewDetail()}>
             {reviewing ? <LoaderCircle size={13} className="code-spin" /> : <Download size={13} />}
             {reviewing ? text.codeMarketplaceInstalling : text.codeMarketplaceReviewInstall}
@@ -205,9 +211,40 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
             <span>{review.compatibility}</span>
             <span>{review.sha256 === null ? text.codeMarketplaceChecksumMissing : text.codeMarketplaceChecksumPresent}</span>
           </div>
+          {review.requirements && (
+            <div className="code-runtime-check">
+              <strong>Extension host check</strong>
+              <span>Required API {review.requirements.engine ?? 'unspecified'} · Host {review.requirements.host ?? 'unknown'}</span>
+              <span>{review.requirements.status === 'matches'
+                ? 'Version matches. Activation still needs testing.'
+                : 'Version compatibility could not be confirmed.'}</span>
+              {review.requirements.proposed.length > 0 && <span>Experimental APIs may be unavailable.</span>}
+              {([['Required extensions', review.requirements.dependencies], ['Extension pack', review.requirements.bundled],
+                 ['Experimental APIs', review.requirements.proposed]] as const).map(([label, entries]) => entries.length > 0 && (
+                <details key={label}>
+                  <summary>{label} ({entries.length})</summary>
+                  {entries.map(entry => {
+                    if(label==='Experimental APIs')return <code key={entry}>{entry}</code>
+                    const target=entry.toLowerCase()
+                    const local=runtimeList.find(x=>x.id.toLowerCase()===target)
+                    const standalone=installed.find(x=>x.id.toLowerCase()===target)
+                    const seen=target===id || parents.some(p=>installedId(p.namespace,p.name)===target)
+                    const valid=/^[a-zA-Z0-9][\w-]{0,99}\.[a-zA-Z0-9][\w.-]{0,99}$/u.test(entry)
+                    return <div className="sx-dependency" key={entry}>
+                      <code>{entry}</code>
+                      <span>{local?'Workspace · '+local.version:standalone?'Local only':seen?'In this review':!valid?'Verify ID':parents.length>=16?'Return to parent':'Unverified'}</span>
+                      {!seen&&valid&&parents.length<16&&<button type="button" disabled={installing}
+                        aria-label={'Inspect '+entry} onClick={()=>void dependency(entry)}>Inspect</button>}
+                    </div>
+                  })}
+                </details>
+              ))}
+              {review.requirements.limited && <span>Some manifest entries were omitted. Review the publisher’s package before installing.</span>}
+            </div>
+          )}
           <div>
             <strong>{review.tier === 'runtime' ? 'Workspace extension runtime' : text.codeMarketplaceDeclaredPermissions}</strong>
-            {review.tier === 'runtime' ? <p>This package runs publisher code with your user account’s access in trusted projects. Available SXCLAW controls depend on the extension.</p> : review.permissions.length === 0 ? <p>{text.codeMarketplaceNoPermissions}</p> : (
+            {review.tier === 'runtime' ? <p>This package can run publisher code with your user account’s access in trusted projects. The extension host may install required dependencies or bundled extensions. Review the publisher before continuing.</p> : review.permissions.length === 0 ? <p>{text.codeMarketplaceNoPermissions}</p> : (
               <ul>{review.permissions.map((permission) => <li key={permission}><code>{permission}</code></li>)}</ul>
             )}
           </div>
@@ -299,6 +336,8 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
   const loadingMore = useMarketplaceStore((state) => state.loadingMore)
   const error = useMarketplaceStore((state) => state.error)
   const detail = useMarketplaceStore((state) => state.detail)
+  const parent=useMarketplaceStore(state=>state.parents.at(-1))
+  const back=useMarketplaceStore(state=>state.backToParent)
   const detailLoading = useMarketplaceStore((state) => state.detailLoading)
   const detailError = useMarketplaceStore((state) => state.detailError)
   const setQuery = useMarketplaceStore((state) => state.setQuery)
@@ -309,7 +348,10 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
   const openDetail = useMarketplaceStore((state) => state.openDetail)
   const closeDetail = useMarketplaceStore((state) => state.closeDetail)
   const closeMarketplace = useMarketplaceStore((state) => state.closeMarketplace)
+  const runtimePackages = useExtensionsStore(state => state.runtimePackages)
   const installed = useExtensionsStore((state) => state.state?.installed ?? NO_INSTALLED)
+  const installingLocal = useExtensionsStore((state) => state.installing)
+  const installingRegistry = useMarketplaceStore((state) => state.installing)
   const extensionHosts = useExtensionsStore((state) => state.hosts)
   const profile = useCodeStore((state) => state.profile)
   const [scrollTop, setScrollTop] = useState(0)
@@ -346,7 +388,7 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
   }, [scrollTop, viewportHeight, results.length])
 
   if (!open) return null
-  const installedSet = new Set(installed.map((extension) => extension.id))
+  const installedSet = new Set([...installed.map(extension => extension.id), ...runtimePackages.map(item => item.id.toLowerCase())])
 
   return (
     <div className="code-marketplace" role="dialog" aria-modal="true" aria-label={text.codeMarketplace}>
@@ -355,6 +397,11 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
           <small>Open VSX</small>
           <h1><Store size={17} /> {text.codeMarketplace}</h1>
         </div>
+        <button type="button" className="code-extensions-install-vsix" disabled={installingLocal || installingRegistry} onClick={() => {
+          closeMarketplace()
+          useCodeStore.getState().setSidebarTab('extensions')
+          void useExtensionsStore.getState().installVsix()
+        }}><FolderOpen size={15} aria-hidden="true" />{text.codeExtensionsInstallVsix}</button>
         <button type="button" className="code-icon-button" aria-label={text.codeMarketplaceClose} title={text.codeMarketplaceClose} onClick={closeMarketplace}>
           <X size={15} />
         </button>
@@ -384,6 +431,8 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
             <option value="relevance">{text.codeMarketplaceRelevance}</option>
             <option value="downloads">{text.codeMarketplaceDownloads}</option>
             <option value="updated">{text.codeMarketplaceUpdated}</option>
+            <option value="universal">{text.codeMarketplaceUniversal}</option>
+            <option value="native">{text.codeMarketplaceNative}</option>
           </NativeSelect>
         </label>
         {language !== null && (
@@ -457,6 +506,10 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
               </div>
             )}
           </div>
+          {!loading && !hasMore && total > 10_000 && results.length > 0 &&
+            sortBy !== 'native' && sortBy !== 'universal' && (
+              <p className="code-ext-view-state">{text.codeMarketplaceWindow}</p>
+          )}
           {hasMore && (
             <button type="button" className="code-market-load-more" disabled={loadingMore} onClick={() => void loadMore()}>
               {loadingMore ? <LoaderCircle size={12} className="code-spin" /> : null} {text.codeMarketplaceLoadMore}
@@ -465,6 +518,7 @@ export function CodeMarketplace({ text }: { text: LocalizedText }): React.JSX.El
         </div>
 
         <div className="code-market-detail-host">
+          {parent&&<button className="code-text-button" type="button" onClick={()=>void back()}>← Back to {parent.namespace}.{parent.name} · {parent.version}</button>}
           {detailLoading && <div className="code-ext-view-state" data-state="loading" aria-busy="true">{text.codeMarketplaceDetail}…</div>}
           {detailError !== null && <div className="code-ext-view-state" data-state="error" role="alert"><p>{detailError}</p></div>}
           {detail !== null && !detailLoading && <DetailPanel detail={detail} text={text} />}

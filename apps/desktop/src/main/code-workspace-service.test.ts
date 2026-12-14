@@ -3,10 +3,11 @@ import { spawnSync } from 'node:child_process'
 import { rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import { sxclawProjectMetadataSchema, type CodeEvent, type Workspace } from '@openassist/shared-contracts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { commitRename, sourceHash } from './rename-transaction'
 import { CodeServiceError, CodeWorkspaceService, type CodeWorkspaceServiceOptions } from './code-workspace-service'
 
 /**
@@ -197,7 +198,7 @@ describe('CodeWorkspaceService — listing and reading', () => {
   it('refuses files over the preview cap', async () => {
     const fixture = createFixture()
     await fixture.open()
-    const size = 8 * 1024 * 1024 + 1
+    const size = 16 * 1024 * 1024 + 1
     writeFileSync(join(fixture.root, 'huge.log'), Buffer.alloc(size, 65))
     expect(await fixture.service.inspectWorkspaceFile({ path: 'huge.log' })).toMatchObject({
       format: 'text', size, sample: 'A'.repeat(8192)
@@ -759,3 +760,89 @@ describe('CodeWorkspaceService — ripgrep backend selection', () => {
   })
 })
 
+
+describe('large workspace coverage', () => {
+  it('attributes nested atomic writes to the IDE without masking an external sibling', async () => {
+    const f = createFixture(null)
+    const dir = join(f.root, 'src', 'workers')
+    mkdirSync(dir)
+    const files = Array.from({ length: process.env.SXCLAW_LARGE_RENAME === '1' ? 1000 : 32 }, (_, i) => ({
+      path: 'src/workers/' + i + '.ts', absolute: join(dir, i + '.ts'), baseHash: sourceHash('old'), next: 'new'
+    }))
+    for (const file of files) writeFileSync(file.absolute, 'old')
+    await f.open()
+    await commitRename(files, async () => undefined, () => undefined, (...paths) =>
+      f.service.noteSelfWrites(paths.map(path => relative(f.root, path))))
+    await new Promise(resolve => setTimeout(resolve, 400))
+    const tree = () => f.events.filter(event => event.type === 'tree')
+    expect(tree().some(event => event.origin === 'self')).toBe(true)
+    expect(tree().filter(event => event.origin === 'external')).toEqual([])
+    writeFileSync(join(dir, 'outside.ts'), 'created externally')
+    await new Promise(resolve => setTimeout(resolve, 400))
+    expect(tree().some(event => event.origin === 'external' && event.dir === 'src/workers')).toBe(true)
+  }, 90000)
+
+  it('cancels a panel scan on explicit Stop without affecting the next search', async () => {
+    const f = createFixture(null)
+    await f.open()
+    const query = {query:'needle',matchCase:true,showIgnored:false,maxResults:100,panel:true as const}
+    const pending = f.service.searchText(query)
+    f.service.cancelPanelSearch()
+    await expect(pending).rejects.toMatchObject({code:'E-SEARCH-CANCELLED'})
+    await expect(f.service.searchText(query)).resolves.toMatchObject({hits:[]})
+  })
+
+  it('supersedes only panel scans, keeping independent queries alive', async () => {
+    const f = createFixture(null)
+    await f.open()
+    const query = {query:'needle',matchCase:true,showIgnored:false,maxResults:100}
+    writeFileSync(join(f.root,'sample.txt'),'needle')
+    const independent = f.service.searchText(query)
+    const obsolete = f.service.searchText({...query, panel:true})
+    const current = f.service.searchText({...query, panel:true})
+    await expect(obsolete).rejects.toMatchObject({code:'E-SEARCH-CANCELLED'})
+    for (const result of await Promise.all([current, independent])) {
+      expect(result.hits.some(hit => hit.file === 'sample.txt')).toBe(true)
+    }
+  })
+
+  for (const binary of [null, bundledRipgrep]) {
+    it('reads, saves and finds text through 9 MiB via ' + (binary ? 'rg' : 'walker'), async () => {
+      const f = createFixture(binary)
+      await f.open()
+      for (const size of [0,2,9]) {
+        const path = 'data' + size + '.txt'
+        writeFileSync(join(f.root,path), ('a'.repeat(127)+'\n').repeat(size * 8192)+'é😀 findme2026')
+        const file = await f.service.readWorkspaceFile({path})
+        await f.service.writeWorkspaceFile({path,content:file.content+' saved',expectedHash:file.hash})
+      }
+      const data = await f.service.searchText({query:'findme2026',matchCase:true,showIgnored:false,maxResults:100})
+      expect(data.hits.map(h=>h.file).sort()).toEqual(['data0.txt','data2.txt','data9.txt'])
+      expect(data.hits.every(h=>h.column===5)).toBe(true)
+      expect(data.truncated).toBe(false)
+    },30000)
+  }
+  it('keeps the right column when a generated line exceeds the rg event buffer', async () => {
+    const f=createFixture(bundledRipgrep)
+    await f.open()
+    const prefix='é'.repeat(1024 * 1024)
+    writeFileSync(join(f.root,'bundle.js'),prefix+'longneedle')
+    const result=await f.service.searchText({query:'longneedle',matchCase:true,showIgnored:false,maxResults:100})
+    expect(result.hits).toMatchObject([{file:'bundle.js',line:1,column:prefix.length+1}])
+  },30000)
+  it('pages naturally ordered siblings without dropping the final item', async () => {
+    const f = createFixture()
+    await f.open()
+    const d = join(f.root,'pages')
+    mkdirSync(d)
+    for(let i=2000;i>=1;i--) writeFileSync(join(d,'item'+i),'')
+    const page = await f.service.listDir({dir:'pages',showIgnored:false})
+    expect(page.truncated).toBe(false)
+    expect(page.entries.at(-1)?.name).toBe('item2000')
+    writeFileSync(join(d,'item2001'),'')
+    const next = await f.service.listDir({dir:'pages',showIgnored:false,offset:2000})
+    expect(next.total).toBe(2001)
+    expect(next.entries.map(e=>e.name)).toEqual(['item2001'])
+    expect(next.truncated).toBe(false)
+  },60000)
+})

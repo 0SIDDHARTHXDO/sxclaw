@@ -1,3 +1,4 @@
+import { MAX_DESKTOP_PROJECTS } from './desktop-limits'
 /**
  * IDE contracts (Phase 8): language servers and debug adapters.
  *
@@ -163,6 +164,23 @@ export const ideCancelQueryInputSchema = z.object({
 
 /** Payload of a hover/definition/references/symbols query. */
 export const ideQueryDataSchema = z.object({
+  signatures: z.object({
+    activeSignature: z.number().int().nonnegative(), activeParameter: z.number().int().nonnegative(),
+    signatures: z.array(z.object({
+      label: z.string().max(2048), parameters: z.array(z.object({ label: z.string().max(2048) })).max(100)
+    })).max(30)
+  }).optional(),
+  fixes: z.object({
+    hash: z.string().length(64),
+    actions: z.array(z.object({
+      title: z.string().min(1).max(240), preferred: z.boolean(),
+      edits: z.array(z.object({
+        startLineNumber: z.number().int().positive(), startColumn: z.number().int().positive(),
+        endLineNumber: z.number().int().positive(), endColumn: z.number().int().positive(),
+        text: z.string().max(65536)
+      })).min(1).max(100)
+    })).max(24)
+  }).optional(),
   /** Present for hover queries. */
   hover: z.string().max(4_000).nullable(),
   locations: z.array(ideLocationSchema).max(200),
@@ -222,9 +240,11 @@ export const ideRenameFileSchema = z.object({
   preview: z.string().max(300)
 }).strict()
 
+export const MAX_IDE_RENAME_FILES = 1_024
+
 export const ideRenamePreviewSchema = z.object({
   planId: z.uuid(),
-  files: z.array(ideRenameFileSchema).min(1).max(50),
+  files: z.array(ideRenameFileSchema).min(1).max(MAX_IDE_RENAME_FILES),
   totalEdits: z.number().int().positive(),
   expiresAt: z.number().int().nonnegative()
 }).strict()
@@ -232,7 +252,8 @@ export const ideRenamePreviewSchema = z.object({
 export const ideRenamePlanInputSchema = z.object({ planId: z.uuid() }).strict()
 
 export const ideRenameAppliedSchema = z.object({
-  filesChanged: z.array(z.string().min(1).max(1_024)).max(50),
+  undoPlanId: z.uuid().optional(),
+  filesChanged: z.array(z.string().min(1).max(1_024)).max(MAX_IDE_RENAME_FILES),
   totalEdits: z.number().int().nonnegative()
 }).strict()
 
@@ -397,6 +418,8 @@ export const dapDotnetConfigurationSchema = z.enum(['Debug', 'Release'])
  * task (argv-only, cancellable from the Tasks panel).
  */
 export const dapDotnetLaunchInputSchema = z.object({
+  mixed: z.boolean().optional(),
+  portableJit: z.boolean().optional(),
   project: z.string().min(1).max(1_024),
   configuration: dapDotnetConfigurationSchema.default('Debug'),
   /** Build before launching; false debugs an existing artifact only if fresh. */
@@ -455,7 +478,7 @@ export const dapDotnetStatusSchema = z.object({
   adapterAvailable: z.boolean(),
   adapterPath: z.string().max(1_024).nullable(),
   adapterInstallHint: z.string().max(1_000),
-  projects: z.array(dapDotnetProjectSchema).max(20)
+  projects: z.array(dapDotnetProjectSchema).max(MAX_DESKTOP_PROJECTS)
 }).strict()
 
 // --- C / C++ native debugging (CPP-005) -------------------------------------
@@ -513,7 +536,7 @@ export const dapNativeStatusSchema = z.object({
   buildSystems: z.array(dapNativeToolSchema).max(10),
   adapters: z.array(dapNativeAdapterSchema).max(5),
   recommendedAdapterId: z.string().max(60).nullable(),
-  projects: z.array(dapNativeProjectSchema).max(20)
+  projects: z.array(dapNativeProjectSchema).max(64)
 }).strict()
 
 export const dapSessionSchema = z.object({

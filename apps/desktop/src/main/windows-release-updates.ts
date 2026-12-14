@@ -1,3 +1,4 @@
+import { releaseAsset } from './windows-release-asset'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { app, shell } from 'electron'
@@ -42,8 +43,7 @@ export class WindowsReleaseUpdates {
         return
       }
       const { version, files, releaseNotes } = result.updateInfo
-      const installer = files.find(file => file.url.toLowerCase().endsWith('.exe'))
-      if (!installer || !/^[A-Za-z0-9+/]{86}==$/.test(installer.sha512)) throw new Error('Invalid installer metadata')
+      const installer = releaseAsset(version, files)
       this.checksum = installer.sha512
       this.state = { phase: 'available', version, ...(installer.size ? {total:installer.size} : {}), upToDate: false, ...(typeof releaseNotes === 'string' ? { releaseNotes: releaseNotes.slice(0, 4000) } : {}), message: 'A new Windows update is available.' }
     } catch {
@@ -57,10 +57,10 @@ export class WindowsReleaseUpdates {
       const files = await this.updater().downloadUpdate()
       this.installer = files.find(file => file.toLowerCase().endsWith('.exe'))
       if (!this.installer) throw new Error('Missing installer')
-      this.state = { ...this.state, phase: 'ready', percent: 100, message: 'Update downloaded. Open the installer when ready.' }
+      this.state = { ...this.state, phase: 'ready', percent: 100, transferred: this.state.total ?? this.state.transferred ?? 0, bytesPerSecond: 0, message: 'Update downloaded. Open the installer when ready.' }
     } catch {
       this.installer = undefined
-      this.state = { ...this.state, phase: 'available', percent: 0, message: 'Download or verification failed. Retry the download.' }
+      this.state = { ...this.state, phase: 'available', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'Download or verification failed. Retry the download.' }
     }
   }
 
@@ -97,7 +97,7 @@ export class WindowsReleaseUpdates {
       return true
     } catch {
       this.installer = undefined
-      this.state = { ...this.state, phase: 'available', message: 'The installer could not be opened. Download it again.' }
+      this.state = { ...this.state, phase: 'available', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'The installer could not be opened. Download it again.' }
       return false
     }
   }

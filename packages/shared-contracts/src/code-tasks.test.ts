@@ -23,11 +23,14 @@ describe('codeTaskSourceSchema / codeTaskSchema', () => {
     expect(codeTaskSourceSchema.options).toEqual([
       'package.json',
       'makefile',
+      'composer',
+      'bundler',
       'python',
       'cargo',
       'go',
       'dotnet',
       'cmake',
+      'compiler',
       'gradle',
       'android',
       'maven',
@@ -81,8 +84,8 @@ describe('codeTaskRunStateSchema / codeTaskRunSchema', () => {
 describe('codeTasksStateSchema', () => {
   it('caps the task and run lists and rejects a nested bad task', () => {
     expect(codeTasksStateSchema.safeParse(state).success).toBe(true)
-    expect(codeTasksStateSchema.safeParse({ tasks: Array.from({ length: 64 }, () => task), runs: [] }).success).toBe(true)
-    expect(codeTasksStateSchema.safeParse({ tasks: Array.from({ length: 65 }, () => task), runs: [] }).success).toBe(false)
+    expect(codeTasksStateSchema.safeParse({ tasks: Array.from({ length: 512 }, () => task), runs: [] }).success).toBe(true)
+    expect(codeTasksStateSchema.safeParse({ tasks: Array.from({ length: 513 }, () => task), runs: [] }).success).toBe(false)
     expect(codeTasksStateSchema.safeParse({ tasks: [], runs: Array.from({ length: 24 }, () => run) }).success).toBe(true)
     expect(codeTasksStateSchema.safeParse({ tasks: [], runs: Array.from({ length: 25 }, () => run) }).success).toBe(false)
     expect(codeTasksStateSchema.safeParse({ tasks: [{ ...task, argv: [] }], runs: [] }).success).toBe(false)

@@ -10,7 +10,7 @@ import { discoverAndroidProjects, readAndroidProject } from './android-project'
 import { findAndroidSdkRoot, parseLocalPropertiesSdkDir, readJdkRelease } from './android-toolchain'
 import { sanitiseEnv } from './process-utils'
 
-export type AndroidGradleAction = 'build' | 'assemble' | 'test' | 'clean' | 'rebuild'
+export type AndroidGradleAction = 'build' | 'assemble' | 'test' | 'clean' | 'rebuild' | 'lint' | 'bundle' | 'compose-preview'
 export interface AndroidGradleBlocker { readonly code: string; readonly message: string }
 export interface AndroidGradleIdentity {
   readonly projectId: string; readonly projectPath: string; readonly moduleId: string
@@ -33,12 +33,24 @@ export interface AndroidGradleInput {
 
 /** Versioned, conservative default tuples; newer/unknown combinations are UNRESOLVED, not certified. */
 export const ANDROID_COMPATIBILITY_MATRIX = Object.freeze({
-  revision: '2026-11-05',
+  revision: '2026-12-11',
   entries: [
     { agp: '7.4', gradle: '7.5', jdk: 11, maxJdk: 18, buildTools: '30.0.3', maxApi: 33, source: 'https://developer.android.com/build/releases/past-releases/agp-7-4-0-release-notes' },
+    { agp: '8.2', gradle: '8.2', jdk: 17, maxJdk: 19, buildTools: '34.0.0', maxApi: 34, source: 'https://developer.android.com/build/releases/past-releases/agp-8-2-0-release-notes' },
+    { agp: '8.3', gradle: '8.4', jdk: 17, maxJdk: 20, buildTools: '34.0.0', maxApi: 34, source: 'https://developer.android.com/build/releases/past-releases/agp-8-3-0-release-notes' },
+    { agp: '8.4', gradle: '8.6', jdk: 17, maxJdk: 21, buildTools: '34.0.0', maxApi: 34, source: 'https://developer.android.com/build/releases/past-releases/agp-8-4-0-release-notes' },
     { agp: '8.5', gradle: '8.7', jdk: 17, maxJdk: 21, buildTools: '34.0.0', maxApi: 34, source: 'https://developer.android.com/build/releases/past-releases/agp-8-5-0-release-notes' },
     { agp: '8.6', gradle: '8.7', jdk: 17, maxJdk: 21, buildTools: '34.0.0', maxApi: 35, source: 'https://developer.android.com/build/releases/past-releases/agp-8-6-0-release-notes' },
-    { agp: '8.7', gradle: '8.9', jdk: 17, maxJdk: 22, buildTools: '34.0.0', maxApi: 35, source: 'https://developer.android.com/build/releases/past-releases/agp-8-7-0-release-notes' }
+    { agp: '8.7', gradle: '8.9', jdk: 17, maxJdk: 22, buildTools: '34.0.0', maxApi: 35, source: 'https://developer.android.com/build/releases/past-releases/agp-8-7-0-release-notes' },
+    { agp: '8.8', gradle: '8.10.2', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 35, source: 'https://developer.android.com/build/releases/past-releases/agp-8-8-0-release-notes' },
+    { agp: '8.9', gradle: '8.11.1', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 35, source: 'https://developer.android.com/build/releases/past-releases/agp-8-9-0-release-notes' },
+    { agp: '8.10', gradle: '8.11.1', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/past-releases/agp-8-10-0-release-notes' },
+    { agp: '8.11', gradle: '8.13', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/past-releases/agp-8-11-0-release-notes' },
+    { agp: '8.12', gradle: '8.13', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/past-releases/agp-8-12-0-release-notes' },
+    { agp: '8.13', gradle: '8.13', jdk: 17, maxJdk: 23, buildTools: '35.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/agp-8-13-0-release-notes' },
+    { agp: '9.0', gradle: '9.1.0', jdk: 17, maxJdk: 25, buildTools: '36.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/agp-9-0-0-release-notes' },
+    { agp: '9.1', gradle: '9.3.1', jdk: 17, maxJdk: 25, buildTools: '36.0.0', maxApi: 36, source: 'https://developer.android.com/build/releases/agp-9-1-0-release-notes' },
+    { agp: '9.2', gradle: '9.4.1', jdk: 17, maxJdk: 26, buildTools: '36.0.0', maxApi: 37, source: 'https://developer.android.com/build/releases/agp-9-2-0-release-notes' }
   ],
   javaSource: 'https://docs.gradle.org/current/userguide/compatibility.html'
 })
@@ -50,10 +62,19 @@ export function androidCompatibility(agp: string | null, gradle: string | null, 
   if (!row) return { state: 'unresolved', message: 'AGP compatibility is unresolved; select a release covered by the versioned official matrix.', buildTools: null, maxApi: null }
   const facts = { buildTools: row.buildTools, maxApi: row.maxApi }
   // AGP declares a minimum Gradle; JVM execution support belongs to the selected Gradle.
-  const gradleJdk = new Map([['7.5', 18], ['8.7', 21], ['8.8', 22], ['8.9', 22]])
-  const maxJdk = gradle === null ? undefined : gradleJdk.get(gradle)
-  if (jdk !== null && (jdk < row.jdk || (maxJdk !== undefined && jdk > maxJdk))) return { ...facts, state: 'incompatible', message: `AGP ${row.agp} with Gradle ${gradle ?? 'unknown'} requires JDK ${row.jdk}–${maxJdk ?? row.maxJdk}; selected JDK is ${jdk}.` }
-  const supportedGradle = gradle === row.gradle || (row.agp.startsWith('8.') && ['8.7', '8.8', '8.9'].includes(gradle ?? '') && Number(gradle) >= Number(row.gradle))
+  // Compare components numerically: 8.10.2 is newer than 8.9, unlike decimal numbers.
+  const parts = gradle?.match(/^([789])\.(0|[1-9]\d?)(?:\.(0|[1-9]\d?))?$/u)
+  const major = Number(parts?.[1])
+  const minor = Number(parts?.[2])
+  const patch = Number(parts?.[3] ?? 0)
+  const [requiredMajor, requiredMinor, requiredPatch = 0] = row.gradle.split('.').map(Number)
+  const covered = (major === 7 && minor === 5) || (major === 8 && minor >= 2 && minor <= 14) ||
+    (major === 9 && minor >= 1 && minor <= 4)
+  const supportedGradle = covered && major === requiredMajor &&
+    (minor > requiredMinor! || (minor === requiredMinor && patch >= requiredPatch))
+  const maxJdk = major === 7 ? 18 : major === 9 ? (minor >= 4 ? 26 : 25)
+    : minor >= 14 ? 24 : minor >= 10 ? 23 : minor >= 8 ? 22 : minor >= 5 ? 21 : minor >= 3 ? 20 : 19
+  if (jdk !== null && (jdk < row.jdk || (covered && jdk > maxJdk))) return { ...facts, state: 'incompatible', message: 'AGP ' + row.agp + ' with Gradle ' + (gradle ?? 'unknown') + ' requires JDK ' + row.jdk + '–' + (covered ? maxJdk : row.maxJdk) + '. Selected JDK is ' + jdk + '.' }
   if (!supportedGradle || jdk === null) return { ...facts, state: 'unresolved', message: `AGP ${row.agp} requires Gradle ${row.gradle} or later and JDK ${row.jdk} minimum. The selected Gradle/JVM combination is not covered by this matrix.` }
   return { ...facts, state: 'compatible', message: `AGP ${agp}, Gradle ${gradle}, JDK ${jdk} meet the documented version requirements (matrix ${ANDROID_COMPATIBILITY_MATRIX.revision}); project build acceptance is separate.` }
 }
@@ -320,12 +341,17 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   if (safeCwd === null || canonicalAndroidPath(join(root, project.path, module.path), 'directory', safeCwd) === null) { block('E-ANDROID-PATH', 'Project/module directory escapes its canonical workspace or contains a link/junction.'); return result() }
   cwd = safeCwd
   identity = { projectId: project.id, projectPath: project.path, moduleId: module.id, modulePath: module.path, gradlePath: module.gradlePath, variant: input.variant, action: input.action }
-  const validAction = ['build', 'assemble', 'test', 'clean', 'rebuild'].includes(input.action)
+  const validAction = ['build', 'assemble', 'test', 'clean', 'rebuild', 'lint', 'bundle', 'compose-preview'].includes(input.action)
+  if (input.action === 'bundle' && module.type !== 'application') block('E-ANDROID-TASK', 'Select an Android application module to build an App Bundle.')
   if (!validAction || module.type === 'unknown' || !/^(?::[A-Za-z][A-Za-z0-9_-]*)*$|^:$/u.test(module.gradlePath)) block('E-ANDROID-TASK', 'Unsupported Android module or action; install/deploy and arbitrary tasks are not build actions.')
   if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/u.test(input.variant) || module.model.variantState !== 'static' || !module.model.variants.includes(input.variant)) block('E-ANDROID-VARIANT', 'Variant is unresolved or not a supported static target of the selected module. Flavor matrices require evaluated AGP metadata.')
   const suffix = input.variant.charAt(0).toUpperCase() + input.variant.slice(1)
   const prefix = module.gradlePath === ':' ? ':' : `${module.gradlePath}:`
-  const tasks = input.action === 'clean' ? [`${prefix}clean`] : input.action === 'test' ? [`${prefix}test${suffix}UnitTest`] : input.action === 'rebuild' ? [`${prefix}clean`, `${prefix}assemble${suffix}`] : [`${prefix}assemble${suffix}`]
+  if (input.action === 'compose-preview' && !canonicalAndroidPath(join(cwd, module.path, 'src/screenshotTest'), 'directory', cwd)) {
+    block('E-ANDROID-COMPOSE', 'Set up Compose screenshot tests and add @PreviewTest functions to this module’s src/screenshotTest directory first.')
+  }
+  const tasks = input.action === 'compose-preview' ? [prefix + 'validate' + suffix + 'ScreenshotTest']
+    : (input.action === 'lint' || input.action === 'bundle') ? [prefix + input.action + suffix] : input.action === 'clean' ? [`${prefix}clean`] : input.action === 'test' ? [`${prefix}test${suffix}UnitTest`] : input.action === 'rebuild' ? [`${prefix}clean`, `${prefix}assemble${suffix}`] : [`${prefix}assemble${suffix}`]
   taskPreview = tasks.join(' ')
   const metadata = [...new Set([...project.gradleFiles, ...project.modules.flatMap((entry) => entry.gradleFiles), ...['local.properties', 'gradle/gradle-daemon-jvm.properties'].map((file) => join(project.path, file))])].sort()
   const fingerprint = createHash('sha256')

@@ -1,3 +1,4 @@
+import { RemoteFiles } from './RemoteFiles'
 import { NativeSelect } from "../primitives/Select"
 /**
  * CodeTerminalPanel — the xterm.js surface over the main-process PTY pool
@@ -18,7 +19,7 @@ import { SearchAddon } from '@xterm/addon-search'
 import { Terminal } from '@xterm/xterm'
 import { ChevronDown, ChevronUp, Plus, RefreshCw, Search, Square, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CodeTermSession, CodeTermShell, CodeTermShellId } from '@openassist/shared-contracts'
+import { terminalTargetSchema, type TerminalTarget, type CodeTermSession, type CodeTermShell, type CodeTermShellId } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
@@ -159,7 +160,25 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
     entry.connected = true
   }, [])
 
-  const createTerminal = useCallback(async (shellId?: CodeTermShellId): Promise<void> => {
+  const [connect, setConnect] = useState(false)
+  const [protocol, setProtocol] = useState<TerminalTarget['kind']>('ssh')
+  const [destination, setDestination] = useState('')
+  const [port, setPort] = useState('')
+  const [linuxHost,setLinuxHost] = useState('')
+  const container=protocol==='docker'||protocol==='podman'
+  const distribution=container ? linuxHost.trim() : ''
+  const validHost=!distribution||/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/u.test(distribution)
+  const [forward, setForward] = useState(false)
+  const [chooseKey, setChooseKey] = useState(false)
+  const [localPort,setLocalPort] = useState('8080')
+  const [remotePort,setRemotePort] = useState('3000')
+  const network = protocol === 'ssh' || protocol === 'sftp'
+  const endpoint = terminalTargetSchema.safeParse({kind:protocol, target:destination.trim(),
+    ...(distribution ? {distribution} : {}),
+    ...(network && chooseKey ? {chooseKey:true} : {}),
+    ...(network && port ? {port:Number(port)} : {}),
+    ...(forward && protocol === 'ssh' ? {forward:{local:Number(localPort),remote:Number(remotePort)}} : {})})
+  const createTerminal = useCallback(async (shellId?: CodeTermShellId, remote?: TerminalTarget, devContainer:false|true|{distribution:string}=false): Promise<void> => {
     setCreating(true)
     setError(null)
     try {
@@ -171,6 +190,8 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
       const configuredDefault = useCodeSettings.getState().settings.terminal.defaultShellId
       const effectiveShellId = shellId ?? (configuredDefault as CodeTermShellId | null) ?? undefined
       const result = await window.desktopApi.codeterm.create({
+        ...(remote ? {remote} : {}),
+        ...(devContainer ? {devContainer} : {}),
         ...(effectiveShellId === undefined ? {} : { shellId: effectiveShellId }),
         cwd: '',
         cols: fitCols,
@@ -181,6 +202,7 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
         return
       }
       attachTerminal(result.data, useShellStore.getState().theme)
+      if (remote || devContainer) setConnect(false)
       upsertSession(result.data)
       setActiveId(result.data.id)
     } finally {
@@ -378,6 +400,8 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
           ))}
         </div>
         <div className="code-term-toolbar-actions">
+          <button type="button" className="code-text-button" aria-expanded={connect}
+            onClick={() => setConnect(!connect)}>Remote</button>
           <NativeSelect
             className="code-term-shell-select"
             value={defaultShellId ?? ''}
@@ -397,6 +421,10 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
               </option>
             ))}
           </NativeSelect>
+          {sessions.map(session=>session.remote && session.remote.kind!=='sftp' && session.state==='running' && session.createdBy==='user' &&
+            <div key={session.id} hidden={session.id!==activeId}>
+              <RemoteFiles kind={session.remote.kind} sessionId={session.id} target={session.remote.target}/>
+            </div>)}
           <button
             className="code-icon-button"
             onClick={() => void createTerminal()}
@@ -445,6 +473,41 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
           </button>
         </div>
       </div>
+      {connect && <form className="sx-remote" aria-label="Remote terminal" onSubmit={event => {
+        event.preventDefault()
+        if (!creating && endpoint.success) void createTerminal(undefined, endpoint.data)
+      }}>
+        <select aria-label="Connection type" value={protocol} onChange={event => {
+          setProtocol(event.target.value as TerminalTarget['kind'])
+          setDestination(''); setPort(''); setForward(false)
+        }}>
+          <option value="ssh">SSH</option><option value="sftp">SFTP</option>
+          <option value="wsl">WSL</option><option value="docker">Docker</option><option value="podman">Podman</option>
+        </select>
+        {container && <input aria-label="WSL distribution" placeholder="WSL distro (optional)" maxLength={96}
+          title="Leave empty for the Windows CLI. Enter your distribution name to run the engine inside WSL."
+          value={linuxHost} onChange={event=>setLinuxHost(event.target.value)} />}
+        <input aria-label="Remote target" placeholder={network ? (forward || chooseKey ? 'user@host' : 'user@host or SSH alias') : protocol==='wsl' ? 'Installed distribution, e.g. Ubuntu' : 'Running container name'} maxLength={96}
+          value={destination} onChange={event => setDestination(event.target.value)} />
+        {network && <input type="number" min={1} max={65535} aria-label="Port" placeholder="Port" value={port} onChange={event => setPort(event.target.value)} />}
+        <button className="code-primary-button" type="submit" disabled={creating || !endpoint.success}>Connect</button>
+        {protocol==='docker' && <button type="button" className="code-text-button" disabled={creating||!validHost}
+          title="Build from this project's devcontainer.json using the Dev Container CLI"
+          onClick={()=>void createTerminal(undefined,undefined,distribution?{distribution}:true)}>{creating?'Connecting…':'Start from devcontainer.json'}</button>}
+        {network && <label className="sx-tunnel"><input type="checkbox" checked={chooseKey} onChange={event=>setChooseKey(event.target.checked)}/> Choose SSH key</label>}
+        {protocol === 'ssh' && <label className="sx-tunnel"><input type="checkbox" checked={forward} onChange={e=>setForward(e.target.checked)}/> Forward app port</label>}
+        {protocol === 'ssh' && forward && <div className="sx-tunnel">
+          <label>Remote port <input type="number" min={1} max={65535} value={remotePort} onChange={e=>setRemotePort(e.target.value)}/></label>
+          <label>Local port <input type="number" min={1024} max={65535} value={localPort} onChange={e=>setLocalPort(e.target.value)}/></label>
+          <span>Use the real host name. SSH configuration aliases are off for tunnels. Open http://127.0.0.1:{localPort} after connecting. Closing this terminal ends the tunnel.</span>
+        </div>}
+        <span>{protocol==='wsl' ? 'Starts the selected Linux distribution in its home directory. Use Remote files to edit, search and debug inside WSL. Python 3 is required.' : network && chooseKey ?
+          'Connect to a direct host and choose a private key on this PC. For a passphrase-protected key, unlock it in your SSH agent first. Verify the server fingerprint.' :
+          network ? protocol === 'sftp' ? 'Use get and put to transfer files between this project and the remote host. Verify the host fingerprint first.' :
+          'Verify the host fingerprint before signing in. For Remote files and debugging, use a direct host with key authentication.' :
+          !validHost ? 'Check the WSL distribution name.' :
+          'Use the container name or ID. For an engine installed in Linux, enter its WSL distribution. Remote files requires Python 3 in the container.'}</span>
+      </form>}
       {findOpen && activeId !== null && (
         <div className="code-term-find">
           <input

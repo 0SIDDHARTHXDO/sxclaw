@@ -17,7 +17,8 @@ export const extensionDocumentSnapshotSchema = z.object({
   text: z.string().max(1_048_576),
   languageId: z.string().min(1).max(100),
   version: z.number().int().positive(),
-  isDirty: z.boolean()
+  isDirty: z.boolean(),
+  selections: z.array(z.object({ anchor: position, active: position }).strict()).max(100).optional()
 }).strict()
 export type ExtensionDocumentSnapshot = z.infer<typeof extensionDocumentSnapshotSchema>
 export const extensionDocumentRequestSchema = z.object({

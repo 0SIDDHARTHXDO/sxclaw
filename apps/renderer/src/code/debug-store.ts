@@ -126,6 +126,9 @@ interface DebugState {
   readonly refreshDotnet: () => Promise<void>
   /** Build (as a managed task) and launch a C# project under NetCoreDbg. */
   readonly launchDotnet: (input: {
+    readonly mixed?: boolean
+    readonly portableJit?: boolean
+    readonly args?: string[]
     readonly project: string
     readonly configuration: 'Debug' | 'Release'
     readonly build: boolean
@@ -135,6 +138,8 @@ interface DebugState {
   readonly refreshNative: () => Promise<void>
   /** Build (CMake) and launch a native target under LLDB-DAP or GDB. */
   readonly launchNative: (input: {
+    readonly args?: string[]
+    readonly adapterId?: 'lldb-dap' | 'gdb'
     readonly project: string | null
     readonly executable: string | null
     readonly target: string | null
@@ -200,6 +205,10 @@ const NODE_INSPECTOR_ID = 'node-inspector'
 export const useDebugStore = create<DebugState>((set, get) => {
   /** Guards a stale watch evaluation from overwriting a newer stop's results. */
   let watchGeneration = 0
+  let inspection: {session:string; frame:number} | undefined
+  function focusedFrame(session:DapSession) {
+    return (inspection?.session===session.id && session.stackFrames.find(f=>f.id===inspection?.frame)) || session.stackFrames[0]
+  }
 
   const pushConsole = (entry: ConsoleEntry): void => {
     set((state) => ({ consoleLines: [...state.consoleLines, entry].slice(-100) }))
@@ -209,7 +218,7 @@ export const useDebugStore = create<DebugState>((set, get) => {
     const watches = get().watches
     if (watches.length === 0) return
     const generation = ++watchGeneration
-    const frame = session.stackFrames[0]
+    const frame = focusedFrame(session)
     const results = await Promise.all(watches.map(async (expression): Promise<WatchResult> => {
       const result = await window.desktopApi.dap.evaluate({
         sessionId: session.id,
@@ -484,8 +493,8 @@ export const useDebugStore = create<DebugState>((set, get) => {
         frameId,
         variablesReference
       })
-      // A failed frame selection used to be swallowed silently; it is surfaced now.
       if (result.ok) {
+        inspection = {session:session.id,frame:frameId}
         set((state) => ({ sessions: upsertSession(state.sessions, result.data) }))
         void refreshWatches(result.data)
       } else {
@@ -522,7 +531,7 @@ export const useDebugStore = create<DebugState>((set, get) => {
         pushConsole({ kind: 'error', text: 'No live debug session.' })
         return
       }
-      const frame = session.state === 'stopped' ? session.stackFrames[0] : undefined
+      const frame = session.state === 'stopped' ? focusedFrame(session) : undefined
       const result = await window.desktopApi.dap.evaluate({
         sessionId: session.id,
         expression: trimmed,
@@ -543,10 +552,12 @@ export const useDebugStore = create<DebugState>((set, get) => {
     launchDotnet: async (input) => {
       set({ dotnetLaunching: true, error: null })
       const result = await window.desktopApi.dap.launchDotnet({
+        mixed:input.mixed===true,
+        ...(input.portableJit ? {portableJit:true} : {}),
         project: input.project,
         configuration: input.configuration,
         build: input.build,
-        args: [],
+        args: input.args ?? [],
         stopOnEntry: input.stopOnEntry,
         breakpoints: toLaunchGroups(get().breakpoints)
       })
@@ -571,7 +582,8 @@ export const useDebugStore = create<DebugState>((set, get) => {
         target: input.target,
         ...(input.configuration === undefined ? {} : { configuration: input.configuration }),
         ...(input.generator === undefined ? {} : { generator: input.generator }),
-        args: [],
+        args: input.args ?? [],
+        ...(input.adapterId ? {adapterId:input.adapterId} : {}),
         stopOnEntry: input.stopOnEntry,
         build: input.build,
         breakpoints: toLaunchGroups(get().breakpoints)

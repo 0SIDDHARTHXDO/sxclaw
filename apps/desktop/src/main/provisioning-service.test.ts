@@ -429,6 +429,22 @@ describe('ProvisioningService (E8 consent + install-job queue)', () => {
     expect(corrupt.ledgerEvents.at(-1)?.payload).toMatchObject({ reason: 'integrity' })
   })
 
+  it('shares one queued install across repeated clicks and permits a fresh attempt after cancellation', async () => {
+    const harness = makeHarness({ probe: passingProbe })
+    await harness.serve(buildZip([{ name: 'bin/node.exe', data: Buffer.from('x') }]))
+    const start = () => harness.service.startInstall({ toolchainId: 'node', trigger: 'user' })
+    const first = start()
+    expect(start().done).toBe(first.done)
+    expect(start().job.id).toBe(first.job.id)
+    harness.service.cancelInstall(first.job.id)
+    const next = start()
+    expect(next.job.id).not.toBe(first.job.id)
+    expect((await first.done).state).toBe('cancelled')
+    expect(start().done).toBe(next.done)
+    expect((await next.done).state).toBe('ready')
+    expect(harness.consentDecisions).toHaveLength(1)
+  })
+
   it('runs concurrent requests one at a time (E8.1: one job per queue)', async () => {
     let running = 0
     let maxConcurrent = 0

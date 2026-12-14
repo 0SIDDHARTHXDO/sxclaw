@@ -1,6 +1,6 @@
 import { anthropicReasoning, remainingOutputTokens } from './model-options'
 import { AdapterError } from './errors'
-import { declaredReasoningCapabilities, systemText, textContent, trimBaseUrl } from './common'
+import { parseJsonResponse, declaredReasoningCapabilities, systemText, textContent, trimBaseUrl } from './common'
 import { createDependencies, fetchCatalogJson, fetchWithRetry } from './retry'
 import { isRecord, optionalNumber, parseEventJson, parseSse } from './sse'
 import type { AdapterDependencies, ChatMessage, ChatRequest, ModelAdapter, ModelMetadata, StreamEvent, ToolDefinition } from './types'
@@ -85,15 +85,44 @@ export class AnthropicAdapter implements ModelAdapter {
     if (request.temperature !== undefined && request.reasoning?.mode !== 'budget' && request.reasoning?.mode !== 'adaptive') body.temperature = request.temperature
 
     const init: RequestInit = {
-      method: 'POST', headers: { ...this.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      method: 'POST', headers: { ...this.headers(), Accept: 'text/event-stream, application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }
     if (request.signal) init.signal = request.signal
     const response = await fetchWithRetry(`${this.baseUrl}/messages`, init, this.dependencies)
+    if (/application\/json/iu.test(response.headers.get('content-type') ?? '')) {
+      const message = await parseJsonResponse(response, request.signal)
+      if (!isRecord(message) || message.type !== 'message' || !Array.isArray(message.content) ||
+          typeof message.stop_reason !== 'string') throw new AdapterError('INVALID_RESPONSE', 'Invalid Messages completion')
+      const events: StreamEvent[] = []
+      for (const [index, part] of message.content.entries()) {
+        if (isRecord(part) && part.type === 'text' && typeof part.text === 'string') {
+          events.push({ type:'text_delta', text:part.text })
+        } else if (isRecord(part) && part.type === 'tool_use' && typeof part.id === 'string' &&
+                   typeof part.name === 'string' && isRecord(part.input)) {
+          if (message.stop_reason === 'tool_use') events.push({ type:'tool_call_delta', index, id:part.id,
+            name:part.name, argumentsDelta:JSON.stringify(part.input) })
+        } else if (!isRecord(part) || !['thinking','redacted_thinking'].includes(String(part.type))) {
+          throw new AdapterError('INVALID_RESPONSE', 'Unsupported Messages block')
+        }
+      }
+      if (isRecord(message.usage)) {
+        const inputTokens = optionalNumber(message.usage.input_tokens)
+        const outputTokens = optionalNumber(message.usage.output_tokens)
+        if (inputTokens !== undefined && outputTokens !== undefined) events.push({ type:'usage', inputTokens, outputTokens })
+      }
+      for (const event of events) {
+        if (request.signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
+        yield event
+      }
+      yield { type:'finish', reason:message.stop_reason }
+      return
+    }
     let finished = false
     const toolBlocks = new Map<number, { input: Record<string, unknown>; streamed: boolean }>()
     for await (const event of parseSse(response, request.signal)) {
       const value = parseEventJson(event.data)
       if (!isRecord(value) || typeof value.type !== 'string') throw new AdapterError('MALFORMED_STREAM', 'Anthropic sent an invalid stream event')
+      request.onActivity?.()
       if (value.type === 'ping') continue
       if (value.type === 'error') throw new AdapterError('HTTP_ERROR', 'Anthropic stream reported an error')
       if (finished && value.type !== 'message_stop' && value.type !== 'message_delta') throw new AdapterError('MALFORMED_STREAM', 'Anthropic sent output after completion')

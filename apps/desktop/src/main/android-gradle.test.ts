@@ -57,6 +57,24 @@ describe('Session X official compatibility tuples (planning)', () => {
     expect(plan.blockers).toContainEqual(expect.objectContaining({ code: 'E-ANDROID-SDK-UNRESOLVED', message: expect.stringContaining('officially supports compileSdk up to 34') }))
   })
 
+  it('validates Compose screenshots only for configured modules and never updates references', async () => {
+    const {cwd, input} = fixture()
+    const preview = {...input, action:'compose-preview' as const}
+    expect((await planAndroidGradleExecution(preview)).blockers.some(row => row.code === 'E-ANDROID-COMPOSE')).toBe(true)
+    file(join(cwd, 'app/src/screenshotTest/kotlin/Order.kt'), '@PreviewTest')
+    const plan = await planAndroidGradleExecution(preview)
+    expect(plan.ok).toBe(true)
+    expect(plan.argv.at(-1)).toBe(':app:validateDebugScreenshotTest')
+    expect(plan.argv).toContain('--offline')
+    expect((await planAndroidGradleExecution({...preview, trusted:false})).ok).toBe(false)
+  })
+  it('compares patch and multi-digit Gradle versions, SDK and JVM requirements', () => {
+    expect(androidCompatibility('8.8.2','8.10.1',17).state).toBe('unresolved')
+    expect(androidCompatibility('8.8.2','8.10.2',23).state).toBe('compatible')
+    expect(androidCompatibility('8.10.0','8.9',17).state).toBe('unresolved')
+    expect(androidCompatibility('8.12.2','8.13',24).state).toBe('incompatible')
+    expect(androidCompatibility('9.2.0','9.4.1',17)).toMatchObject({state:'compatible', maxApi:37, buildTools:'36.0.0'})
+  })
   it('refuses optimistic future, dynamic and unsupported JVM combinations', () => {
     expect(androidCompatibility('9.3.1', '9.3.1', 21).state).toBe('unresolved')
     expect(androidCompatibility('8.7.0-alpha01', '8.9', 17).state).toBe('unresolved')
@@ -135,7 +153,7 @@ describe('local distribution provenance (non-runtime protocol fixtures)', () => 
 })
 
 describe('typed Android Gradle planning (never launches a process)', () => {
-  it.each([['build', [':app:assembleDebug']], ['assemble', [':app:assembleDebug']], ['test', [':app:testDebugUnitTest']], ['clean', [':app:clean']], ['rebuild', [':app:clean', ':app:assembleDebug']]] as const)('plans %s in exact project cwd', async (action, tasks) => {
+  it.each([['build', [':app:assembleDebug']], ['assemble', [':app:assembleDebug']], ['lint', [':app:lintDebug']], ['bundle', [':app:bundleDebug']], ['test', [':app:testDebugUnitTest']], ['clean', [':app:clean']], ['rebuild', [':app:clean', ':app:assembleDebug']]] as const)('plans %s in exact project cwd', async (action, tasks) => {
     const f = fixture()
     const plan = await planAndroidGradleExecution({ ...f.input, action })
     expect(plan.blockers).toEqual([])

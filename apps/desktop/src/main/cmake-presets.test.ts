@@ -1,4 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { cmakePresetCatalogSchema } from '@openassist/shared-contracts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -61,11 +63,11 @@ describe('CMake preset metadata subset (passive)', () => {
   })
 
   it('reports unsupported schema versions and unknown behavior fields instead of selecting them', () => {
-    const newer = workspace(); put(newer, 'CMakePresets.json', { version: 7, configurePresets: [{ name: 'new', binaryDir: 'build/new' }] })
+    const newer = workspace(); put(newer, 'CMakePresets.json', { version: 11, configurePresets: [{ name: 'new', binaryDir: 'build/new' }] })
     const newerModel = readCmakePresets(newer, '')
     expect(newerModel.supported).toBe(false)
     expect(newerModel.configure[0]?.supported).toBe(false)
-    expect(newerModel.notes.some((note) => /version 7/u.test(note))).toBe(true)
+    expect(newerModel.notes.some((note) => /version 11/u.test(note))).toBe(true)
     expect(code(() => resolveCmakePreset(newer, newerModel, 'configure', 'new'))).toBe('E-CMAKE-PRESET-UNSUPPORTED')
 
     const unknown = workspace(); put(unknown, 'CMakePresets.json', { version: 6, configurePresets: [{ name: 'u', binaryDir: 'build/u', mysteryBuildFlag: true }] })
@@ -161,4 +163,64 @@ describe('CMake preset metadata subset (passive)', () => {
     expect(caught).toBeInstanceOf(CmakePresetError)
     expect((caught as CmakePresetError).code).toBe('E-CMAKE-PRESET-KIT')
   })
+})
+
+describe('workspace preset includes',()=>{
+  function nested(){
+    const root=workspace()
+    mkdirSync(join(root,'presets'))
+    put(root,'presets/common.json',{version:10,configurePresets:[{
+      name:'common',hidden:true,generator:'Visual Studio 17 2022',binaryDir:'${sourceDir}/out/${presetName}'
+    }]})
+    put(root,'presets/debug.json',{version:10,include:['common.json'],configurePresets:[{name:'local',inherits:'common'}]})
+    put(root,'CMakePresets.json',{version:10,$comment:'UI fixture',include:['presets/debug.json','presets/common.json'],
+      buildPresets:[{name:'compile',configurePreset:'local',configuration:'Debug',targets:['orders']}],
+      testPresets:[{name:'check',configurePreset:'local',configuration:'Debug'}]})
+    return root
+  }
+  it('resolves nested relative paths and de-duplicates a shared ancestor',()=>{
+    const root=nested()
+    const catalog=readCmakePresets(root,'')
+    expect(cmakePresetCatalogSchema.parse(publicCmakePresetCatalog(catalog)).files).toHaveLength(3)
+    expect(resolveCmakePreset(root,catalog,'configure','local').buildDirectoryRel).toBe('out/local')
+    expect(resolveCmakePreset(root,catalog,'build','compile').configuration).toBe('Debug')
+    expect(resolveCmakePreset(root,catalog,'test','check').configurePreset).toBe('local')
+  })
+  it('keeps earlier parents authoritative and never mutates their declared order',()=>{
+    const root=workspace()
+    put(root,'CMakePresets.json',{version:10,configurePresets:[
+      {name:'a',hidden:true,binaryDir:'out/a'},{name:'b',hidden:true,binaryDir:'out/b'},
+      {name:'app',inherits:['a','b']}
+    ]})
+    const catalog=readCmakePresets(root,'')
+    expect(resolveCmakePreset(root,catalog,'configure','app').buildDirectoryRel).toBe('out/a')
+    expect(catalog.configure.at(-1)?.inherits).toEqual(['a','b'])
+  })
+  it('rejects cycles, external paths, dynamic inputs and invisible base presets',()=>{
+    const root=nested()
+    put(root,'presets/common.json',{version:10,include:['../CMakePresets.json']})
+    expect(code(()=>readCmakePresets(root,''))).toBe('E-CMAKE-PRESET-CYCLE')
+    put(root,'CMakePresets.json',{version:10,include:['../outside.json']})
+    expect(code(()=>readCmakePresets(root,''))).toBe('E-CMAKE-PRESET-PATH')
+    put(root,'CMakePresets.json',{version:10,include:['$penv{USER}/private.json']})
+    expect(code(()=>readCmakePresets(root,''))).toBe('E-CMAKE-PRESET-INCLUDE')
+    put(root,'CMakePresets.json',{version:10,configurePresets:[{name:'project',inherits:'private'}]})
+    put(root,'CMakeUserPresets.json',{version:10,configurePresets:[{name:'private',binaryDir:'out/private'}]})
+    expect(code(()=>resolveCmakePreset(root,readCmakePresets(root,''),'configure','project'))).toBe('E-CMAKE-PRESET-PARENT')
+  })
+  it.runIf(process.env.SXCLAW_REAL_MSVC==='1')('compiles a multi-file MSVC project and tests the executable with CTest',()=>{
+    const root=nested()
+    writeFileSync(join(root,'CMakeLists.txt'),'cmake_minimum_required(VERSION 3.23)\nproject(OrderBook LANGUAGES CXX)\nadd_library(ledger ledger.cpp)\nadd_executable(orders main.cpp)\ntarget_link_libraries(orders PRIVATE ledger)\nenable_testing()\nadd_test(NAME aggregate COMMAND orders)\n')
+    writeFileSync(join(root,'ledger.cpp'),'long total(int n){long s=0;for(int i=1;i<=n;i++) s+=i;return s;}')
+    writeFileSync(join(root,'main.cpp'),'#include <iostream>\nlong total(int);int main(){auto x=total(10000);std::cout<<x;return x==50005000?0:1;}')
+    const catalog=readCmakePresets(root,'')
+    const options={cwd:root,windowsHide:true,timeout:120000,encoding:'utf8'} as const
+    const conf=resolveCmakePreset(root,catalog,'configure','local')
+    const build=resolveCmakePreset(root,catalog,'build','compile')
+    const check=resolveCmakePreset(root,catalog,'test','check')
+    execFileSync('cmake.exe',['--preset',conf.name],options)
+    execFileSync('cmake.exe',['--build','--preset',build.name],options)
+    expect(execFileSync(join(conf.buildDirectory,'Debug','orders.exe'),[],options)).toBe('50005000')
+    expect(execFileSync('ctest.exe',['--preset',check.name,'--no-tests=error'],options)).toContain('100% tests passed')
+  },300000)
 })

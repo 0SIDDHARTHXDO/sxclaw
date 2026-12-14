@@ -17,6 +17,7 @@ module.exports = async ({ appOutDir, electronPlatformName, packager }) => {
   require('node:fs').cpSync(join(packager.projectDir, 'scripts', 'workspace-bridge'), join(target, 'extensions', 'sxclaw-workspace-bridge'), {recursive: true})
   require('node:fs').cpSync(join(packager.projectDir, 'scripts', 'workspace-runtime-notices'), join(target, 'notices'), {recursive: true})
   verifyNode(target)
+  require('./workbench-distribution.cjs').wireStorage(target)
   execFileSync(join(target, 'node.exe'), [join(target, 'out', 'server-main.js'), '--version'], {timeout: 30_000})
   verifyNode(target)
 }

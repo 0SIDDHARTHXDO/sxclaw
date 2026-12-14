@@ -1,3 +1,4 @@
+import { MAX_DESKTOP_PROJECTS } from '@openassist/shared-contracts'
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { DevelopmentActionInput, DevelopmentModel, DevelopmentPreferences } from '@openassist/shared-contracts'
@@ -6,7 +7,8 @@ import {
   CmakePresetError, planCmakePresetExecution, presetBuildCommand, presetConfigureCommand,
   presetTestCommand, readCmakePresets, selectedBuildPreset, selectedConfigurePreset, selectedTestPreset
 } from './cmake-presets'
-import { readSolutionModels, readProjectSources } from './solution-model'
+import { indexSolutions } from './solution-index'
+import { readProjectSources } from './solution-model'
 import { defaultDevelopmentPreferences } from './development-preferences'
 import { discoverDotnetProjects, parseDotnetProject, resolveDotnetArtifacts } from './dotnet-debug'
 import { parseDotnetProjectMetadata } from './dotnet-project'
@@ -38,9 +40,18 @@ const emptyCmakeModel = (source: string, note: string): CmakeFileModel => ({
 })
 export async function developmentModels(root: string, preferencesFor: (kind: DevelopmentModel['kind'], project: string) => DevelopmentPreferences = () => defaultDevelopmentPreferences()): Promise<DevelopmentModel[]> {
   const models: DevelopmentModel[] = []
-  const solutions = readSolutionModels(root)
-  for (const project of discoverDotnetProjects(root)) {
-    const xml = text(root, project).replace(/<!--[\s\S]*?-->/gu, '')
+  const solutions = await indexSolutions(root)
+  // Solution members can be deeper than loose-project discovery. Share the
+  // solution scan and prefer declared projects over unrelated folder entries.
+  const members = solutions.flatMap(solution => solution.projects)
+    .filter(entry => entry.exists && entry.kind === 'csharp' && /\.csproj$/iu.test(entry.path))
+  const paths = new Set([...members.map(entry => entry.path), ...discoverDotnetProjects(root)])
+  for (const project of paths) {
+    if (models.length >= MAX_DESKTOP_PROJECTS) break
+    let manifest: string
+    try { manifest = text(root, project) }
+    catch { continue } // One inaccessible manifest must not hide other projects.
+    const xml = manifest.replace(/<!--[\s\S]*?-->/gu, '')
     const parsed = parseDotnetProjectMetadata(xml)
     const info = parsed.metadata
     const references = [...info.projectReferences]
@@ -147,7 +158,7 @@ export async function developmentModels(root: string, preferencesFor: (kind: Dev
       flutterProject: flutter
     })
   }
-  return models.slice(0, 100).map((model) => ({ ...model, preferences: model.preferences ?? preferencesFor(model.kind, model.project) }))
+  return models.slice(0, MAX_DESKTOP_PROJECTS).map((model) => ({ ...model, preferences: model.preferences ?? preferencesFor(model.kind, model.project) }))
 }
 export async function developmentCommand(root: string, input: DevelopmentActionInput, environment: Readonly<Record<string, string>> = {}): Promise<{ label: string; argv: string[]; cwd: string; buildDirectory?: string }> {
   const preferences = {

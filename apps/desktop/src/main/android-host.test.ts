@@ -154,6 +154,22 @@ describe('evaluateAndroidHost', () => {
 })
 
 describe('probeAndroidHost (injected commands)', () => {
+  it.each([0, -1073741502])('checks the launcher exit code %i before accepting the sibling diagnostic', async (launcherCode) => {
+    const report = await probeAndroidHost({
+      platform: 'win32', environment: {}, sdkRoot: null, avdRoot: null, userHome: '/home/qa',
+      emulatorPath: '/sdk/emulator/emulator.exe', exists: () => true, freeBytes: () => 100 * GiB,
+      run: async (file, args) => {
+        if (args.includes('-accel-check')) return { stdout: '', stderr: '', exitCode: -1073741502 }
+        if (args.includes('-version')) return { stdout: '', stderr: '', exitCode: launcherCode }
+        if (file.endsWith('emulator-check.exe') && args[0] === 'accel') return { stdout: 'accel:\n0\nWHPX is installed and usable.\naccel', stderr: '', exitCode: 0 }
+        return { stdout: '', stderr: '', exitCode: 1 }
+      }
+    })
+    expect(report.hypervisor.verified).toBe(launcherCode === 0)
+    if (launcherCode === 0) expect(report.hypervisor.backend).toBe('whpx')
+    else expect(report.hypervisor.detail).toContain('Repair the Android Emulator package')
+  })
+
   it('accepts usable AEHD when Windows reports no Hyper-V hypervisor', async () => {
     const report = await probeAndroidHost({
       platform: 'win32', environment: { SystemRoot: 'C:\\Windows' },

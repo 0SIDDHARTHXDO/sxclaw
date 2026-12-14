@@ -12,4 +12,19 @@ function verifyNode(directory) {
   if (actual !== nodeSha256) throw new Error('The extracted extension host differs from the pinned distribution.')
 }
 
-module.exports = { version, archiveSha256, verifyNode }
+// Bind the pinned web client's standard storage provider to the local
+// Electron embedder. Fail the package build if the upstream bootstrap changes.
+function wireStorage(directory) {
+  const file = join(directory, 'out/vs/code/browser/workbench/workbench.js')
+  const source = readFileSync(file, 'utf8')
+  const slot = 'secretStorageProvider:e.remoteAuthority&&!t?void 0:new PWo(i)'
+  const bound = 'secretStorageProvider:globalThis.sxclawExtensionStorage??(e.remoteAuthority&&!t?void 0:new PWo(i))'
+  const original = source.replace(bound,slot)
+  const hash = createHash('sha256').update(original).digest('hex')
+  if (hash !== '511529e9fab1aa90497bbe40642b651155d9cc0b09b97138260b826e0897dc90' || original.split(slot).length !== 2) {
+    throw Error('Review the storage provider binding for this extension host release.')
+  }
+  if (source === original) require('node:fs').writeFileSync(file,original.replace(slot,bound))
+}
+
+module.exports = { version, archiveSha256, verifyNode, wireStorage }

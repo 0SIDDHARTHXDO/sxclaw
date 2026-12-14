@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="[3.1.512801]" />
+    <PackageReference Include="Mono.Cecil" Version="[0.11.6]" GeneratePathProperty="true" ExcludeAssets="all" />
+    <None Include="$(PkgMono_Cecil)/lib/net40/Mono.Cecil.dll" Link="Mono.Cecil.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

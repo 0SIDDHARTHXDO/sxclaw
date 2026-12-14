@@ -84,8 +84,12 @@ async function requestWithRetry<T>(url: string, init: RequestInit, dependencies:
     if (signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
     if (response && (!retryable || attempt >= maxRetries)) throw httpError(response.status)
 
+    const delay = response ? retryDelay(response, attempt) : 250 * (2 ** attempt)
+    // Never turn a long Retry-After into a hung turn or timer overflow.
+    // Surface the limit immediately instead of retrying earlier than allowed.
+    if (response && delay > 15_000) throw httpError(response.status)
     try {
-      await dependencies.sleep(response ? retryDelay(response, attempt) : 250 * (2 ** attempt), signal)
+      await dependencies.sleep(delay, signal)
     } catch (error) {
       if (isAbort(error, signal)) throw new AdapterError('ABORTED', 'Provider request was aborted')
       throw new AdapterError('NETWORK_ERROR', 'Provider retry delay failed')

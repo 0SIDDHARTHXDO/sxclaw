@@ -1,3 +1,6 @@
+import { watchScalar } from './managed-watch'
+import { prepareJit, type PortableJit } from './portable-jit'
+import { prepareMixedAdapter } from './mixed-debug'
 /**
  * IDE service (Phase 8): language-server and debug-adapter sessions.
  *
@@ -21,6 +24,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { localFixes, signatureHelp } from './editor-help'
 import { createHash, randomUUID } from 'node:crypto'
 /** Normalized completion items (pure, bounded). */
 import { normalizeCompletion } from './lsp-completion'
@@ -50,8 +54,10 @@ import { commandSpec, AndroidToolError } from './android-process'
 import { FLUTTER_ADAPTER_ID, FLUTTER_ADAPTER_DAP_ID, flutterCustomRequest, flutterLaunchConfig, type FlutterCustomCommand } from './flutter-debug'
 import { stdioDapTransport } from './stdio-dap'
 import { isWindowsShim, nodeShimSpawn, resolveNodeShim } from './windows-shim'
-import { readFile, realpath, rename, stat, writeFile } from 'node:fs/promises'
-import { readdirSync, statSync } from 'node:fs'
+import { MAX_IDE_RENAME_FILES } from '@openassist/shared-contracts'
+import { commitRename, RenameFailure, sourceHash } from './rename-transaction'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { type Dirent, statSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -117,6 +123,7 @@ export class IdeServiceError extends Error {
 }
 
 export interface IdeServiceOptions {
+  readonly noteSelfWrites?: (paths: string[]) => void
   readonly getWorkspaceRoot: () => string | null
   readonly onEvent: (event: IdeEvent) => void
   /**
@@ -278,7 +285,10 @@ interface RenamePlanFile {
 }
 
 interface RenamePlan {
+  readonly isUndo?: boolean
   readonly id: string
+  readonly generation: number
+  readonly root: string
   readonly files: readonly RenamePlanFile[]
   readonly totalEdits: number
   readonly expiresAt: number
@@ -310,6 +320,8 @@ interface LspSession {
   requestsSent: number
   /** The last document version sent; didChange must increase monotonically. */
   documentVersion: number
+  fixDiagnostics: ReturnType<LspClient['diagnosticsFor']>
+  documentHash: string
   /** True while the server still has this document open (didOpen without didClose). */
   documentOpen: boolean
   readonly client: LspClient
@@ -332,6 +344,7 @@ interface LspSession {
  * handles — the client and the child process — that must never cross IPC.
  */
 interface DapSessionInternal {
+  readonly jit?:PortableJit
   readonly id: string
   readonly adapterId: string
   /** '' for an attached process: SXCLAW never learned its entry file. */
@@ -390,6 +403,8 @@ const LSP_READY_TIMEOUT_MS = 15_000
  * belongs in the session's Debug Console.
  */
 export interface DapLaunchContext {
+  readonly mixed?: boolean
+  readonly portableJit?:boolean
   readonly languageId?: string
   readonly cwd?: string
   readonly initialOutput?: readonly DapOutput[]
@@ -419,6 +434,7 @@ const DAP_ATTACH_STOP_TIMEOUT_MS = 1_200
 const STDERR_TAIL_LINES = 12
 
 export class IdeService {
+  readonly #noteSelfWrites: IdeServiceOptions['noteSelfWrites']
   readonly #getWorkspaceRoot: () => string | null
   readonly #onEvent: (event: IdeEvent) => void
   readonly #lsp = new Map<string, LspSession>()
@@ -437,13 +453,15 @@ export class IdeService {
   readonly #lspCrashCounts = new Map<string, number>()
   /** In-flight editor queries, keyed by `sessionId:requestId`, for cancellation. */
   readonly #queries = new Map<string, AbortController>()
-  /** LANG-006 rename previews, keyed by plan id; bounded by their 2-minute TTL. */
+  #renameApplying = false
+  readonly #preparingRename = new Set<string>()
   readonly #renamePlans = new Map<string, RenamePlan>()
   /** Monotonic version for documents opened only to compute a rename. */
   #extraDocumentVersion = 1
   readonly #dapCrashCounts = new Map<string, number>()
 
   constructor(options: IdeServiceOptions) {
+    this.#noteSelfWrites = options.noteSelfWrites
     this.#getWorkspaceRoot = options.getWorkspaceRoot
     this.#onEvent = options.onEvent
     this.#getChildEnv = options.getChildEnv
@@ -580,6 +598,7 @@ export class IdeService {
     if (existing !== undefined) {
       configuration?.dispose?.()
       if (!existing.documentOpen) {
+        existing.documentHash = sourceHash(text)
         existing.documentVersion += 1
         existing.client.openDocument(existing.uri, languageId, text, existing.documentVersion)
         existing.documentOpen = true
@@ -634,6 +653,8 @@ export class IdeService {
       openedDocuments: 0,
       requestsSent: 0,
       documentVersion: 1,
+      fixDiagnostics: [],
+      documentHash: createHash('sha256').update(text).digest('hex'),
       documentOpen: false,
       stderr,
       child,
@@ -658,6 +679,7 @@ export class IdeService {
 
     session.client.onDiagnostics((uri, diagnostics) => {
       if (session.closing || this.#lsp.get(id) !== session || this.#getWorkspaceRoot() !== workspaceRoot || !sameDocumentUri(uri, session.uri)) return
+      session.fixDiagnostics = diagnostics
       session.diagnostics = diagnostics.map((diagnostic) => ({
         // Store OUR canonical uri: the server may spell the same document
         // differently (`file:///c%3A/...` from tsserver on Windows), and keeping
@@ -708,6 +730,8 @@ export class IdeService {
               // Markdown first: the editor renders it as an untrusted markdown
               // string, so a fenced signature block displays as code instead of
               // literal backticks. Plaintext remains an accepted fallback.
+              signatureHelp: { signatureInformation: { parameterInformation: { labelOffsetSupport: true } } },
+              codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ['quickfix'] } }, isPreferredSupport: true },
               hover: { contentFormat: ['markdown', 'plaintext'] },
               completion: {
                 dynamicRegistration: false,
@@ -801,6 +825,8 @@ export class IdeService {
     // The version is owned HERE, not by the renderer: the service is the only
     // writer of didOpen/didChange, so its counter cannot drift from what the
     // server has seen (a hidden tab that is reopened bumps it too).
+    session.fixDiagnostics = []
+    session.documentHash = createHash('sha256').update(input.text).digest('hex')
     session.documentVersion += 1
     session.client.changeDocument(session.uri, input.text, session.documentVersion)
     session.requestsSent += 1
@@ -836,6 +862,7 @@ export class IdeService {
    */
   async disposeForWorkspaceChange(): Promise<void> {
     this.#workspaceGeneration += 1
+    this.#renamePlans.clear()
     const lsp = [...this.#lsp.values()]
     const dap = [...this.#dap.values()]
     this.#lsp.clear()
@@ -922,6 +949,26 @@ export class IdeService {
     return current
   }
 
+  async editorHelp(input: IdePosition, kind: 'codeAction' | 'signatureHelp'): Promise<IdeQueryData> {
+    const session = this.#requireLsp(input.sessionId)
+    const result: IdeQueryData = { hover: null, locations: [], symbols: [] }
+    if (!session.documentOpen || !session.capabilities[kind + 'Provider']) return result
+    const version = session.documentVersion
+    const position = { line: input.line, character: input.character }
+    const diagnostics = session.fixDiagnostics.filter(d => d.line === input.line && d.character <= input.character && (!d.end || d.end.line > input.line || d.end.character >= input.character)).slice(0, 30).map(d => {
+      const point = { line: d.line, character: d.character }
+      return { range: { start: point, end: d.end ?? point }, code: d.code, message: d.message, source: d.source ?? undefined,
+        severity: {error: 1, warning: 2, info: 3, hint: 4}[d.severity] }
+    })
+    const raw = await this.#query(session, input.requestId, signal => session.client.request('textDocument/' + kind, {
+      textDocument: { uri: session.uri },
+      ...(kind === 'signatureHelp' ? { position } : { range: diagnostics[0]?.range ?? { start: position, end: position }, context: { diagnostics, only: ['quickfix'] } })
+    }, { signal }))
+    if (!session.documentOpen || session.documentVersion !== version) return result
+    if (kind === 'signatureHelp') return { ...result, signatures: signatureHelp(raw) }
+    return { ...result, fixes: { hash: session.documentHash, actions: localFixes(raw, uri => sameDocumentUri(uri, session.uri), version) } }
+  }
+
   async references(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
     const locations = await this.#query(session, input.requestId, (signal) =>
@@ -971,6 +1018,18 @@ export class IdeService {
    * apply step refuses a hash mismatch.
    */
   async prepareRename(input: IdeRenameInput): Promise<IdeRenamePreview> {
+    if (this.#renameApplying || this.#preparingRename.has(input.sessionId)) {
+      throw new IdeServiceError('E-RENAME-BUSY', 'Wait for the current rename to finish.')
+    }
+    this.#preparingRename.add(input.sessionId)
+    try {
+      return await this.#prepareRename(input)
+    } finally {
+      this.#preparingRename.delete(input.sessionId)
+    }
+  }
+
+  async #prepareRename(input: IdeRenameInput): Promise<IdeRenamePreview> {
     const session = this.#requireLsp(input.sessionId)
     if (!session.client.supports('rename')) {
       throw new IdeServiceError(
@@ -980,10 +1039,13 @@ export class IdeService {
     }
     const root = this.#getWorkspaceRoot()
     if (root === null) throw new IdeServiceError('IDE_NO_WORKSPACE', 'Open a workspace before renaming.')
+    const generation = this.#workspaceGeneration
     // Sessions are per FILE (one server per opened file), so a rename answer only covers
     // documents the server has seen. Open the project's source files of this language
     // (bounded) for the duration of the query, then close them — the same view the
     // single-server probe had. This is what makes a cross-file rename complete.
+    const snapshots = new Map([[session.sourcePath, session.documentHash]])
+    const version = session.documentVersion
     const openedUris: string[] = []
     const languageExtensions: Readonly<Record<string, readonly string[]>> = {
       typescript: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
@@ -992,56 +1054,67 @@ export class IdeService {
     }
     const extensions = languageExtensions[session.languageId] ?? []
     const skipDirs = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', 'bin', 'obj', '.venv', 'venv', 'vendor', '.next', 'coverage', '__pycache__'])
+    let remainingBytes = 32 * 1024 * 1024
+    let incomplete = false
     const openFile = async (absolute: string): Promise<void> => {
-      if (openedUris.length >= 40 || absolute === session.sourcePath) return
+      if (absolute === session.sourcePath) return
+      if (openedUris.length >= MAX_IDE_RENAME_FILES - 1) { incomplete = true; return }
       try {
-        if ((await stat(absolute)).size > 512 * 1024) return
+        const size = (await stat(absolute)).size
+        if (size > Math.min(remainingBytes, 2 * 1024 * 1024)) { incomplete = true; return }
+        remainingBytes -= size
         const text = await readFile(absolute, 'utf8')
         const relativePath = relative(root, absolute).split(sep).join('/')
-        if (relativePath.length === 0 || relativePath.startsWith('..')) return
+        if (relativePath.length === 0 || relativePath.startsWith('../')) { incomplete = true; return }
         const uri = pathToFileUri(absolute)
         this.#extraDocumentVersion += 1
         session.client.openDocument(uri, session.languageId, text, this.#extraDocumentVersion)
+        snapshots.set(absolute, sourceHash(text))
         openedUris.push(uri)
       } catch {
-        // An unreadable sibling is skipped; the completeness gate below still protects.
+        incomplete = true
       }
     }
     if (extensions.length > 0) {
       const walk = async (directory: string, depth: number): Promise<void> => {
-        if (depth > 4 || openedUris.length >= 40) return
-        let entries: string[]
+        if (depth > 32) { incomplete = true; return }
+        let entries: Dirent[]
         try {
-          entries = readdirSync(directory)
+          entries = await readdir(directory, { withFileTypes: true })
         } catch {
+          incomplete = true
           return
         }
         for (const entry of entries) {
-          if (openedUris.length >= 40) return
-          if (skipDirs.has(entry)) continue
-          const absolutePath = resolve(directory, entry)
-          let info
-          try {
-            info = statSync(absolutePath)
-          } catch {
-            continue
-          }
-          if (info.isDirectory()) await walk(absolutePath, depth + 1)
-          else if (extensions.some((extension) => entry.toLowerCase().endsWith(extension))) await openFile(absolutePath)
+          if (incomplete) return
+          if (entry.isSymbolicLink() || skipDirs.has(entry.name)) continue
+          const absolutePath = resolve(directory, entry.name)
+          if (entry.isDirectory()) await walk(absolutePath, depth + 1)
+          else if (entry.isFile() && extensions.some(extension => entry.name.toLowerCase().endsWith(extension))) await openFile(absolutePath)
         }
       }
-      await walk(root, 0)
+      try { await walk(root, 0) } catch { incomplete = true }
     }
+    if (incomplete || generation !== this.#workspaceGeneration) {
+      for (const uri of openedUris) session.client.closeDocument(uri)
+      throw new IdeServiceError('E-RENAME-INCOMPLETE',
+        `Rename stopped before editing. Check unreadable sources, open a smaller project or retry after switching workspaces. Scan limits are ${MAX_IDE_RENAME_FILES} files, 2 MiB per sibling, 32 MiB total and 32 folder levels.`)
+    }
+    // Allow indexing the didOpen backlog before the first cross-project query.
+    // Keep hover, completion and unrelated interactive requests on their normal budget.
+    const timeoutMs = Math.min(60_000, 8_000 + 52 * openedUris.length)
     const referencePaths = new Set<string>()
     try {
-      const references = await session.client.references(session.uri, { line: input.line, character: input.character }, true)
+      const references = await this.#query(session, input.requestId, signal =>
+        session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal, timeoutMs }))
       for (const reference of references) {
         const path = this.#workspacePathFromUri(reference.uri, root)
         if (path !== null) referencePaths.add(path)
       }
-    } catch {
-      // A references failure must not block the rename; the answer itself is still
-      // validated for completeness against whatever references were available.
+    } catch (error) {
+      for (const uri of openedUris) session.client.closeDocument(uri)
+      if (error instanceof IdeServiceError) throw error
+      throw new IdeServiceError('E-RENAME-INCOMPLETE','Could not verify all references. Restart the language server and try again. Nothing was changed.')
     }
     let raw: unknown
     try {
@@ -1050,7 +1123,7 @@ export class IdeService {
           textDocument: { uri: session.uri },
           position: { line: input.line, character: input.character },
           newName: input.newName
-        }, { signal }))
+        }, { signal, timeoutMs }))
     } finally {
       for (const uri of openedUris) session.client.closeDocument(uri)
     }
@@ -1077,7 +1150,7 @@ export class IdeService {
       )
     }
     const files: RenamePlanFile[] = []
-    for (const file of normalized) {
+    const planFile = async (file: (typeof normalized)[number]): Promise<RenamePlanFile> => {
       const absolute = await this.#confinedAbsolute(root, file.path)
       let before: string
       try {
@@ -1085,25 +1158,40 @@ export class IdeService {
       } catch {
         throw new IdeServiceError('E-RENAME-INVALID', `${file.path} could not be read, so the rename was not planned.`)
       }
+      const baseHash = sourceHash(before)
+      const snapshot = snapshots.get(absolute)
+      if (snapshot !== undefined && snapshot !== baseHash) {
+        throw new IdeServiceError('E-RENAME-CONFLICT', file.path + ' changed during analysis. Save your edits and retry.')
+      }
       let next: string
       try {
         next = applyTextEdits(before, file.edits)
       } catch (error) {
         throw new IdeServiceError('E-RENAME-INVALID', error instanceof Error ? error.message : `${file.path} edits are not applicable.`)
       }
-      files.push({
+      return {
         path: file.path,
         absolute,
-        baseHash: createHash('sha256').update(before, 'utf8').digest('hex'),
+        baseHash,
         edits: file.edits,
         next,
         preview: firstChangedLinePreview(before, next)
-      })
+      }
+    }
+    for (let i = 0; i < normalized.length; i += 8) {
+      if (generation !== this.#workspaceGeneration) {
+        throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'The workspace changed during analysis.')
+      }
+      files.push(...await Promise.all(normalized.slice(i, i + 8).map(planFile)))
+    }
+    if (session.documentVersion !== version) {
+      throw new IdeServiceError('E-RENAME-CONFLICT', 'The editor changed during analysis. Save your edits and retry.')
     }
     const totalEdits = files.reduce((sum, file) => sum + file.edits.length, 0)
-    const plan: RenamePlan = { id: randomUUID(), files, totalEdits, expiresAt: Date.now() + 120_000 }
+    const plan: RenamePlan = { id: randomUUID(), root, generation, files, totalEdits, expiresAt: Date.now() + 120_000 }
+    this.#checkRenameWorkspace(plan)
     this.#pruneRenamePlans()
-    this.#renamePlans.set(plan.id, plan)
+    this.#rememberRenamePlan(plan)
     return {
       planId: plan.id,
       files: files.map((file) => ({ path: file.path, baseHash: file.baseHash, edits: [...file.edits], preview: file.preview })),
@@ -1119,52 +1207,57 @@ export class IdeService {
    * file and a rename. If a write fails anyway, already-written files are restored from
    * the verified originals and the error lists exactly what was and was not changed.
    */
-  async applyRename(planId: string): Promise<{ filesChanged: string[]; totalEdits: number }> {
+  async applyRename(planId: string): Promise<{ filesChanged: string[]; totalEdits: number; undoPlanId?: string }> {
     this.#pruneRenamePlans()
     const plan = this.#renamePlans.get(planId)
     if (plan === undefined) {
       throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'That rename preview expired. Run the rename again; nothing was changed.')
     }
-    const originals = new Map<string, string>()
-    for (const file of plan.files) {
-      const current = await readFile(file.absolute, 'utf8').catch(() => null)
-      const hash = current === null ? null : createHash('sha256').update(current, 'utf8').digest('hex')
-      if (current === null || hash !== file.baseHash) {
-        throw new IdeServiceError(
-          'E-RENAME-CONFLICT',
-          `${file.path} changed after the preview, so the rename was not applied. Review it again.`
-        )
-      }
-      originals.set(file.absolute, current)
-    }
-    const written: string[] = []
-    try {
-      for (const file of plan.files) {
-        const temporary = `${file.absolute}.sxclaw-rename-${randomUUID()}`
-        await writeFile(temporary, file.next, 'utf8')
-        await rename(temporary, file.absolute)
-        written.push(file.absolute)
-      }
-    } catch (error) {
-      const notRestored: string[] = []
-      for (const absolute of written) {
-        try {
-          await writeFile(absolute, originals.get(absolute) ?? '', 'utf8')
-        } catch {
-          notRestored.push(absolute)
-        }
-      }
-      const changed = written.map((absolute) => plan.files.find((file) => file.absolute === absolute)?.path ?? absolute)
-      const notChanged = plan.files.filter((file) => !written.includes(file.absolute)).map((file) => file.path)
-      throw new IdeServiceError(
-        'E-RENAME-PARTIAL',
-        notRestored.length === 0
-          ? `The rename failed part-way and every written file was restored. Changed then restored: ${changed.join(', ') || 'none'}. Not changed: ${notChanged.join(', ') || 'none'}.`
-          : `The rename failed part-way and ${String(notRestored.length)} file(s) could not be restored: ${notRestored.join(', ')}. Review those files.`
-      )
-    }
+    if (this.#renameApplying) throw new IdeServiceError('E-RENAME-BUSY', 'Another rename is being applied.')
+    this.#renameApplying = true
     this.#renamePlans.delete(plan.id)
-    return { filesChanged: plan.files.map((file) => file.path), totalEdits: plan.totalEdits }
+    try {
+      const originals = await commitRename(plan.files, async file => {
+        await this.#confinedAbsolute(plan.root, file.path)
+      }, () => this.#checkRenameWorkspace(plan), (...paths) => {
+        if (plan.generation === this.#workspaceGeneration) {
+          this.#noteSelfWrites?.(paths.map(path => toDisplayPath(path, plan.root)))
+        }
+      })
+      const result = { filesChanged: plan.files.map(file => file.path), totalEdits: plan.totalEdits }
+      if (plan.isUndo || plan.generation !== this.#workspaceGeneration) return result
+      // One inverse operation per workspace. The same preflight also protects undo.
+      for (const [id, entry] of this.#renamePlans) if (entry.isUndo) this.#renamePlans.delete(id)
+      const undoPlanId = randomUUID()
+      this.#rememberRenamePlan({
+        ...plan, id: undoPlanId, isUndo: true, expiresAt: Date.now() + 600_000,
+        files: plan.files.map(file => ({
+          path: file.path, absolute: file.absolute, baseHash: sourceHash(file.next),
+          next: originals.get(file.absolute)!, preview: '', edits: []
+        }))
+      })
+      return { ...result, undoPlanId }
+    } catch (error) {
+      if (error instanceof RenameFailure) throw new IdeServiceError(error.code, error.message)
+      throw error
+    } finally {
+      this.#renameApplying = false
+    }
+  }
+
+  #checkRenameWorkspace(plan: RenamePlan): void {
+    if (plan.generation !== this.#workspaceGeneration || plan.root !== this.#getWorkspaceRoot()) {
+      throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'The workspace changed. Review the rename again in the current project.')
+    }
+  }
+
+  #rememberRenamePlan(plan: RenamePlan): void {
+    // Release unclaimed source snapshots even if the user never renames again.
+    const { id, expiresAt } = plan
+    const previews = [...this.#renamePlans.values()].filter(entry => !entry.isUndo)
+    if (!plan.isUndo && previews.length >= 3) this.#renamePlans.delete(previews[0]!.id)
+    this.#renamePlans.set(id, plan)
+    setTimeout(() => this.#renamePlans.delete(id), Math.max(0, expiresAt - Date.now())).unref()
   }
 
   #pruneRenamePlans(): void {
@@ -1198,6 +1291,9 @@ export class IdeService {
     if (realRoot === null) throw new IdeServiceError('E-RENAME-OUTSIDE-WORKSPACE', 'The workspace root is not readable.')
     if (real !== realRoot && !real.startsWith(`${realRoot}${sep}`)) {
       throw new IdeServiceError('E-RENAME-OUTSIDE-WORKSPACE', `${relativePath} resolves outside the workspace.`)
+    }
+    if (real !== resolve(realRoot, ...relativePath.split('/'))) {
+      throw new IdeServiceError('E-RENAME-INVALID', relativePath + ' resolves through an alias. Rename the original source instead.')
     }
     return absolute
   }
@@ -1251,7 +1347,9 @@ export class IdeService {
     const candidates = dapServersFor(languageId, probeOptions)
     // Honour an adapter MAIN validated when it is available (the native flow
     // probes versions before choosing LLDB vs GDB); otherwise take the first.
-    const chosen = candidates.find((candidate) => candidate.id === input.adapterId && candidate.available)
+    // Mixed mode uses the same managed launch contract but owns its adapter.
+    const chosen = context.mixed ? candidates.find(candidate=>candidate.id==='netcoredbg') :
+      candidates.find((candidate) => candidate.id === input.adapterId && candidate.available)
       ?? (context.strictAdapterId === true || input.adapterId === 'lldb-dap' || input.adapterId === 'gdb' ? undefined : candidates.find((candidate) => candidate.available))
     if (chosen === undefined) {
       const first = candidates[0]
@@ -1300,7 +1398,33 @@ export class IdeService {
     let sessionOutputSink: ((text: string, category: 'stdout' | 'stderr') => void) | null = null
     let jvmLaunch: Record<string, unknown> | null = null
     let jvmClasses: string | null = null
-    if (chosen.id === 'jvm-jdi') {
+    let jit:PortableJit|undefined
+    if(context.mixed && context.portableJit){
+      const job=windowsTaskJobPath()
+      const executable=resolveExecutable('lldb-dap',probeOptions)
+      if(!job)throw Error('SXCLAW is missing task-job.exe. Repair or reinstall SXCLAW to restore the Windows task runner.')
+      if(!executable)throw Error('Install the Windows x64 LLVM debugger and put lldb-dap.exe on PATH.')
+      const probe=await probeNativeAdapter('lldb-dap',executable,launchEnvironment)
+      if(!probe.identityValid || !probe.transportVerified)throw Error(probe.note)
+      const groups=input.breakpoints.map(g=>({path:this.#confine(g.path,workspaceRoot),items:g.items}))
+      jit=await prepareJit(program,groups,assertOwned,workspaceRoot)
+      const cleanup=jit.cleanup
+      try{
+        assertOwned()
+        const adapter=spawn(job,['--stdio-argv',executable],{cwd:launchCwd,stdio:'pipe',windowsHide:true,env:launchEnvironment})
+        adapter.once('close',()=>{void cleanup()})
+        adapter.stderr.on('data',(data:Buffer)=>pushTail(stderr,data.toString('utf8')))
+        client=new DapClient(stdioDapTransport(adapter,4000),{requestTimeoutMs:60000})
+        child=adapter
+        toolchainId=null
+      }catch(error){await cleanup();throw error}
+    }else if(context.mixed){
+      const adapter=await prepareMixedAdapter(workspaceRoot,program,launchEnvironment,assertOwned)
+      adapter.stderr.on('data',(data:Buffer)=>pushTail(stderr,data.toString('utf8')))
+      client=new DapClient(stdioDapTransport(adapter,12000),{requestTimeoutMs:60000})
+      child=adapter
+      toolchainId=null
+    } else if (chosen.id === 'jvm-jdi') {
       for (const key of Object.keys(launchEnvironment)) if (/^(?:JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|CLASSPATH|JAVA_OPTS|GRADLE_OPTS)$/iu.test(key)) delete launchEnvironment[key]
       const home = launchEnvironment.JAVA_HOME
       const jdk = home ? readJdkRelease(home) : null
@@ -1424,7 +1548,8 @@ export class IdeService {
 
     const session: DapSessionInternal = {
       id,
-      adapterId: spec.dapAdapterId ?? spec.id,
+      ...(jit ? {jit} : {}),
+      adapterId: jit ? 'lldb-dap' : context.mixed ? 'windows-mixed' : spec.dapAdapterId ?? spec.id,
       program,
       state: 'starting',
       error: null,
@@ -1463,7 +1588,7 @@ export class IdeService {
 
     try {
       assertOwned()
-      const capabilities = await session.client.initialize(session.adapterId, nativeAdapter && chosen.id === 'lldb-dap' ? { sourceInitFile: false } : {})
+      const capabilities = await session.client.initialize(session.adapterId, jit || (nativeAdapter && chosen.id === 'lldb-dap') ? { sourceInitFile: false } : {})
       assertOwned()
       session.capabilities = advertisedCapabilities(capabilities)
       session.state = 'launching'
@@ -1498,7 +1623,7 @@ export class IdeService {
         stopOnEntry: input.stopOnEntry,
         ...(context.env === undefined ? {} : { env: sanitiseEnv({ ...launchEnvironment, ...context.env }) })
       })
-      const launchConfig = (context.flutterDeviceId !== undefined && (chosen.id === FLUTTER_ADAPTER_ID || chosen.id === FLUTTER_ADAPTER_DAP_ID))
+      const launchConfig = jit ? nativeLaunchConfig('lldb-dap',{program:jit.exe,args:input.args,cwd:launchCwd,stopOnEntry:false})! : (context.flutterDeviceId !== undefined && (chosen.id === FLUTTER_ADAPTER_ID || chosen.id === FLUTTER_ADAPTER_DAP_ID))
         ? flutterLaunchConfig({
             program,
             cwd: launchCwd,
@@ -1539,7 +1664,8 @@ export class IdeService {
           await configureNativeDap({ client: session.client, launch: jvmLaunch, supportsConfigurationDone: true, applyBreakpoints: async () => { await this.#applyBreakpoints(session, input.breakpoints, workspaceRoot) }, assertOwned })
         }
       } else if (nativeAdapter || chosen.id === 'debugpy' || chosen.id === 'netcoredbg' || session.adapterId === FLUTTER_ADAPTER_DAP_ID) {
-        await configureNativeDap({ client: session.client, launch: launchConfig, supportsConfigurationDone: capabilities.supportsConfigurationDoneRequest, applyBreakpoints: async () => { await this.#applyBreakpoints(session, input.breakpoints, workspaceRoot) }, assertOwned })
+        await configureNativeDap({ client: session.client, initializedTimeout:context.mixed? (jit?60000:120000):20000,
+          ...(context.mixed && !jit ? {launchTimeout:120000} : {}), launch: launchConfig, supportsConfigurationDone: capabilities.supportsConfigurationDoneRequest, applyBreakpoints: async () => { await this.#applyBreakpoints(session, input.breakpoints, workspaceRoot) }, assertOwned })
       } else {
         const launched = await withTimeout(session.client.launch(launchConfig), DAP_LAUNCH_TIMEOUT_MS)
         if (!launched.ok) throw new IdeServiceError('DAP_LAUNCH_TIMEOUT', 'The debug adapter did not complete launch within 20 seconds.')
@@ -1836,6 +1962,7 @@ export class IdeService {
       throw new IdeServiceError('DAP_NOT_LIVE', 'Breakpoints can only be changed while the debug session is live.')
     }
     const path = this.#confine(input.path, workspaceRoot)
+    if(session.jit && /\.cs$/i.test(path))throw Error('Restart the LLDB JIT session to change C# breakpoints.')
     const breakpoints = await session.client.setBreakpoints(
       path,
       input.breakpoints.map((item): DapSourceBreakpoint => ({
@@ -1870,11 +1997,30 @@ export class IdeService {
     if (!['stopped', 'running'].includes(session.state)) {
       throw new IdeServiceError('DAP_NOT_LIVE', 'The debug session is not running, so there is nothing to evaluate.')
     }
+    if(session.jit && session.stackFrames[0]?.sourcePath?.toLowerCase().endsWith('.cs')){
+      if(session.state!=='stopped'||(input.frameId!=null && input.frameId!==session.stackFrames[0]?.id))
+        throw new IdeServiceError('DAP_JIT_VALUE','Select the stopped managed frame to evaluate its locals.')
+      try {
+        return {result:watchScalar(input.expression,session.variables),type:'scalar',variablesReference:0}
+      } catch(error) {
+        throw new IdeServiceError('DAP_JIT_VALUE',error instanceof Error?error.message:'Unsupported watch.')
+      }
+    }
     return await session.client.evaluate(input.expression, input.frameId)
   }
 
   async selectFrame(input: DapFrameInput): Promise<DapSession> {
     const session = this.#requireDap(input.sessionId)
+    if(session.jit && input.frameId<0 && session.stackFrames.some(frame=>frame.id===input.frameId)){
+      session.variables=[]
+      session.scopes=[]
+      return this.#dapContract(session)
+    }
+    if(session.jit && session.stackFrames[0]?.sourcePath?.toLowerCase().endsWith('.cs')){
+      const thread=session.lastStop?.threadId
+      if(thread)session.variables=(await session.jit.stopped(thread))?.variables??[]
+      return this.#dapContract(session)
+    }
     const scopes = await session.client.scopes(input.frameId)
     session.scopes = scopes.map((scope) => ({ name: scope.name, variablesReference: scope.variablesReference }))
     const reference = input.variablesReference ?? scopes[0]?.variablesReference ?? null
@@ -1889,6 +2035,7 @@ export class IdeService {
 
   async controlDap(input: DapControl): Promise<DapSession> {
     const session = this.#requireDap(input.sessionId)
+    const managed=session.jit && session.stackFrames[0]?.sourcePath?.toLowerCase().endsWith('.cs')
 
     // Restart is a service-level operation: it ends this execution and launches a
     // fresh one from the SAME validated config. It needs no thread, and it never
@@ -1930,10 +2077,17 @@ export class IdeService {
       )
     }
 
-    switch (input.action) {
+    const managedStep=managed && (input.action==='step-over'||input.action==='step-in'||input.action==='step-out')?input.action:false
+    switch (managedStep?'continue':input.action) {
       case 'continue': {
         const previousStop = session.lastStop
-        await session.client.continue_(threadId as number)
+        if(managed)await session.jit!.resume(threadId as number,managedStep)
+        try{
+          await session.client.continue_(threadId as number)
+        }catch(error){
+          if(managedStep)await session.jit!.resume(threadId as number,false)
+          throw error
+        }
         // A fast target can stop again (or exit) before replying to continue.
         if (session.lastStop === previousStop && !dapTerminal(session)) {
           session.state = 'running'
@@ -2016,7 +2170,14 @@ export class IdeService {
     if (terminateDebuggee && session.adapterId === FLUTTER_ADAPTER_DAP_ID && !session.client.closed) {
       try { await session.client.customRequest('terminate', {}, 5_000) } catch { /* Disconnect and job disposal still own cleanup. */ }
     }
-    await session.client.disconnect({ terminateDebuggee })
+    try {
+      await session.client.disconnect({ terminateDebuggee })
+    } finally {
+      if(session.jit){
+        if(session.child?.exitCode===null && session.child.signalCode===null)session.child.kill()
+        await session.jit.cleanup()
+      }
+    }
   }
 
   /** Kill every server and adapter. Called on app quit. */
@@ -2190,9 +2351,11 @@ export class IdeService {
       // `closed`/`exited` from that old adapter must not resurrect the row in the
       // renderer (which would leave two Disconnect buttons and a stale session).
       if (!this.#dap.has(session.id) && session.closing) return
+      if(name==='process' && session.jit)session.jit.process((body as {systemProcessId?:unknown})?.systemProcessId)
       if (name === 'stopped') {
         if (session.closing || dapTerminal(session)) return
         const event = body as { readonly reason?: string; readonly threadId?: number } | undefined
+        session.jit?.resetStop()
         session.lastStop = { reason: event?.reason ?? 'unknown', threadId: event?.threadId ?? null }
         session.state = 'stopped'
         session.stackFrames = []
@@ -2268,6 +2431,8 @@ export class IdeService {
         return
       }
       if (name === 'terminated' || name === 'exited') {
+        // The adapter can outlive the target. Release the debug copy now.
+        if(session.jit)void session.jit.cleanup()
         session.sawTermination = true
         session.state = 'exited'
         this.#recordDap(session.languageId)
@@ -2314,7 +2479,7 @@ export class IdeService {
     const collected: DapSessionInternal['breakpoints'] = []
     for (const group of groups) {
       const path = this.#confine(group.path, workspaceRoot)
-      const breakpoints = await session.client.setBreakpoints(
+      const breakpoints = session.jit && /\.cs$/i.test(path) ? session.jit.bind(path,group.items) : await session.client.setBreakpoints(
         path,
         group.items.map((item): DapSourceBreakpoint => ({
           line: item.line,
@@ -2385,12 +2550,67 @@ export class IdeService {
     const threadId = session.lastStop?.threadId ?? session.threads[0]?.id
     if (threadId === undefined) return
     const stillPaused = (): boolean => this.#dap.get(session.id) === session && session.state === 'stopped' && session.lastStop === stop && !session.closing
-    const stackFrames = (await session.client.stackTrace(threadId)).map((frame) => ({
+    let raw=await session.client.stackTrace(threadId)
+    // DTE can signal a stop while the current thread is still loading symbols.
+    // Retry only a missing stack for the very same stop. Never repeat a step.
+    for(let attempt=0;session.adapterId==='windows-mixed' && !raw.length && attempt<10;attempt++){
+      if(!stillPaused())return
+      await new Promise(resolveDelay=>setTimeout(resolveDelay,100+50*attempt))
+      if(!stillPaused())return
+      raw=await session.client.stackTrace(threadId)
+    }
+    const callers:typeof session.stackFrames=[]
+    if(session.jit && raw.length && stillPaused()){
+      const env=sanitiseEnv({...this.#childEnv()})
+      const root=this.#getWorkspaceRoot()
+      const dotnet=resolveExecutable('dotnet',{env})
+      if(dotnet && root){
+        const managed=await session.jit.stack(threadId,dotnet,env)
+        if(!stillPaused())return
+        for(const frame of managed){
+          try{
+            const path=this.#confine(frame.sourcePath,root)
+            callers.push({...frame,sourcePath:toDisplayPath(path,root)})
+          }catch{ /* Never open a symbol path outside the active project. */ }
+        }
+      }
+    }
+    // A clean Windows image may expose DebugBreak as an address only.
+    // Only a validated, single-use marker for this thread identifies a managed stop.
+    if(session.jit && raw[0] && stillPaused()){
+      const managed=await session.jit.stopped(threadId)
+      if(managed && stillPaused()){
+        const root=this.#getWorkspaceRoot()
+        const parents=callers.slice(callers[0]?.name===managed.name?1:0)
+        if(root){
+          const logical=managed.asyncCallers.length ? managed.asyncCallers : (!parents.length && managed.caller ? [managed.caller] : [])
+          // The first physical frames can overlap the async chain before the first await.
+          let overlap=0
+          for(const frame of logical){
+            if(parents[overlap]?.name!==frame.name)break
+            overlap++
+          }
+          parents.splice(0,overlap,...logical.flatMap(frame=>{
+            try{
+              const path=this.#confine(frame.sourcePath,root)
+              return [{...frame,sourcePath:toDisplayPath(path,root)}]
+            }catch{return []}
+          }))
+        }
+        session.stackFrames=[{id:raw[0].id,name:managed.name,line:managed.line,column:1,sourcePath:toDisplayPath(managed.sourcePath,root??session.program)},...parents]
+        session.scopes=[]
+        session.variables=managed.variables
+        return
+      }
+    }
+    const stackFrames = raw.map((frame) => ({
       ...frame,
       sourcePath: frame.sourcePath === null ? null : toDisplayPath(frame.sourcePath, this.#getWorkspaceRoot() ?? session.program)
     }))
     if (!stillPaused()) return
     const first = stackFrames[0]
+    // Publish the frame and its locals together. A DTE stop can take
+    // multiple round trips while external session views poll this object.
     const scopes = first === undefined ? [] : await session.client.scopes(first.id)
     if (!stillPaused()) return
     const reference = scopes[0]?.variablesReference ?? null
@@ -2398,6 +2618,10 @@ export class IdeService {
       ? []
       : (await session.client.variables(reference)).map((variable) => ({ ...variable }))
     if (!stillPaused()) return
+    // Preserve native application frames, then show the managed callers at
+    // the CLR transition. Keep runtime frames available below the boundary.
+    const transition=stackFrames.findIndex((f,i)=>i>0 && (!f.sourcePath || /coreclr\.dll/iu.test(f.sourcePath)))
+    if(callers.length)stackFrames.splice(transition<0?stackFrames.length:transition,0,...callers)
     session.stackFrames = stackFrames
     session.scopes = scopes.map((scope) => ({ name: scope.name, variablesReference: scope.variablesReference }))
     session.variables = variables

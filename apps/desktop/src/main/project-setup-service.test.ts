@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hasDotnetSdk, ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
+import { dotnetRuntimeTarget, hasDotnetRuntime, hasDotnetSdk, ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
 import type { ProjectSetupPlan } from '../../../../packages/shared-contracts/src/project-setup'
 import { portableToolManifestEntrySchema, PORTABLE_TOOL_MANIFEST } from './project-setup-manifest'
 import { applyAndroidWrapperRepair, planAndroidWrapperRepair, validateAndroidGradleWrapper } from './android-gradle'
@@ -290,4 +290,20 @@ it('offers a Windows compiler for the C++20 language dialect of a calculator pro
   })
   const plan = await service.plan(f.scope(), { workspacePath: f.root })
   expect(plan.entries.find(entry => entry.language === 'cpp')).toMatchObject({action: 'download', state: 'planned'})
+})
+
+it('checks the exact runtime channel independently of a newer installed SDK', async () => {
+  const f = await fixture()
+  const target = { ecosystem: 'dotnet' as const, constraintSource: 'Demo.csproj:4', runtimeConstraint: '>=8.0' }
+  expect(dotnetRuntimeTarget([target])).toBe('8.0')
+  expect(dotnetRuntimeTarget([target, { ...target, runtimeConstraint: '>=10.0' }])).toBeNull()
+  expect(dotnetRuntimeTarget([{ ...target, constraintSource: 'global.json:2' }])).toBeNull()
+  const host = join(f.root, 'dotnet.exe')
+  for (const channel of ['11.0.0', '8.0.21']) {
+    const dir = join(f.root, 'shared', 'Microsoft.NETCore.App', channel)
+    await mkdir(dir, { recursive: true })
+    expect(hasDotnetRuntime(host, '8.0')).toBe(false)
+    await writeFile(join(dir, 'System.Private.CoreLib.dll'), '')
+  }
+  expect(hasDotnetRuntime(host, '8.0')).toBe(true)
 })

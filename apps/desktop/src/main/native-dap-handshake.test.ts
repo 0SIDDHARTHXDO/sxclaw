@@ -39,6 +39,20 @@ function scripted(options: { early?: boolean; defer?: boolean; launchFailure?: b
   return { client, commands, disposed: () => disposed }
 }
 describe('native DAP ordering with scripted protocol only (not native acceptance)', () => {
+  it('uses the dedicated cold launch deadline and issues exactly one launch', async () => {
+    const h = scripted({ defer: true })
+    await h.client.initialize('windows-mixed')
+    await configureNativeDap({
+      client: h.client,
+      launch: {},
+      launchTimeout: 120000,
+      initializedTimeout: 120000,
+      supportsConfigurationDone: true,
+      applyBreakpoints: async () => {},
+      assertOwned: () => {}
+    })
+    expect(h.commands).toEqual(['initialize', 'launch', 'configurationDone'])
+  })
   it.each([{ early: true, defer: true }, { early: false, defer: true }, { early: false, defer: false }])('retains initialized and configures before awaiting launch: %j', async (options) => {
     const h = scripted(options); const caps = await h.client.initialize('scripted')
     await configureNativeDap({ client: h.client, launch: {}, supportsConfigurationDone: caps.supportsConfigurationDoneRequest, assertOwned: () => undefined, applyBreakpoints: async () => { await h.client.setBreakpoints('main.cpp', [{ line: 3, condition: null, logMessage: null }]) } })

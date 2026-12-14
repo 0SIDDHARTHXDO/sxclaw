@@ -79,8 +79,11 @@ test('Languages opens the approved C++ setup for the current calculator project'
     const compiler = dialog.locator('.trustflow-row').filter({hasText:/WinLibs|C \/ C\+\+ \(GCC/}).first()
     await expect(compiler).toBeVisible()
     if (process.env.SXCLAW_VERIFY_CPP_INSTALL === '1') {
+      await expect(dialog.getByLabel('Continue coding during setup')).toBeChecked()
       await compiler.getByRole('checkbox').check()
       await dialog.getByRole('button',{name:'Approve selected tools'}).click()
+      await expect(dialog).toBeHidden()
+      await languages.getByRole('button',{name:'Project setup',exact:true}).first().click()
       await expect(compiler).toHaveAttribute('data-state','ready',{timeout:720_000})
       const result = await page.evaluate(() => window.desktopApi.env.languageToolchains())
       expect(result.ok && result.data.languages.find(row=>row.id==='cpp')?.state).toBe('ready')

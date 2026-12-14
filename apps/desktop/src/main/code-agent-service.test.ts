@@ -311,6 +311,38 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(adapter.requests).toHaveLength(1)
   })
 
+  it.skipIf(process.env.SXCLAW_TEST_REAL_BROWSER !== '1')('hands a verified dev URL to the IDE using a real browser and a rendered DOM check', async () => {
+    const { createServer } = await import('node:http')
+    const { BrowserWorker } = await import('@openassist/browser')
+    const server = createServer((_req, res) => {
+      res.setHeader('Content-Type', 'text/html')
+      res.end('<title>Loading</title><script>document.title="Workspace demo"</script><main>Dashboard</main>')
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Missing loopback address')
+    const url = 'http://127.0.0.1:' + address.port
+    const task = { id:'npm:dev', label:'dev server', argv:['npm','run','dev'] }
+    const stop = vi.fn()
+    const keep = vi.fn()
+    const taskService = {
+      detect: async () => ({tasks:[task],runs:[]}),
+      runUntilReady: async () => ({state:'running',runId:'web-demo',output:'Local: ' + url}),
+      stop
+    } as unknown as CodeTaskService
+    try {
+      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'demo',name:'browser_verify',args:{taskId:task.id,path:'/dashboard',showPreview:true,expect:[{kind:'title_contains',value:'Workspace demo'}]}}])
+      const {service, events} = createHarness(adapter, {}, {taskService,keepDevPreview:keep,createBrowserWorker:() => new BrowserWorker(),approvals:{request:async () => true} as unknown as ApprovalGateway})
+      service.setPermission('execute')
+      const {turnId} = service.start(startInput('Show my project dashboard'))
+      await waitFor(() => findDone(events,turnId), 100_000)
+      const result = String(adapter.requests[1]?.messages.find(m => m.role === 'tool')?.content)
+      expect(result).toContain('running in the project Preview')
+      expect(keep).toHaveBeenCalledWith('web-demo', 'http://localhost:' + address.port + '/dashboard')
+      expect(stop).not.toHaveBeenCalled()
+    } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) }
+  }, 120_000)
+
   it.each(['mismatch', 'captcha', 'navigation-error'])('does not call HTTP-only success VERIFIED after %s', async scenario => {
     const adapter = new ScriptedModelAdapter([{ kind: 'tool', id: 'browser', name: 'browser_verify', args: { url: 'http://localhost:5173', expect: [{ kind: 'title_contains', value: 'Expected app' }] } }])
     const approvals = { request: vi.fn(async () => true) } as unknown as ApprovalGateway
@@ -347,6 +379,43 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(symbols).toHaveBeenCalledWith('existing')
     expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('diagnosticsReceived')
     expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('not a clean verification result')
+  })
+
+  it.each([['', false, []], ['native',true,['cmake:build@native']], ['native',false,['cmake:build@native','cmake:test@native']]] as const)(
+    'verifies a selected project and never tests stale CMake artifacts (%s, build failure %s)', async (project, broken, expected) => {
+      const calls: string[] = []
+      const tasks = ['npm:test@other','cmake:test@native','cmake:build@native'].map(id => ({
+        id, label: id, cwd: id.split('@')[1], argv: ['command']
+      }))
+      const taskService = {
+        detect: async () => ({tasks,runs:[]}),
+        runToCompletion: async (id:string) => {
+          calls.push(id)
+          return {run:{state:broken?'failed':'passed', exitCode:broken?1:0, durationMs:12},output:'result'}
+        }
+      } as unknown as CodeTaskService
+      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'verify-project',name:'verify',args:project ? {project} : {}}])
+      const {service,events} = createHarness(adapter,{}, {taskService, approvals:{request: async () => true} as unknown as ApprovalGateway})
+      service.setPermission('execute')
+      const {turnId} = service.start(startInput('Verify changed code'))
+      await waitFor(() => findDone(events,turnId))
+      expect(calls).toEqual(expected)
+      if (!project) expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('Multiple project folders')
+      if (broken) expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('stale CTest')
+    })
+  it('blocks a changed dependency even if the root task still matches', async () => {
+    const tasks = [{id:'npm:build',label:'Build',argv:['npm','run','build'],dependsOn:['npm:prepare']},
+      {id:'npm:prepare',label:'Prepare',argv:['npm','run','prepare']}]
+    const runToCompletion = vi.fn()
+    const taskService = {detect:async () => ({tasks:structuredClone(tasks), runs:[]}),runToCompletion} as unknown as CodeTaskService
+    const adapter = new ScriptedModelAdapter([{kind:'tool',id:'graph',name:'run_task',args:{taskId:'npm:build'}}])
+    const request = vi.fn(async () => { tasks[1]!.argv = ['new-command']; return true })
+    const {service,events} = createHarness(adapter,{}, {taskService, approvals:{request} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start(startInput('Build this project'))
+    await waitFor(() => findDone(events,turnId))
+    expect(request).toHaveBeenCalled()
+    expect(runToCompletion).not.toHaveBeenCalled()
   })
 
   it('refuses a task denied by common approval even when code execute level permits it', async () => {

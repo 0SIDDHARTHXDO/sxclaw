@@ -17,6 +17,27 @@ import {
 
 const sessionId = '123e4567-e89b-12d3-a456-426614174000'
 
+it('accepts typed remote targets and rejects shell fragments, options and invalid ports', () => {
+  const valid = (remote: unknown) => codeTermCreateInputSchema.safeParse({remote}).success
+  expect(valid({kind:'ssh', target:'tester@127.0.0.1', port:2222})).toBe(true)
+  const tunnel = {kind:'ssh',target:'localhost',forward:{local:3000,remote:80}}
+  expect(valid(tunnel)).toBe(true)
+  for (const kind of ['sftp','docker','wsl']) expect(valid({...tunnel,kind})).toBe(false)
+  for (const local of [0,1023,1.2,65536]) expect(valid({...tunnel,forward:{local,remote:80}})).toBe(false)
+  expect(valid({...tunnel,forward:{...tunnel.forward,host:'example.org'}})).toBe(false)
+  expect(valid({kind:'wsl',target:'Ubuntu-24.04'})).toBe(true)
+  expect(valid({kind:'wsl',target:'--exec'})).toBe(false)
+  expect(valid({kind:'sftp', target:'dev-box'})).toBe(true)
+  expect(valid({kind:'ssh', target:'host', port:65536})).toBe(false)
+  for (const kind of ['docker','podman']) {
+    expect(valid({kind, target:'dev_container-1'})).toBe(true)
+    expect(valid({kind, target:'server',port:22})).toBe(false)
+  }
+  for (const kind of ['ssh','sftp','docker','podman']) {
+    for (const target of ['-v','host --help','a;b','user@-host','--','host\nexit']) expect(valid({kind,target})).toBe(false)
+  }
+})
+
 const shell = {
   id: 'pwsh' as const,
   label: 'PowerShell 7',

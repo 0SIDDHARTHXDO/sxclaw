@@ -1,3 +1,5 @@
+import { AndroidPackageView } from './AndroidPackageView'
+import { registerRefactors } from './editor-refactor'
 import { ProjectRepair } from './ProjectRepair'
 import { WorkspaceStart } from './WorkspaceTools'
 /**
@@ -20,7 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as MonacoNamespace from 'monaco-editor'
 import type { IdeRenamePreview } from '@openassist/shared-contracts'
 import { applyExtensionDocumentEdit, applyExtensionDocumentBatch } from './extension-document-edits'
-import { useExtensionsStore } from './extensions-store'
+import { FLUSH_EXTENSION_EDITOR, useExtensionsStore } from './extensions-store'
 import type { en } from '../locales/en'
 import { useShellStore } from '../store'
 import { useDialogFocus } from '../useDialogFocus'
@@ -43,6 +45,14 @@ import { CodeBreadcrumbs } from './CodeBreadcrumbs'
 import { CodeContextMenu, type CodeMenuItem } from './CodeContextMenu'
 import { CodeInlineAIPreview } from './CodeInlineAIPreview'
 import { useEditorDraft } from './editor-draft'
+import { WpfLayout } from './WpfLayout'
+import { NotebookPreview } from './NotebookPreview'
+import { AndroidLayout, isAndroidLayout } from './AndroidLayout'
+import { AllocationView } from './AllocationView'
+import { CompiledControls } from './CompiledControls'
+import { CounterView } from './CounterView'
+import { ProfileView } from './ProfileView'
+import { ResourceLayout } from './ResourceLayout'
 import { WinFormsLayout } from './WinFormsLayout'
 import { NewFileBuffer } from './NewFileBuffer'
 import { usePatchStore } from './patch-store'
@@ -52,6 +62,7 @@ import { mruSelect } from './tab-operations'
 import type { InlineEditSelection } from './inline-edit'
 import { baseName } from './base-name'
 import { formatBytes } from '../components/format-bytes'
+import { createEditorSaver } from './editor-save'
 import { focusedEditorPath, runEditorFile, sameWorkspace } from './run-editor-file'
 import { registerEditorBufferReader } from './editor-buffers'
 import { formatEditorModel } from './format-editor-model'
@@ -147,6 +158,20 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     busy: boolean
     error: string | null
   }>(null)
+  const [undo, setUndo] = useState<null | {
+    id: string
+    files: string[]
+    root: string
+    busy: boolean
+    error?: string
+  }>(null)
+  const undoId = undo?.id
+  useEffect(() => {
+    if (!undoId) return
+    const timer = window.setTimeout(() => setUndo(null), 600_000)
+    return () => window.clearTimeout(timer)
+  }, [undoId])
+  useEffect(() => { setUndo(null); setRename(null) }, [workspace?.path])
   const [lineCounts, setLineCounts] = useState<Readonly<Record<string, number>>>({})
   const [pendingClose, setPendingClose] = useState<string | null>(null)
   // The close-dirty and save-conflict confirms are modal — give them real focus
@@ -156,6 +181,18 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
   useDialogFocus(pendingClose !== null, () => setPendingClose(null), closeDirtyDialogRef)
   useDialogFocus(conflictPath !== null, dismissConflict, conflictDialogRef)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [replaying,setReplaying]=useState(false)
+  const [replayNotice,setReplayNotice]=useState<{path:string;message:string}|null>(null)
+  async function replayFrame(){
+    if(!activeTab)return
+    setReplaying(true)
+    setReplayNotice(null)
+    try{
+      const result=await window.desktopApi.codefs.openCapture!({path:activeTab},true)
+      setReplayNotice({path:activeTab,message:result.ok?'GPU replay completed · 1 pass':result.error.message})
+    }catch{setReplayNotice({path:activeTab,message:'Could not run RenderDoc.'})}
+    finally{setReplaying(false)}
+  }
   const [editorReady, setEditorReady] = useState(false)
   const [boundDocument, setBoundDocument] = useState<string | null>(null)
   // Bumped whenever the shared model registry changes, so the split pane
@@ -173,6 +210,9 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
   const editorRef = useRef<MonacoNamespace.editor.IStandaloneCodeEditor | null>(null)
   const secondaryEditorRef = useRef<MonacoNamespace.editor.IStandaloneCodeEditor | null>(null)
   const inlineCompletionDisposable = useRef<{ dispose(): void } | null>(null)
+  // The saved baseline is immutable. A tab switch should not materialize
+  // the full text of every other Monaco document.
+  const syncedModels = useRef(new WeakMap<MonacoNamespace.editor.ITextModel, string>())
   const modelsRef = useRef(new Map<string, MonacoNamespace.editor.ITextModel>())
   const scheduleLspChangeRef = useRef((_path: string): void => undefined)
   useEffect(() => registerEditorBufferReader((root, path) => {
@@ -219,6 +259,25 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     }).catch(() => undefined)
   }, [])
   const selectionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // A command immediately after typing must observe the new document and
+  // selection even if the normal 60 ms typing debounce has not fired yet.
+  useEffect(() => {
+    const flush = (): void => {
+      for (const [path, timer] of documentTimers.current) {
+        clearTimeout(timer)
+        documentTimers.current.delete(path)
+        const model = modelsRef.current.get(path)
+        if (model && !model.isDisposed()) publishModel(path, 'changed', model)
+      }
+      if (selectionTimer.current !== null) {
+        clearTimeout(selectionTimer.current)
+        selectionTimer.current = null
+        publishSelection()
+      }
+    }
+    window.addEventListener(FLUSH_EXTENSION_EDITOR, flush)
+    return () => window.removeEventListener(FLUSH_EXTENSION_EDITOR, flush)
+  }, [publishModel, publishSelection])
   useEffect(() => {
     const timer = setTimeout(publishSelection, 0)
     return () => clearTimeout(timer)
@@ -280,7 +339,15 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         if (model !== undefined && !model.isDisposed()) {
           const text = model.getValue()
           if (text.length > 1_048_576) error = 'The editor document exceeds 1 MB.'
-          else document = { text, languageId: model.getLanguageId(), version: model.getVersionId(), isDirty: dirtyRef.current[request.path] === true }
+          else {
+            const editors = [editorRef.current, secondaryEditorRef.current].filter(editor => editor?.getModel() === model)
+            const editor = editors.find(candidate => candidate?.hasTextFocus()) ?? editors[0]
+            const selections = editor?.getSelections()?.slice(0,100).map(selection => ({
+              anchor: { line: selection.selectionStartLineNumber - 1, character: selection.selectionStartColumn - 1 },
+              active: { line: selection.positionLineNumber - 1, character: selection.positionColumn - 1 }
+            }))
+            document = { text, languageId: model.getLanguageId(), version: model.getVersionId(), isDirty: dirtyRef.current[request.path] === true, selections }
+          }
         }
       }
       } catch (failure) { error = failure instanceof Error ? failure.message : 'The document request failed.' }
@@ -315,20 +382,29 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     }
   }, [api, loadFailed, openTabs.length, showNew])
 
+  const [queueSave] = useState(createEditorSaver)
+  const saveModel = useCallback((path: string, model: MonacoNamespace.editor.ITextModel) => {
+    const initial = useCodeStore.getState()
+    return queueSave(model, () => modelsRef.current.get(path) === model &&
+      sameWorkspace(initial, useCodeStore.getState()), value => saveFile(path, value))
+  }, [queueSave, saveFile])
+  const saveMessage = useRef(0)
   const savePath = useCallback(async (path: string): Promise<void> => {
     const state = useCodeStore.getState()
     if (state.dirty[path] !== true) return
     const model = modelsRef.current.get(path)
     if (model === undefined) return
+    const request = ++saveMessage.current
     setSaveState('saving')
-    const outcome = await saveFile(path, model.getValue())
-    if (outcome !== 'error') {
-      setSaveState(outcome === 'saved' ? 'saved' : 'idle')
-      window.setTimeout(() => setSaveState('idle'), 1_600)
-    } else {
-      setSaveState('idle')
-    }
-  }, [saveFile])
+    const outcome = await saveModel(path, model)
+    if (request !== saveMessage.current) return
+    const clean = outcome === 'saved' && !useCodeStore.getState().dirty[path] &&
+      modelsRef.current.get(path) === model && sameWorkspace(state, useCodeStore.getState())
+    setSaveState(clean ? 'saved' : 'idle')
+    if (clean) window.setTimeout(() => {
+      if (request === saveMessage.current) setSaveState('idle')
+    }, 1_600)
+  }, [saveModel])
 
   const saveActive = useCallback(async (): Promise<void> => {
     const state = useCodeStore.getState()
@@ -345,8 +421,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
       const failed: Array<{ path: string; message: string }> = []
       for (const [path, model] of [...modelsRef.current.entries()]) {
         if (useCodeStore.getState().dirty[path] !== true) continue
-        const outcome = await saveFile(path, model.getValue())
-        if (outcome === 'saved') {
+        const outcome = await saveModel(path, model)
+        if (outcome === 'saved' && !useCodeStore.getState().dirty[path]) {
           saved.push(path)
         } else {
           failed.push({
@@ -358,15 +434,15 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         }
       }
       for (const path of Object.keys(useCodeStore.getState().dirty)) {
-        if (!modelsRef.current.has(path)) {
-          failed.push({ path, message: 'The editor buffer is no longer available.' })
+        if (!failed.some(item => item.path === path)) {
+          failed.push({ path, message: modelsRef.current.has(path) ? 'The file changed while saving. Save again before closing.' : 'The editor buffer is no longer available.' })
         }
       }
       return { saved, failed }
     }
     registerCodeSaveAll(saveAll)
     return () => registerCodeSaveAll(null)
-  }, [saveFile])
+  }, [saveModel])
 
   /**
    * Priority B: format the ACTIVE buffer with a real formatter. The current (possibly
@@ -495,7 +571,10 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     const updateEditorSelection = (): void => {
       if (useCodeStore.getState().focusedGroup !== 'primary') return
       if (selectionTimer.current !== null) clearTimeout(selectionTimer.current)
-      selectionTimer.current = setTimeout(publishSelection, 60)
+      selectionTimer.current = setTimeout(() => {
+        selectionTimer.current = null
+        publishSelection()
+      }, 60)
       const selection = editor.getSelection()
       const model = editor.getModel()
       const path = activeTabRef.current
@@ -627,6 +706,38 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     }
   }
 
+  const reloadAffectedTabs = async (paths: string[], root: string): Promise<void> => {
+    const affected = new Set(paths)
+    for (const path of useCodeStore.getState().openTabs) {
+      const current = useCodeStore.getState()
+      if (current.workspace?.path !== root) return
+      if (affected.has(path)) await current.reloadFile(path)
+    }
+  }
+
+  const undoRename = async (): Promise<void> => {
+    if (!undo || undo.busy || undo.root !== workspace?.path) return
+    const { dirty } = useCodeStore.getState()
+    const blocked = undo.files.filter(path => dirty[path])
+    if (blocked.length) {
+      setUndo({ ...undo, error: text.codeRenameDirty.replace('{files}', blocked.join(', ')) })
+      return
+    }
+    setUndo({ ...undo, busy: true })
+    try {
+      const result = await window.desktopApi.ide.applyRename({ planId: undo.id })
+      if (!result.ok) {
+        useCodeStore.getState().setRunFileError(result.error.message)
+        return
+      }
+      await reloadAffectedTabs(result.data.filesChanged, undo.root)
+    } catch (caught) {
+      useCodeStore.getState().setRunFileError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setUndo(previous => previous?.id === undo.id ? null : previous)
+    }
+  }
+
   const applyRename = async (): Promise<void> => {
     const current = rename
     if (current === null || current.plan === null) return
@@ -645,8 +756,11 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
       }
       // Files changed on disk underneath the models: reload each one (all clean — a dirty
       // tab was refused above), so the editor shows the renamed code.
-      for (const path of result.data.filesChanged) await useCodeStore.getState().reloadFile(path)
       setRename(null)
+      if (!workspace || workspace.path !== useCodeStore.getState().workspace?.path) return
+      const { filesChanged, undoPlanId } = result.data
+      if (undoPlanId) setUndo({ id: undoPlanId, files: filesChanged, root: workspace.path, busy: false })
+      await reloadAffectedTabs(filesChanged, workspace.path)
     } catch (caught) {
       setRename({ ...current, busy: false, error: caught instanceof Error ? caught.message : String(caught) })
     }
@@ -665,6 +779,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     const debug = (): ReturnType<typeof useDebugStore.getState> => useDebugStore.getState()
     const cat = text.codeCmdCategoryDebug
     const actions = [
+      registerRefactors(editor, () => activeTabRef.current, message => useCodeStore.getState().setRunFileError(message),
+        KeyMod.Shift | KeyMod.Alt | KeyCode.KeyO),
       editor.addAction({
         id: 'openassist.debug.toggleBreakpoint',
         label: `${cat}: ${text.codeCmdDebugToggleBreakpoint}`,
@@ -943,6 +1059,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
           insertSpaces: vscode.insertSpaces ?? indent?.insertSpaces ?? editorSettingsRef.current.insertSpaces
         })
         created.onDidChangeContent(() => {
+          syncedModels.current.delete(created)
           if (useLintStore.getState().byPath[path] !== undefined) useLintStore.getState().clear(path)
           if (suppressChangeRef.current) {
             publishModel(path, 'changed', created)
@@ -965,15 +1082,18 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         model = created
       }
       // External change (reload) while the tab is clean: sync the model.
-      if (dirtyRef.current[path] !== true && model.getValue() !== entry.content) {
-        suppressChangeRef.current = true
-        model.setValue(entry.content)
-        suppressChangeRef.current = false
+      if (dirtyRef.current[path] !== true && syncedModels.current.get(model) !== entry.hash) {
+        if (model.getValue() !== entry.content) {
+          suppressChangeRef.current = true
+          try { model.setValue(entry.content) } finally { suppressChangeRef.current = false }
+        }
+        syncedModels.current.set(model, entry.hash)
       }
     }
 
+    const openSet = new Set(openTabs)
     for (const [path, model] of [...modelsRef.current.entries()]) {
-      if (!openTabs.includes(path)) {
+      if (!openSet.has(path)) {
         clearTimeout(autoSaveTimers.current.get(path))
         autoSaveTimers.current.delete(path)
         clearTimeout(documentTimers.current.get(path))
@@ -1288,7 +1408,16 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     const node = editor?.getDomNode()
     if (editor === null || node === null || node === undefined) return
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'F12' || event.shiftKey || event.ctrlKey || event.altKey) return
+      if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+      // The built-in TypeScript rename widget can otherwise consume F2 before
+      // the reviewed cross-file action sees it.
+      if (event.key === 'F2' && editor.hasTextFocus()) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        editor.trigger('keyboard', 'openassist.rename.symbol', null)
+        return
+      }
+      if (event.key !== 'F12') return
       const path = activeTabRef.current
       if (path === null) return
       const sessionId = lspSessionsRef.current.get(path)
@@ -1439,6 +1568,15 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
   // detached canvas (reproduced by the 100-cycle soak).
   return (
     <section className="code-editor-host" aria-label={text.codeTabsLabel}>
+      {undo && undo.root === workspace?.path && (
+        <div className="code-rename-receipt" role="status">
+          <span>{undo.error ?? text.codeRenameDone.replace('{files}', String(undo.files.length))}</span>
+          <button className="code-secondary-button" disabled={undo.busy} onClick={() => void undoRename()}>
+            {undo.busy ? text.codeRenameWorking : text.codeRenameUndo}
+          </button>
+          <button className="code-secondary-button" disabled={undo.busy} aria-label={text.codeRenameDismiss} onClick={() => setUndo(null)}>×</button>
+        </div>
+      )}
       {runFileError !== null && (
         <div className="code-run-error" role="alert">
           <span>{runFileError}</span>
@@ -1630,8 +1768,26 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
               </span>
             )}
             <div className="code-file-meta-actions">
-              {/\.designer\.cs$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
-                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Form layout</button>}
+              {/\.allocations\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Allocations</button>}
+              {/\.controls\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Compiled preview</button>}
+              {/\.counters\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Runtime counters</button>}
+              {/\.speedscope\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Thread profile</button>}
+              {isAndroidLayout(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Layout</button>}
+              {/\.ipynb$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Notebook cells</button>}
+              {/(?:\.designer\.cs|\.xaml|\.rc)$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+                aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>{/\.xaml$/iu.test(activeTab) ? 'XAML layout' : /\.rc$/iu.test(activeTab) ? 'Dialog layout' : 'Form layout'}</button>}
+              {/\.zip\.xml$/iu.test(activeTab) && <>
+                <button type="button" className="code-text-button" disabled={isDirty || replaying}
+                  title={isDirty?'Save the export first':'Use the matching ZIP to replay this frame in RenderDoc'}
+                  onClick={replayFrame}>{replaying?'Replaying…':'Replay export…'}</button>
+                {replayNotice?.path===activeTab && <span role="status">{replayNotice.message}</span>}
+              </>}
               <button
                 className="code-text-button code-save-button"
                 disabled={!isDirty || saveState === 'saving'}
@@ -1693,8 +1849,25 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
                 <h3>{activeTab && baseName(activeTab)}</h3>
                 <p>{fileError.format === 'binary' ? 'Compiled or binary file' : 'Large text file'} · {fileError.size.toLocaleString()} bytes · Read-only preview</p>
                 <p>Modified {new Date(fileError.modifiedAt).toLocaleString()}</p>
+                {fileError.archive && <AndroidPackageView key={activeTab} current={fileError} path={activeTab ?? ''} previews={fileErrors} />}
+                {fileError.gpuCapture && <section aria-label="RenderDoc capture">
+                  <h3>{fileError.gpuCapture.api} frame capture</h3>
+                  <p>RenderDoc {fileError.gpuCapture.build} · Format 0x{fileError.gpuCapture.version.toString(16)}</p>
+                  <p>Frame data · {BigInt(fileError.gpuCapture.packed).toLocaleString()} bytes stored · {BigInt(fileError.gpuCapture.original).toLocaleString()} bytes unpacked</p>
+                  {!!fileError.gpuCapture.width && <p>Thumbnail · {fileError.gpuCapture.width} × {fileError.gpuCapture.height}</p>}
+                  <p>Replay a single frame on the local GPU or open the event browser.</p>
+                  {activeTab && <button type="button" className="code-text-button" disabled={replaying} onClick={replayFrame}>{replaying?'Replaying…':'Replay once…'}</button>}
+                  {activeTab && <button type="button" className="code-text-button" onClick={async()=>{
+                    try{
+                      const result=await window.desktopApi.codefs.openCapture!({path:activeTab})
+                      setReplayNotice({path:activeTab,message:result.ok?'RenderDoc started.':result.error.message})
+                    }catch{setReplayNotice({path:activeTab,message:'Could not launch RenderDoc.'})}
+                  }}>Open in RenderDoc…</button>}
+                  {replayNotice && replayNotice.path===activeTab && <p role="status">{replayNotice.message}</p>}
+                </section>}
+                <details open={!fileError.archive && !fileError.gpuCapture}><summary>Raw preview</summary>
                 <h4>{fileError.format === 'binary' ? 'First 256 bytes · hexadecimal' : 'Beginning of file · up to 8 KiB'}</h4>
-                <pre>{fileError.sample}</pre>
+                <pre>{fileError.sample}</pre></details>
               </section>
             )}
             {activeTab !== null && file === null && typeof fileError === 'string' && (
@@ -1737,7 +1910,15 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
             />
           </div>
             {formPreview === activeTab && modelsRef.current.has(activeTab) &&
-              <WinFormsLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />}
+              (isAndroidLayout(activeTab) ? <AndroidLayout key={activeTab} path={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.allocations\.json$/iu.test(activeTab) ? <AllocationView key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.controls\.json$/iu.test(activeTab) ? <CompiledControls key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.counters\.json$/iu.test(activeTab) ? <CounterView key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.speedscope\.json$/iu.test(activeTab) ? <ProfileView key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.ipynb$/iu.test(activeTab) ? <NotebookPreview key={activeTab} path={activeTab} hash={fileCache[activeTab]?.hash} dirty={!!dirty[activeTab]} model={modelsRef.current.get(activeTab)!} />
+                : /\.xaml$/iu.test(activeTab) ? <WpfLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.rc$/iu.test(activeTab) ? <ResourceLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : <WinFormsLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />)}
             </>
           )}
           </div>
@@ -1827,13 +2008,14 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
                   id="code-rename-name"
                   className="code-inline-input"
                   autoFocus
+                  disabled={rename.busy}
                   maxLength={200}
                   value={rename.name}
                   onChange={(event) => setRename({ ...rename, name: event.target.value })}
                   onKeyDown={(event) => { if (event.key === 'Escape') setRename(null) }}
                 />
                 <div className="code-dialog-actions">
-                  <button className="code-secondary-button" onClick={() => setRename(null)}>{text.codeRenameCancel}</button>
+                  <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename(null)}>{text.codeRenameCancel}</button>
                   <button
                     className="code-primary-button"
                     disabled={rename.busy || rename.sessionId === null || rename.name.trim().length === 0}
@@ -1857,10 +2039,10 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
                   ))}
                 </ul>
                 <div className="code-dialog-actions">
-                  <button className="code-secondary-button" onClick={() => setRename({ ...rename, plan: null })}>
+                  <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename({ ...rename, plan: null })}>
                     {text.codeRenameBack}
                   </button>
-                  <button className="code-secondary-button" onClick={() => setRename(null)}>
+                  <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename(null)}>
                     {text.codeRenameCancel}
                   </button>
                   <button className="code-primary-button" disabled={rename.busy} onClick={() => void applyRename()}>

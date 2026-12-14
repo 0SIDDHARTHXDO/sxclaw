@@ -87,8 +87,18 @@ export function CodeCommandPalette({ text }: { text: LocalizedText }): React.JSX
       toggleBreakpoint: () => useCodeStore.getState().requestToggleBreakpoint(),
       clearBreakpoints: () => useDebugStore.getState().clearAllBreakpoints()
     }
-    return buildCodeCommands(text, ctx)
-  }, [text, hasWorkspace, hasActiveTab])
+    const builtins = buildCodeCommands(text, ctx)
+    if (!hasWorkspace || !supportsVsCodeExtensions(profile)) return builtins
+    return [...builtins, {
+      id: 'extensions.installLocal',
+      category: text.codeExtensions,
+      title: text.codeExtensionsInstallVsix,
+      run: () => {
+        useCodeStore.getState().setSidebarTab('extensions')
+        void useExtensionsStore.getState().installVsix()
+      }
+    }]
+  }, [text, hasWorkspace, hasActiveTab, profile])
 
   // Contributed commands are discoverable here even before their host runs; choosing one
   // activates the extension (after its permissions are approved) and executes for real.

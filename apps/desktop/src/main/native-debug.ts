@@ -165,7 +165,7 @@ function isExecutableFile(absolute: string): boolean {
 }
 
 /** Bounded CMake project discovery; build output and dependencies are skipped. */
-export function discoverNativeProjects(root: string, max = 20): string[] {
+export function discoverNativeProjects(root: string, max = 64): string[] {
   const found: string[] = []
   const walk = (directory: string, depth: number): void => {
     if (found.length >= max || depth > 4) return
@@ -191,7 +191,7 @@ export function discoverNativeProjects(root: string, max = 20): string[] {
   return found.sort((left, right) => left.localeCompare(right))
 }
 
-export async function readNativeProjects(root: string, max = 20): Promise<NativeProject[]> {
+export async function readNativeProjects(root: string, max = 64): Promise<NativeProject[]> {
   const projects: NativeProject[] = []
   for (const path of discoverNativeProjects(root, max)) {
     const directory = absoluteFromRelative(root, path)

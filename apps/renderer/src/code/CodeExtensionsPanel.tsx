@@ -193,6 +193,7 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
   const setQuery = useExtensionsStore((store) => store.setQuery)
   const search = useExtensionsStore((store) => store.search)
   const installVsix = useExtensionsStore((store) => store.installVsix)
+  const installedLocalPackage = useExtensionsStore((store) => store.installedLocalPackage)
   const setEnabled = useExtensionsStore((store) => store.setEnabled)
   const uninstall = useExtensionsStore((store) => store.uninstall)
   const updates = useExtensionsStore((store) => store.updates)
@@ -265,6 +266,7 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
           </button>
         </div>
       </header>
+      {installedLocalPackage && <p role="status" className="code-ext-install-status"><Check size={15} aria-hidden="true" />{fill(text.codeExtensionsLocalInstalled, { name: installedLocalPackage })}</p>}
       <RuntimeTools key={workspacePath} />
 
       {error !== null && (
@@ -407,7 +409,21 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
               <CodeExtensionConfiguration extension={extension} text={text} />
               {extension.active.themes.length > 0 && (
                 <div className="code-ext-themes">
-                  {extension.active.themes.map((theme) => {
+                  {extension.active.themes.length > 10 ? (
+                    <select
+                      aria-label={text.codeExtensionsUseTheme}
+                      style={{ width: '100%', minWidth: 0 }}
+                      value={extension.active.themes.some(theme => theme.id === activeThemeId) ? activeThemeId ?? '' : ''}
+                      onChange={event => {
+                        const next = event.currentTarget.value || null
+                        setActiveExtensionTheme(next)
+                        setActiveThemeId(next)
+                      }}
+                    >
+                      <option value="">{text.codeExtensionsUseTheme} · {extension.active.themes.length}</option>
+                      {extension.active.themes.map(theme => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
+                    </select>
+                  ) : extension.active.themes.map((theme) => {
                     const inUse = activeThemeId === theme.id
                     return (
                       <button

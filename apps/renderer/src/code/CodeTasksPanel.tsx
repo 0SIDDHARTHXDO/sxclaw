@@ -1,3 +1,5 @@
+import { DesktopLibraries } from './DesktopLibraries'
+import { ProjectEvaluation } from './ProjectEvaluation'
 import { ProjectRepair } from './ProjectRepair'
 /**
  * CodeTasksPanel — detected tasks + run control (PRDIDE FR-CODE-040…043).
@@ -143,8 +145,9 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         return next
       })
       if (event.run.state === 'running') setSelectedRunId(event.run.id)
+      if (event.run.state === 'passed' && event.run.taskId.startsWith('nuget:controls:')) void detect()
     })
-  }, [])
+  }, [detect])
 
   // Follow the tail of the selected run's output.
   useEffect(() => {
@@ -152,6 +155,12 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     if (element !== null) element.scrollTop = element.scrollHeight
   }, [outputByRun, selectedRunId])
 
+  const [packageQuery,searchPackages]=useState('')
+  const controls=tasks.filter(task=>task.id.startsWith('nuget:controls:')&&!task.id.startsWith('nuget:controls:review:'))
+  const matches=controls.filter(task=>[task.label,task.cwd,task.argv[2]].join(' ').toLowerCase().includes(packageQuery.trim().toLowerCase()))
+  const dirty=useCodeStore(state=>state.dirty)
+  const hasUnsavedProject=Object.keys(dirty).some(path=>/\.(?:csproj|props)$/iu.test(path))
+  const addingPackage=runs.some(r=>r.taskId.startsWith('nuget:controls:') && ['queued','running'].includes(r.state))
   const runningTasks = useMemo(() => {
     const running = new Set(runs.filter((run) => run.state === 'running').map((run) => run.taskId))
     return running
@@ -261,6 +270,26 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   return (
     <div className="code-tasks-panel">
       <div className="code-tasks-list">
+        {tasks.some(task=>task.source==='dotnet'||task.source==='cmake'||task.id.startsWith('msbuild:')) &&
+          <DesktopLibraries review={task=>{
+            setTasks(previous=>previous.some(t=>t.id===task.id)?previous:[...previous,task])
+            requestRun(task)
+          }} disabled={busy!==null||hasUnsavedProject||addingPackage}/>}
+        {controls.length>0 && <details className="sx-package-gallery">
+          <summary>Control libraries <span>NuGet</span></summary>
+          <input type="search" placeholder="Find a library or project" aria-label="Find a control library" value={packageQuery}
+            onChange={e=>searchPackages(e.target.value)}/>
+          {hasUnsavedProject && <p role="status">Save your project files before adding a package.</p>}
+          {matches.map(task=><div key={task.id}>
+            <strong>{task.argv[4]}</strong><span>{task.argv[6]}</span>
+            <small>{[task.cwd,task.argv[2]?.slice(2)].filter(Boolean).join('/')}</small>
+            <button type="button" disabled={busy!==null||hasUnsavedProject||addingPackage}
+              aria-label={'Review '+task.argv[4]+' for '+task.argv[2]?.slice(2)}
+              onClick={()=>requestRun(task)}>Review…</button>
+          </div>)}
+          {!matches.length&&<p>No matching libraries.</p>}
+          <p>Shows packages missing from this project. Check the publisher’s terms before use. Guna UI2 may require a commercial licence.</p>
+        </details>}
         <div className="code-tasks-saved" aria-label={text.codeRunConfigs}>
           <div className="code-tasks-section-head">
             <span>{text.codeRunConfigs}</span>
@@ -346,7 +375,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             <button className="code-text-button" onClick={() => void detect()}>{text.codeRefresh}</button>
           </div>
         )}
-        {tasks.map((task) => (
+        {tasks.filter(task=>!task.id.startsWith('nuget:controls:')).map((task) => (
           <div key={task.id} className="code-task-row" data-task-id={task.id} data-source={task.source} title={task.commandPreview}>
             <span className="code-task-label">{task.label}</span>
             {task.cwd !== undefined && task.cwd.length > 0 && (
@@ -440,7 +469,9 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           {dependencyRetry && <div role="status"><p>{dependencyRetry.reason}</p><button type="button" className="code-text-button" onClick={() => setDependencyReview(true)}>Review dependencies / retry</button></div>}
           {selectedRun !== undefined && taskRunReason(selectedRun, text) !== null && <p role="status">{taskRunReason(selectedRun, text)}{selectedRun.reason === 'spawn-error' ? ` ${text.codeTaskLaunchNext}` : ''}</p>}
           {selectedRun !== undefined && selectedOutput !== null && (
-            <pre className="code-tasks-output-pre">{selectedOutput}</pre>
+            selectedRun.state === 'passed' && selectedRun.taskId.startsWith('evaluate:')
+              ? <ProjectEvaluation output={selectedOutput}/>
+              : <pre className="code-tasks-output-pre">{selectedOutput}</pre>
           )}
           {selectedRun !== undefined && selectedOutput === null && (
             <p className="code-search-empty">{text.codeTasksNoOutput}</p>
@@ -519,6 +550,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         >
           <div className="code-dialog code-task-shell-dialog" role="dialog" aria-modal="true" aria-label="Approve package resolution">
             <h2 className="code-dialog-title"><ShieldAlert size={14} /> Approve package resolution</h2>
+            {pendingNetworkTask.id.startsWith('nuget:controls:')&&<p>This edits {[pendingNetworkTask.cwd,pendingNetworkTask.argv[2]?.slice(2)].filter(Boolean).join('/')} and restores packages from NuGet.org. Project targets may execute. Only continue in a project you trust.</p>}
             <p className="code-dialog-body">
               <code>{pendingNetworkTask.commandPreview}</code> may contact package registries and download dependencies. SXCLAW does not start this automatically. No download has occurred yet.
             </p>
@@ -532,7 +564,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
               <button className="code-text-button" autoFocus onClick={closeNetworkReview}>Cancel</button>
               <button
                 className="code-primary-button"
-                disabled={busy !== null}
+                disabled={busy !== null || (pendingNetworkTask.id.startsWith('nuget:controls:') && (hasUnsavedProject||addingPackage||!tasks.some(t=>t.id===pendingNetworkTask.id)))}
                 onClick={() => {
                   const task = pendingNetworkTask
                   closeNetworkReview()

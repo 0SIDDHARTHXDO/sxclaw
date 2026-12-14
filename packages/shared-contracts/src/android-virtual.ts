@@ -81,6 +81,7 @@ export const androidVirtualSystemImageSchema = z.object({
 
 export const managedEmulatorSchema = z.object({
   avd: text(64),
+  embedded: z.boolean().optional(),
   serial: text(40),
   port: z.number().int().min(5_554).max(5_682),
   phase: z.enum(['starting', 'booting', 'running', 'stopping', 'stopped', 'crashed', 'failed']),
@@ -132,12 +133,33 @@ export const androidAvdDeleteDataSchema = z.object({
 }).strict()
 
 export const androidEmulatorInputSchema = z.object({
+  embedded: z.boolean().optional(),
   avd: text(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u)
 }).strict()
 
 export const androidEmulatorStopDataSchema = z.object({
   stopped: z.boolean()
 }).strict()
+
+const emulatorApp = {
+  serial: z.string().regex(/^emulator-[0-9]{4,5}$/u),
+  packageName: z.string().max(180).regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/u)
+}
+const point = z.object({ x: z.number().int().min(0).max(16383), y: z.number().int().min(0).max(16383) }).strict()
+export const androidInteractInputSchema = z.discriminatedUnion('action', [
+  z.object({ serial: emulatorApp.serial, action: z.literal('layout'), avd: androidEmulatorInputSchema.shape.avd,
+    compiled:z.object({native:z.boolean().optional(),useBuffer:z.boolean().optional(),layout:z.string().regex(/^[a-z][a-z0-9_]{0,99}$/u),theme:z.string().regex(/^[a-zA-Z0-9_.]{0,128}$/u)}).strict().optional(),
+    xml: z.string().min(1).max(300000), wide: z.boolean(), night: z.boolean() }).strict(),
+  z.object({serial:emulatorApp.serial,action:z.literal('phone'),avd:androidEmulatorInputSchema.shape.avd,
+    command:z.enum(['home','back','recent','store','install','enter','delete'])}).strict(),
+  z.object({serial:emulatorApp.serial,action:z.literal('touch'),avd:androidEmulatorInputSchema.shape.avd,
+    start:point,end:point,width:z.number().int().positive().max(16384),height:z.number().int().positive().max(16384)}).strict(),
+  z.object({ ...emulatorApp, action:z.literal('compose'), component:z.string().max(300).regex(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}$/u) }).strict(),
+  z.object({ ...emulatorApp, action:z.literal('launch') }).strict(),
+  z.object({ ...emulatorApp, action:z.literal('gesture'), start:point, end:point,
+    width:z.number().int().positive().max(16384), height:z.number().int().positive().max(16384) }).strict()
+])
+export type AndroidInteractInput = z.infer<typeof androidInteractInputSchema>
 
 export const androidScreenshotInputSchema = z.object({
   serial: text(64)

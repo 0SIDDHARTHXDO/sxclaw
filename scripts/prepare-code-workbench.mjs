@@ -22,6 +22,7 @@ if (process.platform === 'win32') {
   try {
     execFileSync(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', cache, '-C', stage])
     distribution.verifyNode(stage)
+    distribution.wireStorage(stage)
     const output = resolve('build', 'code-workbench')
     await rm(output, {recursive: true, force: true})
     await rename(stage, output)

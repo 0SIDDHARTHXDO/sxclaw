@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -26,6 +27,21 @@ const wasmBase64 = (): Plugin => ({
 const jvmDebugSource = (): Plugin => ({
   name: 'sxclaw-jvm-debug-source',
   generateBundle() {
+    if(process.platform==='win32' && process.arch==='x64'){
+      const folder=resolve('apps/desktop/src/main/mixed-debug/StackReader')
+      execFileSync('dotnet',['publish','StackReader.csproj','-c','Release','-p:RestoreLockedMode=true','--nologo'],
+        {cwd:folder,windowsHide:true,timeout:180000})
+      const output=resolve(folder,'bin/Release/net10.0/publish')
+      const assets:Record<string,string>={}
+      for(const entry of readdirSync(output)){
+        if(/^(?:Microsoft\.[A-Za-z.]+\.dll|Mono\.Cecil\.dll|StackReader\.(?:dll|runtimeconfig\.json|deps\.json))$/u.test(entry))
+          assets[entry]=readFileSync(resolve(output,entry)).toString('base64')
+      }
+      this.emitFile({type:'asset',fileName:'mixed-debug/reader.json',source:JSON.stringify(assets)})
+    }
+    for(const file of ['MixedAdapter.cs','StartupHook.cs','SourceMap.cs','Toolbox.cs','FormDesigner.cs','SXCLAW.UI.cs']){
+      this.emitFile({type:'asset',fileName:'mixed-debug/'+file,source:readFileSync(resolve('apps/desktop/src/main/mixed-debug',file),'utf8')})
+    }
     this.emitFile({ type: 'asset', fileName: 'jvm-debug/SxclawJvmDebug.java', source: readFileSync(resolve('apps/desktop/src/main/jvm-debug/SxclawJvmDebug.java'), 'utf8') })
   }
 })
@@ -62,6 +78,7 @@ export default defineConfig({
         external: ['better-sqlite3', 'node-pty'],
         input: {
           index: resolve('apps/desktop/src/main/index.ts'),
+          'solution-worker': resolve('apps/desktop/src/main/solution-worker.ts'),
           'gateway-utility': resolve('apps/desktop/src/main/gateway-utility.ts'),
           'extension-host': resolve('apps/desktop/src/main/extension-host-entry.ts')
         }
@@ -72,7 +89,10 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@openassist/shared-contracts', 'zod'] })],
     build: {
       rollupOptions: {
-        input: resolve('apps/desktop/src/preload/index.ts'),
+        input: {
+          index: resolve('apps/desktop/src/preload/index.ts'),
+          'extension-storage': resolve('apps/desktop/src/preload/extension-storage.ts')
+        },
         output: {
           format: 'cjs',
           entryFileNames: '[name].cjs'
@@ -94,7 +114,20 @@ export default defineConfig({
         '@renderer': resolve('apps/renderer/src')
       }
     },
-    plugins: [react(), tailwindcss(), wasmBase64()],
+    plugins: [
+      {
+        name: 'sxclaw-monaco-sanitizer',
+        enforce: 'pre',
+        resolveId(source, importer) {
+          // Monaco also vendors a copy. A package override alone leaves it in the bundle.
+          if (source === './dompurify/dompurify.js' &&
+              importer?.replaceAll('\\', '/').endsWith('/monaco-editor/esm/vs/base/browser/domSanitize.js')) {
+            return resolve('node_modules/dompurify/dist/purify.es.mjs')
+          }
+        }
+      },
+      react(), tailwindcss(), wasmBase64()
+    ],
     build: {
       rollupOptions: {
         input: resolve('apps/renderer/index.html')

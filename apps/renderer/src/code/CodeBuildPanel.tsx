@@ -124,6 +124,20 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   }
 
   const running = run?.state === 'running'
+  const [cancelling, setCancelling] = useState(false)
+  const cancel = async (): Promise<void> => {
+    if (!running || cancelling) return
+    setCancelling(true)
+    try {
+      const result = await window.desktopApi.build.cancel()
+      if (!result.ok) setError(result.error.message)
+      await load()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setCancelling(false)
+    }
+  }
   const shown = viewing ?? run
   const nodes = useMemo(() => {
     if (shown === null) return []
@@ -160,8 +174,8 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
         <button type="button" className="code-primary-button" disabled={running || busy} onClick={() => void start()}>
           <Play size={11} aria-hidden="true" /> {text.codeBuildAll}
         </button>
-        <button type="button" className="code-secondary-button" disabled={!running} onClick={() => void window.desktopApi.build.cancel()}>
-          <Square size={11} aria-hidden="true" /> {text.codeBuildCancel}
+        <button type="button" className="code-secondary-button" disabled={!running || cancelling} aria-busy={cancelling} onClick={() => void cancel()}>
+          <Square size={12} aria-hidden="true" /><span>{text.codeBuildCancel}</span>
         </button>
       </div>
 

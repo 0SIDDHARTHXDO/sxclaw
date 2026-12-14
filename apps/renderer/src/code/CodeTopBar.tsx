@@ -125,7 +125,7 @@ export function CodeTopBar({ text, onPreview }: { text: LocalizedText; onPreview
           <CodeWorkspaceSwitcher text={text} />
           <span className="code-workspace-path" title={workspace?.path}>{workspace?.path}</span>
           {branch !== null && (
-            <span className="code-topbar-branch" title={text.codeGitBranchesTitle}>
+            <span className="code-topbar-branch" title={text.codeGitBranchesTitle + " · " + branch}>
               <GitBranch size={12} />
               <span>{branch}</span>
               {(ahead > 0 || behind > 0) && (

@@ -462,6 +462,11 @@ import {
   type CodeOpenFolderInput,
   type CodeUiStateInput,
   type CodeWorkspaceId,
+  remoteWorkspaceInputSchema,
+  remoteLanguageInputSchema,
+  remoteLanguageResultSchema,
+  remoteFilesInputSchema,
+  remoteFilesResultSchema,
   codeTermCreateInputSchema,
   codeTermEventSchema,
   codeTermExecInputSchema,
@@ -531,6 +536,8 @@ import {
   codeTaskEventSchema,
   codeTaskIdInputSchema,
   codeRunFileInputSchema,
+  codeNotebookInputSchema,
+  codeNotebookResultSchema,
   codeInlineCompletionResultSchema,
   codeFormatInputSchema,
   codeFormatResultSchema,
@@ -539,6 +546,7 @@ import {
   codeLintResultSchema,
   codeTaskRunIdInputSchema,
   codeTaskRunResultSchema,
+  desktopLibraryInput, desktopLibraryResult,
   codeTasksStateResultSchema,
   type CodeTaskIdInput,
   type CodeRunFileInput,
@@ -568,6 +576,7 @@ import {
   androidEmulatorInputSchema,
   androidEmulatorResultSchema,
   androidEmulatorStopResultSchema,
+  androidInteractInputSchema,
   androidScreenshotInputSchema,
   androidScreenshotResultSchema,
   androidFlutterStatusResultSchema,
@@ -581,6 +590,7 @@ import {
   type AndroidAvdCreateInput,
   type AndroidAvdDeleteInput,
   type AndroidEmulatorInput,
+  type AndroidInteractInput,
   type AndroidScreenshotInput,
   type FlutterRunInput,
   type FlutterCommandInput,
@@ -1642,6 +1652,8 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.ideCancelQuery, validated)
       return emptyOkResultSchema.parse(response)
     },
+    signature: async (input: IdePosition) => ideQueryResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.ideSignature, idePositionSchema.parse(input))),
+    fixes: async (input: IdePosition) => ideQueryResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.ideFixes, idePositionSchema.parse(input))),
     hover: async (input: IdePosition) => {
       const validated = idePositionSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.ideHover, validated)
@@ -1716,6 +1728,9 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeListDir, validated)
       return codeFsListResultSchema.parse(response)
     },
+    openCapture: async (input: CodeFsPathInput,replayOnce=false) => buildRevealResultSchema.parse(
+      await ipcRenderer.invoke(IPC_CHANNELS.codeOpenCapture, {file:codeFsPathInputSchema.parse(input),replayOnce})
+    ),
     inspectFile: async (input: CodeFsPathInput) => codeInspectResultSchema.parse(
       await ipcRenderer.invoke(IPC_CHANNELS.codeInspectFile, codeFsPathInputSchema.parse(input))
     ),
@@ -1773,6 +1788,7 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeMoveEntry, validated)
       return codeFsEntryMutationResultSchema.parse(response)
     },
+    cancelPanelSearch: async () => emptyOkResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.codeCancelPanelSearch)),
     searchText: async (input: CodeFsSearchInput) => {
       const validated = codeFsSearchInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeSearchText, validated)
@@ -1804,6 +1820,14 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeTermListState)
       return codeTermStateResultSchema.parse(response)
     },
+    remoteWorkspace: async (input:ReturnType<typeof remoteWorkspaceInputSchema.parse>)=>
+      (await ipcRenderer.invoke(IPC_CHANNELS.remoteWorkspace,remoteWorkspaceInputSchema.parse(input)))===true,
+    remoteLanguage: async (input: ReturnType<typeof remoteLanguageInputSchema.parse>) => remoteLanguageResultSchema.parse(
+      await ipcRenderer.invoke(IPC_CHANNELS.remoteLanguage, remoteLanguageInputSchema.parse(input))
+    ),
+    remoteFiles: async (input:ReturnType<typeof remoteFilesInputSchema.parse>) => remoteFilesResultSchema.parse(
+      await ipcRenderer.invoke(IPC_CHANNELS.remoteFiles,remoteFilesInputSchema.parse(input))
+    ),
     create: async (input: CodeTermCreateInput) => {
       const validated = codeTermCreateInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeTermCreate, validated)
@@ -2154,6 +2178,13 @@ const desktopApi: DesktopApi = Object.freeze({
     }
   }),
   codetasks: Object.freeze({
+    desktopLibraries:async(input:ReturnType<typeof desktopLibraryInput.parse>)=>
+      desktopLibraryResult.parse(await ipcRenderer.invoke(IPC_CHANNELS.desktopLibraries,desktopLibraryInput.parse(input))),
+    controlPreview:async(command:string[])=>{
+      const result:unknown=await ipcRenderer.invoke(IPC_CHANNELS.controlPreview,command)
+      if(typeof result!=='string'||result.length>2200100)throw Error('Invalid control response.')
+      return result
+    },
     getState: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeTasksState)
       return codeTasksStateResultSchema.parse(response)
@@ -2166,6 +2197,10 @@ const desktopApi: DesktopApi = Object.freeze({
       const validated = codeTaskIdInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeTaskRun, validated)
       return codeTaskRunResultSchema.parse(response)
+    },
+    notebook: async (input: ReturnType<typeof codeNotebookInputSchema.parse>) => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codeNotebook, codeNotebookInputSchema.parse(input))
+      return codeNotebookResultSchema.parse(result)
     },
     runFile: async (input: CodeRunFileInput) => {
       const validated = codeRunFileInputSchema.parse(input)
@@ -2271,6 +2306,10 @@ const desktopApi: DesktopApi = Object.freeze({
       const validated = androidEmulatorInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidEmulatorRestart, validated)
       return androidEmulatorResultSchema.parse(response)
+    },
+    interact: async (input: AndroidInteractInput) => {
+      const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidInteract, androidInteractInputSchema.parse(input))
+      return androidScreenshotResultSchema.parse(response)
     },
     screenshot: async (input: AndroidScreenshotInput) => {
       const validated = androidScreenshotInputSchema.parse(input)
