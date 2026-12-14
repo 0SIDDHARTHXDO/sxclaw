@@ -1,6 +1,6 @@
 import { PrivacyNotice } from './PrivacyNotice'
 import { BrandMark } from './BrandMark'
-import type { AuthCredentials, AuthNotice } from '@openassist/shared-contracts'
+import { allowsSignupEmail, type AuthCredentials, type AuthNotice } from '@openassist/shared-contracts'
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -72,7 +72,7 @@ export function AuthGate({ children }: { children: React.ReactNode }): React.JSX
   }
 
   if (status?.state === 'signed-in') {
-    return <OnboardingGate auth={status}>{children}</OnboardingGate>
+    return <OnboardingGate key={status.user.id} auth={status}>{children}</OnboardingGate>
   }
 
   if (bypassOffline) {
@@ -165,6 +165,11 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
     const trimmed = email.trim()
     if (!EMAIL_PATTERN.test(trimmed)) {
       setError(text.authInvalidEmail)
+      return
+    }
+
+    if (mode === 'sign-up' && !allowsSignupEmail(trimmed)) {
+      showFailure('signup-email-restricted')
       return
     }
 
@@ -304,7 +309,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
           type="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@example.com"
+          placeholder={mode === 'sign-up' ? 'you@gmail.com' : 'you@example.com'}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={busy}

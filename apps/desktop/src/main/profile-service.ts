@@ -41,11 +41,12 @@ export class ProfileService {
    * default seeds `displayName` from the signed-in name/email when available so
    * a freshly signed-in user is not greeted by a blank field.
    */
-  get(defaults?: { readonly displayName?: string | null }): UserProfileResult {
+  get(defaults?: { readonly displayName?: string | null; readonly signup?: boolean }): UserProfileResult {
     try {
+      const ownerId = this.#getCurrentUserId()
       const stored = this.#database.settings.get(this.#key(), userProfileSchema)
       if (stored !== undefined) {
-        return userProfileResultSchema.parse({ ok: true, data: stored })
+        return userProfileResultSchema.parse({ ok: true, data: stored, ownerId, offerSetup: false })
       }
       const seededName = defaults?.displayName?.trim()
       const profile: UserProfile = {
@@ -56,7 +57,7 @@ export class ProfileService {
         accent: 'volt',
         onboardingComplete: false
       }
-      return userProfileResultSchema.parse({ ok: true, data: profile })
+      return userProfileResultSchema.parse({ ok: true, data: profile, ownerId, offerSetup: !!defaults?.signup && !!ownerId })
     } catch {
       return {
         ok: false,
@@ -78,12 +79,16 @@ export class ProfileService {
         error: { code: 'E-PROFILE-INVALID', message: 'The profile update is invalid.' }
       }
     }
+    const { expectedUserId, ...patch } = parsed.data
+    if (expectedUserId !== undefined && expectedUserId !== this.#getCurrentUserId()) {
+      return { ok: false, error: { code: 'E-PROFILE-ACCOUNT', message: 'Account changed. Reopen Profile before saving.' } }
+    }
     const current = this.get(defaults)
     if (!current.ok) return current
     try {
-      const updated = userProfileSchema.parse({ ...current.data, ...parsed.data })
+      const updated = userProfileSchema.parse({ ...current.data, ...patch })
       this.#database.settings.set(this.#key(), updated)
-      return userProfileResultSchema.parse({ ok: true, data: updated })
+      return userProfileResultSchema.parse({ ok: true, data: updated, ownerId: current.ownerId, offerSetup: false })
     } catch {
       return {
         ok: false,

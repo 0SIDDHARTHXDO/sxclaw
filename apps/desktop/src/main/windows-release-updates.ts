@@ -1,6 +1,7 @@
 import { releaseAsset } from './windows-release-asset'
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { app, shell } from 'electron'
 import updaterPackage from 'electron-updater'
 import type { UpdateCheckResult } from '@openassist/shared-contracts'
@@ -68,6 +69,16 @@ export class WindowsReleaseUpdates {
     if (!this.state.version) this.state.version = app.getVersion()
     if (!app.isPackaged || process.platform !== 'win32') return {
       ok: false, error: { code: 'E-UPDATE-PLATFORM', message: 'Install the Windows release to check for updates.' }
+    }
+    // A Store install must never replace itself with the website's NSIS installer.
+    // The unpacked validation payload has no Windows package identity yet.
+    if (process.windowsStore || (process.resourcesPath && existsSync(join(process.resourcesPath, 'sxclaw-local-msix.json')))) {
+      return { ok: true, data: {
+        phase: 'idle', version: this.state.version, upToDate: false,
+        message: process.windowsStore
+          ? 'Microsoft Store manages updates for Store installations.'
+          : 'EXE updates are disabled in this local MSIX validation build.'
+      } }
     }
     if (action === 'check') {
       this.checking ??= this.check().finally(() => { this.checking = undefined })

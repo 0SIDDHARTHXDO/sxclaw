@@ -50,6 +50,10 @@ export function readAuthReturn(href) {
 
   const rawError = pick('error_code') ?? pick('error')
   if (rawError !== null || pick('error_description') !== null) {
+    // Turn the hook rejection into a fixed code. Never forward URL-supplied prose.
+    if (flow === 'google' && pick('error_description')?.startsWith('SXCLAW signup requires ')) {
+      return { kind: 'error', flow, errorCode: 'signup_email_restricted' }
+    }
     const errorCode = rawError !== null && ERROR_CODE_PATTERN.test(rawError) ? rawError : 'unknown'
     return { kind: 'error', flow, errorCode }
   }
@@ -88,6 +92,10 @@ export function appLinkFor(result) {
 export const PASSWORD_UPDATED_LINK = `${APP_CALLBACK}?flow=password_updated`
 
 const ERROR_COPY = {
+  signup_email_restricted: {
+    title: 'Choose a personal account',
+    body: 'For a new account, choose a personal @gmail.com address in Google or sign up in SXCLAW with an @outlook.com, @hotmail.com, @live.com or @msn.com address. Use your address without a +tag.'
+  },
   access_denied: {
     title: 'Sign-in was cancelled',
     body: 'Google sign-in was cancelled before it finished. Go back to SXCLAW and try again whenever you’re ready.'

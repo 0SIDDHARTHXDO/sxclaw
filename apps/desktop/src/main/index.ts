@@ -7955,7 +7955,7 @@ function registerIpcHandlers(
 
   handle(
     IPC_CHANNELS.profileGet,
-    (): UserProfileResult => profile.get({ displayName: auth.currentDisplayName() })
+    (): UserProfileResult => profile.get({ displayName: auth.currentDisplayName(), signup: auth.isSignupSession() })
   )
   handle(
     IPC_CHANNELS.profileUpdate,

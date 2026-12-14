@@ -177,6 +177,7 @@ describe('AuthService', () => {
     const { service } = createService(fetchImpl, { siteUrl: SITE, loopbackPort: 47832 })
     await service.signInWithGoogle()
     await expect(service.handleLoopbackDelivery({ flow: 'google', code: 'auth-code-9', error: null })).resolves.toBe('signed-in')
+    expect(service.isSignupSession()).toBe(false)
     expect(requests).toHaveLength(1)
     expect(requests[0]?.body).toEqual({ auth_code: 'auth-code-9', code_verifier: FIXED_PKCE.verifier })
     expect(service.status()).toEqual({ ok: true, data: { state: 'signed-in', user: signedInUser } })
@@ -278,9 +279,10 @@ describe('AuthService', () => {
       () => jsonResponse(sessionPayload)
     )
     const { service } = createService(fetchImpl, { generatePkce: countingPkce() })
-    await service.signUpWithPassword('person@example.com', 'brand-new-pw') // verifier-1 (signup)
+    await service.signUpWithPassword('person@gmail.com', 'brand-new-pw') // verifier-1 (signup)
     await service.signInWithGoogle() // verifier-2 (google)
     await service.handleDeepLink('axiom://auth-callback?flow=signup&code=email-code')
+    expect(service.isSignupSession()).toBe(true)
     expect(requests[1]?.body).toEqual({ auth_code: 'email-code', code_verifier: 'verifier-1' })
     expect(service.status()).toEqual({ ok: true, data: { state: 'signed-in', user: signedInUser } })
   })
@@ -355,12 +357,46 @@ describe('AuthService', () => {
     expect(bodyResult.ok ? null : bodyResult.error.code).toBe('email-not-confirmed')
   })
 
+  it('rejects unsupported addresses before either signup method sends mail or starts a session', async () => {
+    const { fetchImpl, requests } = scriptedFetch()
+    const { service } = createService(fetchImpl)
+    for (const method of ['link', 'code'] as const) {
+      for (const email of [
+        'a@example.com', 'a@temp-mail.org', 'a@gmail.com.evil.net', 'a@sub.gmail.com',
+        'a@notgmail.com', 'a@gmaіl.com', 'a@outlook.com.', 'a@b@gmail.com', '@msn.com',
+        'a+1@gmail.com', 'a+2@outlook.com', 'a..b@live.com', 'a b@hotmail.com'
+      ]) {
+        expect(await service.signUpWithPassword(email, 'brand-new-pw', 'Casey', method))
+          .toMatchObject({ ok: false, error: { code: 'signup-email-restricted' } })
+      }
+    }
+    expect(requests).toHaveLength(0)
+    expect(service.status()).toEqual({ ok: true, data: { state: 'signed-out' } })
+  })
+
+  it.each(['GMAIL.COM', 'Outlook.com', 'hotmail.com', 'live.com', 'msn.com'])(
+    'accepts an exact %s signup and trims surrounding whitespace', async domain => {
+      const { fetchImpl, requests } = scriptedFetch(() => jsonResponse({ id: 'user-2' }))
+      const { service } = createService(fetchImpl)
+      const email = 'first.last@' + domain
+      expect((await service.signUpWithPassword('  ' + email + ' ', 'brand-new-pw')).ok).toBe(true)
+      expect(requests[0]?.body).toMatchObject({ email })
+    }
+  )
+
+  it('explains a rejected Google signup without reporting a cancelled login', async () => {
+    const { service } = createService()
+    await service.signInWithGoogle()
+    await service.handleDeepLink('axiom://auth-callback?flow=google&error=signup_email_restricted')
+    expect(service.status()).toEqual({ ok: true, data: { state: 'signed-out', notice: 'signup-email-restricted' } })
+  })
+
   it('treats a sign-up with no session as success needing email confirmation', async () => {
     const fetchImpl = (async () =>
       jsonResponse({ id: 'user-2', email: 'new@example.com' })) as unknown as typeof fetch
     const { service, secretStore } = createService(fetchImpl)
 
-    const result = await service.signUpWithPassword('new@example.com', 'brand-new-pw')
+    const result = await service.signUpWithPassword('new@gmail.com', 'brand-new-pw')
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.data.state).toBe('signed-out')
@@ -374,21 +410,21 @@ describe('AuthService', () => {
     // Supabase returns this exact shape when its email backend can't send.
     const byMessage = createService((async () =>
       jsonResponse({ code: 'unexpected_failure', message: 'Error sending confirmation email' }, 500)) as unknown as typeof fetch)
-    const result = await byMessage.service.signUpWithPassword('new@example.com', 'brand-new-pw')
+    const result = await byMessage.service.signUpWithPassword('new@gmail.com', 'brand-new-pw')
     expect(result.ok ? null : result.error.code).toBe('email-send-failed')
     expect(byMessage.service.status()).toEqual({ ok: true, data: { state: 'signed-out' } })
 
     // Newer builds send an explicit code instead of only the message.
     const byCode = createService((async () =>
       jsonResponse({ code: 'error_sending_confirmation_email', message: 'x' }, 500)) as unknown as typeof fetch)
-    const codeResult = await byCode.service.signUpWithPassword('new@example.com', 'brand-new-pw')
+    const codeResult = await byCode.service.signUpWithPassword('new@gmail.com', 'brand-new-pw')
     expect(codeResult.ok ? null : codeResult.error.code).toBe('email-send-failed')
   })
 
   it.each(['code', 'link'] as const)('sends the chosen %s method and username in signup metadata', async method => {
     const { fetchImpl, requests } = scriptedFetch(() => jsonResponse({ id: 'new-user' }))
     const { service } = createService(fetchImpl)
-    await service.signUpWithPassword('person@example.com', 'example-password', 'Casey', method)
+    await service.signUpWithPassword('person@gmail.com', 'example-password', 'Casey', method)
     expect(requests[0]?.body).toMatchObject({ data: { full_name: 'Casey', signup_method: method } })
   })
 
@@ -399,7 +435,7 @@ describe('AuthService', () => {
       () => jsonResponse(sessionPayload)
     )
     const { service } = createService(fetchImpl, { siteUrl: SITE, googleReturnOrigin: SITE, navigationTicket: ticket, loopbackPort: 32009 })
-    await service.signUpWithPassword('person@example.com', 'brand-new-pw', 'Casey', 'link')
+    await service.signUpWithPassword('person@gmail.com', 'brand-new-pw', 'Casey', 'link')
     const link = new URL(new URL(requests[0]!.url).searchParams.get('redirect_to')!)
     expect(link.origin + link.pathname).toBe(SITE + '/auth/callback/')
     expect(Object.fromEntries(link.searchParams)).toEqual({ flow:'signup', port:'32009', ticket })
@@ -414,7 +450,7 @@ describe('AuthService', () => {
     )
     const { service } = createService(fetchImpl, { siteUrl: SITE })
 
-    const result = await service.signUpWithPassword('person@example.com', 'brand-new-pw')
+    const result = await service.signUpWithPassword('person@gmail.com', 'brand-new-pw')
     expect(result.ok && result.notice !== undefined).toBe(true)
     const signup = new URL(requests[0]?.url ?? '')
     expect(signup.origin + signup.pathname).toBe('https://example.supabase.co/auth/v1/signup')
@@ -560,7 +596,7 @@ describe('AuthService', () => {
   it('surfaces the gateway `message` field for other failures', async () => {
     const fetchImpl = (async () => jsonResponse({ message: 'Service temporarily unavailable' }, 503)) as unknown as typeof fetch
     const { service } = createService(fetchImpl)
-    const result = await service.signUpWithPassword('new@example.com', 'brand-new-pw')
+    const result = await service.signUpWithPassword('new@gmail.com', 'brand-new-pw')
     expect(result).toEqual({ ok: false, error: { code: 'http-503', message: 'Service temporarily unavailable' } })
   })
 
@@ -576,6 +612,7 @@ describe('AuthService', () => {
       const { service, secretStore, onStatusChange } = createService(fetchImpl)
 
       const result = await service.verifyEmailOtp('person@example.com', '123456')
+      expect(service.isSignupSession()).toBe(true)
       expect(result).toEqual({ ok: true, data: { state: 'signed-in', user: signedInUser } })
       expect(requests).toHaveLength(1)
       expect(requests[0]?.url).toBe('https://example.supabase.co/auth/v1/verify')

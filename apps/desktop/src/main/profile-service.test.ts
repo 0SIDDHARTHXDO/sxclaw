@@ -41,6 +41,35 @@ function dataOf(result: UserProfileResult): UserProfile {
 }
 
 describe('ProfileService', () => {
+  it('offers setup only for an explicit new registration with no local profile', () => {
+    const { db, store } = makeDb()
+    const svc = new ProfileService(db, () => 'account-1')
+    expect(svc.get({ displayName: 'Google account', signup: false })).toMatchObject({
+      ok: true, ownerId: 'account-1', offerSetup: false, data: { displayName: 'Google account' }
+    })
+    expect(svc.get({ signup: true })).toMatchObject({ ok: true, offerSetup: true })
+    expect(store.size).toBe(0)
+    svc.update({ displayName: 'My saved name', headline: 'My role', expectedUserId: 'account-1' })
+    const saved = [...store]
+    expect(svc.get({ displayName: 'Provider name', signup: true })).toMatchObject({
+      ok: true, offerSetup: false, data: { displayName: 'My saved name', headline: 'My role' }
+    })
+    expect([...store]).toEqual(saved)
+  })
+
+  it('never applies an old profile form after account switch or sign-out', () => {
+    const { db, store } = makeDb()
+    let owner: string | null = 'first'
+    const svc = new ProfileService(db, () => owner)
+    svc.update({ displayName: 'Original' })
+    const before = [...store]
+    for (owner of ['second', null]) {
+      expect(svc.update({ displayName: 'Stale edit', expectedUserId: 'first' }))
+        .toMatchObject({ ok: false, error: { code: 'E-PROFILE-ACCOUNT' } })
+    }
+    expect([...store]).toEqual(before)
+  })
+
   it('materialises a complete default profile on first read without persisting', () => {
     const { db, store } = makeDb()
     const profile = dataOf(new ProfileService(db, () => 'u1').get())

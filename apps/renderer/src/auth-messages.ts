@@ -19,6 +19,7 @@ const ERROR_KEYS: Readonly<Record<string, LocaleKey>> = {
   'otp-expired': 'authErrOtpExpired',
   'email-in-use': 'authErrEmailInUse',
   'invalid-email': 'authInvalidEmail',
+  'signup-email-restricted': 'authSignupEmailRestricted',
   'same-email': 'authErrSameEmail',
   'email-not-allowed': 'authErrEmailNotAllowed',
   'email-send-failed': 'authErrEmailSend',
@@ -55,6 +56,7 @@ const NOTICE_KEYS: Readonly<Record<AuthNotice, LocaleKey>> = {
   'link-invalid': 'authNoticeLinkInvalid',
   'google-cancelled': 'authNoticeGoogleCancelled',
   'google-failed': 'authNoticeGoogleFailed',
+  'signup-email-restricted': 'authSignupEmailRestricted',
   'session-expired': 'authErrSessionExpired'
 }
 
@@ -68,6 +70,7 @@ const NOTICE_TONES: Readonly<Record<AuthNotice, NoticeTone>> = {
   'link-invalid': 'warning',
   'google-cancelled': 'info',
   'google-failed': 'warning',
+  'signup-email-restricted': 'warning',
   'session-expired': 'warning'
 }
 

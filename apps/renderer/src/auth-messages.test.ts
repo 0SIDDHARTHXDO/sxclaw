@@ -6,6 +6,7 @@ import { hi } from './locales/hi'
 
 // Every code the main-process AuthService can emit (see FAILURE_MESSAGES there).
 const MAIN_PROCESS_CODES = [
+  'signup-email-restricted',
   'invalid-credentials', 'email-not-confirmed', 'rate-limited', 'weak-password', 'email-in-use',
   'invalid-email', 'same-email', 'email-not-allowed', 'email-send-failed', 'signup-disabled', 'invalid-api-key',
   'session-expired', 'not-signed-in', 'reset-unavailable', 'network', 'not-configured', 'invalid-input'

@@ -15,6 +15,11 @@ import { assertPublishableKey, supabaseOrigin } from './build.mjs'
 const SITE = 'https://sidhuop.dpdns.org'
 
 describe('readAuthReturn / appLinkFor — the callback page', () => {
+  it('explains the signup policy without relaying raw provider text to the desktop', () => {
+    const result = readAuthReturn(`${SITE}/auth/callback?flow=google#error=access_denied&error_description=SXCLAW+signup+requires+private-text`)
+    expect(describeReturn(result).body).toContain('@gmail.com')
+    expect(appLinkFor(result)).toBe('axiom://auth-callback?flow=google&error=signup_email_restricted')
+  })
   it('hands a Google PKCE code to the app with only the code and our flow name', () => {
     const result = readAuthReturn(`${SITE}/auth/callback?flow=google&code=6f1c2a5e-8f0e-4bd8-9a31-2c1b7e9d0a11`)
     expect(result).toEqual({ kind: 'code', flow: 'google', code: '6f1c2a5e-8f0e-4bd8-9a31-2c1b7e9d0a11' })

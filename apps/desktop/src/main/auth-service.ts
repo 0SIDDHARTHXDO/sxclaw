@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { shell } from 'electron'
 import {
+  allowsSignupEmail,
   authStatusResultSchema,
   authUserSchema,
   type AuthActionResult,
@@ -131,6 +132,7 @@ const FAILURE_MESSAGES: Readonly<Record<string, string>> = {
   'weak-password': 'Choose a stronger password.',
   'email-in-use': 'That email address is already used by another account.',
   'invalid-email': 'Enter a valid email address.',
+  'signup-email-restricted': 'Use a gmail.com, outlook.com, hotmail.com, live.com or msn.com address without a +tag.',
   'same-email': 'That is already your email address.',
   'email-not-allowed': 'Emails to this address are not allowed by the sign-in service yet.',
   'email-send-failed': 'The sign-in service could not send your confirmation email. This is a service setup problem, not your password.',
@@ -219,6 +221,7 @@ export class AuthService {
   #access: { readonly token: string; readonly expiresAt: number } | undefined
   #refreshing: Promise<RefreshOutcome> | undefined
   #status: AuthStatus = { state: 'signed-out' }
+  #signupUserId: string | null = null
 
   constructor(options: AuthServiceOptions) {
     this.#database = options.database
@@ -249,6 +252,12 @@ export class AuthService {
    * per-account data (e.g. the local profile) without exposing tokens. */
   currentUserId(): string | null {
     return this.#status.state === 'signed-in' ? this.#status.user.id : null
+  }
+
+  // A missing local profile on a new PC does not imply a new Supabase account.
+  // Only explicit email registration events open the optional profile form.
+  isSignupSession(): boolean {
+    return this.#signupUserId !== null && this.#signupUserId === this.currentUserId()
   }
 
   /** The signed-in account's display name/email, for seeding a new profile. */
@@ -399,7 +408,7 @@ export class AuthService {
       this.#pending.delete(kind)
       try {
         await this.#persistSession(session)
-        this.#setSignedIn(session)
+        this.#setSignedIn(session, kind === 'signup')
       } catch {
         this.#setStatus({ state: 'signed-out' })
         return 'handled'
@@ -471,12 +480,13 @@ export class AuthService {
    */
   async signUpWithPassword(email: string, password: string, username?: string, signupMethod?: 'link' | 'code'): Promise<AuthPasswordResult> {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
+    if (!allowsSignupEmail(email)) return { ok: false, error: failure('signup-email-restricted') }
     this.#setStatus({ state: 'connecting' })
     const { verifier, challenge } = this.#generatePkce()
     let response: Response
     try {
       response = await this.#post(`/signup?redirect_to=${encodeURIComponent(this.#callbackUrl('signup'))}`, {
-        email,
+        email: email.trim(),
         password,
         ...(username || signupMethod ? { data: { full_name: username, signup_method: signupMethod ?? 'link' } } : {}),
         code_challenge: challenge,
@@ -494,7 +504,7 @@ export class AuthService {
     // Session present => auto-confirm is on; sign the user straight in.
     if (isSession(payload)) {
       await this.#persistSession(payload)
-      this.#setSignedIn(payload)
+      this.#setSignedIn(payload, true)
       return { ok: true, data: { state: 'signed-in', user: toAuthUser(payload.user) } }
     }
     // No session => Supabase sent a confirmation email. Stay signed-out.
@@ -581,7 +591,7 @@ export class AuthService {
       return { ok: false, error: failure('invalid-otp') }
     }
     await this.#persistSession(session)
-    this.#setSignedIn(session)
+    this.#setSignedIn(session, true)
     return { ok: true, data: { state: 'signed-in', user: toAuthUser(session.user) } }
   }
 
@@ -726,7 +736,9 @@ export class AuthService {
       if (!this.#pending.has('google')) return 'ignored'
       this.#cancelGoogle()
       if (this.#status.state === 'connecting') {
-        this.#setStatus({ state: 'signed-out', notice: errorCode === 'access_denied' ? 'google-cancelled' : 'google-failed' })
+        const notice = errorCode === 'signup_email_restricted' ? 'signup-email-restricted'
+          : errorCode === 'access_denied' ? 'google-cancelled' : 'google-failed'
+        this.#setStatus({ state: 'signed-out', notice })
       }
       return 'handled'
     }
@@ -870,6 +882,7 @@ export class AuthService {
 
     if (response.status === 401 && /api key/i.test(serverMessage ?? '')) return failure('invalid-api-key')
     if (response.status === 429) return failure('rate-limited')
+    if (serverMessage?.startsWith('SXCLAW signup requires ')) return failure('signup-email-restricted')
     switch (serverCode) {
       case 'invalid_credentials':
       case 'invalid_grant':
@@ -990,7 +1003,8 @@ export class AuthService {
     this.#setStatus({ state: 'signed-out', notice })
   }
 
-  #setSignedIn(session: SupabaseSessionResponse): void {
+  #setSignedIn(session: SupabaseSessionResponse, signup = false): void {
+    this.#signupUserId = signup ? session.user.id : null
     // Once signed in, no browser or email flow may still switch the account.
     this.#cancelGoogle()
     this.#pending.delete('signup')
@@ -999,6 +1013,7 @@ export class AuthService {
   }
 
   #setStatus(status: AuthStatus): void {
+    if (status.state !== 'signed-in') this.#signupUserId = null
     this.#status = status
     this.#onStatusChange(authStatusResultSchema.parse({ ok: true, data: status }))
   }

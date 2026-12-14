@@ -40,16 +40,16 @@ test('signup offers a link or code, rejects a wrong code and opens the profile a
     await page.reload()
     await page.getByRole('tab', { name: 'Sign up' }).click()
     await page.getByLabel('Username', {exact: true}).fill('Casey Example')
-    await page.locator('input[type=email]').fill('profile.fixture@example.com')
+    await page.locator('input[type=email]').fill('profile.fixture@outlook.com')
     await page.locator('input[type=password]').fill('synthetic-fixture-passphrase')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible()
-    await expect(page.getByText(/confirmation link we sent to profile.fixture@example.com/)).toBeVisible()
+    await expect(page.getByText(/confirmation link we sent to profile.fixture@outlook.com/)).toBeVisible()
     await expect(page.locator('input[autocomplete=one-time-code]')).toHaveCount(0)
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('auth:verify-email-otp')
       ipcMain.handle('auth:verify-email-otp', (event, input) => {
-        if (input.token !== '234567' || input.email !== 'profile.fixture@example.com') {
+        if (input.token !== '234567' || input.email !== 'profile.fixture@outlook.com') {
           return { ok: false, error: { code: 'invalid-otp', message: 'Invalid code' } }
         }
         const signedIn = {
@@ -57,6 +57,18 @@ test('signup offers a link or code, rejects a wrong code and opens the profile a
         }
         ipcMain.removeHandler('auth:get-status')
         ipcMain.handle('auth:get-status', () => signedIn)
+        // This fixture replaces Auth IPC, so the real main process has no signed-in user.
+        // Bind its simulated profile to the same synthetic account as the OTP response.
+        let profile = { displayName: 'Casey Example', dateOfBirth: null, headline: null,
+          interests: [], accent: 'volt', onboardingComplete: false }
+        ipcMain.removeHandler('profile:get')
+        ipcMain.removeHandler('profile:update')
+        ipcMain.handle('profile:get', () => ({ ok: true, ownerId: 'fixture', offerSetup: !profile.onboardingComplete, data: profile }))
+        ipcMain.handle('profile:update', (_event, patch) => {
+          if (patch.expectedUserId !== 'fixture') throw new Error('Wrong profile owner')
+          profile = { ...profile, ...patch }
+          return { ok: true, ownerId: 'fixture', offerSetup: false, data: profile }
+        })
         event.sender.send('auth:event', signedIn)
         return signedIn
       })
@@ -82,7 +94,7 @@ test('signup offers a link or code, rejects a wrong code and opens the profile a
     if (process.env.SXCLAW_PACKAGED_EXECUTABLE) await setup.getByRole('button', { name: 'Continue', exact: true }).click({timeout: 40000})
     await page.locator('.avatar-button').click()
     const identity = page.locator('.account-identity')
-    await expect(identity.getByText('profile.fixture@example.com')).toBeVisible()
+    await expect(identity.getByText('profile.fixture@outlook.com')).toBeVisible()
     await expect(identity.locator('strong')).toHaveText('Casey Updated')
     await expect(page.locator('.avatar-button .account-initial')).toHaveText('C')
     const rows = await identity.locator(':scope > *').evaluateAll(elements => elements.map(element => {

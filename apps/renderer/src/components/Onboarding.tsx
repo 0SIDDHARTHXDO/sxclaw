@@ -18,7 +18,7 @@ type LocalizedText = Record<keyof typeof en, string>
 
 /**
  * Sits between a signed-in user and the app. Reads the on-device profile once;
- * if the one-time onboarding step has not run yet (`onboardingComplete === false`)
+ * if a fresh email signup was just confirmed and no saved profile exists,
  * it collects a name, an optional date of birth, and interests before letting the
  * app open. Everything captured here is local — it never touches Supabase.
  *
@@ -42,11 +42,15 @@ export function OnboardingGate({ auth, children }: { auth: AuthStatus | undefine
       .then((result) => { markStartup('onboarding-profile-settled'); return result })
       .then((result) => {
         if (!active) return
+        if (result.ok && result.ownerId !== undefined && auth?.state === 'signed-in' && result.ownerId !== auth.user.id) {
+          setProfile(null)
+          return
+        }
         // Re-skin the whole app to the stored accent the moment the profile
         // loads at startup, before the Stage paints — not only when the profile
         // panel is later opened.
         if (result.ok) applyAccent(result.data.accent)
-        setProfile(result.ok ? result.data : null)
+        setProfile(result.ok && result.offerSetup ? result.data : null)
       })
       .catch(() => {
         if (active) setProfile(null)
@@ -106,6 +110,7 @@ function Onboarding({ auth, initial, onDone }: OnboardingProps): React.JSX.Eleme
     setBusy(true)
     setError(null)
     const result = await window.desktopApi.profile.update({
+      expectedUserId: auth?.state === 'signed-in' ? auth.user.id : null,
       displayName: name,
       dateOfBirth: dateOfBirth.length > 0 ? dateOfBirth : null,
       interests,

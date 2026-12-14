@@ -118,18 +118,30 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
     applyAccent(next.accent)
   }, [])
 
+  const ownerId = auth?.state === 'signed-in' ? auth.user.id : null
   useEffect(() => {
+    let active = true
+    setEditing(false)
+    setProfile(null)
     void window.desktopApi.profile.get().then((result) => {
-      if (result.ok) hydrate(result.data)
+      if (!active) return
+      if (result.ok) {
+        if (result.ownerId === undefined || result.ownerId === ownerId) hydrate(result.data)
+      }
       else setError(opError('load', result.error))
     })
-  }, [hydrate])
+    return () => { active = false }
+  }, [hydrate, ownerId])
 
   const saveProfile = async (): Promise<void> => {
-    if (saving || !displayName.trim()) return
+    if (!profile || saving || !displayName.trim()) return
     setSaving(true)
     try {
-    const result = await window.desktopApi.profile.update({ displayName:displayName.trim(), headline:headline.trim() || null, dateOfBirth:dateOfBirth || null, interests, accent })
+    const result = await window.desktopApi.profile.update({
+      expectedUserId: ownerId,
+      displayName: displayName.trim(), headline: headline.trim() || null,
+      dateOfBirth: dateOfBirth || null, interests, accent
+    })
     if (result.ok) {
       hydrate(result.data)
       setEditing(false)

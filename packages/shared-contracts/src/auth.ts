@@ -1,5 +1,17 @@
 import { z } from 'zod'
 
+// Creation only. Existing accounts must still be able to log in and recover.
+// Mirror the Supabase Before User Created hook, including its ban on +tags.
+const signupDomains = new Set(['gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com'])
+
+export function allowsSignupEmail(email: string): boolean {
+  const parts = email.trim().split('@')
+  const [local, domain] = parts
+  return parts.length === 2 && !!local && !!domain &&
+    /^[A-Za-z0-9_'-]+(?:\.[A-Za-z0-9_'-]+)*$/.test(local) &&
+    /^[A-Za-z.]+$/.test(domain) && signupDomains.has(domain.toLowerCase())
+}
+
 /**
  * Auth-only integration with Supabase. Chat/session data stays in local SQLite;
  * this schema only ever carries a signed-in user's public profile plus session
@@ -27,6 +39,7 @@ export const authNoticeSchema = z.enum([
   'link-invalid',
   'google-cancelled',
   'google-failed',
+  'signup-email-restricted',
   'session-expired'
 ])
 
@@ -189,6 +202,7 @@ export const userProfileSchema = z.object({
 /** Partial update to a profile; every field optional, same validation rules. */
 export const userProfilePatchSchema = z
   .object({
+    expectedUserId: z.string().min(1).nullable(),
     displayName: z.string().trim().min(1).max(80),
     dateOfBirth: z
       .string()
@@ -203,7 +217,7 @@ export const userProfilePatchSchema = z
   .strict()
 
 export const userProfileResultSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), data: userProfileSchema }),
+  z.object({ ok: z.literal(true), data: userProfileSchema, ownerId: z.string().min(1).nullable().optional(), offerSetup: z.boolean().optional() }),
   z.object({
     ok: z.literal(false),
     error: z.object({ code: z.string().min(1), message: z.string().min(1) })
