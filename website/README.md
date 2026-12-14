@@ -2,6 +2,8 @@
 
 ## Preview on your PC
 
+Use `node website/server.mjs --live` to preview the local design with public release information and real Windows download links. No GitHub token is needed. For the browser checks, run `node website/qa/landing.mjs` with the root dependencies and Chrome installed. These checks use a local release fixture.
+
 From the repository root, run the following with Node 22 or later. Open the address printed by the server. This serves the real local installer and its version without GitHub access.
 
 ```sh

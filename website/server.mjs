@@ -9,7 +9,8 @@ import { pipeline } from "node:stream/promises";
 import { createReleaseHandler, installerPattern } from "./lib/release.mjs";
 
 const root = fileURLToPath(new URL("./public/", import.meta.url));
-const installer = process.argv[2] && resolve(process.argv[2]);
+const live = process.argv[2] === "--live";
+const installer = !live && process.argv[2] && resolve(process.argv[2]);
 let release;
 if (installer) {
   const filename = basename(installer);
@@ -69,6 +70,25 @@ const server = createServer(async (req, res) => {
     const kind =
       routes[path] ??
       (path.startsWith("/updates/windows/") ? "asset" : undefined);
+    if (live && kind) {
+      const origin = "https://www.sxclawai.com";
+      if (kind === "latest" || kind === "asset") {
+        if (kind === "asset" && !installerPattern.test(file)) {
+          res.writeHead(404);
+          return res.end();
+        }
+        const route = kind === "asset" ? "/updates/windows/" + file : path;
+        res.writeHead(302, { Location: origin + route });
+        return res.end();
+      }
+      const response = await fetch(origin + path, {
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error("Release unavailable");
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify(await response.json()));
+    }
     if (kind && !isInstaller) {
       req.query = { kind, file };
       return await handle(req, res);

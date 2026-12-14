@@ -2,250 +2,435 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101012" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SXCLAW — Free AI Code Editor for Windows</title>
+    <meta name="theme-color" content="#0a0b1c" />
     <meta
       name="description"
-      content="SXCLAW is a free AI coding workspace for Windows. Connect your own model, review edits inline and build web, desktop and Android projects."
+      content="Download SXCLAW, a free Windows IDE for web, desktop and Android development. Connect your own AI model, review changes inline and run your projects."
     />
-    <meta property="og:title" content="SXCLAW — Your desktop AI workspace" />
+    <meta property="og:title" content="SXCLAW — Your code. Your AI." />
     <meta
       property="og:description"
-      content="Write code, work with your own models and review every change in one Windows workspace."
+      content="A free Windows IDE for web, desktop and Android. Bring your own model and review AI edits directly in your code."
     />
-    <meta property="og:image" content="https://sxclawai.com/assets/hero.webp" />
-    <title>SXCLAW — Your desktop AI workspace</title>
+    <meta property="og:image" content="https://www.sxclawai.com/assets/alpine.webp" />
+    <link rel="canonical" href="https://www.sxclawai.com/" />
     <link rel="icon" href="/assets/mark.svg" />
-    <link
-      rel="preload"
-      as="font"
-      href="/assets/inter.woff2"
-      type="font/woff2"
-      crossorigin
-    />
+    <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/alpine.webp" as="image" />
     <link rel="stylesheet" href="/site.css" />
     <script type="module" src="/site.js"></script>
   </head>
   <body id="top">
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-head">
-      <div class="wrap head-inner">
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+      </symbol>
+      <symbol id="windows" viewBox="0 0 20 20">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M1 1h8.35v8.35H1zm9.65 0H19v8.35h-8.35zM1 10.65h8.35V19H1zm9.65 0H19V19h-8.35z"
+        />
+      </symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M2 18V6a2 2 0 0 1 2-2h6l2.5 3H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path d="M10 3q1 9 9 10-8 1-9 9-1-8-8-9 7-1 8-10ZM19 2v6m-3-3h6" />
+      </symbol>
+      <symbol id="react" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="12" rx="11" ry="4.2" />
+        <ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-60 12 12)" />
+        <circle cx="12" cy="12" r="1" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="screen" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M12 17v4m-5 0h10" />
+      </symbol>
+      <symbol id="phone" viewBox="0 0 24 24">
+        <rect x="6" y="2" width="12" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </symbol>
+      <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" /></symbol>
+    </svg>
+    <header>
+      <div class="bar wrap">
         <a class="brand" href="#top" aria-label="SXCLAW home"
-          ><img src="/assets/mark.svg" width="33" height="33" alt="" /><b
-            >SXCLAW</b
-          ></a
+          ><img src="/assets/mark.svg" width="35" height="35" alt="" />SXCLAW</a
         >
-        <nav aria-label="Main navigation">
-          <a href="#workspace">Workspace</a><a href="#models">Models</a
-          ><a href="#questions">FAQ</a>
+        <nav aria-label="Main navigation" id="nav">
+          <a href="#workspace">Workspace</a>
+          <a href="#features">Features</a>
+          <a href="#models">AI models</a>
+          <a href="#questions">FAQ</a>
         </nav>
-        <a class="header-download" href="#download"
-          >Get SXCLAW <span aria-hidden="true">↗</span></a
-        >
+        <a class="top-download" href="#download"
+          >Download <svg><use href="#down" /></svg
+        ></a>
+        <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">
+          <span></span><span></span>
+        </button>
       </div>
     </header>
     <main id="main">
-      <section class="hero">
-        <div class="wrap hero-inner">
-          <div class="hero-copy">
-            <div class="eyebrow"><i></i>AI DEVELOPMENT ENVIRONMENT</div>
-            <h1>Build with AI.<br /><em>On your terms.</em></h1>
-            <p>
-              A free desktop workspace for your code, your tools and your choice
-              of AI model. From the first prompt to the final build.
-            </p>
-            <div class="hero-actions">
-              <a class="primary" href="/download/windows" data-download
-                ><span class="win" aria-hidden="true"></span>Download for
-                Windows</a
-              >
-            </div>
-            <small class="release-line" data-release
-              >Windows x64 · Desktop installer</small
+      <section class="hero" aria-labelledby="headline">
+        <div class="sky" aria-hidden="true">
+          <div class="mountains"></div>
+          <i></i><i></i><i></i>
+        </div>
+        <div class="opening">
+          <button class="announcement" data-notes aria-haspopup="dialog">
+            <span class="pulse"></span><span data-news>What’s new in SXCLAW</span
+            ><svg><use href="#chevron" /></svg>
+          </button>
+          <h1 id="headline">Your code. <em>Your AI.</em></h1>
+          <p>
+            A free Windows IDE for web, desktop and Android. <br />Bring your own model and review every edit
+            inline.
+          </p>
+          <div class="actions">
+            <a class="primary" data-download href="/download/windows"
+              ><svg><use href="#windows" /></svg>Download for Windows</a
+            >
+            <a class="secondary" href="#workspace"
+              ><svg><use href="#code" /></svg>Explore the IDE</a
             >
           </div>
+          <div class="meta" data-release>Windows x64 · Free download</div>
         </div>
+        <section id="workspace" class="demo wrap" aria-label="Interactive code review example">
+          <div class="glass">
+            <div class="ide">
+              <div class="title">
+                <span><img src="/assets/mark.svg" alt="" width="21" height="21" />SXCLAW</span>
+                <span
+                  ><svg><use href="#folder" /></svg>aurora-shop</span
+                >
+                <button id="expand-demo" aria-label="Expand example" title="Expand example">
+                  <svg><use href="#expand" /></svg>
+                </button>
+              </div>
+              <div class="workbench">
+                <aside class="tree">
+                  <strong>Explorer</strong>
+                  <span
+                    ><svg><use href="#chevron" /></svg> AURORA-SHOP</span
+                  >
+                  <span
+                    ><svg><use href="#chevron" /></svg><svg><use href="#folder" /></svg>src</span
+                  >
+                  <button data-file="card" aria-pressed="true">
+                    <svg class="tsx"><use href="#react" /></svg>ProductCard.tsx
+                  </button>
+                  <button data-file="types" aria-pressed="false"><b class="ts">TS</b>product.ts</button>
+                  <button data-file="style" aria-pressed="false"><b class="css">#</b>styles.css</button>
+                  <button data-file="pkg" aria-pressed="false"><b class="json">{ }</b>package.json</button>
+                </aside>
+                <div class="editor">
+                  <div class="tabs" role="group" aria-label="Example files">
+                    <button data-file="card" aria-pressed="true">
+                      <svg class="tsx"><use href="#react" /></svg>ProductCard.tsx
+                    </button>
+                    <button data-file="types" aria-pressed="false"><b class="ts">TS</b>product.ts</button>
+                    <button data-file="style" aria-pressed="false"><b class="css">#</b>styles.css</button>
+                    <button data-file="pkg" aria-pressed="false"><b class="json">{ }</b>package.json</button>
+                  </div>
+                  <pre
+                    id="code-area"
+                    tabindex="0"
+                    aria-label="Example code"
+                  ><code>import type { Product } from './product'
+
+export function ProductCard({ product }: Props) {
+  return &lt;article&gt;{product.name}&lt;/article&gt;
+}</code></pre>
+                </div>
+                <aside class="copilot">
+                  <h3>
+                    <svg><use href="#spark" /></svg>AI Assistant
+                  </h3>
+                  <div class="chat">
+                    <p>Show the sale price when a product has a discount.</p>
+                    <strong><img src="/assets/mark.svg" alt="" width="20" height="20" />SXCLAW</strong>
+                    <p id="answer" aria-live="polite">
+                      I added a price check and crossed out the original price for discounted products.
+                    </p>
+                    <button id="diff-file" data-file="card">
+                      <svg class="tsx"><use href="#react" /></svg>ProductCard.tsx <b>+5</b><b>−1</b>
+                    </button>
+                    <div class="decide">
+                      <button id="accept">Accept</button><button id="reject">Reject</button>
+                      <button id="reset" hidden>Reset example</button>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+              <div class="status">
+                <span
+                  ><svg viewBox="0 0 24 24">
+                    <circle cx="6" cy="5" r="3" />
+                    <circle cx="6" cy="19" r="3" />
+                    <circle cx="18" cy="5" r="3" />
+                    <path d="M6 8v8m0-1q12 0 12-7" />
+                  </svg>
+                  main</span
+                ><span>Interactive example</span><span id="syntax">TypeScript JSX</span>
+              </div>
+            </div>
+          </div>
+          <p class="demo-hint">Try the example. Select a file, then accept or reject the suggested change.</p>
+        </section>
       </section>
-      <div class="facts">
-        <dl class="wrap">
+
+      <section class="wrap section" id="features">
+        <div class="heading reveal">
           <div>
-            <dt>PLATFORM</dt>
-            <dd>Windows <span>x64</span></dd>
-          </div>
-          <div>
-            <dt>PRICING</dt>
-            <dd>Free desktop app</dd>
-          </div>
-          <div>
-            <dt>MODEL ACCESS</dt>
-            <dd>Bring your own key</dd>
-          </div>
-        </dl>
-      </div>
-      <section class="wrap workspace section" id="workspace">
-        <div class="section-heading">
-          <div>
-            <p class="label">THE WORKSPACE</p>
-            <h2>Inside SXCLAW<span>.</span></h2>
+            <p class="kicker">Inside SXCLAW</p>
+            <h2>See the <em>workspace.</em></h2>
           </div>
           <p>
-            Keep your project, editor and AI conversation in view as you work.
+            Open a project folder and keep your files, build output and AI conversation in view as you work.
           </p>
         </div>
-        <div class="showcase">
-          <div
-            class="switcher"
-            role="group"
-            aria-label="Choose a workspace preview"
-          >
-            <button type="button" data-mode="review" aria-pressed="true">
-              Inline AI edits</button
-            ><button type="button" data-mode="desktop" aria-pressed="false">
-              Desktop IDE</button
-            ><button type="button" data-mode="mobile" aria-pressed="false">
-              Android IDE
+        <div class="gallery reveal">
+          <div class="choices" role="group" aria-label="Workspace screenshots">
+            <button data-mode="review" aria-pressed="true">
+              <svg><use href="#code" /></svg><span>Web &amp; scripts</span>
+              <small
+                >Ask about a selection, compare suggestions line by line and keep the edits you want.</small
+              >
+            </button>
+            <button data-mode="desktop" aria-pressed="false">
+              <svg><use href="#screen" /></svg><span>Desktop apps</span>
+              <small>Work with C++ or C# solutions. Check your toolchain and run builds from the IDE.</small>
+            </button>
+            <button data-mode="mobile" aria-pressed="false">
+              <svg><use href="#phone" /></svg><span>Android &amp; Flutter</span>
+              <small>Review SDK requirements and choose a compatible device or emulator for testing.</small>
             </button>
           </div>
           <figure>
-            <a
-              id="preview-link"
-              href="/assets/review.png"
-              aria-label="Open full-size workspace screenshot"
-              ><img
+            <a id="preview-link" href="/assets/review.png" aria-label="Enlarge workspace screenshot">
+              <img
                 id="preview"
                 src="/assets/review.png"
-                alt="SXCLAW editor showing an AI-proposed code change with added and removed lines"
-                loading="lazy"
+                alt="Reviewing TypeScript edits in SXCLAW"
                 width="1600"
                 height="860"
-            /></a>
-            <figcaption>
-              <span id="preview-caption" aria-live="polite"
-                >Review additions and removals in the file you are editing.
-                Accept the change or keep your original code.</span
-              ><a
-                id="enlarge"
-                href="/assets/review.png"
-                aria-label="Open full-size screenshot"
-                >↗</a
-              >
-            </figcaption>
+                loading="lazy"
+              />
+              <span
+                ><svg><use href="#expand" /></svg
+              ></span>
+            </a>
+            <figcaption id="caption" aria-live="polite">TypeScript · Inline change review</figcaption>
           </figure>
         </div>
-      </section>
-      <section class="models" id="models">
-        <div class="wrap model-grid">
-          <div>
-            <p class="label">MODEL ACCESS</p>
-            <h2>Your workspace.<br /><em>Your model.</em></h2>
-            <p class="intro">
-              Bring your own key (BYOK) to connect an AI provider, or point
-              SXCLAW at a supported local endpoint.
+        <div class="capabilities reveal">
+          <article>
+            <svg><use href="#spark" /></svg>
+            <h3>Chat, plan or code</h3>
+            <p>
+              Ask about a file, plan a refactor or request a patch. Attach the relevant selection or build
+              error so the model can see what went wrong.
             </p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8 0h7" /></svg>
+            <h3>Build and debug</h3>
+            <p>
+              Check for missing tools, review setup requests and run project tasks. Follow compiler
+              diagnostics back to the source in supported projects.
+            </p>
+          </article>
+          <article>
+            <svg><use href="#screen" /></svg>
+            <h3>Computer Use</h3>
+            <p>
+              Select Computer Use in chat to let a compatible model work with desktop apps. Choose when to ask
+              for confirmation and stop a task with F4.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="models" class="band">
+        <div class="wrap section split reveal">
+          <div>
+            <p class="kicker">Model access</p>
+            <h2>Choose your <em>model.</em></h2>
+            <p class="lead">
+              Use a hosted provider with your own API key or connect a compatible local server. Switch models
+              without leaving your project.
+            </p>
+            <a class="text-link" href="#data"
+              >How your data is used <svg><use href="#arrow" /></svg
+            ></a>
           </div>
-          <div class="feature-list">
-            <article>
-              <span class="glyph" aria-hidden="true">⌁</span>
-              <div>
-                <h3>Choose your provider</h3>
+          <div class="guide">
+            <div class="mode" role="group" aria-label="Model setup instructions">
+              <button data-guide="hosted" aria-pressed="true">Hosted API</button>
+              <button data-guide="local" aria-pressed="false">Local model</button>
+            </div>
+            <ol id="hosted">
+              <li>
+                <h3>Connect your provider</h3>
                 <p>
-                  Set your endpoint and model in the app. Switch models as the
-                  work changes.
+                  Open Settings → Models. Choose a provider or add a custom endpoint and enter your key in the
+                  desktop app.
                 </p>
-              </div>
-            </article>
-            <article>
-              <span class="glyph" aria-hidden="true">{ }</span>
-              <div>
-                <h3>Give the AI context</h3>
+              </li>
+              <li>
+                <h3>Match the API format</h3>
                 <p>
-                  Include a file, selection or diagnostics with your prompt so
-                  the model can work on the relevant code.
+                  Choose Chat Completions, Responses or Messages to match your provider. Fetch the catalog or
+                  enter a model ID.
                 </p>
-              </div>
-            </article>
-            <article>
-              <span class="glyph" aria-hidden="true">±</span>
-              <div>
-                <h3>Stay in the review loop</h3>
+              </li>
+              <li>
+                <h3>Test your connection</h3>
                 <p>
-                  Inspect proposed changes inline before applying them to the
-                  files on your machine.
+                  Run the model capability check, then choose your model in chat. Your provider’s usage limits
+                  and rates apply.
                 </p>
-              </div>
-            </article>
+              </li>
+            </ol>
+            <ol id="local" hidden>
+              <li>
+                <h3>Start your local model server</h3>
+                <p>
+                  Load a model in a compatible runtime on your PC. Check its API address and exact model ID.
+                </p>
+              </li>
+              <li>
+                <h3>Add the local endpoint</h3>
+                <p>
+                  In Settings → Models, choose a local endpoint. Enter the server address, including its API
+                  path and port.
+                </p>
+              </li>
+              <li>
+                <h3>Try a small request</h3>
+                <p>
+                  Pick the model in chat and ask about a few lines of code. Image and tool support depend on
+                  your local model and runtime.
+                </p>
+              </li>
+            </ol>
           </div>
         </div>
       </section>
-      <section class="wrap faq section" id="questions">
-        <div>
-          <p class="label">SUPPORT</p>
-          <h2>Questions<span>.</span></h2>
+      <section class="wrap section split" id="questions">
+        <div class="reveal">
+          <p class="kicker">Before you install</p>
+          <h2>Common <em>questions.</em></h2>
+          <a class="text-link" href="mailto:siddharthptru@gmail.com"
+            >Contact support <svg><use href="#arrow" /></svg
+          ></a>
         </div>
-        <div>
+        <div class="faq reveal">
           <details open>
             <summary>Is SXCLAW free?</summary>
             <p>
-              Yes. The desktop app is free to download and use. When you connect
-              a hosted model, that provider’s pricing and usage limits apply to
-              your account.
+              Yes. The editor and desktop tools are free. You can open a folder, write code and use the
+              terminal without an AI key. Hosted AI services may charge for requests.
             </p>
           </details>
           <details>
-            <summary>Can I code without an AI key?</summary>
+            <summary>What do I need to run it?</summary>
             <p>
-              Yes. Open a folder and use the editor, terminal and project tools.
-              Connect an AI model when you want chat or assisted edits.
+              Use a Windows PC with an x64 processor and a 64-bit operating system. The installer doesn’t
+              support 32-bit Windows. Each project may need additional tools such as a compiler, .NET SDK or
+              Android SDK. Open Project setup to review them before installing.
             </p>
           </details>
           <details>
-            <summary>What can I build?</summary>
+            <summary>Can I use my existing projects?</summary>
             <p>
-              Work on web and scripting projects, C++ and C# desktop projects,
-              or Android and Flutter apps. Compilers, SDKs and device tools
-              depend on the project you open.
+              Choose Open folder and select your project root. SXCLAW looks for project files to identify the
+              workspace. Web and scripting projects can use compatible Open VSX extensions or local VSIX
+              packages. Extension support varies.
+            </p>
+          </details>
+          <details id="data">
+            <summary>What information goes to an AI provider?</summary>
+            <p>
+              Requests may include your prompt, conversation history, selected files and tool results. The
+              endpoint you choose receives this information. Read the
+              <a href="/privacy.html">privacy policy</a> for details about local storage and connected
+              services.
             </p>
           </details>
           <details>
-            <summary>Where does my code go when I use AI?</summary>
+            <summary>What can Computer Use see?</summary>
             <p>
-              Project files live on your PC. When you use a hosted model, the
-              prompt and the project context included in that request go to the
-              provider you configured.
+              When you select Computer Use, the model can receive screenshots and visible text to help operate
+              desktop apps. Close sensitive windows, check task permissions and press F4 to stop a session.
             </p>
           </details>
           <details>
-            <summary>How do Windows updates work?</summary>
+            <summary>How do I get the latest update?</summary>
             <p>
-              Update-enabled builds check for new releases when the workspace
-              opens and periodically while it runs. A green Update button
-              appears when a newer installer is available. You choose when to
-              download and install it.
+              Update-enabled versions check for releases on startup and periodically. Click the green Update
+              button to see what changed and choose when to install. You can also download the latest
+              installer here.
+            </p>
+          </details>
+          <details>
+            <summary>Why might Windows show a warning?</summary>
+            <p>
+              An unsigned installer has no verified publisher signature. Windows may display a SmartScreen
+              warning. Check the release details and follow your device’s security policy before deciding
+              whether to install.
             </p>
           </details>
         </div>
       </section>
-      <section class="download" id="download">
-        <div class="wrap download-inner">
-          <div>
-            <p class="label">WINDOWS DOWNLOAD</p>
-            <h2>Get SXCLAW<span>.</span></h2>
-            <p id="release-status" role="status">
-              Windows x64 desktop installer
-            </p>
+      <section id="download">
+        <div class="wrap reveal">
+          <img src="/assets/mark.svg" width="58" height="58" alt="" />
+          <h2>Download <em>SXCLAW.</em></h2>
+          <p id="release-status" role="status" tabindex="-1">Free desktop app for Windows x64</p>
+          <div class="actions">
+            <a class="primary" data-download href="/download/windows"
+              ><svg><use href="#windows" /></svg>Download for Windows</a
+            >
+            <button class="secondary" data-notes aria-haspopup="dialog">
+              Release notes <svg><use href="#arrow" /></svg>
+            </button>
           </div>
-          <a class="primary" href="/download/windows" data-download
-            ><span class="win" aria-hidden="true"></span>Download for Windows</a
-          >
         </div>
       </section>
     </main>
     <footer class="wrap">
-      <a class="brand" href="#top"
-        ><img src="/assets/mark.svg" width="24" height="24" alt="" /><b
-          >SXCLAW</b
-        ></a
-      ><a href="/privacy.html">Privacy policy</a><a href="#top">Back to top ↑</a>
+      <a class="brand" href="#top"><img src="/assets/mark.svg" width="28" height="28" alt="" />SXCLAW</a>
+      <a href="/privacy.html">Privacy policy</a><a href="mailto:siddharthptru@gmail.com">Support</a
+      ><a href="#top">Back to top ↑</a>
     </footer>
+    <dialog id="release-dialog" aria-labelledby="release-title">
+      <button class="dismiss" aria-label="Close release notes" autofocus>
+        <svg><use href="#close" /></svg>
+      </button>
+      <p class="kicker">Windows x64</p>
+      <h2 id="release-title">Release notes</h2>
+      <div id="notes" aria-live="polite"></div>
+      <a class="primary" href="/download/windows" data-download
+        ><svg><use href="#down" /></svg>Download for Windows</a
+      >
+    </dialog>
+    <dialog id="viewer" aria-label="Workspace screenshot">
+      <button class="dismiss" aria-label="Close screenshot" autofocus>
+        <svg><use href="#close" /></svg>
+      </button>
+      <a aria-label="Open original screenshot" target="_blank" rel="noopener"><img alt="" /></a>
+    </dialog>
   </body>
 </html>

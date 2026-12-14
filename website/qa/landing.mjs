@@ -1,0 +1,108 @@
+// Run with node website/qa/landing.mjs after installing the root dependencies.
+// No production account, network requests, or installer downloads are required.
+import { chromium } from "playwright";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+const server = spawn(process.execPath, [fileURLToPath(new URL("../server.mjs", import.meta.url))], {
+  env: { ...process.env, PORT: "0", SXCLAW_RELEASE_TOKEN: "", SXCLAW_RELEASE_REPO: "" },
+  windowsHide: true,
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const config = JSON.parse(await readFile(new URL("../../vercel.json", import.meta.url)));
+const csp = config.headers[0].headers.find((h) => h.key === "Content-Security-Policy").value;
+const version = "1.2.3";
+const path = "SXCLAW-Setup-1.2.3-x64-unsigned.exe";
+const download = "/updates/windows/" + path;
+let browser;
+try {
+  const [startup] = await once(server.stdout, "data");
+  const url = startup.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  browser = await chromium.launch({ channel: process.env.SXCLAW_BROWSER || "chrome" });
+  for (const width of [1440, 390, 320, 768]) {
+    const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(4000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    let outage = false;
+    await page.route("**/*", async (route) => {
+      const target = new URL(route.request().url());
+      if (target.origin !== url) {
+        errors.push(target.origin);
+        return route.abort();
+      }
+      if (target.pathname === "/release.json")
+        return outage
+          ? route.fulfill({ status: 503, body: "{}" })
+          : route.fulfill({ json: { version, download, size: 287750432 } });
+      if (target.pathname === "/updates/windows/latest.yml")
+        return route.fulfill({
+          contentType: "application/yaml",
+          body: JSON.stringify({
+            version,
+            path,
+            releaseNotes: "- This installer is unsigned.\n- Sample release",
+          }),
+        });
+      if (target.pathname === "/")
+        return route.fulfill({
+          response: await route.fetch(),
+          headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": csp },
+        });
+      return route.continue();
+    });
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.getByText("New in SXCLAW v1.2.3").click();
+    await page.getByText("Sample release").waitFor();
+    assert.equal(await page.locator("#release-dialog a").getAttribute("href"), download);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    if (width < 731) await page.locator(".menu").click();
+    await page.locator('nav a[href="#workspace"]').click();
+    await page.locator('.tabs [data-file="types"]').click();
+    assert.equal(await page.locator("#syntax").innerText(), "TypeScript");
+    await page.locator("#diff-file").click();
+    assert.equal(await page.locator(".plus").count(), 5);
+    await page.locator("#accept").click();
+    assert.equal(await page.locator(".minus").count(), 0);
+    assert.match(await page.locator("#code-area").innerText(), /salePrice != null/);
+    await page.locator("#reset").click();
+    await page.locator("#reject").click();
+    assert.doesNotMatch(await page.locator("#code-area").innerText(), /salePrice != null/);
+    await page.locator("#expand-demo").click();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".demo.large").count(), 0);
+    for (const mode of ["mobile", "desktop", "review"]) {
+      await page.locator('[data-mode="' + mode + '"]').click();
+      await page.locator("#preview").evaluate((img) => img.decode());
+      await page.locator("#preview-link").click();
+      await page.locator("#viewer[open] img").evaluate((img) => img.decode());
+      await page.locator("#viewer .dismiss").click();
+    }
+    await page.locator('[data-guide="local"]').click();
+    assert(await page.locator("#local").isVisible());
+    await page.locator('a[href="#data"]').click();
+    assert(await page.locator("#data p").isVisible());
+    assert.equal(await page.locator("#download [data-download]").getAttribute("href"), download);
+    if (width === 390) {
+      outage = true;
+      await page.reload();
+      await page.locator("[data-release]").filter({ hasText: "unavailable" }).waitFor();
+      await page.locator(".opening [data-download]").click();
+      await page.locator("#release-status:focus").waitFor();
+      assert(page.url().endsWith("#download"));
+    }
+    assert.deepEqual(errors, []);
+    console.log("PASS landing page at", width, "px");
+    await page.close();
+  }
+} finally {
+  server.kill();
+  await browser?.close();
+}
