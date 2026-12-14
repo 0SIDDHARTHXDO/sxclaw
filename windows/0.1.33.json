@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.33 for Windows x64\n\n- This installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n\n- Choose Chat Completions, OpenAI Responses or Anthropic Messages in custom provider settings. Paste your API root or full endpoint, then enter your model ID.\n- Reuse a working API route, support more model catalog formats and report time to the first visible text in a fresh model check.\n- Improve long stream cancellation, rate-limit feedback and tool handling on supported gateways.\n- Search the Open VSX catalog by relevance, browse native or universal packages and review compatible earlier releases when an extension needs a newer API.\n- Includes IDE, desktop design, Android workspace, update verification and privacy improvements since 0.1.20.\n\nProvider access policies still apply. Use an API key authorized for third-party applications.",
+  "size": 287750432,
+  "sha256": "3143c53323092034f42373a03574b85aa991457268b8fbf49b9dc6d29ce96234",
+  "filename": "SXCLAW-Setup-0.1.33-x64-unsigned.exe",
+  "version": "0.1.33",
+  "assetId": 880704488,
+  "sha512": "bcJoyGZ/OiPwaFGV/pKka73aVH8FQG0Oggl/33xf/ZKD7k4B8lpiu7U1XCBr/Ghz0sjwKY+tHviuUudKwyVEew=="
+}
