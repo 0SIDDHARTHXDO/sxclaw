@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Maximize2, Minimize2, RefreshCw, X } from 'lucide-react'
+import { useCodeStore } from './code-store'
+import { useAIDockStore } from './ai-store'
+import { useAgentStore } from './agent-store'
+import { ScanLine, ArrowRight, Maximize2, Minimize2, RefreshCw, X } from 'lucide-react'
 
 export function SitePreviewPane({ url, revision, reload, close }: { url: string; revision: number; reload: () => void; close: () => void }): React.JSX.Element {
   const initial = new URL(url)
@@ -18,12 +21,25 @@ export function SitePreviewPane({ url, revision, reload, close }: { url: string;
     observer.observe(frame.current)
     return () => observer.disconnect()
   }, [revision])
+  const checkLayout = () => {
+    const target = new URL(page)
+    target.search = ''
+    target.hash = ''
+    setExpanded(false)
+    useCodeStore.getState().openAIDock()
+    useAIDockStore.getState().setProfile('code')
+    useAgentStore.getState().setPendingPrompt([
+      'Review the responsive layout of the local project page ' + JSON.stringify(target.href) + ' using browser_verify with layout true.',
+      'Check the expected page content. Report issues with their targets at 390, 768 and 1440 px. Inspect the source before proposing fixes and repeat the same checks after approval.'
+    ].join(' '))
+  }
   return <section className="sx-web-preview" data-expanded={expanded} aria-label="Web preview">
     <header><strong>Web preview</strong>
       <select aria-label="Preview viewport" value={width} onChange={e => setWidth(e.target.value)}>
-        <option value="fit">Fit panel</option><option value="390">Phone · 390 px</option><option value="768">Tablet · 768 px</option><option value="1280">Desktop · 1280 px</option>
+        <option value="fit">Fit panel</option><option value="390">Phone · 390 px</option><option value="768">Tablet · 768 px</option><option value="1280">Desktop · 1280 px</option><option value="1440">Wide · 1440 px</option>
       </select>
       <output aria-label="Rendered size">{dimensions}</output>
+      <button type="button" onClick={checkLayout} title="Draft a layout check in Code chat. Query strings and fragments are omitted."><ScanLine size={15}/> Check layout</button>
       <button type="button" aria-label="Reload" title="Reload" onClick={reload}><RefreshCw size={15}/></button>
       <button type="button" aria-pressed={expanded} aria-label="Expand preview" title="Expand preview" onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}</button>
       <button type="button" aria-label="Close preview" title="Close preview" onClick={close}><X size={16}/></button>

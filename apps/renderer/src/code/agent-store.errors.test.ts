@@ -10,6 +10,7 @@ const SESSION = '33333333-3333-4333-8333-333333333333'
 let listener: ((event: unknown) => void) | null = null
 const api = {
   onEvent: vi.fn((fn: (event: unknown) => void) => { listener = fn; return () => undefined }),
+  reconnect: vi.fn().mockResolvedValue({ok:true,data:{level:'propose', activeTurn:null}}),
   getPermission: vi.fn(),
   setPermission: vi.fn(),
   start: vi.fn(),

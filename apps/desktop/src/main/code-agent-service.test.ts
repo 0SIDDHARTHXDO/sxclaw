@@ -311,6 +311,85 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(adapter.requests).toHaveLength(1)
   })
 
+  it('returns the failed check to the model and reruns it after a second approved repair', async () => {
+    const adapter = new ScriptedModelAdapter([
+      {kind:'tool', id:'first', name:'propose_patch', args:{ops:[{op:'REPLACE_FILE',path:'total.cjs',content:'module.exports = (a,b) => a-b\n'}]}},
+      {kind:'tool', id:'repair', name:'propose_patch', args:{ops:[{op:'REPLACE_FILE',path:'total.cjs',content:'module.exports = (a,b) => a+b\n'}]}},
+      {kind:'finish'}
+    ])
+    const {service, patchService, events, root} = createHarness(adapter,{
+      'total.cjs':'module.exports = () => 0\n',
+      'package.json': JSON.stringify({name:'retry-workflow',private:true,scripts:{test:'node check.cjs'}}),
+      'check.cjs': "const total=require('./total.cjs')(18,24);require('node:fs').appendFileSync('history.txt',String(total)+';');require('node:assert').equal(total,42,'incorrect total')"
+    },{approvals:{request:async()=>true} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start({...startInput('Fix addition'),verifyEdits:true,maxRepairAttempts:1})
+    for (let i=0;i<2;i++) {
+      const patchId = await waitFor(() => events.filter(e=>e.type==='proposal')[i]?.patchId, 30_000)
+      expect((await patchService.apply({patchId, dirtyPaths:[]})).status).toBe('applied')
+    }
+    await waitFor(() => findDone(events,turnId),30_000)
+    expect(readFileSync(join(root,'history.txt'),'utf8')).toBe('-6;42;')
+    expect(String(adapter.requests[1]?.messages.find(m=>m.role==='tool')?.content)).toContain('incorrect total')
+    expect(String(adapter.requests.at(-1)?.messages.filter(m=>m.role==='tool').at(-1)?.content)).toContain('stage(s) passed')
+  },70_000)
+
+  it('waits for both files and verifies only the changed package in a monorepo', async () => {
+    const adapter = new ScriptedModelAdapter([
+      {kind:'tool', id:'multi', name:'propose_patch', args:{ops:[
+        {op:'CREATE_FILE', path:'web/a.cjs', content:'module.exports = 6\n'},
+        {op:'CREATE_FILE', path:'web/b.cjs', content:'module.exports = 7\n'}
+      ]}},
+      {kind:'finish'}
+    ])
+    const request = vi.fn(async () => true)
+    const manifest = JSON.stringify({name:'fixture',private:true,scripts:{test:'node check.cjs'}})
+    const {service, patchService, events, root} = createHarness(adapter, {
+      'web/package.json':manifest,
+      'web/check.cjs':"require('node:assert').equal(require('./a.cjs') * require('./b.cjs'),42);require('node:fs').writeFileSync('checked.txt','ok')",
+      'api/package.json':manifest,
+      'api/check.cjs':"require('node:fs').writeFileSync('wrong-project.txt','error')"
+    },{approvals:{request} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start({...startInput('Update web'),verifyEdits:true})
+    const patchId = await waitFor(() => events.find(e => e.type === 'proposal')?.patchId)
+    expect((await patchService.apply({patchId,onlyPaths:['web/a.cjs'],dirtyPaths:[]})).status).toBe('partially-applied')
+    await new Promise(resolve => setTimeout(resolve,650))
+    expect(request).not.toHaveBeenCalled()
+    expect(findDone(events,turnId)).toBeUndefined()
+    expect((await patchService.apply({patchId,onlyPaths:['web/b.cjs'],dirtyPaths:[]})).status).toBe('applied')
+    await waitFor(() => findDone(events,turnId), 30_000)
+    expect(existsSync(join(root,'web/checked.txt'))).toBe(true)
+    expect(existsSync(join(root,'api/wrong-project.txt'))).toBe(false)
+  }, 40_000)
+
+  it.each(['apply','reject','deny','pending','revoke'])('checks the reviewed edit only on approval (%s)', async action => {
+    const adapter = new ScriptedModelAdapter([
+      {kind:'tool', id:'fix', name:'propose_patch', args:{ops:[{op:'CREATE_FILE', path:'src/sum.cjs', content:'module.exports = (a,b) => a+b\n'}]}},
+      ...(action === 'pending' ? [{kind:'tool' as const, id:'check', name:'verify', args:{}}] : []),
+      {kind:'finish'}
+    ])
+    const request = vi.fn(async () => action !== 'deny')
+    const {service, patchService, events, root} = createHarness(adapter,{
+      'package.json': JSON.stringify({name:'review-workflow',private:true,scripts:{test:'node check.cjs'}}),
+      'check.cjs': "require('node:assert').equal(require('./src/sum.cjs')(20,22),42);require('node:fs').writeFileSync('checked.txt','ok')"
+    },{approvals:{request} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start({...startInput('Create sum'),verifyEdits:action !== 'pending'})
+    const patchId = await waitFor(() => events.find(e => e.type === 'proposal')?.patchId)
+    expect(existsSync(join(root,'checked.txt'))).toBe(false)
+    if (action === 'revoke') service.setPermission('read-only')
+    if (action === 'apply' || action === 'deny') expect((await patchService.apply({patchId, dirtyPaths:[]})).status).toBe('applied')
+    if (action === 'reject') patchService.reject(patchId)
+    await waitFor(() => findDone(events,turnId), 30_000)
+    const result = adapter.requests.at(-1)?.messages.filter(m=>m.role==='tool').map(m=>m.content).join('\n')
+    if (action === 'apply') expect(result).toContain('stage(s) passed')
+    if (action === 'pending') expect(result).toContain('not fully applied')
+    if (action === 'deny') expect(result).toMatch(/not approved|did not approve/)
+    expect(existsSync(join(root,'checked.txt'))).toBe(action==='apply')
+    if (['revoke','pending','reject'].includes(action)) expect(request).not.toHaveBeenCalled()
+  }, 40_000)
+
   it.skipIf(process.env.SXCLAW_TEST_REAL_BROWSER !== '1')('hands a verified dev URL to the IDE using a real browser and a rendered DOM check', async () => {
     const { createServer } = await import('node:http')
     const { BrowserWorker } = await import('@openassist/browser')
@@ -331,13 +410,14 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
       stop
     } as unknown as CodeTaskService
     try {
-      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'demo',name:'browser_verify',args:{taskId:task.id,path:'/dashboard',showPreview:true,expect:[{kind:'title_contains',value:'Workspace demo'}]}}])
+      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'demo',name:'browser_verify',args:{taskId:task.id,path:'/dashboard',layout:true,showPreview:true,expect:[{kind:'title_contains',value:'Workspace demo'}]}}])
       const {service, events} = createHarness(adapter, {}, {taskService,keepDevPreview:keep,createBrowserWorker:() => new BrowserWorker(),approvals:{request:async () => true} as unknown as ApprovalGateway})
       service.setPermission('execute')
       const {turnId} = service.start(startInput('Show my project dashboard'))
       await waitFor(() => findDone(events,turnId), 100_000)
       const result = String(adapter.requests[1]?.messages.find(m => m.role === 'tool')?.content)
       expect(result).toContain('running in the project Preview')
+      for (const width of [390,768,1440]) expect(result).toContain(width + 'px')
       expect(keep).toHaveBeenCalledWith('web-demo', 'http://localhost:' + address.port + '/dashboard')
       expect(stop).not.toHaveBeenCalled()
     } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) }

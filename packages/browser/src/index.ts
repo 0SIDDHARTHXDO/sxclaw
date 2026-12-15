@@ -1,3 +1,4 @@
+import { auditPage, type LayoutSample } from './layout-audit'
 export const DEFAULT_BROWSER_TIMEOUT_MS = 20_000
 export const MAX_BROWSER_TIMEOUT_MS = 60_000
 export const PLAYWRIGHT_INSTALL_HINT =
@@ -30,6 +31,7 @@ export interface DriverPage {
   url(): string
   title(): Promise<string>
   content(): Promise<string>
+  layout?(signal: AbortSignal): Promise<LayoutSample[]>
   count(selector: string): Promise<number>
   getAttribute(selector: string, attribute: string): Promise<string | null>
   click(selector: string, timeoutMs: number): Promise<void>
@@ -122,6 +124,7 @@ export function createPlaywrightDriver(headless = true): () => Promise<BrowserDr
           url: () => page.url(),
           title: () => page.title(),
           content: () => page.content(),
+          layout: (signal) => auditPage(page, signal),
           count: (selector) => page.locator(selector).count(),
           getAttribute: (selector, attribute) =>
             page.locator(selector).first().getAttribute(attribute, { timeout: 2_000 }),
@@ -257,6 +260,15 @@ export class BrowserWorker {
     const page = await driver.newPage()
     this.#page = page
     return page
+  }
+
+  async auditLayout(signal: AbortSignal): Promise<LayoutSample[]> {
+    const page = this.#requirePage()
+    await this.#guardUrl(page.url())
+    if (!page.layout) throw Error('This browser cannot inspect responsive layouts.')
+    const samples = await page.layout(signal)
+    await this.#guardUrl(page.url())
+    return samples
   }
 
   #requirePage(): DriverPage {

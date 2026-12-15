@@ -90,7 +90,7 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
         const history = JSON.parse(body).messages as {role:string}[]
         if (history.some(row => row.role === 'tool')) response.end(sseChunk('Dashboard check complete.') + 'data: [DONE]\n\n')
         else {
-          const args = {taskId:'npm:dev', path:'/dashboard', showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}]}
+          const args = {taskId:'npm:dev', path:'/dashboard', layout:true, showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}]}
           const call = {index:0,id:'preview-task',type:'function',function:{name:'browser_verify',arguments:JSON.stringify(args)}}
           response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
         }
@@ -376,6 +376,50 @@ test('Code chat streams a tool edit into the editor, shows file counts and opens
   }
 })
 
+test('Verify edits waits for editor acceptance, then runs a reviewed project test', async ({}, info) => {
+  test.setTimeout(210_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-agent-website-'))
+  const fixture = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    await writeFile(join(root,'index.html'), '<!doctype html><title>Website fixture</title><h1>Project website</h1>')
+    await writeFile(join(root,'package.json'), JSON.stringify({private:true,name:'reviewed-project',scripts:{test:'node verify.cjs'}}))
+    await writeFile(join(root,'verify.cjs'), "const fs=require('node:fs');require('node:assert').match(fs.readFileSync('theme.css','utf8'),/green/);fs.writeFileSync('checked.txt','passed')")
+    const {page} = running
+    await configureProvider(page, fixture.baseUrl, 'fixture-ok')
+    await enterCode(page)
+    await openFolder(page, root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    const access = dock.getByRole('button',{name:'Permission',exact:true})
+    await chooseCustomOption(page,access,'execute')
+    const panel = dock.locator('.code-agent-panel')
+    const { readFile } = await import('node:fs/promises')
+    await panel.getByRole('checkbox',{name:'Verify edits'}).check()
+    await panel.locator('textarea').fill('Demonstrate editing the local website')
+    await panel.locator('.code-agent-run').click()
+    const accept = page.locator('.sx-new-file').getByRole('button',{name:'Accept file'})
+    await expect(accept).toBeVisible({timeout:45_000})
+    await expect(readFile(join(root,'theme.css'))).rejects.toMatchObject({code:'ENOENT'})
+    await page.screenshot({path:info.outputPath('awaiting-review.png')})
+    await accept.click()
+    const dialog = page.getByRole('dialog').filter({has:page.getByRole('heading',{name:/Run project task:/})})
+    await expect(dialog).toBeVisible({timeout:40_000})
+    await expect(readFile(join(root,'checked.txt'))).rejects.toMatchObject({code:'ENOENT'})
+    await dialog.locator('.approval-actions button').last().click()
+    await expect.poll(()=>readFile(join(root,'checked.txt'),'utf8').catch(()=>''),{timeout:45_000}).toBe('passed')
+    await expect(panel.locator('.code-agent-history')).toContainText('Website changes ready for review.', {timeout:45_000})
+  } finally {
+    await closeApp(running)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root,{recursive:true,force:true})
+  }
+})
+
 test('Code agent checks a live dev server, presents the requested route and stops it on close', async () => {
   test.setTimeout(240_000)
   const root = await mkdtemp(join(tmpdir(),'sxclaw-live-demo-'))
@@ -398,6 +442,7 @@ test('Code agent checks a live dev server, presents the requested route and stop
     if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
     await chooseCustomOption(page,dock.getByRole('button',{name:'Permission',exact:true}),'execute')
     const panel = dock.locator('.code-agent-panel')
+    await expect(panel.getByRole('checkbox',{name:'Verify edits'})).not.toBeChecked()
     await panel.locator('textarea').fill('Preview the running dashboard')
     await panel.locator('.code-agent-run').click()
     for (const title of [/Run project task:/, /Verify page in browser/]) {
@@ -410,12 +455,52 @@ test('Code agent checks a live dev server, presents the requested route and stop
     const url = await page.locator('iframe[title="Project website"]').getAttribute('src')
     expect(url).toMatch(/\/dashboard$/)
     expect((await fetch(url!)).status).toBe(200)
+    await page.getByRole('button',{name:'Check layout',exact:true}).click()
+    await expect(panel.locator('textarea')).toHaveValue(/dashboard.*layout true.*1440 px/, {timeout:15_000})
     await page.getByRole('button',{name:'Close preview',exact:true}).click()
     await expect.poll(async () => {try {await fetch(url!);return true} catch {return false}},{timeout:30_000}).toBe(false)
   } finally {
     await closeApp(instance)
     fixture.server.closeAllConnections()
     await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root,{recursive:true,force:true,maxRetries:5})
+  }
+})
+
+test('Fix with AI prepares a failed task for Code without sending raw logs or losing a draft', async ({}, info) => {
+  test.setTimeout(150_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-task-repair-'))
+  const fixture = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    const {page} = running
+    await writeFile(join(root,'package.json'),JSON.stringify({private:true,name:'broken-project',scripts:{test:'node test.cjs'}}))
+    await writeFile(join(root,'test.cjs'),"console.error('TS2304 Cannot find name private_log_marker');process.exit(1)")
+    await configureProvider(page,fixture.baseUrl,'fixture-ok')
+    await enterCode(page)
+    await openFolder(page,root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    const input = dock.locator('.code-agent-panel textarea')
+    await input.fill('Keep my draft')
+    const tab = page.getByRole('tab',{name:'Tasks',exact:true})
+    if (await page.locator('.code-bottom-panel').getAttribute('data-collapsed') === 'true' || await tab.getAttribute('aria-selected') !== 'true') await tab.click()
+    await page.getByRole('button',{name:'Run: npm run test',exact:true}).first().click()
+    const row = page.locator('.code-task-run-row',{hasText:'npm run test'}).first()
+    await expect(row).toHaveAttribute('data-state','failed',{timeout:60_000})
+    await row.click()
+    await expect(page.locator('.code-tasks-output-pre')).toContainText('private_log_marker',{timeout:15_000})
+    await page.getByRole('button',{name:'Fix with AI',exact:true}).click()
+    await expect(input).toHaveValue(/Keep my draft[\s\S]*npm:test[\s\S]*TS2304/)
+    expect(await input.inputValue()).not.toContain('private_log_marker')
+    await page.screenshot({path:info.outputPath('repair-draft.png')})
+  } finally {
+    await closeApp(running)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done=>fixture.server.close(()=>done()))
     await rm(root,{recursive:true,force:true,maxRetries:5})
   }
 })

@@ -44,7 +44,7 @@
 .sx-project-context:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
 
 .sx-web-preview { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; background:var(--surface-stage); }
-.sx-web-preview header { display:flex; align-items:center; gap:10px; padding:6px 10px; border-bottom:1px solid var(--border); font-size:12px; }
+.sx-web-preview header { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:6px 10px; border-bottom:1px solid var(--border); font-size:12px; }
 .sx-web-preview header span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--text-secondary); }
 .sx-web-preview button { font:inherit; color:var(--text-primary); border:1px solid var(--border); border-radius:5px; background:var(--surface-raised); padding:3px 7px; cursor:pointer; }
 .sx-web-preview iframe { flex:1; width:100%; min-height:0; border:0; background:white; }

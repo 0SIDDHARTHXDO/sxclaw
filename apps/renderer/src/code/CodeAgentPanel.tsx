@@ -158,6 +158,9 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
   }, [messages, activities, streamingText, summary])
   const composerElement = useRef<HTMLTextAreaElement>(null)
+  const [checkEdits, setCheckEdits] = useState(false)
+  const canVerify = profile === 'code' && permissionLevel === 'execute'
+  const verifyEdits = canVerify && checkEdits
   const [composer, setComposer] = useState('')
   const [showTimeline, setShowTimeline] = useState(false)
 
@@ -180,7 +183,7 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   // live composition.
   useEffect(() => {
     if (pendingPrompt !== null && !isAgentActive(turnState)) {
-      setComposer(pendingPrompt)
+      setComposer(current => current.trim() ? current + '\n\n' + pendingPrompt : pendingPrompt)
       clearPendingPrompt()
     }
   }, [pendingPrompt, turnState, clearPendingPrompt])
@@ -199,8 +202,8 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (message.length === 0 || active || modelRef === null) return
     voice.stopListening()
     setComposer('')
-    void start({ modelRef, message, context, profile, reasoning })
-  }, [composer, active, modelRef, context, profile, reasoning, start, voice.stopListening])
+    void start({ modelRef, message, context, profile, reasoning, verifyEdits })
+  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, start, voice.stopListening])
 
   const stateLabel = ((): string => {
     switch (turnState) {
@@ -266,7 +269,7 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
             <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
           </div>}
-          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning })}>Continue task</button>}
+          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits })}>Continue task</button>}
           {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
         </article>})}
       </section>
@@ -296,9 +299,9 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
         )}
         {!active && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
         {active && inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.length > 0 && <FileChanges files={inlineFiles} />}
-        {!active && lastPatchIds.length > 0 && (
+        {lastPatchIds.length > 0 && (
           <div className="code-agent-review-actions">
-          <button className="code-primary-button" onClick={() => void usePatchStore.getState().previewInline(lastPatchIds[0]!, true)}>Review in editor</button>
+          <button className="code-primary-button" onClick={() => void usePatchStore.getState().previewInline(lastPatchIds[lastPatchIds.length - 1]!, true)}>Review in editor</button>
           <button className="code-agent-open-changes"  onClick={() => void usePatchStore.getState().openPanel()}>
             {text.codeAgentReviewChanges.replace('{count}', String(lastPatchIds.length))}
           </button></div>
@@ -355,6 +358,10 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
               }}
             />
             <div className="code-agent-composer-actions">
+              {canVerify && <label className="ide-verify-choice" title="Wait for your patch review, then request approval to run detected project checks.">
+                <input type="checkbox" checked={checkEdits} onChange={event => setCheckEdits(event.target.checked)} />
+                Verify edits
+              </label>}
               {voice.sttSupported && (
                 <button
                   className="code-ai-voicebtn"

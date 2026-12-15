@@ -89,7 +89,7 @@ interface AgentState {
 
   readonly hydrate: () => Promise<void>
   readonly setPermission: (level: CodePermissionLevel) => Promise<void>
-  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; profile?: CodingProfile; reasoning?: ModelReasoningOptions }) => Promise<void>
+  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions }) => Promise<void>
   readonly stop: () => Promise<void>
   readonly pause: () => Promise<void>
   readonly resume: () => Promise<void>
@@ -280,7 +280,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ permissionLevel: result.data.level })
   },
 
-  start: async ({ modelRef, message, context, profile, reasoning }) => {
+  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits }) => {
     if (isAgentActive(get().turnState) || starting) return
     const generation = workspaceGeneration
     starting = true; queuedEvents = []
@@ -298,6 +298,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       const result = await window.desktopApi.codeagent.start({
         sessionId: get().sessionId,
         modelRef, message, context: [...context],
+        ...(verifyEdits ? { verifyEdits } : {}),
         ...(profile === undefined ? {} : { profile }),
         ...(reasoning === undefined ? {} : { reasoning })
       })

@@ -96,16 +96,23 @@ describe('IDE chat direct submit and explicit context', () => {
     store.getState().setMode('agent')
     store.getState().selectModel(second.ref)
     store.getState().setReasoning({ mode: 'effort', effort: 'high' })
-    store.getState().setProfile('debug')
+    store.getState().setProfile('plan')
     store.getState().setMode('chat')
     expect(store.getState()).toMatchObject({ modelRef: model.ref, profile: 'chat', reasoning: { mode: 'effort', effort: 'low' } })
     store.getState().setMode('agent')
-    expect(store.getState()).toMatchObject({ modelRef: second.ref, profile: 'debug', reasoning: { mode: 'effort', effort: 'high' } })
+    expect(store.getState()).toMatchObject({ modelRef: second.ref, profile: 'plan', reasoning: { mode: 'effort', effort: 'high' } })
     store.setState({ mode: 'chat', profile: 'chat', modelRef: model.ref, reasoning: { mode: 'providerDefault' } })
     await store.getState().openSession(SESSION)
     // Session options fall back without overwriting the mode-specific new-session defaults.
     store.getState().setMode('agent')
-    expect(store.getState()).toMatchObject({ modelRef: second.ref, profile: 'debug', reasoning: { mode: 'effort', effort: 'high' } })
+    expect(store.getState()).toMatchObject({ modelRef: second.ref, profile: 'plan', reasoning: { mode: 'effort', effort: 'high' } })
+  })
+
+  it('migrates the legacy Debug selection to Code when the agent dock reopens', () => {
+    store.getState().setProfile('debug')
+    store.getState().setMode('chat')
+    store.getState().setMode('agent')
+    expect(store.getState().profile).toBe('code')
   })
 
   it('passes supported reasoning and profile and falls back when capabilities disappear', async () => {

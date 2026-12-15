@@ -39,6 +39,7 @@ export const codeAgentActivitySchema = z.object({
 
 export const codeAgentStartInputSchema = z.object({
   sessionId: z.uuid().nullable(),
+  verifyEdits: z.boolean().optional(),
   modelRef: z.string().min(3).max(600),
   message: z.string().min(1).max(40_000),
   profile: codingProfileSchema.optional(),
