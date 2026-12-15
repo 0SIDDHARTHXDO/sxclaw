@@ -33,3 +33,14 @@
 .operator-preferences { display: grid; gap: 12px; min-width: 0; }
 .computer-chat-status { margin: 0 0 6px; padding-inline: 8px; max-height: 4.5em; overflow: auto; }
 .account-initial { display:grid; place-items:center; height:100%; width:100%; border-radius:50%; color:#fff; font-size:16px; font-weight:650; }
+
+.computer-chat-task .operator-background {
+  display:grid; grid-template-columns: 18px minmax(0,1fr); gap:10px; align-items:start;
+  background:var(--surface); padding:12px; border-radius:9px; border:1px solid var(--border);
+  cursor:pointer; transition:background .18s ease,border-color .18s ease;
+}
+.computer-chat-task .operator-background input { width:16px; height:16px; margin:2px 0; accent-color:var(--accent); }
+.computer-chat-task .operator-background small { display:block; margin-top:4px; line-height:1.5; color:var(--muted); font-size:13px; }
+.computer-chat-task .operator-background:is(:hover,:focus-within,:has(input:checked)) {
+  border-color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,var(--surface));
+}

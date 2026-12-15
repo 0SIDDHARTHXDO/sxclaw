@@ -75,6 +75,8 @@ export const computerUseSettingsPatchSchema = computerUseSettingsFields.partial(
 )
 
 export const computerUseTaskSchema = z.object({
+  keepProgress: z.boolean().optional(),
+  backgroundOnly: z.boolean().optional(),
   task: z.string().trim().min(1).max(4_000),
   operatorModel: z.string().trim().min(1).max(400).optional(),
   autonomyLevel: computerUseAutonomyLevelSchema.optional(),
@@ -119,6 +121,8 @@ export const computerUseAppGrantSchema = z.object({
 }).strict()
 
 export const computerUseSnapshotSchema = z.object({
+  goal: z.object({completed:z.number().int().min(0).max(12),total:z.number().int().min(1).max(12)}).optional(),
+  backgroundOnly: z.boolean().optional(),
   deadlineAt: z.number().nullable().optional(),
   lastVerifiedAction: z.string().nullable().optional(),
   taskReport: z.string().nullable().optional(),

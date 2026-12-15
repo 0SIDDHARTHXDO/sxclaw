@@ -210,7 +210,6 @@ export const hi: Record<keyof typeof en, string> = {
   conversations: 'बातचीत',
   needsProvider: 'चैट शुरू करने के लिए सेटिंग्स में प्रोवाइडर जोड़ें और डिफ़ॉल्ट मॉडल चुनें।',
   sendHint: 'भेजने के लिए Enter या Ctrl+Enter · नई लाइन के लिए Shift+Enter',
-  recentBriefs: 'हाल के',
   toolRunning: 'चल रहा है…',
   toolCompleted: 'पूरा हुआ',
   toolInterrupted: 'बीच में रोका गया',

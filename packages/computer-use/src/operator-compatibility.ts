@@ -1,5 +1,6 @@
+import { expectedStateSchema } from './operator-tools'
 import { randomUUID } from 'node:crypto'
-import type { ChatMessage, ModelAdapter } from '@openassist/providers'
+import type { ChatMessage, ModelAdapter, ToolDefinition } from '@openassist/providers'
 
 export interface OperatorCapabilities {
   readonly vision: boolean
@@ -10,10 +11,14 @@ export interface OperatorCapabilities {
 // Pixel actions, arbitrary scripts and blind typing require a native visual operator.
 export const assistedTools = new Set([
   'list_windows',
+  'wait',
+  'open_application',
+  'browser_page',
+  'youtube_search',
   'find_element',
   'read_text',
   'focus_window',
-  'element_click',
+  'fill_field', 'element_click',
   'research_capture',
   'research_find',
   'research_review',
@@ -30,6 +35,27 @@ export const assistedTools = new Set([
   'task_complete',
   'task_failed'
 ])
+
+export const assistedPredicates = new Set(['window_title', 'window_exists', 'focus_is', 'element_exists', 'element_enabled'])
+
+// Give native and JSON clients the same contract the dispatch gate enforces.
+export function assistedSchema(tool: ToolDefinition): ToolDefinition {
+  const properties = tool.inputSchema.properties as Record<string, unknown> | undefined
+  if (!properties?.expected_state) return tool
+  const state = structuredClone(expectedStateSchema)
+  const kinds = [...assistedPredicates]
+  Object.assign(state.properties.predicates.items.properties.kind, { description: kinds.join(' | '), enum: kinds })
+  return {
+    ...tool,
+    inputSchema: { ...tool.inputSchema, properties: { ...properties, expected_state: state } }
+  }
+}
+
+function parseJsonReply(text: string) {
+  const trimmed = text.trim()
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/iu.exec(trimmed)
+  return JSON.parse(fenced?.[1] ?? trimmed)
+}
 
 export async function probeJsonActions(
   adapter: ModelAdapter,
@@ -58,7 +84,7 @@ export async function probeJsonActions(
     if (event.type === 'finish') finished = ['stop', 'done', 'end_turn'].includes(event.reason)
   }
   try {
-    const call = JSON.parse(text.trim())
+    const call = parseJsonReply(text)
     return finished && call?.name === 'report_probe' && call.arguments?.receipt === receipt
   } catch {
     return false
@@ -105,7 +131,7 @@ export function jsonActionAdapter(adapter: ModelAdapter): ModelAdapter {
         throw new Error('The model did not finish a structured desktop action.')
       let call
       try {
-        call = JSON.parse(text.trim())
+        call = parseJsonReply(text)
       } catch {
         /* bounded retry in the operator loop */
       }

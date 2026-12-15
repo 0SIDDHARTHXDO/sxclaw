@@ -143,12 +143,14 @@ export class VerificationEngine {
         return { passed: hit, tier: hit ? 'A' : null, note: hit ? `file ${target} contains expected text (A)` : `file ${target} missing expected text` }
       }
       case 'element_exists': {
-        const elements = await this.#host.findElements(target)
+        if (observation.focused?.tier === 'blocked') return { passed: false, tier: null, note: 'Control is in a blocked window.' }
+        const elements = await this.#host.findElements(target, observation.focused?.hwnd)
         const hit = elements.some((element) => !element.offscreen)
         return { passed: hit, tier: hit ? 'B' : null, note: hit ? `element "${target}" exists (B)` : `element "${target}" not found` }
       }
       case 'element_enabled': {
-        const elements = await this.#host.findElements(target)
+        if (observation.focused?.tier === 'blocked') return { passed: false, tier: null, note: 'Control is in a blocked window.' }
+        const elements = await this.#host.findElements(target, observation.focused?.hwnd)
         const hit = elements.some((element) => element.enabled && !element.offscreen)
         return { passed: hit, tier: hit ? 'B' : null, note: hit ? `element "${target}" enabled (B)` : `element "${target}" not enabled` }
       }

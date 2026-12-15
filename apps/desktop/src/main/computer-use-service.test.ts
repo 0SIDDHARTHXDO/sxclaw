@@ -16,7 +16,14 @@ vi.mock('@openassist/computer-use', async importOriginal => {
 
 vi.mock('electron', () => {
   class MockBrowserWindow {
-    readonly webContents = { executeJavaScript: async () => undefined }
+    readonly webContents = {
+      executeJavaScript: async () => undefined,
+      isLoading: () => false,
+      once: (_event: string, ready: () => void) => ready()
+    }
+    setPosition(): void {}
+    hide(): void {}
+    showInactive(): void {}
     isDestroyed(): boolean { return false }
     setAlwaysOnTop(): void {}
     setIgnoreMouseEvents(): void {}
@@ -26,6 +33,11 @@ vi.mock('electron', () => {
   }
   return {
     BrowserWindow: MockBrowserWindow,
+    safeStorage: {
+      isEncryptionAvailable:()=>true,
+      encryptString:(text:string)=>Buffer.from(text),
+      decryptString:(data:Buffer)=>data.toString()
+    },
     globalShortcut: {
       register: () => true,
       unregister: () => true
@@ -123,7 +135,7 @@ describe('Computer Use durable Run Ledger producer', () => {
     const aborted = new AbortController(); aborted.abort()
     await expect(service.runToolTask('fixture', aborted.signal)).resolves.toContain('cancelled before starting')
     expect(createAdapter).not.toHaveBeenCalled()
-    await expect(service.runToolTask('fixture', new AbortController().signal)).resolves.toContain('No vision-capable model')
+    await expect(service.runToolTask('fixture', new AbortController().signal)).resolves.toContain('The selected operator model is unavailable. Select a configured model in the chat.')
     await service.shutdown()
   })
 

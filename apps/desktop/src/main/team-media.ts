@@ -268,6 +268,12 @@ export async function mediaWorker(
   const duration = Math.min(task.seconds ?? metadata.duration - start, metadata.duration - start)
   if (video && duration <= 0) throw Error('A video export needs a source with a duration.')
   const filters: string[] = []
+  if (task.crop) {
+    const { x, y, width, height } = task.crop
+    if (x + width > metadata.width || y + height > metadata.height)
+      throw Error('Crop exceeds the original image. Inspect source dimensions before retrying.')
+    filters.push('crop=' + [width, height, x, y].join(':') + ':exact=1')
+  }
   if (task.rotate) filters.push('transpose=' + (task.rotate === 'left' ? 'cclock' : 'clock'))
   if (task.width && task.height) {
     const size = task.width + ':' + task.height
@@ -280,6 +286,12 @@ export async function mediaWorker(
         (task.fit === 'contain' ? ':(ow-iw)/2:(oh-ih)/2' : '')
     )
   }
+  if (task.flip) filters.push(task.flip === 'horizontal' ? 'hflip' : 'vflip')
+  if (task.brightness !== undefined || task.contrast !== undefined || task.saturation !== undefined) {
+    const color = [task.brightness ?? 0, task.contrast ?? 1, task.saturation ?? 1].map(v => v.toFixed(4))
+    filters.push('eq=brightness=' + color[0] + ':contrast=' + color[1] + ':saturation=' + color[2])
+  }
+  if (task.sharpen) filters.push('unsharp=5:5:' + task.sharpen.toFixed(4) + ':5:5:0')
   if (task.grayscale) filters.push('hue=s=0')
   const captionFiles:string[]=[]
   try {
@@ -336,6 +348,8 @@ export async function mediaWorker(
     const result = await probe(output, run, signal)
     if (
       !result.width ||
+      (task.crop && !task.width && (result.width !== (task.rotate ? task.crop.height : task.crop.width) ||
+        result.height !== (task.rotate ? task.crop.width : task.crop.height))) ||
       (task.width && result.width !== task.width) ||
       (task.height && result.height !== task.height) ||
       (video && (Math.abs(result.duration - duration) > 0.45 || result.audio !== metadata.audio))

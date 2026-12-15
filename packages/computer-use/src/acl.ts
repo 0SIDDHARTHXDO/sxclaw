@@ -53,11 +53,13 @@ export const INPUT_ACTIONS = new Set([
   'scroll',
   'type',
   'key',
-  'element_click',
+  'browser_page',
+  'youtube_search',
+  'fill_field', 'element_click',
   'clipboard_write'
 ])
 
-export const TYPING_ACTIONS = new Set(['type', 'key', 'clipboard_write', 'drag', 'right_click'])
+export const TYPING_ACTIONS = new Set(['fill_field', 'type', 'key', 'browser_page', 'youtube_search', 'clipboard_write', 'drag', 'right_click'])
 
 export function normalizeExe(pathOrName: string): string {
   const trimmed = pathOrName.trim().replaceAll('\\', '/')

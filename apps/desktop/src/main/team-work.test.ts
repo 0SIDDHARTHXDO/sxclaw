@@ -165,6 +165,17 @@ it.skipIf(process.env.SXCLAW_TEST_FFMPEG !== '1')(
       caption: 'Sale 15%: today!',
       captionPosition: 'top'
     })
+    const color = await capture('color', 'photo', poster, {
+      brightness: -0.15, contrast: 1.15, saturation: 1.1, sharpen: 0.6, flip: 'horizontal'
+    })
+    const cropped = await capture('crop', 'photo', poster, { crop: { x: 12, y: 20, width: 280, height: 180 }, rotate: 'left' })
+    expect(await mediaWorker(cropped, run)).toContain('180×280')
+    const overflow = await capture('overflow', 'photo', poster, { crop: { x: 600, y: 0, width: 100, height: 200 } })
+    await expect(mediaWorker(overflow, run)).rejects.toThrow('Crop exceeds')
+    const sourceBefore = await readFile(poster)
+    expect(await mediaWorker(color, run)).toContain('640×360')
+    expect((await readFile(color.output)).equals(sourceBefore)).toBe(false)
+    expect(await readFile(poster)).toEqual(sourceBefore)
     const video = await capture('short', 'video', clip, {
       start: 0.1,
       seconds: 1,
@@ -226,3 +237,12 @@ it.skipIf(process.env.SXCLAW_TEST_FFMPEG !== '1')(
   },
   120000
 )
+
+it('checks bounded photo and video adjustments before any media job starts', () => {
+  const media = { id: 'sample', kind: 'photo', source: 'source', instruction: 'Edit a copy' }
+  for (const adjustment of [
+    { brightness: 0.9 }, { contrast: -1 }, { saturation: 4 }, { sharpen: Infinity },
+    { flip: 'other' }, { grayscale: true, saturation: 1.2 }, { kind: 'research', contrast: 1.2 }
+  ]) expect(teamPlan.safeParse([{ ...media, ...adjustment }]).success).toBe(false)
+  expect(teamPlan.safeParse([{ ...media, kind: 'video', flip: 'vertical', saturation: 0 }]).success).toBe(true)
+})

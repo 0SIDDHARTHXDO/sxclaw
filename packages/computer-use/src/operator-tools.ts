@@ -2,7 +2,7 @@ import type { ToolDefinition } from '@openassist/providers'
 import { parseExpectedState } from './predicates'
 import type { ActionRequest } from './types'
 
-const expectedStateSchema = {
+export const expectedStateSchema = {
   type: 'object',
   properties: {
     summary: { type: 'string', description: 'What must be true after this action.' },
@@ -544,6 +544,34 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
     }
   },
   {
+    name: 'browser_page',
+    description: 'Scroll an approved foreground browser one page up or down. Inspect the visible controls again before selecting a result.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        direction: { type: 'string', enum: ['up', 'down'] },
+        reasoning: { type: 'string' },
+        expected_state: expectedStateSchema
+      },
+      required: ['direction', 'reasoning', 'expected_state'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'youtube_search',
+    description: 'Open a new YouTube results tab in the focused approved browser. Use only the requested title words from the user task. Wait for results before selecting a video.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', maxLength: 160 },
+        reasoning: { type: 'string' },
+        expected_state: expectedStateSchema
+      },
+      required: ['query', 'reasoning', 'expected_state'],
+      additionalProperties: false
+    }
+  },
+  {
     name: 'open_application',
     description: 'Launch an application by Start Menu name or executable path.',
     inputSchema: {
@@ -587,11 +615,15 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'wait',
-    description: 'Wait for the UI. With until_text or text_changes, watch the same foreground window until the requested timeout or session deadline. Use one call for long waits, including an hour (3600000 ms). Returns its current visible text when the condition matches.',
+    description: 'Wait once, without repeating clicks. Set ms as delay or timeout and at most one condition. Controls must be visible in the same active window. Use one call even for an hour (3600000 ms).',
     inputSchema: {
       type: 'object',
       properties: {
-        ms: { type: 'number' },
+        ms: { type: 'number', minimum: 1 },
+        until_control: { type: 'string', description: 'Exact accessible name or automation ID. Returns an element_id once unique, enabled and stable.' },
+        until_gone: { type: 'string', description: 'Exact control name or automation ID. Must be seen before disappearing.' },
+        stable_ms: { type: 'number', description: 'Required control stability, 150 to 5000 ms. Default 300.' },
+        until_time: { type: 'string', description: 'Future ISO 8601 instant with explicit UTC offset, within ms and the session. Recheck the target after waking.' },
         until_text: { type: 'string', description: 'Wait until this text appears.' },
         text_changes: { type: 'boolean', description: 'Wait for the visible text to change from the start of this call.' },
         reasoning: { type: 'string' },
@@ -652,6 +684,21 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
         expected_state: expectedStateSchema
       },
       required: ['description', 'reasoning', 'expected_state'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'fill_field',
+    description: 'Fill one empty, named browser form field with plain text supplied verbatim in the task. Requires approval. Reads back the result without submitting. Never use for secrets or payment details.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        element_id: { type: 'string' },
+        text: { type: 'string', maxLength: 256 },
+        reasoning: { type: 'string' },
+        expected_state: expectedStateSchema
+      },
+      required: ['element_id', 'text', 'reasoning', 'expected_state'],
       additionalProperties: false
     }
   },
@@ -741,13 +788,21 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'team_work',
-    description: 'Delegate independent background research, writing and media work. No keyboard or mouse is used by workers. Start with up to eight ordered tasks. Reference an earlier media result as output-ID and list ID in after. User picks each named media input. List and resume saved plans after interruptions. Use feedback only for explicit user acceptance or request for revision. Supply baseline_seconds only when the user gives their actual time for the same task. Put briefing and final review after the workers they depend on. Drafts are local files. Use empty expected predicates for a verified team run.',
+    description: 'Use one page worker per public HTTPS URL for isolated read-only browsing. Assign review or draft after the pages. Delegate independent background research, writing and media work. No keyboard or mouse is used by workers. Start with up to eight ordered tasks. Reference an earlier media result as output-ID and list ID in after. User picks each named media input. List and resume saved plans after interruptions. Use feedback only for explicit user acceptance or request for revision. Supply baseline_seconds only when the user gives their actual time for the same task. Put briefing and final review after the workers they depend on. Drafts are local files. Use empty expected predicates for a verified team run.',
     inputSchema: {type:'object',properties:{
       operation:{type:'string',enum:['start','list','resume','feedback']},job_id:{type:'string'},decision:{type:'string',enum:['accepted','revise']},baseline_seconds:{type:'number'},
       tasks:{type:'array',maxItems:8,items:{type:'object',properties:{
-        id:{type:'string'},kind:{type:'string',enum:['research','draft','review','inspect','photo','video','vision']},
+        id:{type:'string'},url:{type:'string',description:'Page workers only. Public HTTPS URL without query or fragment.'},kind:{type:'string',enum:['page','research','draft','review','inspect','photo','video','vision']},
         instruction:{type:'string'},after:{type:'array',items:{type:'string'}},source:{type:'string'},
         start:{type:'number'},seconds:{type:'number'},width:{type:'integer'},height:{type:'integer'},
+        crop:{type:'object',description:'Source pixels before rotation and resize. Use even values for video.',properties:{
+          x:{type:'integer',minimum:0},y:{type:'integer',minimum:0},width:{type:'integer',minimum:16},height:{type:'integer',minimum:16}
+        },required:['x','y','width','height'],additionalProperties:false},
+        brightness:{type:'number',minimum:-0.5,maximum:0.5,description:'Exposure adjustment. Neutral 0.'},
+        contrast:{type:'number',minimum:0.5,maximum:2,description:'Neutral 1.'},
+        saturation:{type:'number',minimum:0,maximum:2,description:'Neutral 1. Use 0 for grayscale.'},
+        sharpen:{type:'number',minimum:0,maximum:1.5},
+        flip:{type:'string',enum:['horizontal','vertical']},
         fit:{type:'string',enum:['cover','contain']},rotate:{type:'string',enum:['left','right']},grayscale:{type:'boolean'},normalizeAudio:{type:'boolean'},caption:{type:'string'},captionPosition:{type:'string',enum:['top','center','bottom']},cues:{type:'array',maxItems:40,description:'Timed captions in seconds relative to the output clip.',items:{type:'object',properties:{start:{type:'number'},end:{type:'number'},text:{type:'string'}},required:['start','end','text'],additionalProperties:false}}
       },required:['id','kind','instruction'],additionalProperties:false}},
       reasoning:{type:'string'},expected_state:expectedStateSchema
@@ -788,10 +843,10 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'desktop_diagnostics',
-    description: 'Inspect a local system issue using a read-only Windows or resource diagnostic. Stopped automatic services and historic errors are clues that require verification.',
+    description: 'Inspect a local system issue using a read-only Windows or resource diagnostic. For a frozen app check unresponsive twice. Network reports adapter status, not internet reachability. Stopped automatic services and historic errors are clues that require verification.',
     inputSchema: {
       type: 'object',
-      properties: { topic: { type: 'string', enum: ['resources', 'storage', 'display', 'drivers', 'services', 'crashes'] }, reasoning: { type: 'string' }, expected_state: expectedStateSchema },
+      properties: { topic: { type: 'string', enum: ['resources', 'network', 'unresponsive', 'power', 'storage', 'display', 'drivers', 'services', 'crashes'] }, reasoning: { type: 'string' }, expected_state: expectedStateSchema },
       required: ['topic', 'reasoning', 'expected_state'], additionalProperties: false
     }
   },
@@ -912,7 +967,7 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'task_complete',
-    description: 'End the Computer Use session because the task succeeded. Requires Tier A or B evidence already recorded.',
+    description: 'Finish the current goal after Tier A or B verification. For an ordered request, wait for the next goal before continuing.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -950,6 +1005,7 @@ export function parseActionRequest(name: string, rawArguments: string): ActionRe
   } catch {
     return { error: 'The action arguments were not valid JSON.' }
   }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return { error: 'Action arguments must be a JSON object.' }
   if (name === 'task_complete' || name === 'task_failed' || name === 'need_user') {
     const reasoning = typeof args.reasoning === 'string' ? args.reasoning.slice(0, 400) : ''
     return {
@@ -977,7 +1033,7 @@ export function parseActionRequest(name: string, rawArguments: string): ActionRe
  */
 export function actionSignature(name: string, args: Record<string, unknown>): string {
   const keys = [
-    'x', 'y', 'text', 'combo', 'element_id', 'name_or_path', 'title_substring', 'description',
+    'until_control', 'until_gone', 'until_text', 'until_time', 'ms', 'direction', 'query', 'x', 'y', 'text', 'combo', 'element_id', 'name_or_path', 'title_substring', 'description',
     'from_x', 'from_y', 'to_x', 'to_y', 'path', 'url', 'old_text', 'command',
     // Script tools. Serialised rather than interpolated: a sheet_write or an
     // after_effects_edit carries structured arguments, and `String(value)` on

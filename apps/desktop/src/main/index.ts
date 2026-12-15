@@ -9933,6 +9933,11 @@ if (!hasSingleInstanceLock) {
     const desktopSearchTool = createDefaultToolRegistry().get('web_search')
     const operatorChecks = new Map<string, {until:number; result:OperatorCapabilities}>()
     const computerUse = new ComputerUseService({
+      getAccountId: () => auth.currentUserId(),
+      getWorkspaceRoot: () => {
+        const root = activeWorkspaceRuntime?.current()?.scope.workspace?.path
+        return root && readWorkspaceTrustForPath(database, root) === 'trusted' ? root : null
+      },
       getProject: () => {
         const owner = activeWorkspaceRuntime?.current()
         const root = owner?.scope.workspace?.path

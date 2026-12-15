@@ -587,6 +587,7 @@ const officeCases: readonly BenchCase[] = [
         reasoning: 'Write the source workbook.',
         expectedState: fileCreated('{{workspace}}/q3.xlsx')
       },
+      { kind: 'tool', name: 'task_complete', args: { summary: 'Wrote the source workbook.' }, reasoning: 'The workbook exists.' },
       {
         kind: 'tool',
         name: 'sheet_chart',

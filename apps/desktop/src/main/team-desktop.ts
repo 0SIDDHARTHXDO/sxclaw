@@ -1,3 +1,4 @@
+import { readPublicPage } from './operator-reader'
 import { app, dialog } from 'electron'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -157,6 +158,7 @@ export function teamDesktop(options: Options) {
       execute: async (input) =>
         executeWorker(input, {
           model: options.model,
+          page: readPublicPage,
           media,
           vision,
           preferences: options.preferences(),

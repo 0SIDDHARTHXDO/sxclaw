@@ -5,8 +5,11 @@ export class CompositeDesktopHost implements DesktopHost {
   readonly #inner: DesktopHost
   readonly #capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
 
+  readonly fillField?: NonNullable<DesktopHost['fillField']>
+
   constructor(inner: DesktopHost, capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>) {
     this.#inner = inner
+    if (inner.fillField) this.fillField = inner.fillField.bind(inner)
     this.#capture = capture
   }
 

@@ -21,7 +21,6 @@ import {
   Download,
   FileText,
   Gauge,
-  History,
   Image as ImageIcon,
   LockKeyhole,
   Mic,
@@ -150,7 +149,6 @@ interface ChatPaneProps {
     // ambient StatusStrip readout, so the two surfaces can never word it differently.
     statusOffline: string
     statusOfflineHint: string
-    recentBriefs: string
     toolRunning: string
     toolCompleted: string
     toolInterrupted: string
@@ -426,15 +424,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   const [briefHistory, setBriefHistory] = useState<readonly string[]>([])
   const [historyCursor, setHistoryCursor] = useState<number | null>(null)
   const draftBackupRef = useRef('')
-  // §11.5/§11.8 "Recent" list: when the composer is empty, focused and idle for
-  // ~600 ms, a subtle list of the last briefs appears BELOW the composer so the
-  // ↑ shell-history recall is discoverable by eye, not only by keystroke. Purely
-  // additive to the ↑ recall above — clicking a row fills the draft (the same
-  // path as the empty-state starters). Armed only when there is real history to
-  // show, so it never fakes content.
-  const [composerFocused, setComposerFocused] = useState(false)
-  const [recentVisible, setRecentVisible] = useState(false)
-  const recentTimerRef = useRef<number | undefined>(undefined)
   const searchTimerRef = useRef<number | undefined>(undefined)
   const transcriptRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
@@ -624,26 +613,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   // §11.9: while the / popover is open the composer becomes an ARIA combobox that
   // owns the option listbox and points aria-activedescendant at the highlighted row.
   const slashOpen = slashSkills.length > 0
-
-  // Arm/disarm the §11.5 600 ms idle reveal. The list shows only while the
-  // composer is empty, focused and there is real history — and never while the
-  // slash picker owns the popover space ("suggestions appear only for @ and /").
-  // Any draft change re-runs this and resets the timer, so "idle" means 600 ms
-  // since the last edit; clearing back to empty re-arms it.
-  useEffect(() => {
-    const armed = composerFocused && draft.trim().length === 0 && slashSkills.length === 0 && briefHistory.length > 0
-    if (!armed) {
-      if (recentTimerRef.current !== undefined) window.clearTimeout(recentTimerRef.current)
-      recentTimerRef.current = undefined
-      setRecentVisible(false)
-      return
-    }
-    recentTimerRef.current = window.setTimeout(() => setRecentVisible(true), 600)
-    return () => {
-      if (recentTimerRef.current !== undefined) window.clearTimeout(recentTimerRef.current)
-      recentTimerRef.current = undefined
-    }
-  }, [composerFocused, draft, slashSkills.length, briefHistory.length])
 
   const submit = (): void => {
     if (!canSend) return
@@ -1229,7 +1198,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
            (reported: reply completes after pressing Stop). */}
       <div className="composer-wrap" ref={composerWrapRef}>
         {computerSelected && <ComputerChatTask open={computerFlowOpen} commandRef={computerCommand} hasFiles={Boolean(attachments.length || references.length)} onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
-          models={chat.usableProviders} modelRef={chat.selectedProviderId} readOnly={chat.permissionMode === 'read-only'}
+          models={chat.usableProviders} modelRef={chat.selectedProviderId} onModelChange={id => chat.selectProvider(id)} readOnly={chat.permissionMode === 'read-only'}
           onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => setComputerFlowOpen(false)} />}
         <div className="composer-context">
         {offline && (
@@ -1407,8 +1376,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
             placeholder={text.placeholder}
             rows={2}
             value={draft}
-            onFocus={() => setComposerFocused(true)}
-            onBlur={() => setComposerFocused(false)}
             onChange={(event) => {
               setDraft(event.target.value)
               if (draftOrigin !== undefined) setDraftOrigin(undefined)
@@ -1627,34 +1594,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
             </div>
           </div>
         </div>
-        {recentVisible && (
-          <div className="composer-recent" role="listbox" aria-label={text.recentBriefs}>
-            <div className="composer-recent-head">
-              <History size={12} />
-              <span>{text.recentBriefs}</span>
-              <kbd className="code-palette-kbd">↑</kbd>
-            </div>
-            {briefHistory.slice(0, 3).map((brief, index) => (
-              <button
-                key={`recent-${String(index)}`}
-                type="button"
-                role="option"
-                aria-selected={false}
-                className="composer-recent-item"
-                title={brief}
-                onMouseDown={(event) => {
-                  // preventDefault keeps the textarea focused through the click,
-                  // mirroring the slash picker, so the fill lands and the caret stays.
-                  event.preventDefault()
-                  setDraft(brief)
-                  composerRef.current?.focus()
-                }}
-              >
-                {brief}
-              </button>
-            ))}
-          </div>
-        )}
         <small className="composer-note">
           {chat.usableProviders.length === 0 ? text.needsProvider : text.sendHint}
         </small>

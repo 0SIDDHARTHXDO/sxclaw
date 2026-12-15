@@ -4,6 +4,9 @@ import type { ExecVector } from './adapters-real'
 
 // Only fixed, read-only projections reach PowerShell. No user or model text is interpolated.
 const probes = {
+  network: 'Get-NetAdapter -Physical | Select-Object -First 32 Status,LinkSpeed,MediaConnectionState,DriverVersion',
+  unresponsive: 'Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and !$_.Responding } | Select-Object -First 32 ProcessName,Responding,WorkingSet64',
+  power: 'Get-CimInstance Win32_Battery | Select-Object BatteryStatus,EstimatedChargeRemaining,EstimatedRunTime',
   storage: 'Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | Select-Object DeviceID,Size,FreeSpace',
   display: 'Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution,CurrentRefreshRate',
   drivers: 'Get-CimInstance Win32_PnPEntity -Filter "ConfigManagerErrorCode <> 0" | Select-Object -First 50 Name,PNPClass,ConfigManagerErrorCode',
@@ -14,7 +17,7 @@ const probes = {
 export async function desktopDiagnostics(topic: unknown, exec: ExecVector, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted()
   if (topic === 'resources') return JSON.stringify({ platform: platform(), release: release(), arch: arch(), logicalProcessors: availableParallelism(), totalMemoryBytes: totalmem(), freeMemoryBytes: freemem(), uptimeSeconds: uptime() })
-  if (typeof topic !== 'string' || !Object.hasOwn(probes, topic)) throw new Error('Choose resources, storage, display, drivers, services or crashes.')
+  if (typeof topic !== 'string' || !Object.hasOwn(probes, topic)) throw new Error('Choose resources, network, unresponsive, power, storage, display, drivers, services or crashes.')
   if (platform() !== 'win32') throw new Error('This diagnostic requires Windows.')
   const executable = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const query = probes[topic as keyof typeof probes]
@@ -27,4 +30,22 @@ export async function desktopDiagnostics(topic: unknown, exec: ExecVector, signa
   const rows: unknown = JSON.parse(result.stdout.trim())
   if (!Array.isArray(rows)) throw new Error('Windows returned an incomplete diagnostic response.')
   return JSON.stringify({ topic, count: rows.length, rows })
+}
+
+/** Keep comparisons within the active session. A change is evidence, not proof of repair. */
+export function compareDiagnostics(report: string, baseline?: string): string {
+  if (!baseline) return report + '\nBaseline recorded. Repeat this topic after a change and reproduce the symptom.'
+  const current = JSON.parse(report)
+  const prior = JSON.parse(baseline)
+  if (prior.topic !== current.topic) throw Error('Diagnostic topics differ.')
+  if (!current.topic) return report + '\nFree memory change in bytes: ' + (current.freeMemoryBytes - prior.freeMemoryBytes)
+  const rows = (items: unknown[]): string[] => items.map(item => JSON.stringify(item))
+  const removed = rows(prior.rows)
+  const added = rows(current.rows).filter(row => {
+    const index = removed.indexOf(row)
+    if (index < 0) return true
+    removed.splice(index, 1)
+    return false
+  })
+  return JSON.stringify({ current, newOrChanged: added.map(v => JSON.parse(v)), goneOrChanged: removed.map(v => JSON.parse(v)) })
 }

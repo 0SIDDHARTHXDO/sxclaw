@@ -216,7 +216,7 @@ function Invoke-Capture($blocked) {
     foreach ($b in $blocked) {
       $rect = New-Object System.Drawing.Rectangle ([int]$b.x), ([int]$b.y), ([int]$b.width), ([int]$b.height)
       $g.FillRectangle($brush, $rect)
-      $g.DrawString('BLOCKED APP', $font, [System.Drawing.Brushes]::White, $rect.Location)
+      $g.DrawString('BLOCKED APP', $font, [System.Drawing.Brushes]::White, [single]$rect.X, [single]$rect.Y)
     }
     $brush.Dispose(); $font.Dispose()
   }
@@ -260,11 +260,12 @@ function Convert-Element($el, $owner, $isFileDialog) {
   try { $role = $el.Current.ControlType.ProgrammaticName } catch {}
   $id = [string]$script:nextId
   $script:nextId++
-  $script:elements[$id] = @{ element = $el; owner = $owner }
+  $script:elements[$id] = @{ element = $el; owner = $owner; label = $name; aid = $aid; role = $role; dialog = $isFileDialog }
   if ($script:elements.Count -gt 1024) { $script:elements.Remove([string]([int]$id - 1024)) }
   $rect = $null
   try { $rect = $el.Current.BoundingRectangle } catch {}
   $measurable = Test-RectUsable $rect
+  if ($measurable) { $script:elements[$id].bounds = $rect }
   # NOT $pid: PowerShell variable names are case-insensitive and $PID is a
   # read-only automatic variable holding the current process id. Assigning to
   # it throws, which killed this function — and with it element search and the
@@ -282,7 +283,7 @@ function Convert-Element($el, $owner, $isFileDialog) {
   $value = ''
   try {
     $vp = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    if ($vp) { $value = $vp.Current.Value }
+    if ($vp -and !$isPassword) { $value = $vp.Current.Value }
   } catch {}
   return @{
     id = $id
@@ -422,13 +423,51 @@ while ($true) {
         Out-Json $id $true (Convert-Window $hwnd) $null
       }
       'findElements' { Out-Json $id $true (Invoke-Find $req.query $req.expectedHwnd) $null }
-      'invokeElement' {
+      { $_ -in 'invokeElement','fillField' } {
         Assert-NotStopped
         $entry = $script:elements[[string]$req.elementId]
         if (!$entry -or [CuNative]::GetForegroundWindow() -ne $entry.owner) { throw 'The control is stale. Find it again in the active window.' }
         $el = $entry.element
         if ($el.Current.IsOffscreen -or !$el.Current.IsEnabled) { throw 'The control is no longer available.' }
         $pattern = $null
+        if (!$entry.bounds -or !$entry.bounds.Equals($el.Current.BoundingRectangle)) {
+          throw 'Control moved. Wait for it to stabilize and locate it again.'
+        }
+        if ($el.Current.IsPassword -or (Get-ControlName $el $entry.dialog) -cne $entry.label -or
+            $el.Current.AutomationId -cne $entry.aid -or $el.Current.ControlType.ProgrammaticName -cne $entry.role) {
+          throw 'Control identity changed. Inspect the screen again.'
+        }
+        if ($req.op -eq 'fillField') {
+          if ($entry.dialog -or !$entry.label -or $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Edit -or
+              $entry.owner.ToInt64() -ne [long]$req.expectedHwnd -or
+              !$el.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -or
+              $pattern.Current.IsReadOnly -or $pattern.Current.Value -cne '') { throw 'Choose an empty, writable input.' }
+          # Only HTML document fields, never the browser address bar, console or a native dialog.
+          $node = $el
+          $document = $false
+          for ($i = 0; $i -lt 48; $i++) {
+            $node = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($node)
+            if (!$node) { break }
+            if ($node.Current.ControlType -eq [System.Windows.Automation.ControlType]::Document) { $document = $true; break }
+          }
+          Assert-NotStopped
+          if (!$document -or [CuNative]::GetForegroundWindow() -ne $entry.owner -or $el.Current.IsPassword -or
+              $el.Current.Name -cne $entry.label -or $pattern.Current.Value -cne '') { throw 'The web form is no longer ready.' }
+          try {
+            $pattern.SetValue([string]$req.text)
+            # Browser accessibility caches update asynchronously. Never repeat SetValue.
+            $matched = $false
+            foreach ($delay in 60,100,180,300,400) {
+              Start-Sleep -Milliseconds $delay
+              Assert-NotStopped
+              if ([CuNative]::GetForegroundWindow() -ne $entry.owner -or $el.Current.IsPassword -or
+                  $el.Current.Name -cne $entry.label) { break }
+              if ($pattern.Current.Value -ceq [string]$req.text) { $matched = $true; break }
+            }
+          } catch { throw 'Could not verify the form value. Inspect before retrying.' }
+          Out-Json $id $true @{ verified = $matched } $null
+          break
+        }
         # Browser file pickers require a user gesture. Deliver a real click on a visible
         # button when its hit point belongs to the reviewed window.
         $usePointer = $el.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button
@@ -731,6 +770,11 @@ export class PowerShellDesktopHost implements DesktopHost {
   async findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]> {
     const data = await this.#request<unknown>('findElements', { query, expectedHwnd })
     return asElements(data)
+  }
+
+  async fillField(elementId: string, text: string, expectedHwnd: number): Promise<boolean> {
+    const response = await this.#request<{ verified: boolean }>('fillField', { elementId, text, expectedHwnd })
+    return response.verified === true
   }
 
   async invokeElement(elementId: string): Promise<{ ok: boolean; note: string }> {

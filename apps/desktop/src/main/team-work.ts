@@ -24,17 +24,27 @@ const jobId = z.string().uuid()
 const task = z
   .object({
     id,
-    kind: z.enum(['research', 'draft', 'review', 'inspect', 'photo', 'video', 'vision']),
+    kind: z.enum(['page', 'research', 'draft', 'review', 'inspect', 'photo', 'video', 'vision']),
     instruction: z.string().trim().min(1).max(700),
     after: z.array(id).max(7).default([]),
     source: id.optional(),
+    url: z.string().url().max(1024).optional(),
     start: z.number().finite().min(0).max(86400).optional(),
     seconds: z.number().finite().min(0.1).max(7200).optional(),
     width: z.number().int().min(16).max(4096).optional(),
     height: z.number().int().min(16).max(4096).optional(),
     fit: z.enum(['contain', 'cover']).default('contain'),
+    crop: z.object({
+      x: z.number().int().min(0).max(32768), y: z.number().int().min(0).max(32768),
+      width: z.number().int().min(16).max(16384), height: z.number().int().min(16).max(16384)
+    }).strict().optional(),
     rotate: z.enum(['left', 'right']).optional(),
     grayscale: z.boolean().optional(),
+    brightness: z.number().finite().min(-0.5).max(0.5).optional(),
+    contrast: z.number().finite().min(0.5).max(2).optional(),
+    saturation: z.number().finite().min(0).max(2).optional(),
+    sharpen: z.number().finite().min(0).max(1.5).optional(),
+    flip: z.enum(['horizontal', 'vertical']).optional(),
     normalizeAudio: z.boolean().optional(),
     cues:z.array(z.object({start:z.number().finite().min(0),end:z.number().finite().positive(),text:z.string().trim().min(1).max(160)}).strict()).max(40).optional(),
     caption: z.string().trim().max(160).optional(),
@@ -54,10 +64,19 @@ export const teamPlan = z
           code: 'custom',
           message: 'Use unique task IDs and declare dependencies before their consumers.'
         })
+      if ((t.kind === 'page') !== !!t.url || (t.kind === 'page' && t.source))
+        c.addIssue({ code: 'custom', message: 'Only page workers accept a URL. Provide one HTTPS page per worker.' })
       if (['inspect', 'photo', 'video', 'vision'].includes(t.kind) && !t.source)
         c.addIssue({ code: 'custom', message: 'A media worker needs a named input or earlier media output.' })
       if (t.source?.startsWith('output-') && !t.after.includes(t.source.slice(7)))
         c.addIssue({ code: 'custom', message: 'Include the referenced output in after.' })
+      if (t.crop && t.kind === 'video' && Object.values(t.crop).some(v => v % 2 !== 0))
+        c.addIssue({ code: 'custom', message: 'Use even crop dimensions and offsets for video.' })
+      if (![t.crop, t.brightness, t.contrast, t.saturation, t.sharpen, t.flip].every(v => v === undefined) &&
+          t.kind !== 'photo' && t.kind !== 'video')
+        c.addIssue({ code: 'custom', message: 'Only photo and video workers can transform an image.' })
+      if (t.grayscale && t.saturation !== undefined && t.saturation !== 0)
+        c.addIssue({ code: 'custom', message: 'Choose grayscale or color saturation.' })
       if (!!t.width !== !!t.height || (t.kind === 'video' && ((t.width ?? 0) % 2 || (t.height ?? 0) % 2)))
         c.addIssue({
           code: 'custom',
@@ -205,6 +224,11 @@ export async function teamWork(args: Record<string, unknown>, p: Ports) {
     .map((t) => {
       const settings = [
         t.source,
+        t.url,
+        t.after.length ? 'after ' + t.after.join(', ') : undefined,
+        t.crop ? 'crop ' + JSON.stringify(t.crop) : undefined, t.flip, t.rotate, t.grayscale ? 'grayscale' : undefined,
+        ...(['brightness', 'contrast', 'saturation', 'sharpen'] as const)
+          .filter(key => t[key] !== undefined).map(key => key + ' ' + t[key]),
         t.width && t.height ? t.width + '×' + t.height : undefined,
         t.seconds ? t.seconds + ' seconds' : undefined,
         t.caption ? 'caption ' + JSON.stringify(t.caption) : undefined
@@ -221,7 +245,7 @@ export async function teamWork(args: Record<string, unknown>, p: Ports) {
     .join('\n')
   if (
     !(await p.approve(
-      'Run this team plan? Research queries go to your search provider. Draft and review workers use the selected model. Files are saved in ' +
+      'Run this team plan? Public pages are read in isolation. Their content can be shared with the selected model. Research queries go to your search provider. Draft and review workers use the selected model. Files are saved in ' +
         folder +
         '.\n' +
         plan

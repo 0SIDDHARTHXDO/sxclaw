@@ -92,7 +92,7 @@ const BASIC_TOOLS: ReadonlySet<string> = new Set([
   'calculate',
   'workspace_survey',
   'project_tasks','project_run',
-  'element_click', 'file_exists', 'read_file_head', 'list_processes', 'web_search', 'http_get',
+  'fill_field', 'element_click', 'file_exists', 'read_file_head', 'list_processes', 'web_search', 'http_get',
   'code_index', 'code_read', 'code_patch', 'code_run',
   'need_user', 'task_complete', 'task_failed',
   'capability_report'

@@ -5,6 +5,24 @@ import { wilsonLowerBound } from './skills'
 
 const workflows = [
   [
+    'playback',
+    'YouTube playback',
+    /\b(?:youtube|you tube|yt)\b|यूट्यूब/iu,
+    'Use the requested browser profile. List and focus an existing permitted browser window, launching only if absent. Use youtube_search once for a new results tab with just the requested title words, then wait for results. Read titles, channel and view counts. Distinguish an official video from ads, Shorts and covers. If the result is offscreen, use browser_page then inspect again. Find the matching visible link and invoke its exact element ID. After loading, check the watch title and Pause (k) button. If Play (k) appears, click it once and verify again. Never stop at launching the browser. Never invent a view count or change accounts.'
+  ],
+  [
+    'desktop',
+    'Application control',
+    /\b(?:open|launch|close|switch|kholo|khol|band|window|app)\b/i,
+    'Use list_windows first. Match the exact app and document. Reuse the window by ID or open the approved executable, wait, and verify focus. Use visible named controls. Before closing, check for unsaved work and ask before discarding. Verify the target window disappeared, preserving other windows.'
+  ],
+  [
+    'forms',
+    'Forms and dialogs',
+    /form|fill in|bhar(?:o|na|wa)|dialog|settings|preferences|details/i,
+    'Read the visible labels, locate the intended control, and check its value after each change. Keep private inputs with the user. Check errors and ask before an external submission. After submitting once, inspect the receipt before any retry.'
+  ],
+  [
     'research',
     'Source comparison',
     /research|compare|sources?|vendor|keemat|price list|data collect/i,
@@ -43,14 +61,14 @@ const workflows = [
   [
     'media',
     'Media export',
-    /video|caption|timeline|premiere|ffmpeg|render.*clip/i,
+    /edit.*video|export.*video|caption|timeline|premiere|ffmpeg|render.*clip/i,
     'Inspect the original streams. Export a separate file, probe its duration and streams, then sample multiple positions for visual review.'
   ],
   [
     'diagnosis',
     'Windows diagnosis',
-    /crash|diagnos|troubleshoot|driver|disk space|memory usage/i,
-    'Correlate the actual symptom with a diagnostic and timestamp. Reproduce before a change and verify the same operation afterwards.'
+    /crash|diagnos|troubleshoot|driver|disk space|memory usage|(?:fix|repair).*(?:pc|app|software|computer)|(?:pc|app|software).*(?:fix|thik|theek|repair|error)/i,
+    'Use desktop_diagnostics if available. Match the symptom, version and time to the evidence. Reproduce the failure, save work and note original settings. Try one reversible change at a time. Re-run the failing operation. Ask before restarting, installing, elevating or removing data. Report unresolved errors and rollback steps.'
   ],
   [
     'office',
@@ -68,7 +86,7 @@ const workflows = [
     'creative',
     'Creative application workflow',
     /blender|photoshop|photo|3d|design|editing/i,
-    'Inspect the installed version and active document. Work on a copy. Preview a representative sample and verify export format and dimensions.'
+    'Check source and dimensions. Use team_work when available for supported local transforms. For visual changes inspect the active document in the approved editor. Work on a copy, preserve aspect ratio unless specified and wait for export to complete. Preview a representative sample and verify export format and dimensions.'
   ],
   [
     'demonstration',

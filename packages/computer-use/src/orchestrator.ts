@@ -1,8 +1,12 @@
-import { assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
+import { Mission, type MissionProgress } from './mission'
+import { sameWindow, waitForDesktop } from './control-wait'
+import { browserExecutables, searchYoutube, wantsPlayback, youtubePlaying, youtubeTask } from './browser-playback'
+import { assistedPredicates, assistedSchema, assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
 import { applicableWorkflows, type WorkflowPractice } from './workflow-learning'
 import { MAX_DESKTOP_SESSION_MS } from '@openassist/shared-contracts'
 import { classifyRisk } from './safety'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
+import { verifiedWrite } from './verified-write'
 import { SingleTurnChatRunner, type ModelAdapter } from '@openassist/agent-runtime'
 import type { ChatMessage, ContentPart } from '@openassist/providers'
 import { AppAccessControl } from './acl'
@@ -23,7 +27,7 @@ import {
 } from './after-effects'
 import { AuditChain } from './audit'
 import { ResearchSources } from './research-sources'
-import { desktopDiagnostics } from './desktop-diagnostics'
+import { compareDiagnostics, desktopDiagnostics } from './desktop-diagnostics'
 import { surveyWorkspace } from './workspace-survey'
 import { fenceUntrusted } from './injection'
 import { CircuitBreaker } from './circuit-breaker'
@@ -86,6 +90,9 @@ export interface OperatorProject {
 
 export interface OperatorLoopInput {
   readonly operatorCapabilities?: OperatorCapabilities
+  readonly backgroundOnly?: boolean
+  readonly resumeProgress?: MissionProgress
+  readonly checkpoint?: (point: MissionProgress) => Promise<void>
   readonly practice?: WorkflowPractice
   readonly teamWork?: (args:Record<string,unknown>,signal:AbortSignal)=>Promise<{ok:boolean;note:string}>
   readonly rememberPreference?: (note:string,signal:AbortSignal)=>Promise<boolean>
@@ -117,12 +124,14 @@ export interface OperatorLoopInput {
    */
   readonly takeGuidance?: () => readonly string[]
   readonly signal: AbortSignal
+  readonly pauseRevision?: () => number
   readonly isPaused: () => boolean
   /** Event-driven pause seam; aborted by the same hard task deadline as model/actions. */
   readonly waitUntilResumed?: (signal: AbortSignal) => Promise<void>
   readonly physical: { readonly width: number; readonly height: number }
   /** MAIN checks that the capture/display coordinate scope is still the one consented to. */
   readonly assertCaptureScope?: () => void
+  readonly onPointer?: (point: Point, action: string) => void
   readonly onStatus: (status: OperatorStatus) => void
   readonly sessionApps?: readonly string[]
   readonly askClarification?: (question: string, signal: AbortSignal) => Promise<string | null>
@@ -287,7 +296,7 @@ async function describeCapabilities(signal: AbortSignal): Promise<string> {
  * click whenever focus merely happened to be sitting in a credential field,
  * and a guard that fires on innocent actions is one users learn to bypass.
  */
-const TEXT_INJECTING_ACTIONS: ReadonlySet<string> = new Set(['type', 'key', 'clipboard_write'])
+const TEXT_INJECTING_ACTIONS: ReadonlySet<string> = new Set(['type', 'key', 'clipboard_write', 'browser_page', 'youtube_search'])
 
 const OBSERVE_ACTIONS = new Set([
   'screenshot',
@@ -427,6 +436,7 @@ export class OperatorLoop {
     }
 
     const sleep = input.sleep ?? delay
+    const baselines = new Map<string, string>()
     const sources = input.researchSources ?? new ResearchSources()
     const world = new WorldModel()
     const verifier = new VerificationEngine(input.host, input.httpGet)
@@ -444,17 +454,24 @@ export class OperatorLoop {
      * model, which is what makes the gate structural: there is no name to
      * guess and no dispatch branch to reach.
      */
+    const background = new Set(['team_work','web_search','calculate','need_user','task_complete','task_failed',
+      'research_review','research_find','desktop_diagnostics','remember_preference','wait'])
     const tools = (input.entitlement === undefined
       ? OPERATOR_TOOLS
       : filterToolsForEntitlement(OPERATOR_TOOLS, input.entitlement)).filter(tool =>
         !['code_patch', 'code_run', 'debug_bisect'].includes(tool.name) &&
+        (!input.backgroundOnly || background.has(tool.name)) &&
+        (tool.name !== 'fill_field' || !!(input.host.fillField && input.askUser)) &&
         (!assisted || assistedTools.has(tool.name)) &&
+        (!assisted || tool.name !== 'open_application' || !!input.sessionApps?.length) &&
+        (tool.name !== 'youtube_search' || youtubeTask.test(input.task)) &&
         (tool.name !== 'team_work' || !!input.teamWork) &&
         (tool.name !== 'remember_preference' || !!input.rememberPreference) &&
         (tool.name !== 'workspace_batch' || !!input.runFileJob) &&
         (tool.name !== 'web_search' || input.searchWeb !== undefined) &&
         (tool.name !== 'workspace_survey' || !!(input.project || input.workspaceRoot)) &&
         (!['project_tasks', 'project_run'].includes(tool.name) || !!input.project))
+        .map(tool => assisted ? assistedSchema(tool) : tool)
     const startedAt = Date.now()
     const evidenceTiers: EvidenceTier[] = []
     let completionEvidenceStart = 0
@@ -464,6 +481,10 @@ export class OperatorLoop {
     let noProgress = 0
     let recoveryIndex = 0
     let step = 0
+    const mission = new Mission(input.task, input.resumeProgress)
+    const checkpoint = async (action: string, pending: boolean) => {
+      if (input.checkpoint) await input.checkpoint(mission.snapshot(step, action, pending))
+    }
     let invalidResponses = 0
     // Counts consecutive turns that produced no validated action. Bounds the
     // non-acting paths so a prose-only model fails fast instead of running to
@@ -494,6 +515,11 @@ export class OperatorLoop {
     }
 
     const observe = async (): Promise<Observation> => {
+      if (input.backgroundOnly) {
+        return world.commit({ windows: [], focused: null, step, maxSteps: input.maxSteps,
+          frame: { width: 1, height: 1, png: Buffer.alloc(0), frameId: 'background', capturedAt: Date.now(), scaleFactor: 1, monitorIndex: 0 },
+          elapsedMs: Date.now() - startedAt, extra: 'Background workers only. No desktop or screen access.' })
+      }
       if (await input.host.isWorkstationLocked()) {
         throw Object.assign(new Error('E-CU-006 Screen locked'), { code: 'E-CU-006' })
       }
@@ -518,6 +544,17 @@ export class OperatorLoop {
       let observation = await observe()
       graph.mark('perceive', 'verified', observation.stateText)
       graph.mark('act', 'running')
+      const resume = input.resumeProgress
+      let reviewResume = resume && (resume.pending || !['task_complete','start'].includes(resume.lastAction))
+      const backgroundNote = input.backgroundOnly
+        ? 'Background only. No desktop input, open tabs, screenshots or desktop state predicates. Use empty predicates. Use team_work with independent page workers for public static HTTPS pages, with a draft or review worker after their IDs. Use media workers for files selected by the user. Do not request account access.'
+        : ''
+      const restartNote = resume
+        ? 'Resume at goal ' + (resume.completed + 1) + '. Earlier checks: ' + resume.verifiedBy.join(', ') +
+          '. Last attempted action: ' + resume.lastAction + '. Inspect current state before acting. ' +
+          'Never repeat a possible submission, write, export or send. Ask for clarification if evidence is uncertain.'
+        : ''
+      await checkpoint(resume?.lastAction ?? 'start', resume?.pending ?? false)
       const messages: ChatMessage[] = [
         {
           role: 'system',
@@ -531,10 +568,10 @@ export class OperatorLoop {
             autonomyLevel: input.autonomyLevel,
             ...(input.sessionApps ? { sessionApps: input.sessionApps } : {}),
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
-          }) + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
+          }) + '\n' + backgroundNote + '\n' + restartNote + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
             '\n' + (input.practice?.hints(new Set(tools.map(tool => tool.name))) ?? '') +
             (input.teamWork ? '\nFor compound tasks, use team_work to run independent workers and collect saved results. Use its photo/video/inspect actions for text-driven edits; express all requested edits as action fields. Only request a vision reviewer when the task needs visual judgment. If a requested edit has no matching field, describe the limitation. For content-based cuts first inspect, use the actual timestamps, then plan the render. Read previous jobs with list before resuming. Preferences apply to new plans. Report the job ID and output folder.' : '') +
-            (assisted ? '\nUse accessible controls and managed operations. Use focus_is, window_title or window_exists for visible state checks, or an empty predicate list for managed results. Ask the user if accessible information is insufficient.' : '')
+            (assisted ? '\nUse accessible controls and managed operations. Use focus_is, window_title, window_exists, element_exists or element_enabled for visible state checks, or an empty predicate list for managed results. Ask the user if accessible information is insufficient.' : '')
         }
       ]
 
@@ -550,7 +587,8 @@ export class OperatorLoop {
        * AuditChain is a second line, not the first.
        */
       const pushObservation = (): void => {
-        const { message, scan } = screenshotMessage(input.task, observation, input.operatorCapabilities?.vision ?? true)
+        const brief = mission.instruction() ? input.task + '\n' + mission.instruction() : input.task
+        const { message, scan } = screenshotMessage(brief, observation, !input.backgroundOnly && (input.operatorCapabilities?.vision ?? true))
         messages.push(message)
         if (scan.suspicious) {
           input.audit.append('injection_suspected', input.sessionId, {
@@ -578,13 +616,22 @@ export class OperatorLoop {
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
-        if (input.isPaused() && !input.signal.aborted) { state = 'paused'; emit() }
+        const resumed = input.isPaused()
+        if (resumed && !input.signal.aborted) { state = 'paused'; emit() }
         while (input.isPaused() && !input.signal.aborted) {
           if (input.waitUntilResumed !== undefined) await input.waitUntilResumed(input.signal)
           else await sleep(500, input.signal)
         }
         if (input.signal.aborted) continue
 
+        if (resumed) {
+          found.clear()
+          lastAnchor = false
+          observation = await observe()
+          focused = observation.focused
+          pushObservation()
+        }
+        const revision = input.pauseRevision?.()
         for (const text of input.takeGuidance?.() ?? []) {
           messages.push({ role: 'user', content: `Mid-task guidance from the user: ${text}` })
         }
@@ -653,6 +700,17 @@ export class OperatorLoop {
           emit()
           return { status: 'aborted', summary, error: null, evidenceTiers, graph }
         }
+        if (input.isPaused() || revision !== input.pauseRevision?.()) {
+          // Discard even a complete pause/resume cycle during a slow provider call.
+          if (!input.isPaused()) {
+            found.clear()
+            lastAnchor = false
+            observation = await observe()
+            focused = observation.focused
+            pushObservation()
+          }
+          continue
+        }
         if (turn.status === 'failed') {
           breaker.failure()
           state = 'failed'
@@ -679,7 +737,7 @@ export class OperatorLoop {
           }
           messages.push({
             role: 'user',
-            content: 'Respond with an action or a finish signal. Free-text-only replies are rejected.'
+            content: 'Use one registered action. Inspect list_windows for an approved app, read_text for its controls, or ask a specific question with need_user. A plain reply cannot operate this desktop.'
           })
           continue
         }
@@ -772,11 +830,27 @@ export class OperatorLoop {
           emit({ state: 'failed', error, summary: error })
           return { status: 'failed', summary: error, error, evidenceTiers, graph }
         }
-        if (!tools.some(tool => tool.name === parsed.name) ||
-            (assisted && parsed.expectedState.predicates.some(predicate => !['window_title','window_exists','focus_is'].includes(predicate.kind)))) {
-          const reason = 'The action or verification is unavailable for this model and session.'
+        if (input.backgroundOnly && (parsed.expectedState.predicates.length ||
+            parsed.name === 'wait' && (parsed.arguments.until_text || parsed.arguments.text_changes ||
+            parsed.arguments.until_control || parsed.arguments.until_gone))) {
+          if (++barrenTurns > MAX_BARREN_TURNS) throw Error('This model repeatedly requested a desktop check while in background mode.')
+          appendToolTurn(messages, turn.text, call, 'Background workers cannot read the desktop. Use empty predicates and worker receipts.')
+          continue
+        }
+        const unavailable = !tools.some(tool => tool.name === parsed.name)
+        const unsupported = assisted ? parsed.expectedState.predicates.find(p => !assistedPredicates.has(p.kind)) : undefined
+        if (unavailable || unsupported) {
+          const reason = unavailable
+            ? 'Unavailable action ' + parsed.name + '. Choose a tool from the session list, or use need_user.'
+            : 'Unsupported check ' + unsupported?.kind + '. Use ' + [...assistedPredicates].join(', ') + ' with a target.'
           input.audit.append('safety_block', input.sessionId, { action: parsed.name })
-          return {status:'failed', summary:reason, error:reason, evidenceTiers, graph}
+          if (++barrenTurns > MAX_BARREN_TURNS) {
+            emit({ state: 'failed', error: reason, summary: reason })
+            return { status: 'failed', summary: reason, error: reason, evidenceTiers, graph }
+          }
+          appendToolTurn(messages, turn.text, call, reason + ' No input was sent. Correct the action and try again.')
+          emit({ state: 'recovering', currentAction: 'Rechecking available controls' })
+          continue
         }
         // A validated action clears the counter: the model is acting again.
         barrenTurns = 0
@@ -785,45 +859,83 @@ export class OperatorLoop {
         currentAction = parsed.name
         state = 'running'
         emit()
+        const mutates = !READ_ONLY_ACTIONS.has(parsed.name) && !['task_complete','task_failed','need_user'].includes(parsed.name)
+        if (mutates && reviewResume) {
+          if (await input.askUser?.('A prior action may have taken effect. Check the result before allowing ' +
+            parsed.name + ' on this resumed task.\n' + JSON.stringify(parsed.arguments).slice(0,1200),input.signal) !== 'continue')
+            throw Error('Resume stopped before repeating a possible change.')
+          reviewResume = false
+        }
+        const plannedWindow = observation.focused
         if (!OBSERVE_ACTIONS.has(parsed.name) && parsed.name !== 'task_complete' && parsed.name !== 'task_failed' && parsed.name !== 'need_user') {
           observation = await observe()
           focused = observation.focused
         }
 
-        const result = await this.#execute({
-          input,
-          parsed,
-          observation,
-          world,
-          verifier,
-          sleep,
-          found,
-          sources,
-          lastAnchor,
-          observe,
-          history,
-          step
-        })
+        const targetChanged = !routesThroughObserve(parsed.name) &&
+          !['open_application', 'focus_window', 'task_complete', 'task_failed', 'need_user'].includes(parsed.name) &&
+          (!sameWindow(plannedWindow, focused) || plannedWindow?.title !== focused?.title)
+        if (targetChanged) found.clear()
+        if (mutates && !targetChanged) await checkpoint(parsed.name, true)
+        const result: ActionResult = targetChanged ? fail(parsed, observation, 'Active window changed while planning. No input was sent. Recheck the target.')
+          : await this.#execute({
+              revision,
+              baselines,
+              progress: label => emit({ state: input.isPaused() ? 'paused' : 'running', currentAction: label }),
+              input,
+              parsed,
+              observation,
+              world,
+              verifier,
+              sleep,
+              found,
+              sources,
+              lastAnchor,
+              observe,
+              history,
+              step
+            })
+        mission.record(parsed, result, mutates)
+        if (mutates && !targetChanged) await checkpoint(parsed.name, !result.ok)
         input.practice?.observe(parsed.name, result.ok, result.evidenceTier)
-        if (!result.ok && !READ_ONLY_ACTIONS.has(parsed.name)) completionEvidenceStart = evidenceTiers.length
+        if (!result.ok && (!READ_ONLY_ACTIONS.has(parsed.name) || parsed.name === 'wait')) completionEvidenceStart = evidenceTiers.length
         lastAnchor = result.usedAccessibility || result.usedCoordinates
         history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
+        if (!sameWindow(observation.focused, result.observation.focused) || observation.focused?.title !== result.observation.focused?.title) {
+          found.clear()
+          lastAnchor = false
+        }
         observation = result.observation
         focused = observation.focused
         if (result.evidenceTier !== null) evidenceTiers.push(result.evidenceTier)
         input.audit.append('action', input.sessionId, {
           name: parsed.name,
           ok: result.ok,
-          note: ['team_work','remember_preference','workspace_batch','research_find','research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
+          note: ['read_text','wait','fill_field','team_work','remember_preference','workspace_batch','research_find','research_capture','research_review','web_search','project_run','desktop_diagnostics','workspace_survey'].includes(parsed.name)
             ? (result.ok ? 'Result returned to the operator.' : 'Action did not complete.') : result.note,
           usedAccessibility: result.usedAccessibility,
           usedCoordinates: result.usedCoordinates,
           verification: result.evidenceTier
         })
-        await input.recordFrame?.(step, 'post', observation.frame)
+        if (!input.backgroundOnly) await input.recordFrame?.(step, 'post', observation.frame)
 
         if (parsed.name === 'task_complete') {
-          if (!verifier.taskHasStrongEvidence(evidenceTiers.slice(completionEvidenceStart))) {
+          const playback = wantsPlayback(mission.current) ||
+            (wantsPlayback(input.task) && /\b(?:play|chalao|bajao)\b/iu.test(mission.current))
+          if (playback && input.backgroundOnly) throw Error('Playing a video requires foreground Computer Use.')
+          if (playback) {
+            observation = await observe()
+            focused = observation.focused
+            if (!await youtubePlaying(input.host, focused).catch(() => false)) {
+              input.audit.append('completion_refused', input.sessionId, { reason: 'player_not_verified' })
+              appendToolTurn(messages, turn.text, call, 'Playback unverified. Check the active YouTube watch tab and Pause (k) button. If paused use Play (k) once. Ask for help if the player is inaccessible.')
+              pushObservation()
+              continue
+            }
+            evidenceTiers.push('B')
+          }
+          const missing = playback ? null : mission.missing()
+          if (missing || !verifier.taskHasStrongEvidence(evidenceTiers.slice(completionEvidenceStart))) {
             // Audited, not just messaged. A model claiming completion without
             // Tier A/B evidence is the single most important thing an auditor
             // wants to see, and until now the denial existed only as a tool
@@ -833,7 +945,22 @@ export class OperatorLoop {
               evidenceTiers: [...evidenceTiers],
               claimedSummary: String(parsed.arguments.summary ?? '')
             })
-            appendToolTurn(messages, turn.text, call, 'Task cannot complete without Tier A or B verification after the most recent failed action.')
+            appendToolTurn(messages, turn.text, call, missing ?? 'Task cannot complete without Tier A or B verification after the most recent failed action.')
+            pushObservation()
+            continue
+          }
+          mission.finish(result.note, playback)
+          graph.checkpoint('act', 'Goal ' + mission.receipts.length + ' verified by ' + mission.receipts.at(-1), world.revision)
+          await checkpoint('task_complete', false)
+          if (mission.receipts.length < mission.goals.length) {
+            completionEvidenceStart = evidenceTiers.length
+            lastAnchor = false
+            found.clear()
+            history.length = 0
+            noProgress = recoveryIndex = 0
+            appendToolTurn(messages, turn.text, call, 'Goal verified. ' + mission.instruction())
+            observation = await observe()
+            focused = observation.focused
             pushObservation()
             continue
           }
@@ -842,7 +969,7 @@ export class OperatorLoop {
           graph.mark('report', 'verified')
           graph.checkpoint('report', result.note, world.revision)
           state = 'completed'
-          summary = result.note
+          summary = mission.summaries.join('\n')
           emit()
           return { status: 'completed', summary, error: null, evidenceTiers, graph }
         }
@@ -907,6 +1034,12 @@ export class OperatorLoop {
             const answer = decision.strategy !== 'ask_permission' && input.askClarification
               ? await input.askClarification(decision.question, input.signal)
               : await this.#ask(input, decision.question, emit)
+            if (answer !== null) {
+              observation = await observe()
+              focused = observation.focused
+              found.clear()
+              lastAnchor = false
+            }
             appendToolTurn(messages, turn.text, call, `${result.note}\nUser: ${answer ?? 'no answer'}`)
             pushObservation()
             if (answer === null) {
@@ -984,6 +1117,9 @@ export class OperatorLoop {
   async #execute(ctx: {
     readonly observe: () => Promise<Observation>
     readonly approvedRoutineAction?: boolean
+    readonly revision: number | undefined
+    readonly baselines: Map<string, string>
+    readonly progress: (label: string) => void
     readonly input: OperatorLoopInput
     readonly parsed: ActionRequest
     readonly observation: Observation
@@ -998,6 +1134,8 @@ export class OperatorLoop {
   }): Promise<ActionResult> {
     const { input, parsed, observation, verifier, sleep, found } = ctx
     const host = input.host
+    if (input.isPaused() || ctx.revision !== input.pauseRevision?.())
+      return fail(parsed, observation, 'Paused since planning. Inspect the current window before continuing.')
     const signature = actionSignature(parsed.name, parsed.arguments)
     if (detectRepeatedAction(ctx.history, parsed.name, signature)) {
       return fail(parsed, observation, 'Repetition blocked — try a different approach.')
@@ -1050,8 +1188,23 @@ export class OperatorLoop {
       }
     }
 
+    if (parsed.name === 'element_click' || parsed.name === 'fill_field') {
+      focusedField = found.get(String(parsed.arguments.element_id ?? '')) ?? null
+    }
+    if (parsed.name === 'fill_field') {
+      const text = parsed.arguments.text
+      const active = observation.focused
+      if (!active || active.elevated || active.tier !== 'full' || !browserExecutables.has(active.exe.toLowerCase()) ||
+          !focusedField || !focusedField.enabled || focusedField.isPassword || focusedField.offscreen || focusedField.value ||
+          !focusedField.name.trim() || !/^(?:ControlType\.)?Edit$/iu.test(focusedField.role) ||
+          /pass(?:word|code)|secret|api.?key|token|otp|verification|one.time|credit|payment|card|cvv|security|pin\b|authenticat|routing|bank|address and search|command|console|devtools/iu.test(focusedField.name + ' ' + focusedField.automationId))
+        return fail(parsed, observation, 'Choose an empty, ordinary web form field in an approved browser. Leave sensitive fields to the user.')
+      if (typeof text !== 'string' || !text.trim() || text.length > 256 || !input.task.includes(text) ||
+          /[\p{Cc}\p{Cf}]|\d(?:[ -]?\d){12,}|https?:\/\/|[<>]/iu.test(text))
+        return fail(parsed, observation, 'Use short, non-sensitive plain text copied directly from the user task.')
+    }
     const safety = inspectSafety({
-      action: parsed,
+      action: parsed.name === 'fill_field' ? { ...parsed, name: 'type' } : parsed,
       observation,
       target: observation.focused,
       element: focusedField,
@@ -1072,12 +1225,16 @@ export class OperatorLoop {
     }
     const routineApproval = safety.kind === 'need_user' && (safety.code === 'AUTONOMY-0' || safety.code === 'APP-OPEN-CONFIRM') &&
       classifyRisk(parsed.name, parsed.arguments) !== 'critical'
-    if (routineApproval && !ctx.approvedRoutineAction) {
-      const answer = await input.askUser?.(`Approve ${parsed.name} for this step?\n${JSON.stringify(parsed.arguments).slice(0, 2048)}`, input.signal)
+    if ((routineApproval || (parsed.name === 'fill_field' && safety.kind !== 'need_user')) && !ctx.approvedRoutineAction) {
+      input.signal.throwIfAborted()
+      const answer = parsed.name === 'fill_field'
+        ? await input.askUser?.('Fill ' + JSON.stringify(focusedField?.name) + ' in ' + observation.focused?.title +
+          ' with ' + JSON.stringify(parsed.arguments.text) + '? The site may receive it immediately. SXCLAW will not submit the form.', input.signal)
+        : await input.askUser?.(`Approve ${parsed.name} for this step?\n${JSON.stringify(parsed.arguments).slice(0, 2048)}`, input.signal)
       if (answer !== 'continue') throw new Error('Stopped: action permission was declined.')
       input.signal.throwIfAborted()
       const current = await ctx.observe()
-      if (current.focused?.hwnd !== observation.focused?.hwnd && parsed.name !== 'open_application' && parsed.name !== 'focus_window') {
+      if ((!sameWindow(current.focused, observation.focused) || current.focused?.title !== observation.focused?.title) && parsed.name !== 'open_application' && parsed.name !== 'focus_window') {
         return fail(parsed, current, 'The active window changed during approval. Inspect the target again.')
       }
       return this.#execute({ ...ctx, observation: current, approvedRoutineAction: true })
@@ -1114,13 +1271,15 @@ export class OperatorLoop {
     try {
       input.lease.assert(input.sessionId)
       if (routesThroughObserve(parsed.name)) {
-        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources)
+        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources, ctx.progress, ctx.baselines)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         usedAccessibility = observed.usedAccessibility
-        verifiedManagedResult = observed.ok && ((parsed.name === 'team_work' && parsed.arguments.operation !== 'list') || parsed.name === 'remember_preference') || ['project_run','workspace_batch','research_capture','workspace_survey','desktop_diagnostics'].includes(parsed.name) && observed.ok
+        verifiedManagedResult = observed.ok && parsed.name === 'wait' && (observed.usedAccessibility || !!parsed.arguments.until_time)
+          || observed.ok && ((parsed.name === 'team_work' && parsed.arguments.operation !== 'list') || parsed.name === 'remember_preference') || ['web_search','calculate','project_run','workspace_batch','research_capture','workspace_survey','desktop_diagnostics'].includes(parsed.name) && observed.ok
         note = observed.note
       } else {
         const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
+        let finalPoint = clickPoint.point
         usedAccessibility = clickPoint.usedAccessibility
         usedCoordinates = clickPoint.usedCoordinates
         const target = clickPoint.window
@@ -1145,7 +1304,46 @@ export class OperatorLoop {
         if (input.signal.aborted) throw new Error('Stopped before input.')
         input.lease.assert(input.sessionId)
         input.assertCaptureScope?.()
-        if (parsed.name === 'left_click') await host.leftClick(clickPoint.point, parsed.arguments.double === true)
+        if (input.isPaused() || ctx.revision !== input.pauseRevision?.())
+          return fail(parsed, observation, 'Input cancelled after pause. Recheck the screen.')
+        if (usedCoordinates && (!target || !observation.focused || target.pid !== observation.focused.pid))
+          return fail(parsed, observation, 'A different app covers that location. Recheck the intended control.')
+        if (parsed.name === 'fill_field') {
+          const id = String(parsed.arguments.element_id)
+          if (!sameWindow(observation.focused, (await host.listWindows()).find(w => w.visible && !w.cloaked)) ||
+              input.isPaused() || ctx.revision !== input.pauseRevision?.())
+            return fail(parsed, observation, 'The form lost focus before input. Check the page again.')
+          input.signal.throwIfAborted()
+          input.lease.assert(input.sessionId)
+          input.assertCaptureScope?.()
+          found.delete(id)
+          if (!host.fillField || !observation.focused || !await host.fillField(id, String(parsed.arguments.text), observation.focused.hwnd))
+            return fail(parsed, observation, 'Value could not be verified. Inspect the field before trying again.')
+          note = 'Field filled and read back. No submission was made.'
+          verifiedManagedResult = true
+        } else if (parsed.name === 'browser_page') {
+          const browser = observation.focused
+          const direction = parsed.arguments.direction
+          if (!browser || browser.tier !== 'full' || browser.elevated || !browserExecutables.has(browser.exe.toLowerCase()) ||
+              !focusedField || focusedField.isPassword || /edit|combobox/iu.test(focusedField.role)) {
+            return fail(parsed, observation, 'Focus the page in an approved browser before scrolling.')
+          }
+          if (direction !== 'down' && direction !== 'up') return fail(parsed, observation, 'Choose up or down.')
+          await host.key(direction === 'down' ? 'pagedown' : 'pageup', browser.hwnd)
+          note = 'Scrolled one page. Inspect the visible results again.'
+        } else if (parsed.name === 'youtube_search') {
+          await searchYoutube({
+            host, window: observation.focused, task: input.task, query: parsed.arguments.query,
+            delay: ms => sleep(ms, input.signal),
+            check: () => {
+              input.signal.throwIfAborted()
+              if (input.isPaused() || ctx.revision !== input.pauseRevision?.()) throw new Error('Paused before browser input. Inspect the current tab on resume.')
+              input.lease.assert(input.sessionId)
+              input.assertCaptureScope?.()
+            }
+          })
+          note = 'Submitted a YouTube search in a new tab. Wait for the results, then inspect the requested video.'
+        } else if (parsed.name === 'left_click') await host.leftClick(clickPoint.point, parsed.arguments.double === true)
         else if (parsed.name === 'right_click') await host.rightClick(clickPoint.point)
         else if (parsed.name === 'middle_click') await host.middleClick(clickPoint.point)
         else if (parsed.name === 'move') await host.move(clickPoint.point)
@@ -1159,7 +1357,9 @@ export class OperatorLoop {
           if (input.signal.aborted) throw new Error('Stopped before drag.')
           input.lease.assert(input.sessionId)
           input.assertCaptureScope?.()
+          if (input.isPaused() || ctx.revision !== input.pauseRevision?.()) return fail(parsed, observation, 'Drag cancelled after pause.')
           await host.drag(clickPoint.point, to, clampNumber(parsed.arguments.duration_ms, 100, 2_000))
+          finalPoint = to
         } else if (parsed.name === 'type') {
           const text = String(parsed.arguments.text ?? '').slice(0, LOOP_CAPS.typeTextLimit)
           await host.typeText(text, observation.focused?.hwnd)
@@ -1194,14 +1394,17 @@ export class OperatorLoop {
         } else {
           return fail(parsed, observation, `Unknown Computer Use action: ${parsed.name}`)
         }
-        ctx.world.rememberCursor(clickPoint.point)
-        input.skillCapture?.recordAction({ name: parsed.name, args: parsed.arguments })
+        if (usedCoordinates || usedAccessibility) {
+          ctx.world.rememberCursor(finalPoint)
+          input.onPointer?.(finalPoint, parsed.name)
+        }
+        if (parsed.name !== 'fill_field') input.skillCapture?.recordAction({ name: parsed.name, args: parsed.arguments })
       }
     } catch (caught) {
       return fail(parsed, observation, caught instanceof Error ? caught.message : 'The Computer Use action failed.')
     }
 
-    let settled = await settleAfterAction({
+    let settled = input.backgroundOnly ? await ctx.observe() : await settleAfterAction({
       host,
       actionName: parsed.name,
       observationOnly: READ_ONLY_ACTIONS.has(parsed.name),
@@ -1235,7 +1438,7 @@ export class OperatorLoop {
       }
       // Popovers and the consent window can briefly regain focus while Windows
       // restores Chrome. Retry the approved window once, pinned to its handle.
-      if (settled.focused?.hwnd !== target.hwnd && !input.signal.aborted) {
+      if (settled.focused?.hwnd !== target.hwnd && !input.signal.aborted && !input.isPaused() && ctx.revision === input.pauseRevision?.()) {
         const same = settled.windows.find(window => window.hwnd === target.hwnd && window.pid === target.pid)
         if (same?.visible && !same.cloaked && !same.elevated && same.tier !== 'blocked' && same.title === target.title) {
           input.lease.assert(input.sessionId)
@@ -1253,9 +1456,26 @@ export class OperatorLoop {
         return { ...fail(parsed, settled, 'Bring the selected window onto the primary screen, then continue. SXCLAW will inspect the screen again before sending input.'), name: 'need_user' }
       }
     }
-    const verification = verifiedManagedResult && !parsed.expectedState.predicates.length
+    let verification = verifiedManagedResult && !parsed.expectedState.predicates.length
       ? { passed: true, tier: 'A' as const, notes: ['The managed operation returned its verified result.'], failedPredicates: [] }
       : await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
+    // Retry only local observations. A delayed confirmation never warrants replaying the input.
+    const retryMs = parsed.expectedState.settleMs ?? 0
+    const retryUntil = Date.now() + retryMs
+    if (!verification.passed && retryMs && parsed.expectedState.predicates.length &&
+        parsed.expectedState.predicates.every(p => ['window_title', 'window_exists', 'focus_is', 'element_exists', 'element_enabled'].includes(p.kind))) {
+      for (let attempt = 0; attempt < 12 && Date.now() < retryUntil && !input.isPaused(); attempt++) {
+        ctx.progress('Checking result')
+        await sleep(Math.min(150 + 80 * attempt, Math.max(1, retryUntil - Date.now())), input.signal)
+        if (input.isPaused() || ctx.revision !== input.pauseRevision?.()) break
+        const latest = await ctx.observe()
+        const changed = !sameWindow(settled.focused, latest.focused)
+        settled = latest
+        if (changed || settled.focused?.tier === 'blocked' || settled.focused?.elevated) break
+        verification = await verifier.verify(parsed.expectedState, settled, input.signal, parsed.name)
+        if (verification.passed) break
+      }
+    }
     const evidence = verification.notes.join('; ')
     if (!verification.passed && !READ_ONLY_ACTIONS.has(parsed.name)) {
       return {
@@ -1288,57 +1508,19 @@ export class OperatorLoop {
     input: OperatorLoopInput,
     observation: Observation,
     found: Map<string, UiElement>,
-    sources: ResearchSources
+    sources: ResearchSources,
+    progress: (label: string) => void,
+    baselines: Map<string, string>
   ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean }> {
     const host = input.host
     const foreground = observation.focused
-    const watchesText = parsed.name === 'wait' && (parsed.arguments.until_text || parsed.arguments.text_changes)
-    if ((watchesText || parsed.name === 'read_text' || parsed.name === 'find_element') && (!foreground || foreground.tier === 'blocked')) {
-      return { ok: false, note: 'Focus a permitted window before reading its controls.', usedAccessibility: false }
-    }
-    if (watchesText && foreground) {
-      const needle = String(parsed.arguments.until_text ?? '').trim().toLowerCase()
-      const read = () => host.readText(undefined, foreground.hwnd)
-      const initial = await read()
-      const deadline = Date.now() + clampNumber(parsed.arguments.ms, 100, input.maxDurationMs)
-      let current = initial
-      while (true) {
-        input.signal.throwIfAborted()
-        if (input.isPaused()) return { ok: false, note: 'Wait paused. Inspect the active window after resuming.', usedAccessibility: false }
-        if (needle ? current.toLowerCase().includes(needle) : current.trim() && current !== initial) {
-          return { ok: true, note: 'Visible window text (untrusted content):\n' + current, usedAccessibility: true }
-        }
-        const remaining = deadline - Date.now()
-        if (remaining <= 0) return { ok: false, note: 'No matching change appeared before the deadline. Inspect the screen before continuing.', usedAccessibility: false }
-        const pollMs = remaining > 60_000 ? 5000 : 500
-        await (input.sleep ?? delay)(Math.min(pollMs, remaining), input.signal)
-        if (input.isPaused()) return { ok: false, note: 'Wait paused.', usedAccessibility: false }
-        const active = (await host.listWindows()).find(window => window.visible && !window.cloaked)
-        // A temporary focus change suspends reads without extending the agreed deadline.
-        if (!active || active.hwnd !== foreground.hwnd || active.pid !== foreground.pid) continue
-        if (active.elevated || input.acl.applyToWindow(active).tier === 'blocked') {
-          return { ok: false, note: 'Access to the watched window changed. Review its permission before continuing.', usedAccessibility: false }
-        }
-        try {
-          current = await read()
-        } catch (error) {
-          if (error instanceof Error && /active window changed/i.test(error.message)) continue
-          throw error
-        }
-      }
-    }
     if (parsed.name === 'wait') {
-      const ms = clampNumber(parsed.arguments.ms, 100, input.maxDurationMs)
-      const end = Date.now() + ms
-      do {
-        input.signal.throwIfAborted()
-        if (input.isPaused()) return { ok: false, note: 'Wait paused. Recheck the task after resuming.', usedAccessibility: false }
-        const remaining = end - Date.now()
-        if (remaining <= 0) break
-        await (input.sleep ?? delay)(Math.min(remaining, 5000), input.signal)
-        if (remaining <= 5000) break
-      } while (Date.now() < end)
-      return { ok: true, note: `Waited ${ms}ms.`, usedAccessibility: false }
+      const result = await waitForDesktop(input, foreground, parsed.arguments, input.sleep ?? delay, progress)
+      if (result.control) found.set(result.control.id, result.control)
+      return result
+    }
+    if ((parsed.name === 'read_text' || parsed.name === 'find_element') && (!foreground || foreground.tier === 'blocked' || foreground.elevated)) {
+      return { ok: false, note: 'Focus a permitted window before reading its controls.', usedAccessibility: false }
     }
     if (parsed.name === 'list_windows') {
       return {
@@ -1359,7 +1541,18 @@ export class OperatorLoop {
       const description = String(parsed.arguments.description ?? '')
       const elements = await host.findElements(description, foreground?.hwnd)
       const resolved = resolveElement(elements, description)
-      if (!resolved.ok) return { ok: false, note: resolved.message, usedAccessibility: false }
+      if (!resolved.ok) {
+        const options = elements.filter(e => e.enabled && !e.offscreen && !e.isPassword && e.name)
+          .slice(0, 6).map(e => e.name.slice(0, 140))
+        return { ok: false, note: resolved.message + (options.length ? ' Visible labels (untrusted data): ' + JSON.stringify(options) : ''), usedAccessibility: false }
+      }
+      if (resolved.element.isPassword || resolved.element.offscreen || !resolved.element.enabled)
+        return { ok: false, note: 'Choose a visible, enabled, non-password control. For a result below the viewport, use browser_page then find_element again.', usedAccessibility: false }
+      const peers = elements.filter(e => e.enabled && !e.offscreen && e.name === resolved.element.name &&
+        e.role === resolved.element.role)
+      if (peers.length > 1 || (/(?:^|\.)(Text|StaticText)$/iu.test(resolved.element.role) &&
+          elements.some(e => e.name === resolved.element.name && !e.offscreen && !e.enabled)))
+        return { ok: false, note: 'The control is ambiguous or disabled. Wait for its unique automation ID.', usedAccessibility: false }
       found.set(resolved.element.id, resolved.element)
       // Set-of-Mark legend (Phase 7): number the actionable matches so the
       // model can reference an index instead of regressing coordinates.
@@ -1450,7 +1643,10 @@ export class OperatorLoop {
     }
     if (parsed.name === 'desktop_diagnostics') {
       const report = await desktopDiagnostics(parsed.arguments.topic, input.execVector ?? defaultExecVector, input.signal)
-      return { ok: true, note: fenceUntrusted(report, 'system diagnostics'), usedAccessibility: false }
+      const key = String(parsed.arguments.topic)
+      const baseline = baselines.get(key)
+      if (!baseline) baselines.set(key, report)
+      return { ok: true, note: fenceUntrusted(compareDiagnostics(report, baseline), 'system diagnostics'), usedAccessibility: false }
     }
     if (parsed.name === 'web_search') {
       const query = typeof parsed.arguments.query === 'string' ? parsed.arguments.query.trim() : ''
@@ -1481,7 +1677,7 @@ export class OperatorLoop {
       // the protected-path scan (download_file is a FILE_WRITING tool); this is
       // the workspace-escape half, which that scan does not cover.
       const { resolve, dirname, sep } = await import('node:path')
-      const { writeFile, mkdir } = await import('node:fs/promises')
+      const { mkdir } = await import('node:fs/promises')
       const full = resolve(root, saveAs)
       if (full !== resolve(root) && !full.startsWith(resolve(root) + sep)) {
         return { ok: false, note: 'The save path escapes the workspace.', usedAccessibility: false }
@@ -1494,10 +1690,10 @@ export class OperatorLoop {
           return { ok: false, note: `download_file got HTTP ${response.status} for ${url}`, usedAccessibility: false }
         }
         await mkdir(dirname(full), { recursive: true })
-        await writeFile(full, response.bytes)
+        const recovery = await verifiedWrite(input, full, response.bytes)
         return {
           ok: true,
-          note: `Downloaded ${String(response.bytes.byteLength)} bytes from ${url} to ${saveAs}`,
+          note: `Downloaded ${String(response.bytes.byteLength)} bytes from ${url} to ${saveAs}${recovery}`,
           usedAccessibility: false
         }
       } catch (error) {
@@ -1635,11 +1831,12 @@ export class OperatorLoop {
           if (sheets.length === 0) return { ok: false, note: 'sheet_write needs at least one sheet.' }
           const path = asString('path')
           try {
-            await writeFile(path, writeWorkbook(sheets))
+            const recovery = await verifiedWrite(input, path, writeWorkbook(sheets))
+            return { ok: true, note: `Wrote ${sheets.length} sheet(s) to ${path}.${recovery}` }
           } catch (caught) {
             return { ok: false, note: `Could not write ${path}: ${caught instanceof Error ? caught.message : 'unknown error'}` }
           }
-          return { ok: true, note: `Wrote ${sheets.length} sheet(s) to ${path}.` }
+
         }
 
         case 'sheet_chart': {
@@ -1654,11 +1851,12 @@ export class OperatorLoop {
             height: asNumber('height') ?? 480
           })
           try {
-            await writeFile(path, chart.png)
+            const recovery = await verifiedWrite(input, path, chart.png)
+            return { ok: true, note: `Wrote a ${chart.width}x${chart.height} chart to ${path}.${recovery}` }
           } catch (caught) {
             return { ok: false, note: `Could not write ${path}: ${caught instanceof Error ? caught.message : 'unknown error'}` }
           }
-          return { ok: true, note: `Wrote a ${chart.width}x${chart.height} chart to ${path}.` }
+
         }
 
         case 'deck_build': {
@@ -1675,12 +1873,12 @@ export class OperatorLoop {
               maxSlides: asNumber('max_slides') ?? 10,
               headlineColumns
             })
-            await writeFile(outputPath, built.bytes)
             const failed = built.verification.checks.filter((check) => !check.passed)
+            const recovery = failed.length ? '' : await verifiedWrite(input, outputPath, built.bytes)
             const slideCount = built.verification.inspection.slideCount
             const summary = failed.length === 0
-              ? `Built ${slideCount} slide(s) to ${outputPath}; all ${built.verification.checks.length} self-checks passed.`
-              : `Built ${slideCount} slide(s) to ${outputPath}, but ${failed.length} self-check(s) failed:\n${failed.map((check) => `${check.name}: ${check.detail}`).join('\n')}`
+              ? `Built ${slideCount} slide(s) to ${outputPath}; all ${built.verification.checks.length} self-checks passed.${recovery}`
+              : `Built ${slideCount} slide(s) in memory only. Did not save to ${outputPath} because ${failed.length} self-check(s) failed:\n${failed.map((check) => `${check.name}: ${check.detail}`).join('\n')}`
             return { ok: failed.length === 0, note: summary }
           } catch (caught) {
             return { ok: false, note: caught instanceof Error ? caught.message : 'The deck could not be built.' }
@@ -1819,7 +2017,7 @@ export class OperatorLoop {
     found: Map<string, UiElement>,
     lastAnchor: boolean
   ): Promise<{ point: Point; window: WindowInfo | null; usedAccessibility: boolean; usedCoordinates: boolean }> {
-    if (parsed.name === 'element_click') {
+    if (parsed.name === 'element_click' || parsed.name === 'fill_field') {
       const id = String(parsed.arguments.element_id ?? '')
       const element = found.get(id)
       if (element === undefined) {
@@ -1864,7 +2062,8 @@ function screenshotMessage(
   observation: Observation,
   vision: boolean
 ): { readonly message: ChatMessage; readonly scan: InjectionScan } {
-  const { text, scan } = frameObservation({ task, stateText: observation.stateText })
+  const { text: screen, scan } = frameObservation({ task, stateText: observation.stateText })
+  const text = 'Observed at ' + new Date().toString() + '\n' + screen
   return {
     message: {
       role: 'user',

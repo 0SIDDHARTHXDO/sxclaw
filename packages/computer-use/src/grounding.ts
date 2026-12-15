@@ -21,7 +21,11 @@ export function resolveElement(elements: readonly UiElement[], description: stri
   if (matches.length === 0) {
     return { ok: false, code: 'NO_MATCH', message: `No UIA element matches "${description}".` }
   }
-  const actionable = matches.filter((element) => element.enabled && !element.offscreen)
+  // Browser accessibility trees expose both a static label and its input.
+  // A label is not an alternative click target when its field is disabled.
+  const actionable = matches.filter(element => element.enabled && !element.offscreen &&
+    !(/(?:^|\.)(Text|StaticText)$/iu.test(element.role) && matches.some(field =>
+      !field.offscreen && /(?:^|\.)(Edit|ComboBox|Button|CheckBox)$/iu.test(field.role) && field.name === element.name)))
   const chosen = actionable[0] ?? matches[0]
   if (chosen === undefined) {
     return { ok: false, code: 'NO_MATCH', message: `No UIA element matches "${description}".` }

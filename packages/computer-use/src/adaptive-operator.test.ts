@@ -140,3 +140,43 @@ it('reuses verified action names and quarantines repeatedly unsuccessful recipes
   for (let i = 0; i < 3; i++) practice('failed', 'A')
   expect(hint()).toBe('')
 })
+
+it.each(['native','json'] as const)('recovers from an unavailable predicate with a %s text model', async actions => {
+  const host = new FixtureDesktopHost({
+    id:'controls', description:'Chrome', width:100, height:100, windows:[{
+      hwnd:90, pid:12, exe:'chrome.exe', title:'Chrome', className:'Chrome',
+      rect:{x:0,y:0,width:100,height:100}, visible:true, elevated:false, cloaked:false, elements:[]
+    }]
+  })
+  const keys = vi.spyOn(host, 'key')
+  let turns = 0
+  const adapter: ModelAdapter = {
+    id:'fixture', label:'fixture', baseUrl:'local', listModels: async () => [],
+    async *streamChat(request) {
+      const catalog = JSON.stringify(request.tools ?? request.messages[0]?.content)
+      expect(catalog).toContain('element_enabled')
+      expect(catalog).not.toContain('http_ok')
+      if (++turns === 2) expect(JSON.stringify(request.messages)).toContain('Unsupported check process_running')
+      const name = turns === 1 ? 'browser_page' : turns === 2 ? 'list_windows' : 'task_complete'
+      const args = turns === 3 ? {summary:'Chrome is open'} : {
+        direction:'down', reasoning:'Check window', expected_state:{
+          summary:'Browser open', predicates:[{kind:turns === 1 ? 'process_running' : 'window_exists', target:'chrome.exe'}]
+        }
+      }
+      if (actions === 'json') yield {type:'text_delta',text:JSON.stringify({name,arguments:args})}
+      else yield {type:'tool_call_delta',index:0,id:'turn-'+turns,name,argumentsDelta:JSON.stringify(args)}
+      yield {type:'finish',reason:actions === 'json' ? 'stop' : 'tool_calls'}
+    }
+  }
+  const lease = new ActuationLease()
+  lease.acquire('check')
+  const result = await new OperatorLoop().run({
+    sessionId:'check',task:'Check if Chrome is open',model:'fixture',host,adapter,
+    operatorCapabilities:{vision:false,actions}, acl:new AppAccessControl(), audit:new AuditChain(),
+    lease,autonomyLevel:3,maxSteps:4,maxDurationMs:10000,signal:new AbortController().signal,
+    physical:{width:100,height:100},isPaused:()=>false,onStatus:()=>{},sleep:async()=>{}
+  })
+  expect(result.status).toBe('completed')
+  expect(turns).toBe(3)
+  expect(keys).not.toHaveBeenCalled()
+})

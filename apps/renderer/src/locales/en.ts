@@ -196,7 +196,6 @@ export const en = {
   conversations: 'Conversations',
   needsProvider: 'Add a provider in Settings and choose a default model to start chatting.',
   sendHint: 'Enter or Ctrl+Enter to send · Shift+Enter for a new line',
-  recentBriefs: 'Recent',
   toolRunning: 'Running…',
   toolCompleted: 'Completed',
   toolInterrupted: 'Interrupted',

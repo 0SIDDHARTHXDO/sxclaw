@@ -96,9 +96,11 @@ const GUI_DISPATCHED: readonly string[] = [
   'type',
   'key',
   'clipboard_write',
+  'browser_page',
+  'youtube_search',
   'open_application',
   'focus_window',
-  'element_click'
+  'fill_field', 'element_click'
 ]
 
 /** Terminal controls handled directly by the run loop, before dispatch. */

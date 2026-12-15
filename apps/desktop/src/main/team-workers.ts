@@ -83,6 +83,7 @@ async function generate(model: TeamModel, messages: ChatMessage[], signal: Abort
 }
 interface WorkerPorts {
   model: TeamModel
+  page?: (url: string, signal: AbortSignal) => Promise<string>
   search?: ((query: string, signal: AbortSignal) => Promise<string>) | undefined
   media: () => Promise<ReturnType<typeof mediaRunner>>
   vision: (source: string) => Promise<TeamModel>
@@ -93,7 +94,12 @@ export async function executeWorker(input: WorkerInput, ports: WorkerPorts) {
   if (['photo', 'video', 'inspect'].includes(task.kind))
     return mediaWorker(input, await ports.media(), recognize)
   let result: string
-  if (task.kind === 'research') {
+  if (task.kind === 'page') {
+    if (!task.url || !ports.page) throw Error('The public browser worker is unavailable.')
+    result = await ports.page(task.url, signal)
+    signal.throwIfAborted()
+    if (!result.trim()) throw Error('Page has no readable content.')
+  } else if (task.kind === 'research') {
     if (!ports.search) throw Error('Configure a web search provider, then resume this plan.')
     result = (await ports.search(task.instruction, signal)).trim()
     if (!/https?:\/\/[^\s]+/i.test(result))
