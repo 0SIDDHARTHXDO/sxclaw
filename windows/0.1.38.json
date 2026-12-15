@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.38 for Windows\n\n- This Windows x64 installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n- Computer Use checks each goal in an ordered request before advancing and can wait for controls to become ready.\n- Work in the background on public pages and selected media. Approved plans can run up to three independent workers at once.\n- Save progress on this PC and resume within seven days by sending the same task with the same settings.\n- Teach a workflow by marking buttons and menus. Review the labels before saving or sharing them with a model.\n- Crop media before rotation, compare PC diagnostics and keep recovery copies when replacing supported files.\n- Talk and Web Search stay separate. Select Computer Use explicitly to start a desktop task.",
+  "size": 287770040,
+  "sha256": "b58684faf757b2e18b759cbe83c7e3fae1ca0009737c72cf55be8a1033d32964",
+  "filename": "SXCLAW-Setup-0.1.38-x64-unsigned.exe",
+  "version": "0.1.38",
+  "assetId": 883920410,
+  "sha512": "1mdlQNUajPoRuwW35zPW0DmoJW643I0FGiAxGTMvkFsTXWWjKCgBsiOhqbqd19Ne62V1jdNLjVuv+BUeSVi/Rg=="
+}
