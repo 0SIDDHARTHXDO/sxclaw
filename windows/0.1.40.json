@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.40 for Windows x64\n\n- This test build is unsigned. Windows may display an unknown publisher or SmartScreen warning. Back up your work before updating.\n- TypeScript navigation can reuse the language server across open files. Jump to definitions, find references and preview renames in larger projects.\n- Large .NET solutions load faster. Build discovery reads project metadata without scanning every source file.\n- Starting a .NET build avoids duplicate project checks. Focused builds compile the selected app and its required projects.\n- This release was tested on Windows x64 with a 102-project solution. Performance varies with hardware, project layout and installed SDKs.",
+  "size": 289560121,
+  "sha256": "c839045549bae3e6baff867bd66d5554d89ef4436fa234fb9266cb86d9622e0e",
+  "filename": "SXCLAW-Setup-0.1.40-x64-unsigned.exe",
+  "version": "0.1.40",
+  "assetId": 891039219,
+  "sha512": "c82+o5/xSGAzWomRk9Bkeyv9q/dOL+d+tn/j+oVR9mLFhxV9RCTOO4GbOi0svVBlbbD2i4+lI0nn2GcBojPUJQ=="
+}

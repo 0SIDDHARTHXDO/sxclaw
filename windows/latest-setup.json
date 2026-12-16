@@ -1,10 +1,10 @@
 {
   "unsigned": true,
-  "releaseNotes": "SXCLAW 0.1.39 for Windows\n\n- This Windows x64 installer is unsigned. Windows may show an unknown publisher or SmartScreen warning.\n- Fix with AI prepares an editable Code chat request from a failed build or task. Your draft stays intact.\n- In Code mode, select Full project access and enable Verify edits. Review proposed files, then approve the detected checks for the affected project.\n- Failed checks return diagnostics for a follow-up repair. Repeated failures stop the repair loop.\n- In Web preview, use Check layout to request checks at 390, 768 and 1440 px for overflow, covered controls, missing labels and broken images.\n- Install supported setup tools separately when other dependencies need manual steps.",
-  "size": 287771860,
-  "sha256": "5478ce469193c729129925d4276e20f77748db52c1d4a8e81aa0e512035ffc6c",
-  "filename": "SXCLAW-Setup-0.1.39-x64-unsigned.exe",
-  "version": "0.1.39",
-  "assetId": 884569642,
-  "sha512": "WUtF4fh4qgTU45IpMDCC9dZOH9cNrQ61FuLcdwyO5HX8IgSkh5Hrk5Wo3i8+pPchjburfA5wE9gY47I3bXXp4g=="
+  "releaseNotes": "SXCLAW 0.1.40 for Windows x64\n\n- This test build is unsigned. Windows may display an unknown publisher or SmartScreen warning. Back up your work before updating.\n- TypeScript navigation can reuse the language server across open files. Jump to definitions, find references and preview renames in larger projects.\n- Large .NET solutions load faster. Build discovery reads project metadata without scanning every source file.\n- Starting a .NET build avoids duplicate project checks. Focused builds compile the selected app and its required projects.\n- This release was tested on Windows x64 with a 102-project solution. Performance varies with hardware, project layout and installed SDKs.",
+  "size": 289560121,
+  "sha256": "c839045549bae3e6baff867bd66d5554d89ef4436fa234fb9266cb86d9622e0e",
+  "filename": "SXCLAW-Setup-0.1.40-x64-unsigned.exe",
+  "version": "0.1.40",
+  "assetId": 891039219,
+  "sha512": "c82+o5/xSGAzWomRk9Bkeyv9q/dOL+d+tn/j+oVR9mLFhxV9RCTOO4GbOi0svVBlbbD2i4+lI0nn2GcBojPUJQ=="
 }
