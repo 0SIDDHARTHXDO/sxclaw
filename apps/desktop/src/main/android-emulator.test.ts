@@ -87,7 +87,7 @@ const harness = (options: {
         return { stdout: value, stderr: '', exitCode: value.length > 0 ? 0 : 1 }
       }
       if (args[2] === 'shell' && args[3] === 'getprop') return { stdout: options.getBoot === undefined ? boot : await options.getBoot(), stderr: '', exitCode: 0 }
-      if (args[2] === 'shell' && options.phoneShell) {
+      if ((args[2] === 'shell' || args[2] === 'exec-out') && options.phoneShell) {
         return {stdout:options.phoneShell(args.slice(3)), stderr:'', exitCode:0}
       }
       if (args[2] === 'emu' && args[3] === 'kill') {
@@ -599,4 +599,38 @@ it('waits for the launcher to replace a previous tooling preview without repeati
     expect(launches[0]).toContain('--activity-reorder-to-front')
     expect(focusChecks).toBe(2)
   }finally{await h.service.shutdown()}
+})
+
+describe('layout inspector ownership', () => {
+  const input = { action:'inspect', serial:'emulator-5554', packageName:'com.example.orders' } as const
+  const fixture = (second = 'com.example.orders', debug = true) => {
+    let reads = 0
+    return harness({
+      screenshot:async () => {
+        const png = Buffer.concat([PNG_SIGNATURE,Buffer.alloc(16)])
+        png.writeUInt32BE(1080,16); png.writeUInt32BE(2400,20)
+        return png
+      },
+      phoneShell:args => {
+        if (args[1] === 'package') return 'Package [com.example.orders] flags=[ '+(debug?'DEBUGGABLE':'')+' ]'
+        if (args[1] === 'window') return 'cur=1080x2400\nmCurrentFocus=Window{a u0 '+(++reads===1?input.packageName:second)+'/.Orders}'
+        if (args[0] === 'wm') return 'Physical density: 420'
+        if (args[0] === 'uiautomator') return '<hierarchy rotation="0"><node class="View" package="com.example.orders" bounds="[2,3][5,9]"/></hierarchy>'
+        return ''
+      }
+    })
+  }
+  it('reads a bounded same-window snapshot without writing a shared device file', async () => {
+    const h = fixture()
+    const result = await h.service.interact(input, () => {})
+    expect(result).toMatchObject({layout:{width:1080,height:2400,density:420}})
+    expect(h.calls.some(args=>args.slice(3).join(' ')==='exec-out uiautomator dump /dev/tty')).toBe(true)
+    expect(h.calls.some(args=>args.includes('input'))).toBe(false)
+  })
+  it('rejects a different foreground window and a non-debuggable app', async () => {
+    await expect(fixture('other.app').service.interact(input,()=>{})).rejects.toMatchObject({code:'E-ANDROID-FOCUS'})
+    const locked=fixture(undefined,false)
+    await expect(locked.service.interact(input,()=>{})).rejects.toMatchObject({code:'E-ANDROID-DEBUGGABLE'})
+    expect(locked.calls.some(args=>args.includes('uiautomator'))).toBe(false)
+  })
 })

@@ -25,6 +25,8 @@ const buildAdvice: readonly [RegExp, string][] = [
   [/System\.(?:MarshalDirectiveException|AccessViolationException)\b/i, 'Inspect the managed and native call boundary. Compare parameter widths, struct layout, calling convention and buffer lifetime. Reproduce with matching Debug binaries and symbols before continuing.'],
   [/ENOSPC|no space left on device|not enough (?:space|disk space)/i, 'Free disk space on the drive used for build output and temporary files, then retry the same build.'],
   [/heap out of memory|Java heap space|GC overhead limit exceeded|fatal error C1060|running out of heap space/i, 'Close other build processes and reduce parallel workers. For a JVM or Node build, check its heap limit against the available RAM before retrying.'],
+  [/\bNU1004\b/i, 'The package lock no longer matches this project. Restore the approved project and packages.lock.json together, or review the dependency change and regenerate the lock file before retrying locked restore.'],
+  [/\bNU1605\b/i, 'A dependency would be downgraded. Check the two version paths in the NuGet output and align the direct and transitive package references before restoring.'],
   [/NU1301|PKIX path building failed|certificate verify failed|EAI_AGAIN|ETIMEDOUT|Could not resolve host/i, 'Check network access to the package source named in the output. Verify its URL, proxy and certificate settings, then retry the restore.'],
   [/LNK1168|MSB3027|EBUSY|being used by another process/i, 'Close the running copy of the app or the process holding the output file. Retry the build after the file is released.'],
   [/CS5001|LNK1561|undefined reference to .?(?:WinMain|main)\b/i, 'Check the startup project and its entry point. Build a library on its own, or select the executable project that uses it to run the app.'],
@@ -43,6 +45,14 @@ export function buildFailureAdvice(output: string): string | undefined {
 }
 
 export function restoreCandidates(tasks: readonly CodeTask[], root: string, taskId?: string): CodeTask[] {
+  const failed = tasks.find(task => task.id === taskId && task.source === 'dotnet' && !task.shell && (task.cwd ?? '') === root)
+  if (failed && /^dotnet:(?:publish|focus):/u.test(failed.id)) {
+    // A sibling executable may depend on a different package graph. Never
+    // fall back to the whole directory when a specific project was selected.
+    return tasks.filter(task => task.source === 'dotnet' && !task.shell && (task.cwd ?? '') === root &&
+      /^(?:nuget:restore|dotnet:focus-restore):/u.test(task.id) && task.argv[0] === 'dotnet' &&
+      task.argv[1] === 'restore' && task.argv[2] !== undefined && task.argv[2] === failed.argv[2])
+  }
   return tasks.filter(task => {
     if ((task.cwd ?? '') !== root || task.shell) return false
     if (/^msbuild:restore:/.test(task.id)) return taskId?.startsWith('msbuild:') === true &&

@@ -280,6 +280,33 @@ async function externalAapt(root: string, env: Record<string, string>): Promise<
   }
   return fail('Official SDK Build Tools aapt is unavailable; package identity is unknown.')
 }
+/** A bundle is a packaging result only. Never issue a device installation receipt for it. */
+export async function inspectBuiltAndroidBundle(input: AndroidArtifactTarget & {
+  startedAt: number; signal?: AbortSignal
+}): Promise<AndroidBuildData['bundle']> {
+  try {
+    const { root, module, moduleDirectory } = target(input)
+    if (module.type !== 'application' || !module.model.variants.includes(input.variant) ||
+        !Number.isFinite(input.startedAt)) return
+    const directory = safePath(join(moduleDirectory, 'build', 'outputs', 'bundle', input.variant), 'directory', root)
+    const names = (await entries(directory, root, ANDROID_ARTIFACT_LIMITS.entriesPerDirectory))
+      .filter(name => /\.aab$/iu.test(name))
+    if (names.length !== 1 || !/^[\w][\w. -]*\.aab$/iu.test(names[0]!)) return
+    const path = posix(relative(root, join(directory, names[0]!)))
+    if (path.length > 1000) return
+    const digest = await androidArtifactIdentity(root, path, input.signal)
+    if (digest.mtimeMs < input.startedAt) return
+    const file = await checkedFile(join(root, path), root, ANDROID_ARTIFACT_LIMITS.apkBytes)
+    try {
+      if (identity(file.stat) !== digest.fileIdentity) return
+      const contents = await apkContents(file.handle, file.stat.size, 'aab')
+      await checkFile(file, root)
+      checkAbort(input.signal)
+      if (contents) return {path, bytes:digest.bytes, sha256:digest.sha256, entries:contents.count}
+    } finally { await file.handle.close() }
+  } catch { return undefined }
+}
+
 export interface AndroidInspectedArtifact {
   readonly apk: NonNullable<AndroidBuildData['apk']>
   readonly activity: string | null

@@ -5,7 +5,7 @@
  * literal package/framework/test-project declarations for navigation and safety.
  */
 
-import { parseDotnetProject, type DotnetProjectInfo } from './dotnet-debug'
+import { parseDotnetProject, type DotnetProjectInfo } from './dotnet-declarations'
 
 export interface DotnetPackageReference {
   readonly id: string

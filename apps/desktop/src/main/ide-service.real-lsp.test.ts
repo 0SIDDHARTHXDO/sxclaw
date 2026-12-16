@@ -16,7 +16,7 @@
  * test SKIPS with that command — a visible skip, never a passing fake.
  */
 
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -193,8 +193,7 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
       expect(hover.hover).toContain('```typescript')
 
       // Definition of `greet` -> src/model.ts, `export function` line (index 1).
-      // No settle here: the service follows a same-file import alias once, which is
-      // what makes the FIRST cross-file definition land on the declaration.
+      // No settle here. The first semantic request must reach the declaration.
       const definition = await service.definition({ sessionId: session.id, line: 2, character: 25 })
       // The failure message lists what the server actually returned.
       expect(definition.locations.map((location) => `${location.file}:${location.line}`)).toContain('src/model.ts:1')
@@ -223,8 +222,61 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
       expect(names).toContain('greet')
       const greetSymbol = modelSymbols.symbols.find((symbol) => symbol.name === 'greet')
       expect(greetSymbol?.line).toBe(1)
+
+      // A second tab must see the unsaved declaration in the same semantic project.
+      const modelText = await readFile(join(workspace, 'src', 'model.ts'), 'utf8')
+      service.sendDocumentChange({sessionId:modelSession.id,text:'// unsaved\n'+modelText})
+      const changed = await service.definition({sessionId:session.id,line:2,character:25})
+      expect(changed.locations.map(loc=>[loc.file,loc.line])).toContainEqual(['src/model.ts',2])
+      await expect(service.prepareRename({sessionId:session.id,line:2,character:25,newName:'welcome'}))
+        .rejects.toMatchObject({code:'E-RENAME-CONFLICT'})
+      await service.closeLspSession(session.id)
+      expect((await service.symbols(modelSession.id)).symbols.some(symbol=>symbol.name==='greet')).toBe(true)
     } finally {
       await service.shutdown()
     }
   }, 180_000)
+
+  it('reviews TS, JS and TSX consumers and refuses the plan after trust is revoked', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-mixed-rename-'))
+    roots.push(workspace)
+    const source = 'export const units = 42\n'
+    const files: Record<string, string> = {
+      'tsconfig.json': JSON.stringify({ compilerOptions: { allowJs: true, jsx: 'preserve' } }),
+      'model.ts': source,
+      'total.js': "import { units } from './model'\nexport const total = units * 2\n",
+      'view.tsx': "import { units } from './model'\nexport const view = <div>{units}</div>\n"
+    }
+    // Cross the project-info threshold and change a consumer after indexing.
+    for (let i = 0; i < 32; i++) files['other' + i + '.ts'] = 'export const other = 0\n'
+    for (const [path, content] of Object.entries(files)) await writeFile(join(workspace, path), content)
+    await cp(join(provisioned, 'node_modules'), join(workspace, 'node_modules'), { recursive: true })
+    let trusted = true
+    const service = new IdeService({
+      getWorkspaceRoot: () => workspace,
+      getWorkspaceTrust: () => trusted ? 'trusted' : 'untrusted',
+      onEvent: () => undefined
+    })
+    try {
+      const session = await service.openLspSession({ serverId: null, filePath: 'model.ts' })
+      const plan = await service.prepareRename({ sessionId: session.id, line: 0, character: 14, newName: 'stock' })
+      expect(plan.totalEdits).toBe(5)
+      for (const path of ['model.ts', 'total.js', 'view.tsx']) {
+        expect(await service.renameDiff(plan.planId, path)).toEqual({
+          before: files[path], after: files[path]!.replaceAll('units', 'stock')
+        })
+      }
+      files['other0.ts'] = "import { units } from './model'\nexport const recent = units + 1\n"
+      await writeFile(join(workspace, 'other0.ts'), files['other0.ts'])
+      const updated = await service.prepareRename({sessionId:session.id,line:0,character:14,newName:'stock'})
+      expect(updated.totalEdits).toBe(7)
+      expect(updated.files.map(f => f.path)).toContain('other0.ts')
+      trusted = false
+      await expect(service.renameDiff(plan.planId, 'model.ts')).rejects.toMatchObject({ code: 'IDE_WORKSPACE_UNTRUSTED' })
+      await expect(service.applyRename(plan.planId)).rejects.toMatchObject({ code: 'IDE_WORKSPACE_UNTRUSTED' })
+      for (const [path, content] of Object.entries(files)) expect(await readFile(join(workspace, path), 'utf8')).toBe(content)
+    } finally {
+      await service.shutdown()
+    }
+  }, 90_000)
 })

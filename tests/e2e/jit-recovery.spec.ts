@@ -16,7 +16,8 @@ for (const configuration of ['Debug','Release'] as const) test(configuration+' a
     await openFolder(page,root!)
     const launch=await page.evaluate(configuration=>window.desktopApi.dap.launchDotnet({
       project:'AsyncRecovery.csproj',configuration,mixed:true,portableJit:true,build:false,stopOnEntry:false,args:[],
-      breakpoints:[{path:'Ledger/Invoice.cs',items:[{line:20,condition:'batch == 56',logMessage:null}]}]
+      breakpoints:[{path:'Ledger/Invoice.cs',items:[{line:20,condition:'batch == 56',logMessage:null}]},
+        {path:'Program.cs',items:[{line:26,condition:null,logMessage:null}]}]
     }),configuration)
     if(!launch.ok)throw Error(launch.error.message)
     const id=launch.data.id
@@ -45,7 +46,9 @@ for (const configuration of ['Debug','Release'] as const) test(configuration+' a
     if(configuration==='Debug')await stop(23,'Invoice.ReadAsync','step-over',{batch:'56'})
     await stop(24,'Invoice.ReadAsync','step-out',{batch:'56'})
     await stop(8,'Reconcile.RunAsync','continue',{batch:'56'})
+    await stop(26,'Reconcile.Main','continue',{released:'129'})
     await expect.poll(async()=>(await inspect())?.output.map(o=>o.text).join('')).toContain('Posted 99072, recovered 16, released 128')
+    await expect.poll(async()=>(await inspect())?.output.map(o=>o.text).join('')).toContain('Approval cancelled, released 129')
     await expect.poll(async()=>(await inspect())?.state).toBe('exited')
   }finally{await closeApp(app)}
 })

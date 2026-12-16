@@ -202,7 +202,10 @@ import {
   ideQueryResultSchema,
   ideCompletionInputSchema,
   ideCompletionResultSchema,
+  projectRefactorInputSchema,
   ideRenameInputSchema,
+  ideRenameDiffInputSchema,
+  ideRenameDiffResultSchema,
   ideRenamePlanInputSchema,
   ideRenamePlanResultSchema,
   ideRenameAppliedResultSchema,
@@ -354,6 +357,7 @@ import {
   type IdeCancelQueryInput,
   type BuildRun,
   type IdeCompletionInput,
+  type ProjectRefactorInput,
   type IdeRenameInput,
   type IdeDocumentChangeInput,
   type IdePosition,
@@ -576,6 +580,8 @@ import {
   androidEmulatorInputSchema,
   androidEmulatorResultSchema,
   androidEmulatorStopResultSchema,
+  androidPairInputSchema, androidPairResultSchema, type AndroidPairInput,
+  androidProfileInputSchema, androidProfileResultSchema, type AndroidProfileInput,
   androidInteractInputSchema,
   androidScreenshotInputSchema,
   androidScreenshotResultSchema,
@@ -1679,10 +1685,20 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.ideCompletion, validated)
       return ideCompletionResultSchema.parse(response)
     },
+    projectRefactor: async (input: ProjectRefactorInput) => {
+      const validated = projectRefactorInputSchema.parse(input)
+      const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.ideProjectRefactor, validated)
+      return ideRenamePlanResultSchema.parse(response)
+    },
     prepareRename: async (input: IdeRenameInput) => {
       const validated = ideRenameInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.idePrepareRename, validated)
       return ideRenamePlanResultSchema.parse(response)
+    },
+    renameDiff: async (input: { planId: string; path: string }) => {
+      const validated = ideRenameDiffInputSchema.parse(input)
+      const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.ideRenameDiff, validated)
+      return ideRenameDiffResultSchema.parse(response)
     },
     applyRename: async (input: { planId: string }) => {
       const validated = ideRenamePlanInputSchema.parse(input)
@@ -2306,6 +2322,14 @@ const desktopApi: DesktopApi = Object.freeze({
       const validated = androidEmulatorInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidEmulatorRestart, validated)
       return androidEmulatorResultSchema.parse(response)
+    },
+    testPair: async (input: AndroidPairInput) => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidPairTests,androidPairInputSchema.parse(input))
+      return androidPairResultSchema.parse(result)
+    },
+    profile: async (input: AndroidProfileInput) => {
+      const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidProfile, androidProfileInputSchema.parse(input))
+      return androidProfileResultSchema.parse(response)
     },
     interact: async (input: AndroidInteractInput) => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.androidInteract, androidInteractInputSchema.parse(input))

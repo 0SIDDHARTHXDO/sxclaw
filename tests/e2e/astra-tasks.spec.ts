@@ -1,0 +1,155 @@
+import { spawn } from 'node:child_process'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { expect, test } from 'playwright/test'
+import { closeApp, enterApp, enterCode, launchApp, openFolder } from './harness'
+
+async function official(folder: string, root: string) {
+  const profile = join(root, 'profile')
+  const report = join(root, 'report.json')
+  await mkdir(join(profile, 'User'), { recursive: true })
+  await writeFile(join(profile, 'User/settings.json'), JSON.stringify({
+    'workbench.startupEditor': 'none', 'telemetry.telemetryLevel': 'off', 'update.mode': 'none',
+    'npm.autoDetect': 'on', 'npm.packageManager': 'npm', 'npm.scriptRunner': 'npm',
+    'terminal.integrated.defaultProfile.windows': 'Command Prompt'
+  }))
+  const env: NodeJS.ProcessEnv = {
+    ...process.env, ASTRA_TASKS: '1', ASTRA_MEASURE_ROOT: folder, ASTRA_MEASURE_JSON: report
+  }
+  delete env.ELECTRON_RUN_AS_NODE
+  const child = spawn(process.env.ASTRA_CODE_PATH!, [
+    '--new-window', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes',
+    '--user-data-dir=' + profile, '--extensions-dir=' + join(root, 'extensions'),
+    '--extensionDevelopmentPath=' + resolve('scripts/astra-bench/vscode'), folder
+  ], { env, windowsHide: true, stdio: 'ignore' })
+  try {
+    for (let i = 0; i < 800; i++) {
+      const result = await readFile(report, 'utf8').then(JSON.parse).catch(() => null)
+      if (result?.error) throw Error(result.error)
+      if (result?.timings) return result.timings as Record<string, number>
+      if (child.exitCode !== null) break
+      await sleep(200)
+    }
+    throw Error('VS Code did not report a completed pipeline')
+  } finally {
+    for (let i = 0; i < 100 && child.exitCode === null; i++) await sleep(100)
+    if (child.exitCode === null) child.kill()
+  }
+}
+
+async function sxclaw(folder: string, repair: boolean) {
+  const running = await launchApp()
+  const { page } = running
+  try {
+    await enterApp(page)
+    await enterCode(page)
+    await openFolder(page, folder)
+    const trust = page.locator('.trust-bar-state')
+    if ((await trust.getAttribute('data-trust')) !== 'trusted') await trust.click()
+    await expect(trust).toHaveAttribute('data-trust', 'trusted')
+    return await page.evaluate(async repair => {
+      const api = window.desktopApi.codetasks
+      const start = performance.now()
+      const result = await api.detect()
+      const timings: Record<string, number> = { discover: Math.round(performance.now() - start) }
+      if (!result.ok) throw Error(result.error.message)
+      const steps = repair ? ['broken', 'repair', 'build'] : ['test', 'build', 'audit']
+      for (const name of steps) {
+        const taskId = 'npm:' + name
+        if (!result.data.tasks.some(t => t.id === taskId)) throw Error('Missing ' + taskId)
+        const started = performance.now()
+        let timer = 0
+        let unsubscribe = () => {}
+        const finished = new Promise<string>((done, reject) => {
+          unsubscribe = api.onEvent(event => {
+            if (event.type !== 'run' || event.run.taskId !== taskId) return
+            if (event.run.state === 'running' || event.run.state === 'queued') return
+            const expected = name === 'broken'
+              ? event.run.state === 'failed' && event.run.exitCode === 1
+              : event.run.state === 'passed' && event.run.exitCode === 0
+            if (expected) done(event.run.id)
+            else reject(Error(name + ' ended with ' + event.run.state + ' and exit ' + event.run.exitCode))
+          })
+          timer = window.setTimeout(() => reject(Error('Timeout in ' + name)), 45000)
+        })
+        try {
+          const run = await api.run({ taskId })
+          if (!run.ok) throw Error(run.error.message)
+          if (await finished !== run.data.id) throw Error('Unexpected task completion')
+          timings[name] = Math.round(performance.now() - started)
+        } finally {
+          window.clearTimeout(timer)
+          unsubscribe()
+        }
+      }
+      return timings
+    }, repair)
+  } finally {
+    await closeApp(running)
+  }
+}
+
+// Simulate a missing local dependency with a copied app. Both task runners
+// must fail for the right reason, resolve offline, and build the same ledger.
+async function prepareRepair(folder: string) {
+  const manifest = join(folder, 'package.json')
+  const pkg = JSON.parse(await readFile(manifest, 'utf8'))
+  pkg.dependencies = { 'ledger-core': 'file:vendor' }
+  pkg.scripts.broken = pkg.scripts.build
+  pkg.scripts.repair = 'npm install --offline --ignore-scripts --no-audit --no-fund'
+  await writeFile(manifest, JSON.stringify(pkg))
+  const vendor = join(folder, 'vendor')
+  await mkdir(vendor)
+  await writeFile(join(vendor, 'package.json'), JSON.stringify({ name: 'ledger-core', version: '1.0.0', main: 'ledger.mjs' }))
+  await cp(join(folder, 'ledger.mjs'), join(vendor, 'ledger.mjs'))
+  const entry = join(folder, 'build.mjs')
+  const code = await readFile(entry, 'utf8')
+  const load = [
+    "const { Ledger } = await import('ledger-core').catch(async error => {",
+    "  if (error.code === 'ERR_MODULE_NOT_FOUND' && error.message.includes('ledger-core'))",
+    "    await writeFile('missing.txt', error.code)",
+    "  throw error",
+    "})"
+  ].join('\n')
+  await writeFile(entry, code.replace("import { Ledger } from './ledger.mjs'", load))
+}
+
+const repair = process.env.ASTRA_REPAIR === '1'
+test(repair ? 'recover a missing package in both task runners' : 'run the Warehouse Audit pipeline through both task APIs', async () => {
+  test.skip(!process.env.ASTRA_CODE_PATH, 'Requires an isolated VS Code benchmark executable')
+  test.setTimeout(900_000)
+  const results = []
+  const rounds = Number(process.env.ASTRA_TASK_ROUNDS || 5)
+  expect(Number.isInteger(rounds) && rounds > 0 && rounds <= 10).toBe(true)
+  for (let round = 1; round <= rounds; round++) {
+    const order = ['SXCLAW', 'VS Code']
+    if (round % 2 === 0) order.reverse()
+    for (const product of order) {
+      const root = await mkdtemp(join(tmpdir(), 'astra-tasks-'))
+      const folder = join(root, 'warehouse')
+      try {
+        await mkdir(folder)
+        for (const name of ['package.json', 'build.mjs', 'ledger.mjs', 'ledger.test.mjs', 'audit.py']) {
+          await cp(join('examples/warehouse-audit', name), join(folder, name))
+        }
+        if (repair) await prepareRepair(folder)
+        const timings = product === 'SXCLAW' ? await sxclaw(folder, repair) : await official(folder, root)
+        if (repair) expect(await readFile(join(folder, 'missing.txt'), 'utf8')).toBe('ERR_MODULE_NOT_FOUND')
+        const summary = JSON.parse(await readFile(join(folder, 'summary.json'), 'utf8'))
+        expect(summary).toMatchObject({ inputRows: 131072, events: 98304, units: 654208 })
+        expect(summary.sites).toHaveLength(256)
+        const total = Object.values(timings).reduce((sum, value) => sum + value, 0)
+        const row = { round, product, ...timings, total }
+        console.log(JSON.stringify(row))
+        results.push(row)
+      } finally {
+        await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+      }
+    }
+  }
+  const destination = resolve('.local/astra-phase1')
+  await mkdir(destination, { recursive: true })
+  await writeFile(join(destination, (repair ? 'repair-' : 'pipeline-') + rounds + '.json'), JSON.stringify(results, null, 2) + '\n')
+})

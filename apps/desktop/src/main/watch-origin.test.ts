@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  classifyBurst,
+  classifyBurst, gradleGeneratedOnly,
   markSelfWrites,
   normaliseWatchPath,
   pruneExpired,
@@ -92,4 +92,15 @@ describe('watch-origin', () => {
     classifyBurst(markers, ['a.ts'], 1_500)
     expect(markers).toEqual(snapshot)
   })
+})
+
+it('distinguishes first-build directory creation from a source edit in the same burst', () => {
+  expect(gradleGeneratedOnly(['.gradle', '.kotlin', 'app/build'])).toBe(true)
+  expect(gradleGeneratedOnly(['project/.kotlin/sessions', 'project/.kotlin/sessions/compiler-1.salive'])).toBe(true)
+  expect(gradleGeneratedOnly(['app/build/intermediates/values/res.xml','.gradle/8.9/fileHashes/fileHashes.bin'])).toBe(true)
+  expect(gradleGeneratedOnly(['app/build/classes.dex','app/src/main/res/values.xml'])).toBe(false)
+  expect(gradleGeneratedOnly([])).toBe(false)
+  for (const path of ['src/Main.kt', 'build.gradle.kts', '.kotlin/compiler.xml', '.kotlin/sessions/data.txt', 'rebuild']) {
+    expect(gradleGeneratedOnly(['app/build', path])).toBe(false)
+  }
 })

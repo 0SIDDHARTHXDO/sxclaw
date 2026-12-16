@@ -83,14 +83,21 @@ test('rejects malformed identity and stops after a change of workspace',async()=
   expect(f.calls).toHaveLength(1)
 })
 
-test.runIf(process.env.SXCLAW_QA_ANDROID_ADB && process.env.SXCLAW_QA_ANDROID_SERIAL === 'emulator-5592')(
-  'runs one test class on the QA155 emulator without whole-APK discovery', async()=>{
+// Explicitly opt in to disposable emulators only. Check the actual AVD
+// before running the approved sample test APK. Never pick the first device.
+const qaEmulators = new Map([
+  ['emulator-5592','QA155'], ['emulator-5584','AstraWarehouse'], ['emulator-5586','AstraCompact']
+])
+const serial = process.env.SXCLAW_QA_ANDROID_SERIAL ?? ''
+const enabled = Boolean(process.env.SXCLAW_QA_ANDROID_ADB && qaEmulators.has(serial))
+
+test.runIf(enabled)(
+  'runs one test class on the selected QA emulator without whole-APK discovery', async()=>{
     const {createAndroidToolRunner}=await import('./android-process')
     const run=createAndroidToolRunner(()=>undefined)
     const adbPath=process.env.SXCLAW_QA_ANDROID_ADB!
-    const serial='emulator-5592'
     const identity=await run(adbPath,['-s',serial,'emu','avd','name'],10000)
-    expect(identity.stdout.trim().split(/\s+/)[0]).toBe('QA155')
+    expect(identity.stdout.trim().split(/\s+/)[0]).toBe(qaEmulators.get(serial))
     const service=new AndroidDeviceService({adbPath,run})
     const target='com.sxclaw.sample'
     const focus=target+'.test.SampleTest'
@@ -107,14 +114,13 @@ test.runIf(process.env.SXCLAW_QA_ANDROID_ADB && process.env.SXCLAW_QA_ANDROID_SE
 
 // Opt-in only. The developer supplies a dedicated emulator with an already
 // installed QA sample and its two tests. Never select a connected phone.
-test.runIf(process.env.SXCLAW_QA_ANDROID_ADB && process.env.SXCLAW_QA_ANDROID_SERIAL === 'emulator-5592')(
+test.runIf(enabled)(
   'installed sample exposes real frame and memory data and passes instrumentation', async () => {
     const {createAndroidToolRunner}=await import('./android-process')
     const run=createAndroidToolRunner(()=>undefined)
     const adbPath=process.env.SXCLAW_QA_ANDROID_ADB!
-    const serial='emulator-5592'
     const identity=await run(adbPath,['-s',serial,'emu','avd','name'],10000)
-    expect(identity.stdout.trim().split(/\s+/)[0]).toBe('QA155')
+    expect(identity.stdout.trim().split(/\s+/)[0]).toBe(qaEmulators.get(serial))
     const device=new AndroidDeviceService({adbPath,run})
     const target='com.sxclaw.sample'
     await device.requireOnline(serial,24)
@@ -143,4 +149,47 @@ test('selects one Android test method and rejects broad or malformed selectors',
     await expect(invalid.run(allow,bad)).rejects.toThrow('qualified')
     expect(invalid.calls).toEqual([])
   }
+})
+
+const pair = {serial:'emulator-5584',comparison:'emulator-5586',packageName:'com.sxclaw.sample'}
+const pairRunner = 'com.sxclaw.sample.test/android.test.InstrumentationTestRunner'
+test.runIf(process.env.SXCLAW_QA_ANDROID_PAIR === '1' && !!process.env.SXCLAW_QA_ANDROID_ADB)(
+  'runs an approved test pair on the two dedicated Astra emulators',async()=>{
+    const {createAndroidToolRunner}=await import('./android-process')
+    const run=createAndroidToolRunner(()=>undefined)
+    const adbPath=process.env.SXCLAW_QA_ANDROID_ADB!
+    for(const device of [pair.serial,pair.comparison]) {
+      const identity=await run(adbPath,['-s',device,'emu','avd','name'],10000)
+      expect(identity.stdout.trim().split(/\s+/)[0]).toBe(qaEmulators.get(device))
+    }
+    const service=new AndroidDeviceService({adbPath,run})
+    const reports=await service.testPair(pair,()=>{},async targets=>targets.length===2 &&
+      targets.every(target=>target.runner===pairRunner))
+    console.log(reports)
+    expect(reports.map(r=>r.serial)).toEqual([pair.serial,pair.comparison])
+    for (const report of reports) {
+      expect(report.passed,report.output).toBe(true)
+      expect(report.output).toContain('OK (2 tests)')
+    }
+  },240_000)
+
+test('paired runner declines before execution, refuses duplicates and isolates an unavailable device',async()=>{
+  const calls:string[]=[]
+  const service=new AndroidDeviceService({adbPath:'adb',run:async(_,args)=>{
+    const command=args.join(' ')
+    calls.push(command)
+    const stdout=args[0]==='devices' ? 'List of devices attached\nemulator-5584 device\nemulator-5586 offline\n'
+      : args.includes('getprop')?'1'
+      : args.includes('dumpsys')?'Package [com.sxclaw.sample] flags=[ DEBUGGABLE ]'
+      : args.includes('instrumentation')?'instrumentation:com.sxclaw.sample.test/androidx.test.Runner (target=com.sxclaw.sample)'
+      : 'OK (2 tests)\nINSTRUMENTATION_CODE: -1'
+    return {exitCode:0,stdout,stderr:''}
+  }})
+  await expect(service.testPair({...pair,comparison:pair.serial},()=>{},async()=>true)).rejects.toThrow('different')
+  await expect(service.testPair(pair,()=>{},async()=>false)).rejects.toThrow('cancelled')
+  expect(calls.filter(c=>c.includes('am instrument'))).toHaveLength(0)
+  const reports=await service.testPair(pair,()=>{},async targets=>targets.length===1 && targets[0]?.serial===pair.serial)
+  expect(reports.map(r=>r.passed)).toEqual([true,false])
+  expect(calls.filter(c=>c.includes('am instrument'))).toHaveLength(1)
+  expect(reports[1]?.output).toContain('offline')
 })

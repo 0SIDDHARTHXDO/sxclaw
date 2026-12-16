@@ -12,10 +12,12 @@
  * reported as blocked — not passed — when they are absent.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createAndroidWarehouse } from '../fixtures/android-warehouse'
 import { chooseCustomOption } from './custom-select'
 import { expect, test } from 'playwright/test'
 import { closeApp, enterApp, enterCode, launchApp, openFolder } from './harness'
@@ -360,3 +362,75 @@ test('Flutter acceptance on the managed emulator: run, hot reload, hot restart, 
     await closeApp(running)
   }
 })
+
+for (const scenario of ['bundle', 'repair'] as const) {
+  test(scenario === 'bundle'
+    ? 'Warehouse selects a flavor and shows a verified bundle without APK install controls'
+    : 'Warehouse reviews missing Build Tools without installing packages', async ({}, info) => {
+    const sdk = scenario === 'bundle' ? process.env.ANDROID_HOME : process.env.SXCLAW_ANDROID_REPAIR_SDK
+    test.skip(process.env.SXCLAW_ANDROID_MATRIX !== '1' || !sdk, 'Requires the offline Warehouse Gradle cache and matching test SDK')
+    test.setTimeout(420_000)
+    const root = createAndroidWarehouse()
+    const running = await launchApp({env:{OPENASSIST_E2E_WORKSPACE:root,ANDROID_HOME:sdk,ANDROID_SDK_ROOT:sdk}})
+    const {page} = running
+    try {
+      await enterApp(page)
+      await enterCode(page)
+      await openFolder(page, root)
+      const trust = page.locator('.trust-bar-state')
+      if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
+      await expect(trust).toHaveAttribute('data-trust','trusted')
+      const close = page.locator('.trustflow-dialog').getByRole('button', {name:'Close',exact:true})
+      await page.addLocatorHandler(close, () => close.click())
+      await page.getByRole('button',{name:'Android',exact:true}).click()
+      const panel = page.locator('.code-android')
+      await expect(panel).toContainText('8 declared targets', {timeout:60_000})
+      await expect(panel).not.toContainText('No Gradle wrapper')
+      const variants = panel.getByLabel(/^Build variant/u)
+      await chooseCustomOption(page, variants, 'proEastDebug')
+      const build = panel.getByRole('button',{name:'Build App Bundle',exact:true})
+      const readiness = panel.locator('.code-android-field + [role="status"][data-ready]').first()
+      await expect(readiness).not.toContainText(/Checking build prerequisites|have not been verified/u,{timeout:90_000})
+      if (scenario === 'repair') {
+        await expect(build).toBeDisabled()
+        await expect(readiness).toContainText('Build Tools 34.0.0')
+        await panel.getByRole('button', {name:'Review SDK repair'}).click()
+        const plan = panel.locator('.code-android-plan')
+        await expect(plan.locator('.code-android-command')).toContainText('build-tools;34.0.0',{timeout:90_000})
+        await expect(plan.locator('.code-android-primary')).toBeDisabled()
+        await plan.screenshot({path:info.outputPath('sdk-review.png')})
+        return
+      }
+      await expect(build).toBeEnabled({timeout:10_000})
+      const unexpected: string[] = []
+      page.on('console', m => {
+        if (m.text().startsWith('Workspace invalidation:') && unexpected.length < 10) {
+          unexpected.push(m.text())
+          console.log(m.text())
+        }
+      })
+      await page.evaluate(() => {
+        window.desktopApi.codefs.onEvent(e => {
+          if (e.type === 'tree' && !e.gradleGeneratedOnly) console.log('Workspace invalidation:', e.dir)
+        })
+      })
+      await build.click()
+      const result = panel.getByRole('region',{name:'Android App Bundle'})
+      await expect(result.or(panel.getByText('Source or configuration changed.', {exact:false})).first())
+        .toBeVisible({timeout:240_000})
+      await expect(result).toBeVisible().catch(async error => {
+        console.log(unexpected.slice(0,10), (await panel.innerText()).slice(1100,2600))
+        throw error
+      })
+      const path = 'app/build/outputs/bundle/proEastDebug/app-pro-east-debug.aab'
+      await expect(result).toContainText(path)
+      await result.locator('summary').click()
+      const digest = createHash('sha256').update(readFileSync(join(root,path))).digest('hex')
+      await expect(result).toContainText(digest)
+      await expect(panel.locator('.code-android-apk')).toHaveCount(0)
+      await result.screenshot({path: info.outputPath('warehouse-bundle.png')})
+      await chooseCustomOption(page, variants, 'freeEastDebug')
+      await expect(result).toHaveCount(0)
+    } finally { await closeApp(running) }
+  })
+}

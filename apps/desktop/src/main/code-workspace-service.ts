@@ -55,7 +55,7 @@ import type {
 } from '@openassist/shared-contracts'
 import { codeUiStateSchema, isSafeGitCloneUrl, parseSxclawProjectMetadata, CODE_MAX_READ_BYTES, CODE_MAX_SEARCH_FILE_BYTES } from '@openassist/shared-contracts'
 import { isProjectTemplate, projectTemplateFiles, type TemplateFile } from './code-project-templates'
-import { classifyBurst, markSelfWrites, normaliseWatchPath, type SelfWriteMarker } from './watch-origin'
+import { classifyBurst, gradleGeneratedOnly, markSelfWrites, normaliseWatchPath, type SelfWriteMarker } from './watch-origin'
 import { sanitiseEnv } from './process-utils'
 
 /** A structured failure the IPC layer turns into an `ok: false` result. */
@@ -359,12 +359,31 @@ export class CodeWorkspaceService {
       sortNames.compare(a.name,b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     const offset = input.offset ?? 0
     const page = visible.slice(offset, offset + MAX_LIST_ENTRIES)
+    const result = {dir: input.dir, total: visible.length, truncated: offset + page.length < visible.length}
+    if (input.treeOnly) {
+      // Use the already filtered Dirents. File metadata and subdirectory contents
+      // are fetched only on demand. The full listing remains the default.
+      // Dirent names are single path components. Normalize the confined parent
+      // once, including inputs such as ./src, rather than resolving every child.
+      const parent = toWorkspaceRelative(root, absoluteDir)
+      const prefix = parent === '.' ? '' : parent + '/'
+      const entries = page.map(entry => {
+        const folder = entry.isDirectory()
+        return {
+          name: entry.name, path: prefix + entry.name,
+          kind: folder ? 'directory' as const : 'file' as const,
+          ignored: folder && IGNORED_DIRECTORY_NAMES.has(entry.name),
+          secretGuarded: !folder && isSecretGuarded(entry.name)
+        }
+      })
+      return {...result, treeOnly: true, entries}
+    }
     const entries: CodeFsEntry[] = []
     for (let i = 0; i < page.length; i += 32) {
       const batch = await Promise.all(page.slice(i,i+32).map(entry => this.#entryFor(root, join(absoluteDir,entry.name))))
       entries.push(...batch)
     }
-    return { dir: input.dir, entries, total: visible.length, truncated: offset + page.length < visible.length }
+    return {...result, entries}
   }
 
   async inspectWorkspaceFile(input: CodeFsPathInput) {
@@ -1300,6 +1319,7 @@ ${stdout}`
           // we never suppress a real outside edit (RULE B).
           let emitted = 0
           let overflowExternal = false
+          let overflowGenerated = true
           for (const [dir, paths] of bursts) {
             const sources: string[] = []
             for (const path of paths) {
@@ -1323,11 +1343,19 @@ ${stdout}`
             if (sources.length === 0) continue
             const { origin, remaining } = classifyBurst(this.#selfWrites, sources, now)
             this.#selfWrites = remaining
-            if (emitted++ < 23) this.#options.onEvent({ type: 'tree', dir, origin })
-            else if (origin === 'external') overflowExternal = true
+            if (emitted++ < 23) this.#options.onEvent({
+              type: 'tree', dir, origin, ...(gradleGeneratedOnly(sources) ? { gradleGeneratedOnly: true } : {})
+            })
+            else {
+              if (origin === 'external') overflowExternal = true
+              if (!gradleGeneratedOnly(sources)) overflowGenerated = false
+            }
           }
           if (emitted > 23) {
-            this.#options.onEvent({ type: 'tree', dir: '', origin: overflowExternal ? 'external' : 'self' })
+            this.#options.onEvent({
+              type: 'tree', dir: '', origin: overflowExternal ? 'external' : 'self',
+              ...(overflowGenerated ? { gradleGeneratedOnly: true } : {})
+            })
           }
           if (this.#pendingChanges.size) this.#watchTimer = setTimeout(flush, WATCH_DEBOUNCE_MS).unref()
         }

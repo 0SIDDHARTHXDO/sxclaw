@@ -1,6 +1,6 @@
 {
   "name": "openassist-desktop",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "private": true,
   "description": "SXCLAW — local-first BYOK desktop AI agent",
   "author": "Siddharth",
@@ -18,7 +18,7 @@
     "prepackage:signed": "node scripts/prepare-code-workbench.mjs",
     "package:signed": "npm run build && node scripts/prepare-electron-package-runtime.mjs && electron-builder --config electron-builder.signed.yml --win nsis --x64 --publish never",
     "dev": "electron-vite dev",
-    "build": "node scripts/build-windows-task-job.mjs && npm run typecheck && electron-vite build",
+    "build": "node scripts/prepare-code-workbench.mjs --sync-existing && node scripts/build-windows-task-job.mjs && npm run typecheck && electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p apps/renderer/tsconfig.json && npm run typecheck --workspace @openassist/sentinel && npm run typecheck --workspace @openassist/database && npm run typecheck --workspace @openassist/secure-storage && npm run typecheck --workspace @openassist/providers && npm run typecheck --workspace @openassist/agent-runtime && npm run typecheck --workspace @openassist/computer-use && npm run typecheck --workspace @openassist/tools && npm run typecheck --workspace @openassist/environment && npm run typecheck --workspace @openassist/memory && npm run typecheck --workspace @openassist/browser && npm run typecheck --workspace @openassist/skills && npm run typecheck --workspace @openassist/gateway",
     "test": "vitest run",

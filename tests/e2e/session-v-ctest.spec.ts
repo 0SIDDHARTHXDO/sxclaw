@@ -7,7 +7,7 @@
  * cancellation. No CTest output is mocked.
  */
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from 'playwright/test'
@@ -114,7 +114,7 @@ const prepare = async (page: Page): Promise<void> => {
   }
 }
 
-test('V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection', async () => {
+test('V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact selection', async ({}, info) => {
   test.setTimeout(360_000)
   test.skip(!existsSync(join(vs, 'VC/Tools/MSVC')), 'Real installed MSVC is required; no install is performed.')
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-v-ctest-ui-'))
@@ -170,9 +170,8 @@ test('V-TEST: real CTest discovery, labels, run-all, rerun-failed and exact sele
     await alpha.getByRole('button', { name: /Open source/u }).click()
     await expect(page.locator('.code-tab[data-active="true"]')).toHaveAttribute('title', 'CMakeLists.txt', { timeout: 20_000 })
 
-    await mkdir(join(process.cwd(), 'docs/implementation/session-v-evidence'), { recursive: true })
     const image = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0]!.webContents.capturePage()).toPNG().toString('base64'))
-    await writeFile(join(process.cwd(), 'docs/implementation/session-v-evidence/ctest-explorer.png'), Buffer.from(image, 'base64'))
+    await writeFile(info.outputPath('ctest-explorer.png'), Buffer.from(image, 'base64'))
   } finally { await closeApp(running); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) }
 })
 

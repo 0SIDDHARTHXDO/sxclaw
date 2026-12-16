@@ -12,6 +12,15 @@ import { androidTestClassSchema } from '@openassist/shared-contracts'
 import { existsSync, statSync } from 'node:fs'
 import { AndroidToolError, outputTail, type ToolRunner } from './android-process'
 
+function matchingRunner(listing:string,pkg:string):string {
+  const runners = listing.split('\n').flatMap(line => {
+    const match = /^instrumentation:([A-Za-z0-9_.]+)\/([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)\s+\(target=([A-Za-z0-9_.]+)\)$/.exec(line.trim())
+    return match && match[1] === pkg + '.test' && match[3] === pkg ? [match[1] + '/' + match[2]] : []
+  })
+  if (runners.length !== 1) throw new AndroidToolError('E-ANDROID-RUNNER', 'Install the matching androidTest APK (' + pkg + '.test) on this device with exactly one instrumentation runner targeting ' + pkg + '.')
+  return runners[0]!
+}
+
 export type AndroidDeviceState = 'device' | 'offline' | 'unauthorized' | 'bootloader' | 'recovery' | 'sideload' | 'unknown'
 
 export interface AndroidDevice {
@@ -153,6 +162,75 @@ export class AndroidDeviceService {
     return result.stdout.slice(-8_000)
   }
 
+  async testPair(
+    input: import('@openassist/shared-contracts').AndroidPairInput,
+    verify: () => void,
+    approve: (targets: readonly {serial:string;runner:string}[]) => Promise<boolean>
+  ): Promise<import('@openassist/shared-contracts').AndroidPairReport[]> {
+    const adb = this.#requireAdb()
+    const {serial,comparison,packageName:pkg,testClass} = input
+    if (!isValidPackageName(pkg) || serial===comparison || ![serial,comparison].every(id=>/^emulator-\d{4,5}$/u.test(id))
+        || (testClass !== undefined && !androidTestClassSchema.safeParse(testClass).success))
+      throw new AndroidToolError('E-ANDROID-DEVICE','Choose two different emulators and a valid debug app.')
+    const check = async (device:string) => {
+      verify()
+      await this.requireOnline(device)
+      verify()
+      const info = await this.#run(adb,['-s',device,'shell','dumpsys','package',pkg],15_000)
+      verify()
+      if (info.exitCode!==0 || !info.stdout.includes('Package ['+pkg+']') || !/\b(?:flags|pkgFlags)=\[[^\]]*\bDEBUGGABLE\b/u.test(info.stdout))
+        throw new AndroidToolError('E-ANDROID-DEBUGGABLE','Install this debug app on the selected emulator.')
+      const result = await this.#run(adb,['-s',device,'shell','pm','list','instrumentation',pkg],15_000)
+      verify()
+      if (result.exitCode!==0) throw new AndroidToolError('E-ANDROID-RUNNER','Cannot list installed tests.')
+      return matchingRunner(result.stdout,pkg)
+    }
+    const failure = (cause:unknown) => cause instanceof AndroidToolError ? cause.message.slice(0,1200) : 'Device check failed.'
+    const targets = await Promise.all([serial,comparison].map(async device=>{
+      try { return {serial:device,runner:await check(device)} }
+      catch (error) { return {serial:device,reason:failure(error)} }
+    }))
+    verify()
+    const ready = targets.flatMap(t=>t.runner ? [{serial:t.serial,runner:t.runner}] : [])
+    if (ready.length && !await approve(ready)) throw new AndroidToolError('E-ANDROID-CANCEL','Device tests cancelled. Nothing was run.')
+    verify()
+    const reports = await Promise.all(targets.map(async target=>{
+      const start = Date.now()
+      const report = (passed:boolean, output:string) => ({
+        serial:target.serial, passed, output:output.slice(0,6000), durationMs:Math.max(0,Date.now()-start)
+      })
+      if (!target.runner) return report(false,target.reason ?? 'No runner found.')
+      try {
+        if (await check(target.serial)!==target.runner)
+          throw new AndroidToolError('E-ANDROID-RUNNER','The installed test runner changed. Review it again.')
+        const output = await this.checkApp(target.serial,pkg,'instrumentation',async()=>verify(),async runner=>{
+          if (runner !== target.runner) throw new AndroidToolError('E-ANDROID-RUNNER','Test runner changed.')
+          return true
+        },testClass)
+        return report(true,output)
+      } catch (error) { return report(false,failure(error)) }
+    }))
+    verify()
+    return reports
+  }
+
+  async profile(request: import('@openassist/shared-contracts').AndroidProfileInput, verify: () => void) {
+    const adb = this.#requireAdb()
+    if (!isValidSerial(request.serial) || !isValidPackageName(request.packageName))
+      throw new AndroidToolError('E-ANDROID-PACKAGE','Choose a debug package and an authorized device.')
+    verify()
+    await this.requireOnline(request.serial)
+    const { sampleAndroidProcess } = await import('./android-profile')
+    return sampleAndroidProcess(request,async (args,optional) => {
+      verify()
+      const result = await this.#run(adb,['-s',request.serial,'shell',...args],15_000)
+      verify()
+      if (result.exitCode === 0) return result.stdout.replace(/\r/g,'')
+      if (optional) return ''
+      throw new AndroidToolError('E-ANDROID-STATS','Could not measure this app. Check that the selected device is responsive.')
+    })
+  }
+
   async checkApp(
     serial: string, pkg: string, kind: 'performance' | 'instrumentation',
     assertCurrent: () => Promise<void>, approveRunner: (component: string) => Promise<boolean>,
@@ -196,12 +274,7 @@ export class AndroidDeviceService {
     }
     const discover = async () => {
       const listing = await shell(['pm','list','instrumentation',pkg])
-      const runners = listing.split('\n').flatMap(line => {
-        const match = /^instrumentation:([A-Za-z0-9_.]+)\/([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)+)\s+\(target=([A-Za-z0-9_.]+)\)$/.exec(line.trim())
-        return match && match[1] === pkg + '.test' && match[3] === pkg ? [match[1] + '/' + match[2]] : []
-      })
-      if (runners.length !== 1) throw new AndroidToolError('E-ANDROID-RUNNER', 'Install the matching androidTest APK (' + pkg + '.test) on this device with exactly one instrumentation runner targeting ' + pkg + '.')
-      return runners[0]!
+      return matchingRunner(listing,pkg)
     }
     const component = await discover()
     if (!await approveRunner(component)) return 'Device tests cancelled. No runner was started.'

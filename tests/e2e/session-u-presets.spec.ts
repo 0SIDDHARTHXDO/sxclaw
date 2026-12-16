@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { chooseCustomOption } from './custom-select'
@@ -25,7 +25,7 @@ const projectFiles = async (root: string, marker: string): Promise<void> => {
   await writeFile(join(root, 'main.cpp'), `#include <iostream>\nint answer_value(int n) { int answer = n + 2; return answer; }\nint main() { std::cout << "${marker}=" << answer_value(40) << std::endl; return 0; }\n`)
 }
 
-test('U-PRESET: real configured presets build, run, test and persist across reload', async () => {
+test('U-PRESET: real configured presets build, run, test and persist across reload', async ({}, info) => {
   test.setTimeout(300_000)
   test.skip(!existsSync(join(vs, 'VC/Tools/MSVC')), 'Real installed MSVC is required; no install is performed.')
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-u-preset-ui-'))
@@ -79,10 +79,9 @@ test('U-PRESET: real configured presets build, run, test and persist across relo
     await expect(project.getByLabel('Test preset for UPreset')).toHaveAttribute('data-value', 'dev-test')
     await expect(project).toContainText('build/dev', { timeout: 20_000 })
     await project.locator('.code-project-presets').scrollIntoViewIfNeeded()
-    await mkdir(join(process.cwd(), 'docs/implementation/session-u-evidence'), { recursive: true })
-    await project.locator('.code-project-presets').screenshot({ path: join(process.cwd(), 'docs/implementation/session-u-evidence/preset-controls.png') })
+    await project.locator('.code-project-presets').screenshot({ path: info.outputPath('preset-controls.png') })
     const image = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0]!.webContents.capturePage()).toPNG().toString('base64'))
-    await writeFile(join(process.cwd(), 'docs/implementation/session-u-evidence/cmake-presets.png'), Buffer.from(image, 'base64'))
+    await writeFile(info.outputPath('cmake-presets.png'), Buffer.from(image, 'base64'))
   } finally { await closeApp(running); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) }
 })
 

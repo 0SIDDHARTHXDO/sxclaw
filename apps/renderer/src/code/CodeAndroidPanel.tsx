@@ -1,4 +1,5 @@
 import { androidTestClassSchema } from '@openassist/shared-contracts'
+import { copyText } from '../copy-text'
 import { NativeSelect } from "../primitives/Select"
 /**
  * CodeAndroidPanel — real Android toolchain, SDK, build and device control
@@ -399,6 +400,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     if (!scope.current() || event.type !== 'tree') return
     // Generated output is not a source/configuration change. All other filesystem
     // notifications invalidate immediately, but never trigger per-keystroke probes.
+    if (event.gradleGeneratedOnly) return
     if (event.dir !== null && /(?:^|[\\/])(?:build|\.gradle|\.git|node_modules)(?:[\\/]|$)/u.test(event.dir)) return
     scope.invalidate('source')
     invalidateBuild()
@@ -674,6 +676,10 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
     setChosen([])
   })
 
+  const installPlanRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (plan) installPlanRef.current?.scrollIntoView({block:'nearest'})
+  }, [plan])
   const planInstall = (packages?: readonly string[]): Promise<void> => run('plan', 'plan', async (current) => {
     const list = packages ?? chosen
     if (list.length === 0) return
@@ -901,23 +907,6 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
               {status.missing.map((row) => <li key={row}>{row}</li>)}
             </ul>
           )}
-          {status.sdk !== null && status.sdk.buildTools.length === 0 && status.ready.adb && (
-            <div className="code-android-actions code-android-quickfix">
-              {/* The "no build-tools" gap has an EXACT official fix — offer it as
-                  one reviewed plan instead of leaving the user in sdkmanager lists. */}
-              <button
-                type="button"
-                className="code-text-button code-android-primary"
-                disabled={busy !== null}
-                title={text.androidQuickFixBuildTools}
-                onClick={() => void planInstall(['build-tools;34.0.0', 'platforms;android-35'])}
-              >
-                {busy === 'plan' ? <LoaderCircle size={14} className="code-spin" /> : <Wrench size={14} />}
-                {text.androidInstallBuildTools}
-              </button>
-              <span className="code-android-hint">{text.androidQuickFixBuildTools}</span>
-            </div>
-          )}
           <p className="code-android-note" data-ready={status.ready.virtualDevice}>
             <Smartphone size={14} aria-hidden="true" />
             {status.ready.virtualDevice ? text.androidVirtualReady : text.androidVirtualPending}
@@ -941,8 +930,8 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
             </label>
             {project !== null && (
               <>
-                <p className="code-android-note" data-ready={project.wrapper.present}>
-                  {project.wrapper.present
+                <p className="code-android-note">
+                  {project.wrapper.present || project.wrapper.version !== null
                     ? `${text.androidWrapper}: ${project.wrapper.version ?? text.androidWrapperDetected}`
                     : text.androidWrapperMissing}
                 </p>
@@ -966,8 +955,15 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                     <dt>Android Gradle Plugin</dt><dd>{module.agpVersion ?? 'Unresolved'}</dd>
                     <dt>Source sets</dt><dd>{module.sourceSets.map((entry) => `${entry.name} (${entry.kind})`).join(', ') || 'None discovered'}</dd>
                   </dl>
-                  <p className="code-android-note">Variants: {module.variantState === 'unresolved' ? 'unresolved (Gradle evaluation required)' : 'static targets only; not an evaluated flavor matrix'}{module.variantCandidates.length > 0 ? ` · Candidates: ${module.variantCandidates.join(', ')}` : ''}</p>
-                  {module.notes.map((note, index) => <p key={index} className="code-android-note">{note}</p>)}
+                  {module.variantState === 'unresolved' ? (
+                    <p className="code-android-note">Variants: unresolved (Gradle evaluation required)
+                      {module.variantCandidates.length > 0 && <span> · Candidates: {module.variantCandidates.join(', ')}</span>}
+                    </p>
+                  ) : <p className="code-android-note">{module.variants.length} declared targets · Gradle checks the selection at build time.</p>}
+                  {module.notes.length > 0 && <details className="code-android-details">
+                    <summary>Module details · {module.notes.length}</summary>
+                    {module.notes.map((note, index) => <p key={index} className="code-android-note">{note}</p>)}
+                  </details>}
                 </>}
                 <label className="code-android-field">
                   <span>{text.androidVariant}</span>
@@ -977,6 +973,16 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                   </NativeSelect>
                 </label>
                 <p className="code-android-note" role="status" data-ready={buildReason === null}>{buildReason === null ? 'Build ready (validated prerequisites; execution remains offline).' : buildReason}</p>
+                {readiness?.missingSdkPackages?.length && !sourceStale && !readinessLoading ? (
+                  <div className="code-android-actions code-android-quickfix">
+                    <button type="button" className="code-text-button code-android-primary"
+                      disabled={busy !== null || cancelPending}
+                      onClick={() => void planInstall(readiness.missingSdkPackages)}>
+                      <Wrench size={14} aria-hidden="true" /> Review SDK repair
+                    </button>
+                    <span className="code-android-hint">{readiness.missingSdkPackages.join(' · ')}</span>
+                  </div>
+                ) : null}
                 {readiness !== null && <>
                   <dl className="code-android-facts">
                     <dt>Gradle / AGP / JDK</dt><dd>{readiness.gradleVersion ?? '?'} / {readiness.agpVersion ?? '?'} / {readiness.jdkMajor ?? '?'}</dd>
@@ -1020,7 +1026,27 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                     </p>
                     {buildResult.taskRunId && <p className="code-android-note">Task run: {buildResult.taskRunId}</p>}
                     {buildResult.diagnostics.length > 0 && <ul className="code-android-diagnostics">{buildResult.diagnostics.map(diagnosticRow)}</ul>}
-                    {buildResult.apk !== null ? (
+                    {buildResult.bundle ? (
+                      <section className="code-android-bundle" aria-label="Android App Bundle">
+                        <strong>App Bundle · {formatBytes(buildResult.bundle.bytes)}</strong>
+                        <code dir="ltr">{buildResult.bundle.path}</code>
+                        <span>{buildResult.bundle.entries.toLocaleString()} entries · Signing unverified</span>
+                        <details className="code-android-details">
+                          <summary>SHA-256 checksum</summary>
+                          <code dir="ltr">{buildResult.bundle.sha256}</code>
+                        </details>
+                        <div>
+                          <button type="button" className="code-text-button" onClick={() => void copyText(buildResult.bundle!.path)
+                            .then(() => setNotice('Project-relative bundle path copied.'), () => setNotice('Copy failed. Select the path above.'))}>Copy path</button>
+                          <button type="button" className="code-text-button" onClick={() => void copyText(buildResult.bundle!.sha256)
+                            .then(() => setNotice('Checksum copied.'), () => setNotice('Copy failed. Select the checksum above.'))}>Copy SHA-256</button>
+                        </div>
+                      </section>
+                    ) : buildResult.commandPreview.includes(':bundle') ? (
+                      <p className="code-android-note">{buildResult.state === 'passed'
+                        ? 'No fresh bundle found. Clean and rebuild this variant, then check the build output.'
+                        : 'No bundle produced. Check the build output.'}</p>
+                    ) : buildResult.apk !== null ? (
                       <div className="code-android-apk">
                         <span>{text.androidApk}: {buildResult.apk.path} ({formatBytes(buildResult.apk.bytes)}{buildResult.apk.signature === 'verified-signed' ? ', Signed' : buildResult.apk.signature === 'verified-unsigned' ? ', Unsigned' : ', Signature not verified'})</span>
                         {buildResult.apk.contents && <details className="apk-breakdown">
@@ -1310,7 +1336,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
             {logcat.length > 0 && <pre className="code-android-logcat">{logcat}</pre>}
           </div>
         )}
-        <CodeDevicePreview phone={virtual?.emulators.find(e=>e.embedded && e.phase==='running' && e.serial===onlineDevice?.serial)?.avd} packageHint={launchPackage} serial={onlineDevice?.serial ?? null} text={text} captureRequest={captureRequest} />
+        <CodeDevicePreview comparisonSerial={comparisonDevice?.serial} phone={virtual?.emulators.find(e=>e.embedded && e.phase==='running' && e.serial===onlineDevice?.serial)?.avd} packageHint={launchPackage} serial={onlineDevice?.serial ?? null} text={text} captureRequest={captureRequest} />
         {onlineDevice && otherDevices.length > 0 && (
           <label className="code-android-field">
             <span>{text.androidCompareDevice}</span>
@@ -1372,7 +1398,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
           </>
         )}
         {plan !== null && (
-          <div className="code-android-plan" role="group" aria-label={text.androidPlanTitle}>
+          <div ref={installPlanRef} className="code-android-plan" role="group" aria-label={text.androidPlanTitle}>
             <h4>{text.androidPlanTitle}</h4>
             <code className="code-android-command">{plan.commandPreview}</code>
             <p>{plan.licenseNote}</p>

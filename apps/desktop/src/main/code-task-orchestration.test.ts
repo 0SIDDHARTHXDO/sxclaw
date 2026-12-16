@@ -333,6 +333,21 @@ describe('parseTaskDiagnostics', () => {
     expect(parseTaskDiagnostics('a.ts:1:2: error: bad\n', 'gcc', 'vscode:x', 'C:/work')).toEqual([
       { taskId: 'vscode:x', path: 'a.ts', line: 1, column: 2, severity: 'error', message: 'bad' }
     ])
+    const output = '2>src/main.cpp(8,11): error C2065: missing [C:/work/deep/shop/App.vcxproj]'
+    expect(parseTaskDiagnostics(output + '\n' + output, 'gcc', 'msbuild:a:Debug', 'C:/work')).toEqual([
+      {taskId:'msbuild:a:Debug',path:'deep/shop/src/main.cpp',severity:'error',line:8,column:11,message:'C2065: missing'}
+    ])
+    expect(parseTaskDiagnostics('src/a.cs(1): error CS1001: bad [../App.csproj]', 'gcc', 'dotnet:build', 'C:/work')).toEqual([])
+    const tempWarning = 'C:/SDK/Cpp.targets(548,5): warning MSB8029: Temporary directory [C:/work/deep/shop/App.vcxproj]'
+    expect(parseTaskDiagnostics(tempWarning, 'gcc', 'msbuild:a:Debug', 'C:/work')).toEqual([
+      expect.objectContaining({path:'deep/shop/App.vcxproj',severity:'warning',message:expect.stringContaining('clean and rebuild')})
+    ])
+    expect(parseTaskDiagnostics(tempWarning.replace('C:/work/', 'C:/outside/'), 'gcc', 'msbuild:a:Debug', 'C:/work')).toEqual([])
+    const nuget = 'Desk.csproj : error NU1004: package inputs changed'
+    expect(parseTaskDiagnostics(nuget, 'gcc', 'nuget:locked:a', 'C:/work', 'C:/work/Orders')).toEqual([
+      expect.objectContaining({path:'Orders/Desk.csproj', severity:'error', message:expect.stringMatching(/NU1004: .*packages\.lock\.json/u)})
+    ])
+    expect(parseTaskDiagnostics('../' + nuget, 'gcc', 'dotnet:restore', 'C:/work')).toEqual([])
     expect(parseTaskDiagnostics('anything', null, 'vscode:x', 'C:/work')).toEqual([])
   })
 })

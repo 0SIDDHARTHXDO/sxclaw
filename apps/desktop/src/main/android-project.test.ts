@@ -99,8 +99,8 @@ describe('Gradle model', () => {
       productFlavors: ['free', 'paid'],
       flavorDimensions: ['tier']
     })
-    expect(model.variantState).toBe('unresolved')
-    expect(model.variants).toEqual([])
+    expect(model.variantState).toBe('static')
+    expect(model.variants).toEqual(model.variantCandidates)
     expect(model.variantCandidates).toEqual(['freeDebug', 'freeRelease', 'freeStaging', 'paidDebug', 'paidRelease', 'paidStaging'])
   })
 
@@ -121,6 +121,47 @@ android {
     expect(model.buildTypes).toEqual(['debug', 'release'])
     expect(model.variants).toEqual(['debug', 'release'])
     expect(model.isAndroid).toBe(true)
+  })
+
+  it('orders Groovy flavors by dimension and keeps suffixed IDs unknown until inspection', () => {
+    const model = parseGradleModel(`plugins { id 'com.android.application' }
+      android {
+        defaultConfig { applicationId 'org.example.shop' }
+        flavorDimensions 'tier', 'zone'
+        productFlavors {
+          north { dimension 'zone' }
+          free { dimension 'tier'; applicationIdSuffix '.free' }
+          pro { dimension 'tier' }
+        }
+      }`)
+    expect(model.variants).toEqual(['freeNorthDebug','freeNorthRelease','proNorthDebug','proNorthRelease'])
+    expect(model.applicationId).toBeNull()
+  })
+
+  it.each([
+    'flavorDimensions += "tier" + suffix',
+    'flavorDimensions += listOf("tier", "tier")',
+    'flavorDimensions += listOf("tier", "undeclared")',
+    'flavorDimensions += "other"',
+    'flavorDimensions += "tier"; flavorDimensions += "tier"',
+    'flavorDimensions += "tier"; variantFilter { ignore = true }',
+    'flavorDimensions += "tier"; productFlavors { create("more") { dimension = "tier" } }'
+  ])('keeps ambiguous Gradle dimensions unresolved for %s', declaration => {
+    expect(parseGradleModel(KOTLIN_BUILD.replace('flavorDimensions += "tier"', declaration)))
+      .toMatchObject({variantState:'unresolved', variants:[]})
+  })
+
+  it('rejects malformed, filtered and oversized matrices without offering partial tasks', () => {
+    for (const replacement of [
+      'create("free") { dimension = "tier" }',
+      'create("paid") { dimension = provider.get() }',
+      'create("paid") { dimension = "tier"; dimension = "other" }',
+      'create("paid") { dimension = "tier"; if (enabled) { clear() } }',
+      Array.from({length:9}, (_,i) => 'create("plan'+i+'") { dimension = "tier" }').join('\n')
+    ]) {
+      expect(parseGradleModel(KOTLIN_BUILD.replace('create("paid") { dimension = "tier" }', replacement)))
+        .toMatchObject({variantState:'unresolved', variants:[]})
+    }
   })
 
   it('does not treat a JVM-only Gradle file as Android', () => {
@@ -191,8 +232,8 @@ describe('project discovery', () => {
     expect(project?.modules).toHaveLength(1)
     const module = project?.modules[0]
     expect(module?.path).toBe('app')
-    expect(module?.model.variants).toEqual([])
-    expect(module?.model.variantState).toBe('unresolved')
+    expect(module?.model.variants).toEqual(module?.model.variantCandidates)
+    expect(module?.model.variantState).toBe('static')
     expect(module?.model.variantCandidates).toEqual(['freeDebug', 'freeRelease', 'freeStaging', 'paidDebug', 'paidRelease', 'paidStaging'])
     expect(module?.manifest.launcherActivity).toBe('com.example.demo.MainActivity')
   })

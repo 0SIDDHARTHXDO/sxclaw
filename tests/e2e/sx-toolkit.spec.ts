@@ -23,11 +23,21 @@ public partial class Desk : Form {
   await writeFile(join(root,'Program.cs'),`using System;
 using System.Windows.Forms;
 public partial class Desk {
+    // Dispatch only to controls in this test form, without moving the user's keyboard focus.
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="SendMessageW")]
+    private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr key, IntPtr data);
+    private static void Press(Control control, Keys key) {
+        if (!control.CanSelect || !control.TabStop) throw new InvalidOperationException(control.Name);
+        SendMessage(control.Handle, 0x100, (IntPtr)(int)key, (IntPtr)1);
+        SendMessage(control.Handle, 0x101, (IntPtr)(int)key, (IntPtr)unchecked((int)0xC0000001));
+    }
     public Desk(){InitializeComponent();}
     [STAThread] public static int Main(){
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         using(var form=new Desk()){
             form.Show();
             Application.DoEvents();
+            double shown = timer.Elapsed.TotalMilliseconds;
             if(form.sxButton1.Parent!=form.sxCard1 || form.sxButton1.Text!="Dispatch" || form.sxRing1.Value!=80 || form.sxRing1.Motion || form.sxRing1.ForeColor.G!=117)return 2;
             if(!form.sxSwitch1.Checked || form.Controls.Count!=12 || form.sxCard2.Controls.Count!=2 || form.sxBars1.Samples.Length!=12 || form.sxSegments1.SelectedLabel!="Day" || form.sxButton1.BackColor.G!=117 || form.sxCard1.Controls.Count!=2)return 4;
             if(form.sxTrend1.Samples.Length!=5 || form.sxTrend1.Samples[0]!=-2.5)return 5;
@@ -35,7 +45,21 @@ public partial class Desk {
             form.sxGrid1.Columns.Add("ref","Dispatch ID");
             form.sxGrid1.Rows.Add("SX-001");
             form.sxButton1.Click+=delegate { form.sxRing1.Value=100; };
-            form.sxButton1.PerformClick();
+            Press(form.sxSegments1, Keys.End);
+            if (form.sxSegments1.SelectedLabel != "Month") return 6;
+            Press(form.sxSegments1, Keys.Left);
+            if (form.sxSegments1.SelectedLabel != "Week") return 7;
+            Press(form.sxSlider1, Keys.Home);
+            Press(form.sxSlider1, Keys.Right);
+            if (form.sxSlider1.Value != 1) return 8;
+            Press(form.sxButton1, Keys.Space);
+            using var pixels = new System.Drawing.Bitmap(form.Width, form.Height);
+            form.DrawToBitmap(pixels, form.ClientRectangle);
+            timer.Restart();
+            for (int i=0; i<10; i++) form.DrawToBitmap(pixels, form.ClientRectangle);
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new {
+                shownMs = shown, renderMs = timer.Elapsed.TotalMilliseconds / 10
+            }));
             return form.sxRing1.Value==100?0:3;
         }
     }
@@ -132,6 +156,13 @@ public partial class Desk {
     await info.attach('generated form',{body:await readFile(file),contentType:'text/plain'})
     const exec=promisify(execFile)
     await exec('dotnet.exe',['build',project,'-p:NuGetAudit=false'],{cwd:root,windowsHide:true,timeout:90000}).catch(error=>{throw Error(error.stdout||error.message)})
-    await exec(join(root,'bin/Debug/net10.0-windows/Desk.exe'),[],{cwd:root,windowsHide:true,timeout:15000})
+    const repetitions = process.env.SXCLAW_WINDOWS_BENCH === '1' ? 5 : 1
+    for (let round = 1; round <= repetitions; round++) {
+      const { stdout } = await exec(join(root,'bin/Debug/net10.0-windows/Desk.exe'),[],{cwd:root,windowsHide:true,timeout:15000})
+      const sample = JSON.parse(stdout.trim())
+      expect(sample.shownMs).toBeGreaterThan(0)
+      expect(sample.renderMs).toBeGreaterThan(0)
+      console.log('Toolkit sample', JSON.stringify({round,...sample}))
+    }
   }finally{await closeApp(app)}
 })

@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import type { CodeTaskEvent, CodeTaskRun, EnvRunConfig, EnvRunConfigDraft } from '@openassist/shared-contracts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CodeTaskError, CodeTaskService, RUN_FILE_INTERPRETERS, type CodeTaskRunConfigStore, type CodeTaskServiceOptions } from './code-task-service'
+import * as msbuild from './msbuild-installation'
 import { ledgerWorkspaceId } from './run-ledger'
 
 /**
@@ -1030,6 +1031,112 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
       ['cmake', '--build', 'build', '--config', 'Release'],
       ['ctest', '--test-dir', 'build', '--output-on-failure']
     ])
+  })
+
+  it('discovers nested startup targets once and keeps static and dynamic libraries build-only', async () => {
+    const lookup = vi.spyOn(msbuild, 'findMSBuild').mockResolvedValue('MSBuild.exe')
+    try {
+      const xml = (type: string) => '<Project><PropertyGroup><ConfigurationType>' + type + '</ConfigurationType></PropertyGroup></Project>'
+      const solution = '<Solution><Project Path="src/client/desktop/Main.vcxproj"/><Project Path="lib/Core.vcxproj"/><Project Path="src/plugin/ext/Plugin.vcxproj"/><Project Path="../Outside.vcxproj"/></Solution>'
+      const fixture = createFixture({
+        'Test.slnx': solution, 'Copy.slnx': solution,
+        'lib/Core.vcxproj': xml('StaticLibrary'),
+        'src/client/desktop/Main.vcxproj': xml('Application'),
+        'src/plugin/ext/Plugin.vcxproj': xml('DynamicLibrary')
+      })
+      const { tasks } = await fixture.service.detect()
+      const run = tasks.filter(t => t.id.startsWith('msbuild:run:'))
+      expect(run).toHaveLength(1)
+      expect(run[0]?.cwd).toBe('src/client/desktop')
+      expect(run[0]?.solutionPaths?.slice().sort()).toEqual(['Copy.slnx', 'Test.slnx'])
+      expect(run[0]?.argv[1]).toBe('./Main.vcxproj')
+      for (const name of ['Main', 'Core', 'Plugin']) {
+        expect(tasks.filter(t => t.argv[1] === './' + name + '.vcxproj' && t.argv.includes('/t:Build'))).toHaveLength(2)
+      }
+      expect(tasks.some(t => t.label.includes('Outside.vcxproj'))).toBe(false)
+    } finally { lookup.mockRestore() }
+  })
+
+  it.runIf(process.platform === 'win32')('renders compiled control libraries without offering direct DLL launch or profiling', async () => {
+    const { service } = createFixture({
+      'Controls.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><OutputType>Library</OutputType></PropertyGroup></Project>',
+      'bin/Debug/net10.0-windows/Controls.runtimeconfig.json': '{"runtimeOptions":{"framework":{"name":"Microsoft.WindowsDesktop.App"}}}',
+      'bin/Debug/net10.0-windows/Controls.deps.json': '{}',
+      'bin/Debug/net10.0-windows/Controls.dll': 'placeholder'
+    })
+    const { tasks } = await service.detect()
+    expect(tasks.some(t => t.id.startsWith('dotnet:designer:WinForms:'))).toBe(true)
+    expect(tasks.some(t => /^dotnet:(?:built|publish|trace|counters):/u.test(t.id))).toBe(false)
+  })
+
+  it('looks up profilers once for built executables and refreshes on the next scan', async () => {
+    const getChildEnv = vi.fn(() => ({ PATH: '' }))
+    const files: Record<string, string> = {}
+    for (const name of ['North', 'South', 'West']) {
+      files[name + '/App.csproj'] = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup></Project>'
+    }
+    const { service, root } = createFixture(files, { getChildEnv })
+    await service.detect()
+    expect(getChildEnv).not.toHaveBeenCalled()
+    for (const name of ['North', 'South']) {
+      const out = join(root, name, 'bin/Debug/net10.0')
+      mkdirSync(out, { recursive: true })
+      writeFileSync(join(out, 'App.runtimeconfig.json'), '{}')
+      writeFileSync(join(out, 'App.dll'), 'placeholder')
+    }
+    const { tasks } = await service.detect()
+    expect(tasks.filter(t => t.id.startsWith('dotnet:built:'))).toHaveLength(2)
+    expect(getChildEnv).toHaveBeenCalledTimes(1)
+    await service.detect()
+    expect(getChildEnv).toHaveBeenCalledTimes(2)
+  })
+
+  it('publishes each SDK executable once per framework, without an implicit restore', async () => {
+    const app = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net8.0;net10.0</TargetFrameworks><OutputType>Exe</OutputType></PropertyGroup></Project>'
+    const fixture = createFixture({
+      'Store.slnx':'<Solution><Project Path="Sale App/Desk.csproj"/><Project Path="Deep/src/Reports/Reports.csproj"/></Solution>',
+      'Sale App/Desk.csproj':app,
+      'Deep/src/Reports/Reports.csproj':app.replace('>Exe<','>WinExe<'),
+      'Library/Data.csproj':app.replace('>Exe<','>Library<'),
+      'Tests/Check.csproj':app.replace('<PropertyGroup>','<PropertyGroup><IsTestProject>true</IsTestProject>')
+    })
+    const releases = (await fixture.service.detect()).tasks.filter(t => t.id.startsWith('dotnet:publish:'))
+    expect(releases).toHaveLength(4)
+    expect(new Set(releases.map(t => t.id)).size).toBe(4)
+    for (const file of ['Sale App/Desk.csproj', 'Deep/src/Reports/Reports.csproj']) {
+      for (const tfm of ['net8.0','net10.0']) {
+        expect(releases.some(t => t.argv[2] === './' + file && t.argv.includes(tfm) &&
+          t.argv.includes('--no-restore') && t.argv.includes('Release'))).toBe(true)
+      }
+    }
+  })
+
+  it('associates classic C# executables with their own MSBuild solution', async () => {
+    const lookup = vi.spyOn(msbuild, 'findMSBuild').mockResolvedValue('MSBuild.exe')
+    try {
+      const project = (type: string) => '<Project><PropertyGroup><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><OutputType>' + type + '</OutputType></PropertyGroup></Project>'
+      const fixture = createFixture({
+        'App.slnx': '<Solution><Project Path="Main.csproj"/><Project Path="Data.csproj"/></Solution>',
+        'Main.csproj': project('WinExe'), 'Data.csproj': project('Library'),
+        'Other.csproj': project('Exe')
+      })
+      const {tasks} = await fixture.service.detect()
+      const runs = tasks.filter(task => task.id.startsWith('msbuild:run:'))
+      expect(runs.find(task => task.argv[1] === './Main.csproj')?.solutionPaths).toEqual(['App.slnx'])
+      expect(runs.some(task => task.argv[1] === './Data.csproj')).toBe(false)
+      expect(runs.find(task => task.argv[1] === './Other.csproj')?.solutionPaths).toBeUndefined()
+    } finally { lookup.mockRestore() }
+  })
+
+  it('keeps a nested solution test task separate from an unrelated root library', async () => {
+    const fixture = createFixture({
+      'Library.csproj': '<Project Sdk="Microsoft.NET.Sdk"/>',
+      'suite/Tests.slnx': '<Solution><Project Path="src/Tests.csproj"/></Solution>',
+      'suite/src/Tests.csproj': '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup></Project>'
+    })
+    const { tasks } = await fixture.service.detect()
+    expect(tasks.some(task => task.id === 'dotnet:test')).toBe(false)
+    expect(tasks.some(task => task.cwd === 'suite' && task.argv[1] === 'test')).toBe(true)
   })
 
   it('offers dotnet build/test/run for a solution and for a csproj', async () => {

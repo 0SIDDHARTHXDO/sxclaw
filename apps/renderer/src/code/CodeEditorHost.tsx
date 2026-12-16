@@ -20,12 +20,15 @@ import { bindEditorCurrent, EditorCurrent } from './EditorCurrent'
 import { FileText, LoaderCircle, Lock, Pin, PinOff, RefreshCw, Save, ShieldAlert, SplitSquareHorizontal, SplitSquareVertical, Wand2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type * as MonacoNamespace from 'monaco-editor'
-import type { IdeRenamePreview } from '@openassist/shared-contracts'
+import type { IdeRenamePreview, ProjectRefactorInput } from '@openassist/shared-contracts'
 import { applyExtensionDocumentEdit, applyExtensionDocumentBatch } from './extension-document-edits'
 import { FLUSH_EXTENSION_EDITOR, useExtensionsStore } from './extensions-store'
 import type { en } from '../locales/en'
 import { useShellStore } from '../store'
 import { useDialogFocus } from '../useDialogFocus'
+import { createPortal } from 'react-dom'
+import { ProjectRefactorMenu } from './ProjectRefactorMenu'
+import { RenameReview } from './RenameReview'
 import { loadMonaco, type MonacoApi } from './monaco-setup'
 import { registerLspProviders } from './lsp-monaco'
 import { registerInlineCompletionProvider } from './inline-completion'
@@ -148,12 +151,20 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
    * apply re-verifies every base hash. A dirty buffer is refused before applying, so
    * unsaved edits can never be silently overwritten.
    */
+  const projectActions = {
+    move: text.projectRefactorMove,
+    extractFunction: text.projectRefactorFunction,
+    extractConstant: text.projectRefactorConstant,
+    fixImports: text.projectRefactorImports
+  }
   const [rename, setRename] = useState<null | {
     path: string
     line: number
     character: number
     sessionId: string | null
     name: string
+    from: string
+    project?: Omit<ProjectRefactorInput, "path" | "value">
     plan: IdeRenamePreview | null
     busy: boolean
     error: string | null
@@ -161,17 +172,30 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
   const [undo, setUndo] = useState<null | {
     id: string
     files: string[]
+    created: string[]
+    project: boolean
     root: string
     busy: boolean
     error?: string
   }>(null)
+  const operation = rename?.project ? projectActions[rename.project.action] : undefined
+  const importOnly = rename?.project?.action === 'fixImports'
+  const moving = rename?.project?.action === 'move'
   const undoId = undo?.id
   useEffect(() => {
     if (!undoId) return
     const timer = window.setTimeout(() => setUndo(null), 600_000)
     return () => window.clearTimeout(timer)
   }, [undoId])
-  useEffect(() => { setUndo(null); setRename(null) }, [workspace?.path])
+  const workspaceRevision = useCodeStore(state => state.workspaceRevision)
+  useEffect(() => { setUndo(null); setRename(null) }, [workspaceRevision, workspace?.path])
+  const renameDialogRef = useRef<HTMLDivElement>(null)
+  const renameInput = useRef<HTMLInputElement>(null)
+  useDialogFocus(rename !== null, () => { if (!rename?.busy) setRename(null) }, renameDialogRef)
+  const editingName = rename?.plan === null && !rename.busy
+  useEffect(() => {
+    if (editingName) renameInput.current?.focus()
+  }, [editingName])
   const [lineCounts, setLineCounts] = useState<Readonly<Record<string, number>>>({})
   const [pendingClose, setPendingClose] = useState<string | null>(null)
   // The close-dirty and save-conflict confirms are modal — give them real focus
@@ -687,22 +711,31 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
 
   const prepareRename = async (): Promise<void> => {
     const current = rename
-    if (current === null || current.sessionId === null) return
+    if (current === null || current.busy) return
+    if (!current.project && current.sessionId === null) return
+    if (current.project && useCodeStore.getState().dirty[current.path]) {
+      setRename({...current, error: text.projectRefactorSave})
+      return
+    }
     setRename({ ...current, busy: true, error: null })
     try {
-      const result = await window.desktopApi.ide.prepareRename({
-        sessionId: current.sessionId,
+      const result = current.project
+        ? await window.desktopApi.ide.projectRefactor({ ...current.project, path: current.path, value: current.name.trim() })
+        : await window.desktopApi.ide.prepareRename({
+        sessionId: current.sessionId!,
         line: current.line,
         character: current.character,
         newName: current.name.trim()
       })
+      if (workspaceRevision !== useCodeStore.getState().workspaceRevision) return
       if (!result.ok) {
-        setRename({ ...current, busy: false, error: `${result.error.code}: ${result.error.message}` })
+        setRename({ ...current, plan: null, busy: false, error: `${result.error.code}: ${result.error.message}` })
         return
       }
       setRename({ ...current, busy: false, plan: result.data })
     } catch (caught) {
-      setRename({ ...current, busy: false, error: caught instanceof Error ? caught.message : String(caught) })
+      if (workspaceRevision !== useCodeStore.getState().workspaceRevision) return
+      setRename({ ...current, plan: null, busy: false, error: caught instanceof Error ? caught.message : String(caught) })
     }
   }
 
@@ -730,7 +763,12 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         useCodeStore.getState().setRunFileError(result.error.message)
         return
       }
-      await reloadAffectedTabs(result.data.filesChanged, undo.root)
+      if (workspaceRevision !== useCodeStore.getState().workspaceRevision) return
+      for (const path of undo.created) {
+        const state = useCodeStore.getState()
+        if (state.openTabs.includes(path) && !state.dirty[path]) state.closeTab(path)
+      }
+      await reloadAffectedTabs(result.data.filesChanged.filter(path => !undo.created.includes(path)), undo.root)
     } catch (caught) {
       useCodeStore.getState().setRunFileError(caught instanceof Error ? caught.message : String(caught))
     } finally {
@@ -740,7 +778,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
 
   const applyRename = async (): Promise<void> => {
     const current = rename
-    if (current === null || current.plan === null) return
+    if (current === null || current.busy || current.plan === null || current.plan.expiresAt <= Date.now()) return
     const dirty = useCodeStore.getState().dirty
     const affected = current.plan.files.filter((file) => dirty[file.path] === true)
     if (affected.length > 0) {
@@ -750,6 +788,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     setRename({ ...current, busy: true, error: null })
     try {
       const result = await window.desktopApi.ide.applyRename({ planId: current.plan.planId })
+      if (workspaceRevision !== useCodeStore.getState().workspaceRevision) return
       if (!result.ok) {
         setRename({ ...current, busy: false, error: `${result.error.code}: ${result.error.message}` })
         return
@@ -759,9 +798,14 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
       setRename(null)
       if (!workspace || workspace.path !== useCodeStore.getState().workspace?.path) return
       const { filesChanged, undoPlanId } = result.data
-      if (undoPlanId) setUndo({ id: undoPlanId, files: filesChanged, root: workspace.path, busy: false })
+      const created = current.plan.files.filter(file => file.created).map(file => file.path)
+      if (undoPlanId) setUndo({ id: undoPlanId, files: filesChanged, created, project: !!current.project, root: workspace.path, busy: false })
       await reloadAffectedTabs(filesChanged, workspace.path)
+      if (current.project?.action === 'move' && workspaceRevision === useCodeStore.getState().workspaceRevision) {
+        await useCodeStore.getState().openFile(current.name.trim())
+      }
     } catch (caught) {
+      if (workspaceRevision !== useCodeStore.getState().workspaceRevision) return
       setRename({ ...current, busy: false, error: caught instanceof Error ? caught.message : String(caught) })
     }
   }
@@ -779,6 +823,42 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     const debug = (): ReturnType<typeof useDebugStore.getState> => useDebugStore.getState()
     const cat = text.codeCmdCategoryDebug
     const actions = [
+      ...(Object.keys(projectActions) as ProjectRefactorInput['action'][]).map((action, index) => editor.addAction({
+        id: 'sxclaw.project.' + action,
+        label: projectActions[action],
+        precondition: '(editorLangId == typescript || editorLangId == javascript) && !editorReadonly',
+        contextMenuGroupId: '2_project_refactor',
+        contextMenuOrder: index,
+        ...(action === 'move' ? {keybindings: [KeyMod.CtrlCmd | KeyMod.Alt | KeyCode.KeyM]} : {}),
+        run: ed => {
+          const path = activeTabRef.current
+          const model = ed.getModel()
+          const selection = ed.getSelection()
+          if (!path || !model || !selection) return
+          const state = useCodeStore.getState()
+          if (action !== 'fixImports' && (selection.isEmpty() || !model.getValueInRange(selection).trim())) {
+            state.setRunFileError(text.projectRefactorSelect)
+            return
+          }
+          const entry = state.fileCache[path]
+          if (!entry || entry.secretGuarded || state.dirty[path] ||
+            entry.content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n') !== model.getValue(api.monaco.editor.EndOfLinePreference.LF)) {
+            state.setRunFileError(text.projectRefactorSave)
+            return
+          }
+          // Compiler offsets refer to saved bytes decoded as UTF-16, including
+          // BOM and original mixed line endings which Monaco can normalize.
+          const lines = [entry.content.startsWith('\uFEFF') ? 1 : 0]
+          for (let i = 0; i < entry.content.length; i++) if (entry.content[i] === '\n') lines.push(i + 1)
+          const start = lines[selection.startLineNumber - 1]! + selection.startColumn - 1
+          const end = lines[selection.endLineNumber - 1]! + selection.endColumn - 1
+          setRename({
+            path, line: selection.startLineNumber - 1, character: selection.startColumn - 1,
+            project: {action, start, end, baseHash: entry.hash}, sessionId: null, name: '',
+            from: action === 'move' ? path : '', plan: null, busy: false, error: null
+          })
+        }
+      })),
       registerRefactors(editor, () => activeTabRef.current, message => useCodeStore.getState().setRunFileError(message),
         KeyMod.Shift | KeyMod.Alt | KeyCode.KeyO),
       editor.addAction({
@@ -835,6 +915,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
             character: position.column - 1,
             sessionId,
             name: '',
+            from: ed.getModel()?.getWordAtPosition(position)?.word ?? '',
             plan: null,
             busy: false,
             error: sessionId === null ? text.codeRenameNeedsSession : null
@@ -851,6 +932,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     return () => { for (const action of actions) action.dispose() }
   }, [
     api, editorReady,
+    text.projectRefactorMove, text.projectRefactorFunction, text.projectRefactorConstant, text.projectRefactorImports, text.projectRefactorSave, text.projectRefactorSelect,
     text.codeCmdCategoryDebug, text.codeCmdRenameSymbol, text.codeRenameNeedsSession,
     text.codeCmdDebugToggleBreakpoint, text.codeCmdDebugStart,
     text.codeCmdDebugStop, text.codeCmdDebugStepOver, text.codeCmdDebugStepInto, text.codeCmdDebugStepOut
@@ -1086,6 +1168,8 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         if (model.getValue() !== entry.content) {
           suppressChangeRef.current = true
           try { model.setValue(entry.content) } finally { suppressChangeRef.current = false }
+          const refreshedCount = model.getLineCount()
+          setLineCounts(previous => previous[path] === refreshedCount ? previous : { ...previous, [path]: refreshedCount })
         }
         syncedModels.current.set(model, entry.hash)
       }
@@ -1570,9 +1654,9 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     <section className="code-editor-host" aria-label={text.codeTabsLabel}>
       {undo && undo.root === workspace?.path && (
         <div className="code-rename-receipt" role="status">
-          <span>{undo.error ?? text.codeRenameDone.replace('{files}', String(undo.files.length))}</span>
+          <span>{undo.error ?? (undo.project ? text.projectRefactorDone : text.codeRenameDone).replace('{files}', String(undo.files.length))}</span>
           <button className="code-secondary-button" disabled={undo.busy} onClick={() => void undoRename()}>
-            {undo.busy ? text.codeRenameWorking : text.codeRenameUndo}
+            {undo.busy ? text.codeRenameWorking : undo.project ? text.projectRefactorUndo : text.codeRenameUndo}
           </button>
           <button className="code-secondary-button" disabled={undo.busy} aria-label={text.codeRenameDismiss} onClick={() => setUndo(null)}>×</button>
         </div>
@@ -1768,6 +1852,14 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
               </span>
             )}
             <div className="code-file-meta-actions">
+              {/\.[cm]?[jt]sx?$/i.test(activeTab) && !/\.d\.[cm]?ts$/i.test(activeTab) &&
+                <ProjectRefactorMenu key={activeTab} title={text.projectRefactorTitle} labels={projectActions}
+                  disabled={!editorReady || !file || file.secretGuarded}
+                  invoke={action => {
+                    const editor = editorRef.current
+                    editor?.focus()
+                    editor?.trigger('toolbar', 'sxclaw.project.' + action, null)
+                  }} />}
               {/\.allocations\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
                 aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Allocations</button>}
               {/\.controls\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
@@ -1993,66 +2085,57 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
         )
       })()}
 
-      {rename !== null && (
+      {rename !== null && createPortal(
         <div className="code-dialog-overlay" role="presentation">
-          <div className="code-dialog code-rename-dialog" role="dialog" aria-modal="true" aria-label={text.codeRenameTitle}>
-            <h2 className="code-dialog-title">{text.codeRenameTitle}</h2>
-            <p className="code-dialog-body">
-              {rename.path} · {rename.line + 1}:{rename.character + 1}
-            </p>
-            {rename.error !== null && <p className="code-dialog-body" role="alert">{rename.error}</p>}
+          <div ref={renameDialogRef} data-review={rename.plan !== null} className="code-dialog code-rename-dialog" role="dialog" aria-modal="true" aria-label={operation ?? text.codeRenameTitle}>
             {rename.plan === null ? (
               <>
-                <label className="code-rename-label" htmlFor="code-rename-name">{text.codeRenameNewName}</label>
+                <h2 className="code-dialog-title">{operation ?? text.codeRenameTitle}</h2>
+                <p className="code-dialog-body">
+                  {rename.path} · {rename.line + 1}:{rename.character + 1}
+                </p>
+                {rename.error !== null && <p className="code-dialog-body" role="alert">{rename.error}</p>}
+                {moving && <p className="code-dialog-body">{text.projectRefactorTargetHint}</p>}
+                {importOnly ? <p className="code-dialog-body">{text.projectRefactorImportsHint}</p> : <>
+                <label className="code-rename-label" htmlFor="code-rename-name">{moving ? text.projectRefactorTarget : text.codeRenameNewName}</label>
                 <input
+                  ref={renameInput}
                   id="code-rename-name"
                   className="code-inline-input"
-                  autoFocus
+                  data-autofocus
                   disabled={rename.busy}
-                  maxLength={200}
+                  maxLength={moving ? 1024 : 200}
+                  placeholder={moving ? 'src/shared/pricing.ts' : ''}
                   value={rename.name}
                   onChange={(event) => setRename({ ...rename, name: event.target.value })}
-                  onKeyDown={(event) => { if (event.key === 'Escape') setRename(null) }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing && rename.name.trim() && rename.name.trim() !== rename.from) void prepareRename()
+                  }}
                 />
+                </>}
                 <div className="code-dialog-actions">
                   <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename(null)}>{text.codeRenameCancel}</button>
                   <button
                     className="code-primary-button"
-                    disabled={rename.busy || rename.sessionId === null || rename.name.trim().length === 0}
+                    data-autofocus={importOnly ? true : undefined}
+                    disabled={rename.busy || (!rename.project && rename.sessionId === null) || (!importOnly && (!rename.name.trim() || rename.name.trim() === rename.from))}
                     onClick={() => void prepareRename()}
                   >
-                    {rename.busy ? text.codeRenameWorking : text.codeRenamePreview}
+                    {rename.busy ? text.codeRenameWorking : operation ? text.projectRefactorPreview : text.codeRenamePreview}
                   </button>
                 </div>
               </>
             ) : (
-              <>
-                <p className="code-dialog-body">
-                  {text.codeRenameSummary.replace('{files}', String(rename.plan.files.length)).replace('{edits}', String(rename.plan.totalEdits))}
-                </p>
-                <ul className="code-rename-files">
-                  {rename.plan.files.map((file) => (
-                    <li key={file.path}>
-                      <code>{file.path}</code>
-                      {file.preview.length > 0 && <small>{file.preview}</small>}
-                    </li>
-                  ))}
-                </ul>
-                <div className="code-dialog-actions">
-                  <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename({ ...rename, plan: null })}>
-                    {text.codeRenameBack}
-                  </button>
-                  <button className="code-secondary-button" disabled={rename.busy} onClick={() => setRename(null)}>
-                    {text.codeRenameCancel}
-                  </button>
-                  <button className="code-primary-button" disabled={rename.busy} onClick={() => void applyRename()}>
-                    {rename.busy ? text.codeRenameWorking : text.codeRenameApply}
-                  </button>
-                </div>
-              </>
+              api && <RenameReview key={rename.plan.planId} api={api} text={text} plan={rename.plan}
+                operation={operation} from={rename.from} to={importOnly ? text.projectRefactorSummary : rename.name.trim()} activePath={rename.path}
+                busy={rename.busy} error={rename.error} dirty={dirty}
+                onBack={() => setRename({ ...rename, plan: null, error: null })}
+                onCancel={() => setRename(null)}
+                onRefresh={() => void prepareRename()}
+                onApply={() => void applyRename()} />
             )}
           </div>
-        </div>
+        </div>, document.body
       )}
 
       {conflictPath !== null && (

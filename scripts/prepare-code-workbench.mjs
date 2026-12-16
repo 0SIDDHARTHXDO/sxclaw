@@ -1,10 +1,24 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import distribution from './workbench-distribution.cjs'
 
-if (process.platform === 'win32') {
+const output = resolve('build', 'code-workbench')
+const syncBridge = directory => cp(resolve('scripts/workspace-bridge'),
+  join(directory, 'extensions', 'sxclaw-workspace-bridge'), {recursive:true})
+
+if (process.platform === 'win32' && process.argv.includes('--sync-existing')) {
+  // Source-only builds can lack a host. Sync an installed host without a download.
+  if (await readFile(join(output,'package.json')).then(()=>true, error=>{
+    if (error.code === 'ENOENT') return false
+    throw error
+  })) {
+    distribution.verifyNode(output)
+    distribution.wireStorage(output)
+    await syncBridge(output)
+  }
+} else if (process.platform === 'win32') {
   const { version, archiveSha256: checksum } = distribution
   const cache = resolve('.local', 'vscodium-reh-web-' + version + '.tar.gz')
   const valid = bytes => createHash('sha256').update(bytes).digest('hex') === checksum
@@ -23,10 +37,8 @@ if (process.platform === 'win32') {
     execFileSync(join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-xf', cache, '-C', stage])
     distribution.verifyNode(stage)
     distribution.wireStorage(stage)
-    const output = resolve('build', 'code-workbench')
+    await syncBridge(stage)
     await rm(output, {recursive: true, force: true})
     await rename(stage, output)
-    const { cp } = await import('node:fs/promises')
-    await cp(resolve('scripts/workspace-bridge'), join(output, 'extensions', 'sxclaw-workspace-bridge'), {recursive: true})
   } finally { await rm(stage, {recursive: true, force: true}) }
 }

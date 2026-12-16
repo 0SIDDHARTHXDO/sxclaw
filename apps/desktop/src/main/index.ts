@@ -26,6 +26,7 @@ import { nativeReadiness } from './native-readiness'
 import { probeNativeAdapter } from './native-adapter-probe'
 import { prepareClangdConfiguration, cppIntelligenceStatus, CppConfigurationError } from './cpp-intelligence'
 import { CompilationDatabaseError } from './compilation-database'
+import { configureRefactorWorker } from './refactor-client'
 import { configureSolutionWorker, indexSolutions } from './solution-index'
 import { developmentModels, developmentCommand, DevelopmentWorkspaceError, confinedPath } from './development-workspace'
 import { CtestError, CtestService } from './ctest-service'
@@ -260,6 +261,8 @@ import {
   androidEmulatorInputSchema,
   androidEmulatorResultSchema,
   androidEmulatorStopResultSchema,
+  androidPairInputSchema, androidPairResultSchema,
+  androidProfileInputSchema, androidProfileResultSchema,
   androidInteractInputSchema,
   androidScreenshotInputSchema,
   androidScreenshotResultSchema,
@@ -571,7 +574,10 @@ import {
   ideQueryResultSchema,
   ideCompletionInputSchema,
   ideCompletionResultSchema,
+  projectRefactorInputSchema,
   ideRenameInputSchema,
+  ideRenameDiffInputSchema,
+  ideRenameDiffResultSchema,
   ideRenamePlanInputSchema,
   ideRenamePlanResultSchema,
   ideRenameAppliedResultSchema,
@@ -737,6 +743,7 @@ import { TaskRunLedger } from './task-run-ledger'
 import { CheckpointStore } from './checkpoint-store'
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url))
+configureRefactorWorker(join(currentDirectory, 'refactor-worker.js'))
 configureSolutionWorker(join(currentDirectory, 'solution-worker.js'))
 const RENDERER_RECOVERY_HTML = `<!doctype html>
 <html lang="en">
@@ -4357,6 +4364,74 @@ function registerIpcHandlers(
     }
   })
 
+  const activeTests = new Set<string>()
+  handle(IPC_CHANNELS.androidPairTests, async (event, input: unknown) => {
+    try {
+      const request = androidPairInputSchema.parse(input)
+      const owner = requireAndroidOwner()
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const verify = () => {
+        const now = requireAndroidOwner()
+        if (!win || win.isDestroyed() || now.workspace !== owner.workspace || now.windowId !== owner.windowId)
+          throw new AndroidToolError('E-ANDROID-TRUST','Project changed during the test run.')
+      }
+      verify()
+      const devices = [request.serial,request.comparison]
+      if (devices.some(d=>activeTests.has(d))) throw new AndroidToolError('E-ANDROID-BUSY','A test run is already using this emulator.')
+      devices.forEach(d=>activeTests.add(d))
+      try {
+        const data = await androidDevices().testPair(request,verify,async targets=>{
+          verify()
+          if (!win) return false
+          const choice = await dialog.showMessageBox(win,{
+            type:'warning',title:'Run installed tests?',message:'Run Android tests for '+request.packageName+'?',
+            detail:targets.map(t=>t.serial+' · '+t.runner).join('\n')+'\n\n'+(request.testClass || 'All installed tests')+
+              '\nOnly listed emulators will run tests. Installed test APKs can change app data and use the network. Run only tests you trust.',
+            buttons:['Cancel','Run tests'],defaultId:0,cancelId:0
+          })
+          return choice.response===1
+        })
+        return androidPairResultSchema.parse({ok:true,data})
+      } finally { devices.forEach(d=>activeTests.delete(d)) }
+    } catch (error) {
+      return androidPairResultSchema.parse({ok:false,error:androidError(error)})
+    }
+  })
+
+  const profiling = new Set<string>()
+  handle(IPC_CHANNELS.androidProfile, async (event, input: unknown) => {
+    try {
+      const request = androidProfileInputSchema.parse(input)
+      const owner = requireAndroidOwner()
+      if (profiling.size >= 2 || profiling.has(request.serial))
+        throw new AndroidToolError('E-ANDROID-BUSY','Wait for the current device sample to finish.')
+      const verify = () => {
+        const now = requireAndroidOwner()
+        if (now.workspace !== owner.workspace || now.windowId !== owner.windowId)
+          throw new AndroidToolError('E-ANDROID-TRUST','Workspace changed during profiling.')
+      }
+      profiling.add(request.serial)
+      try {
+        if (!/^emulator-\d{4,5}$/u.test(request.serial)) {
+          const win = BrowserWindow.fromWebContents(event.sender)
+          if (!win || win.isDestroyed()) throw new AndroidToolError('E-ANDROID-TRUST','Reopen the project to measure this device.')
+          const choice = await dialog.showMessageBox(win,{
+            type:'question',title:'Measure connected device?',message:'Read performance counters for '+request.packageName+'?',
+            detail:'Selected device: '+request.serial+'\nRead CPU, memory, frames and battery estimates locally. No app will be installed or started.',
+            buttons:['Cancel','Measure'],defaultId:0,cancelId:0
+          })
+          if (choice.response!==1) throw new AndroidToolError('E-ANDROID-DEVICE','Measurement canceled.')
+          verify()
+        }
+        const data = await androidDevices().profile(request,verify)
+        verify()
+        return androidProfileResultSchema.parse({ok:true,data})
+      } finally { profiling.delete(request.serial) }
+    } catch (error) {
+      return androidProfileResultSchema.parse({ok:false,error:androidError(error)})
+    }
+  })
+
   handle(IPC_CHANNELS.androidInteract, async (_event, input: unknown) => {
     try {
       const parsed = androidInteractInputSchema.parse(input)
@@ -5815,6 +5890,17 @@ function registerIpcHandlers(
       return ideCompletionResultSchema.parse({ ok: false, error: ideError(error) })
     }
   })
+  handle(IPC_CHANNELS.ideProjectRefactor, async (_event, input: unknown) => {
+    const parsed = projectRefactorInputSchema.safeParse(input)
+    if (!parsed.success) {
+      return ideRenamePlanResultSchema.parse({ ok: false, error: { code: 'E-IDE-INVALID', message: 'The refactoring request is invalid.' } })
+    }
+    try {
+      return ideRenamePlanResultSchema.parse({ ok: true, data: await ide.projectRefactor(parsed.data) })
+    } catch (error) {
+      return ideRenamePlanResultSchema.parse({ ok: false, error: ideError(error) })
+    }
+  })
   handle(IPC_CHANNELS.idePrepareRename, async (_event, input: unknown) => {
     const parsed = ideRenameInputSchema.safeParse(input)
     if (!parsed.success) {
@@ -5824,6 +5910,17 @@ function registerIpcHandlers(
       return ideRenamePlanResultSchema.parse({ ok: true, data: await ide.prepareRename(parsed.data) })
     } catch (error) {
       return ideRenamePlanResultSchema.parse({ ok: false, error: ideError(error) })
+    }
+  })
+  handle(IPC_CHANNELS.ideRenameDiff, async (_event, input: unknown) => {
+    const parsed = ideRenameDiffInputSchema.safeParse(input)
+    if (!parsed.success) {
+      return ideRenameDiffResultSchema.parse({ ok: false, error: { code: 'E-IDE-INVALID', message: 'Invalid rename preview request.' } })
+    }
+    try {
+      return ideRenameDiffResultSchema.parse({ ok: true, data: await ide.renameDiff(parsed.data.planId, parsed.data.path) })
+    } catch (error) {
+      return ideRenameDiffResultSchema.parse({ ok: false, error: ideError(error) })
     }
   })
   handle(IPC_CHANNELS.ideApplyRename, async (_event, input: unknown) => {

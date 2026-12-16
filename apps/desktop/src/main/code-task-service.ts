@@ -643,7 +643,61 @@ export class CodeTaskService {
         projects.push({ root: androidPath, kind: 'android', name: basename(androidPath || root), manifests: [], buildSystems: ['gradle'], capabilities: { build: true, run: false, test: true, debug: false } })
       }
       let analysisScan: ReturnType<typeof findNativeAnalysisTools> | undefined
+      const manifests = [...new Set(projects.flatMap(project => project.manifests
+        .filter(name => /\.slnx?$/iu.test(name))
+        .map(name => inProject(project.root, name))))]
       let solutionScan: ReturnType<typeof indexSolutions> | undefined
+      const solutions = () => solutionScan ??= indexSolutions(root, manifests, 'tasks')
+      const libraries = new Set<string>()
+      const projectSolutions = new Map<string, string[]>()
+      // A solution may reference projects below the two-level directory scan.
+      // Only augment MSBuild solutions. Preserve SDK-style dotnet task routing.
+      const solutionProjects = projects.filter(project => project.buildSystems.includes('msbuild') &&
+        project.manifests.some(name => /\.slnx?$/iu.test(name)))
+      if (solutionProjects.length) {
+        const seen = new Set(projects.flatMap(p => p.manifests.map(name => inProject(p.root, name))))
+        const models = await solutions().catch(() => {
+          notes.push('Could not index MSBuild solutions. Open the application folder to see its own tasks.')
+          return []
+        })
+        for (const model of models) {
+          for (const entry of model.projects) {
+            if (!entry.exists || (entry.kind !== 'cpp' && entry.kind !== 'csharp')) continue
+            const template = solutionProjects.find(p => p.kind === entry.kind &&
+              p.manifests.some(name => inProject(p.root, name) === model.path))
+            if (!template) continue
+            const owners = projectSolutions.get(entry.path) ?? []
+            if (!owners.includes(model.path)) owners.push(model.path)
+            projectSolutions.set(entry.path, owners)
+            if (/^(?:StaticLibrary|DynamicLibrary|Utility|Library)$/iu.test(entry.outputType ?? '')) {
+              libraries.add(entry.path)
+            }
+            if (seen.has(entry.path)) continue
+            seen.add(entry.path)
+            const slash = entry.path.lastIndexOf('/')
+            projects.push({
+              ...template, name: entry.name,
+              root: slash < 0 ? '' : entry.path.slice(0, slash),
+              manifests: [entry.path.slice(slash + 1)]
+            })
+          }
+        }
+      }
+      // Expensive on Windows with long PATHs. Probe lazily once per scan,
+      // only after finding an executable with a usable Debug output. A new
+      // detect() must see tools installed or removed since the previous scan.
+      let profilers: { tracer: string | null; counters: string | null } | undefined
+      const findProfilers = () => {
+        if (!profilers) {
+          const env = this.#childEnv()
+          profilers = {
+            tracer: resolveExecutableOnPath('dotnet-trace', env),
+            counters: resolveExecutableOnPath('dotnet-counters', env)
+          }
+        }
+        return profilers
+      }
+      const publishTasks = new Map<string, CodeTask>()
       const inspections = new Map<string, CodeTask>()
       const engines = new Map<boolean, string | null>()
       for (const project of projects) {
@@ -687,7 +741,8 @@ export class CodeTaskService {
             const path = inProject(project.root, manifest)
             const id = createHash('sha256').update(path).digest('hex').slice(0, 16)
             for (const entry of evaluationTasks(manifest,id,engine)) inspections.set(entry.id,withCwd(entry))
-            if (/\.(csproj|vcxproj)$/iu.test(manifest)) tasks.push(withCwd({
+            if (/\.(csproj|vcxproj)$/iu.test(manifest) && !libraries.has(path)) tasks.push(withCwd({
+              ...(projectSolutions.has(path) ? { solutionPaths: projectSolutions.get(path)! } : {}),
               id: 'msbuild:run:' + id, label: ('Run ' + manifest).slice(0, 120), source: 'compiler',
               argv: [engine, './' + manifest, '-getProperty:TargetPath', '/p:Configuration=Debug', '/nologo', '/nr:false'],
               commandPreview: ('Run the Debug executable built by ' + manifest).slice(0, 400)
@@ -793,41 +848,70 @@ export class CodeTaskService {
           // "dotnet test" is offered only when a referenced project declares test
           // metadata; a project name containing "Test" is never enough.
           const directory = project.root.length === 0 ? root : join(root, project.root)
+          // A nested solution does not make "dotnet test" in this directory valid.
+          // Only request the workspace-wide index for actual solution manifests.
+          const solutionsHere = new Set(project.manifests
+            .filter(name => /\.slnx?$/iu.test(name))
+            .map(name => inProject(project.root, name)))
+          // Publish the requested executable only, never the entire solution.
+          // Isolate release folders by project, framework and run. Require a
+          // separate approved restore. Nested projects may be seen twice.
+          const offerPublish = (file: string, frameworks: readonly string[]) => {
+            if (file.length > 300 || !/\.csproj$/iu.test(file) ||
+              file.split('/').some(part => !part || part === '..' || part === '.' || /[\\:;\x00-\x1f]/u.test(part))) return
+            for (const framework of frameworks.slice(0, 16)) {
+              if (!/^net(?:coreapp)?\d+(?:\.\d+)*(?:-windows[\d.]*)?$/iu.test(framework) || framework.length > 64) continue
+              const id = createHash('sha256').update(inProject(project.root, file) + '\0' + framework).digest('hex').slice(0, 16)
+              if (publishTasks.has(id)) continue
+              const output = './bin/SXCLAW-Publish/' + framework + '-' + id + '-'
+              const argv = ['dotnet', 'publish', './' + file, '-c', 'Release', '-f', framework, '--no-restore', '-o', output + '<run>']
+              publishTasks.set(id, withCwd({
+                id: 'dotnet:publish:' + id, source: 'dotnet', argv,
+                label: ('Publish Release · ' + framework + ' · ' + file).slice(0, 120),
+                commandPreview: argv.map(arg => /\s/u.test(arg) ? JSON.stringify(arg) : arg).join(' ').slice(0, 400)
+              }))
+            }
+          }
           let testProject = false
           try {
             for (const file of readdirSync(directory).filter((entry) => entry.toLowerCase().endsWith('.csproj')).slice(0, 20)) {
               try {
                 const absolute = join(directory, file)
-                if (statSync(absolute).size > 512 * 1024) continue
-                if (parseDotnetProjectMetadata(await readFile(absolute, 'utf8')).metadata.isTestProject) { testProject = true; break }
+                const info = await lstat(absolute)
+                if (!info.isFile() || info.size > 512 * 1024) continue
+                const { metadata } = parseDotnetProjectMetadata(await readFile(absolute, 'utf8'))
+                if (metadata.isTestProject) testProject = true
+                else if (metadata.projectSdk && /^(?:win)?exe$/iu.test(metadata.outputType ?? '')) {
+                  offerPublish(file, metadata.targetFrameworks)
+                }
               } catch { /* An unreadable project does not create a test task. */ }
             }
-            if (!testProject) {
-              solutionScan ??= indexSolutions(root)
-              testProject = (await solutionScan).some((solution) =>
-                (project.root === '' || solution.path.startsWith(`${project.root}/`)) &&
+            if (!testProject && solutionsHere.size > 0) {
+              testProject = (await solutions()).some((solution) =>
+                solutionsHere.has(solution.path) &&
                 solution.projects.some((entry) => entry.testProject))
             }
           } catch { testProject = false }
           const projectsHere = project.manifests.filter(name => /\.(?:csproj|fsproj|vbproj|slnx?)$/iu.test(name))
           // dotnet run at a solution-only root has no project to launch.
           // Offer explicit entry points, keeping the generic ID only when unique.
-          const solutionOnly = projectsHere.some(name => /\.slnx?$/iu.test(name)) &&
+          const solutionOnly = solutionsHere.size > 0 &&
             !projectsHere.some(name => /\.(?:cs|fs|vb)proj$/iu.test(name))
           const runTasks: CodeTask[] = []
           if (solutionOnly) {
-            const solutionsHere = new Set(projectsHere.map(name => inProject(project.root, name)))
             const prefix = project.root ? project.root + '/' : ''
             const startup = new Set<string>()
             try {
-              solutionScan ??= indexSolutions(root)
-              for (const solution of await solutionScan) {
+              for (const solution of await solutions()) {
                 if (!solutionsHere.has(solution.path)) continue
                 for (const entry of solution.projects) {
                   if (!entry.exists || entry.testProject || !/^(?:win)?exe$/iu.test(entry.outputType ?? '') ||
                     !entry.path.startsWith(prefix) || !/\.csproj$/iu.test(entry.path)) continue
                   const path = './' + entry.path.slice(prefix.length)
-                  if (path.length <= 360 && !path.split('/').includes('..')) startup.add(path)
+                  if (path.length <= 360 && !path.split('/').includes('..')) {
+                    startup.add(path)
+                    if (entry.projectSdk) offerPublish(path.slice(2), entry.frameworks)
+                  }
                 }
               }
             } catch { /* An unreadable solution cannot provide a safe startup target. */ }
@@ -851,9 +935,6 @@ export class CodeTaskService {
           } else {
             runTasks.push(withCwd({ id: ('dotnet:run' + suffix).slice(0,120), label: 'dotnet run', argv: ['dotnet', 'run', '--no-restore'], commandPreview: 'dotnet run --no-restore', source: 'dotnet' }))
           }
-          const toolEnv = this.#childEnv()
-          const tracer = resolveExecutableOnPath('dotnet-trace', toolEnv)
-          const counters = resolveExecutableOnPath('dotnet-counters', toolEnv)
           for (const target of projectsHere) {
             const id = createHash('sha256').update(inProject(project.root, target)).digest('hex').slice(0, 16)
             if (/\.csproj$/iu.test(target)) {
@@ -898,17 +979,17 @@ export class CodeTaskService {
                   }
                 }
               }
-              // Direct launches never re-enter MSBuild. Only expose a previously
-              // built workspace executable and keep rebuild-and-run as the default.
+              // Control libraries can be previewed by the designer host. Only
+              // executable projects can be launched directly or profiled.
               const projectPath = inProject(project.root, target)
               try {
-                const artifact = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:true})
+                const artifact = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:false})
                 if (artifact.ok && !artifact.artifact.stale) {
                   const absolute = resolve(root,artifact.artifact.dll)
                   const relativeDll = relative(directory,absolute).replace(/\\/gu,'/')
                   const local = './' + relativeDll
                   if (!isAbsolute(relativeDll) && relativeDll.startsWith('bin/Debug/') && existsSync(absolute.replace(/\.dll$/iu,'.runtimeconfig.json')) && local.length <= 240) {
-                    runTasks.push(withCwd({id:'dotnet:built:'+id,label:('Run last Debug build · '+target).slice(0,120),
+                    if (artifact.artifact.executable) runTasks.push(withCwd({id:'dotnet:built:'+id,label:('Run last Debug build · '+target).slice(0,120),
                       argv:['dotnet',local],commandPreview:'dotnet '+JSON.stringify(local),source:'dotnet'}))
                     if(process.platform==='win32' && existsSync(absolute.replace(/\.dll$/iu,'.deps.json'))){
                       const readMetadata=async(path:string)=>{
@@ -928,6 +1009,7 @@ export class CodeTaskService {
                         }
                       }
                     }
+                    const { tracer, counters } = artifact.artifact.executable ? findProfilers() : { tracer: null, counters: null }
                     if (counters && counters.length <= 390) {
                       const output = 'runtime-' + randomUUID() + '.counters.json'
                       const argv = [counters,'collect','--format','json','--refresh-interval','1','--counters','System.Runtime',
@@ -1044,7 +1126,7 @@ export class CodeTaskService {
               for (const module of androidProject.modules) {
                 if (module.model.variantState !== 'static' || module.type === 'unknown') continue
                 const scope = androidProject.modules.length === 1 ? '' : `#${module.gradlePath}`
-                for (const variant of module.model.variants.slice(0, 10)) {
+                for (const variant of module.model.variants.slice(0, 24)) {
                   const capitalized = `${variant.charAt(0).toUpperCase()}${variant.slice(1)}`
                   const prefix = module.gradlePath === ':' ? ':' : `${module.gradlePath}:`
                   const idSuffix = `${suffix}${scope}`
@@ -1104,8 +1186,8 @@ export class CodeTaskService {
           }
         }
       }
-      // Optional inspections cannot displace ordinary build/run tasks.
-      for (const item of inspections.values()) {
+      // Optional publish and inspection tasks cannot displace ordinary builds.
+      for (const item of [...publishTasks.values(), ...inspections.values()]) {
         if (tasks.length >= 513) break
         tasks.push(item)
       }
@@ -1178,7 +1260,7 @@ export class CodeTaskService {
   #publishDiagnostics(taskId: string, runId: string | null, output: string, cwd: string): void {
     const meta = this.#vscodeTaskMeta.get(taskId)
     const root = this.#options.getWorkspaceRoot()
-    const matcher = meta?.matcher ?? (/^(?:compile-file|development|cmake|dotnet|make|csc):/u.test(taskId) ? 'gcc' : null)
+    const matcher = meta?.matcher ?? (/^(?:compile-file|development|cmake|dotnet|nuget|msbuild|make|csc):/u.test(taskId) ? 'gcc' : null)
     const parsed = matcher === null || root === null
       ? []
       : parseTaskDiagnostics(output, matcher, taskId, root, cwd)
@@ -1999,14 +2081,18 @@ export class CodeTaskService {
     signal?: AbortSignal,
     overrides?: CodeTaskOverrides,
     lease?: LeaseState | null,
-    options: CodeTaskRunOptions = {}
+    options: CodeTaskRunOptions = {},
+    justDetected?: CodeTask
   ): Promise<RunInternal> {
     const root = this.#requireRoot()
     this.#requireTrustedWorkspace()
     if (signal?.aborted === true) throw new CodeTaskError('E-TASK-ABORTED', 'The run was cancelled before it started.')
     // Re-read manifests at execution time, not only after a UI refresh. Never
     // execute a task cached from another workspace or a removed manifest.
-    const state = await this.detect()
+    // A foreground build has just been detected in run(), with no async
+    // boundary between selecting it and entering #start. Never reuse this
+    // result across launches, dependency waits, reviews or background tasks.
+    const state = justDetected ? {tasks:[justDetected]} : await this.detect()
     if (root !== this.#options.getWorkspaceRoot()) throw new CodeTaskError('E-TASK-WORKSPACE-CHANGED', 'The workspace changed before launch. Detect tasks again.')
     this.#requireTrustedWorkspace()
     if (signal?.aborted) throw new CodeTaskError('E-TASK-ABORTED', 'The run was cancelled before it started.')
@@ -2051,6 +2137,14 @@ export class CodeTaskService {
     }
     let env = sanitiseEnv({ ...selectedEnvironment, ...envOverrides })
     let argv = [...task.argv, ...extraArgs]
+    if (task.source === 'dotnet' && task.id.startsWith('dotnet:publish:')) {
+      // NuGet assets can have older or identical timestamps after an upgrade
+      // or rollback. Never let the SDK reuse a previous publish directory.
+      if (extraArgs.length || !argv.at(-1)?.endsWith('-<run>')) {
+        throw new CodeTaskError('E-DOTNET-PUBLISH', 'Use the reviewed Release publish task without extra arguments.')
+      }
+      argv[argv.length - 1] = argv.at(-1)!.replace('<run>', randomUUID().slice(0, 12))
+    }
     if (task.source==='compiler' && task.id.startsWith('compile-file:build') && /[\\/]cl\.exe$/iu.test(task.argv[0]!)) {
       const native=await findNativeCompilerEnvironment(selectedEnvironment)
       if(!native || native.compiler!==task.argv[0]) throw new CodeTaskError('E-TASK-COMPILER-MISSING','MSVC changed. Refresh Tasks or select the C++ workload again.')
@@ -2070,7 +2164,7 @@ export class CodeTaskService {
             throw new CodeTaskError('E-DOTNET-ARTIFACT','The .NET Framework form changed. Rebuild Debug before previewing it.')
           return
         }
-        const current = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:true})
+        const current = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:!task.id.startsWith('dotnet:designer:')})
         if (!current.ok || current.artifact.stale || resolve(root,current.artifact.dll)!==resolve(cwd,task.argv.at(-1)!) ||
           !existsSync(resolve(root,current.artifact.dll).replace(/\.dll$/iu,'.runtimeconfig.json')) ||
           relative(await realpath(cwd),await realpath(resolve(root,current.artifact.dll))).replace(/\\/gu,'/')!==task.argv.at(-1)!.slice(2))
@@ -2428,7 +2522,9 @@ export class CodeTaskService {
     const task = state.tasks.find((candidate) => candidate.id === taskId)
     if (task === undefined) throw new CodeTaskError('E-TASK-UNKNOWN', 'No detected task with that id exists.')
     if ((task.dependsOn?.length ?? 0) === 0 && task.isBackground !== true) {
-      return (await this.#start(taskId, undefined, undefined, null, options)).run
+      const build = task.source === 'dotnet' && task.argv[0] === 'dotnet' &&
+        task.argv[1] === 'build' && !task.shell && !task.network ? task : undefined
+      return (await this.#start(taskId, undefined, undefined, null, options, build)).run
     }
     return (await this.#runGraph(taskId, undefined, undefined, undefined, {
       ...options,

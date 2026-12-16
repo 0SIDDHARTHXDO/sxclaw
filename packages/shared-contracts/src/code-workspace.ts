@@ -76,16 +76,25 @@ export const codeFsListInputSchema = z.object({
   /** Workspace-relative directory; '' lists the root. */
   dir: z.string().max(4_096).default(''),
   offset: z.number().int().nonnegative().safe().optional(),
+  /** Explorer and breadcrumbs need names and guards, without per-entry stat. */
+  treeOnly: z.boolean().optional(),
   showIgnored: z.boolean().default(false)
 }).strict()
 
-export const codeFsListSchema = z.object({
+const treeEntry = codeFsEntrySchema.omit({ size: true, modifiedAt: true, hasChildren: true })
+export type CodeFsTreeEntry = z.infer<typeof treeEntry>
+
+const listing = z.object({
   dir: z.string().max(4_096),
-  entries: z.array(codeFsEntrySchema).max(2_000),
   total: z.number().int().nonnegative().optional(),
   /** True when the directory held more than the entry cap. */
   truncated: z.boolean()
 }).strict()
+
+export const codeFsListSchema = z.discriminatedUnion('treeOnly', [
+  listing.extend({ treeOnly: z.literal(true), entries: z.array(treeEntry).max(2_000) }),
+  listing.extend({ treeOnly: z.literal(false).optional(), entries: z.array(codeFsEntrySchema).max(2_000) })
+])
 
 export const codeFsPathInputSchema = z.object({
   path: z.string().min(1).max(4_096)
@@ -381,6 +390,7 @@ export const codeEventSchema = z.discriminatedUnion('type', [
   // real outside change — the safe direction.
   z.object({
     type: z.literal('tree'),
+    gradleGeneratedOnly: z.literal(true).optional(),
     dir: z.string().max(4_096).nullable(),
     origin: z.enum(['self', 'external']).default('external')
   }).strict()

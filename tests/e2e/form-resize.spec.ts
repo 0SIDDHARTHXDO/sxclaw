@@ -80,7 +80,7 @@ partial class Orders {
     await page.locator('.code-save-button').click()
     await expect.poll(async()=> (await readFile(path,'utf8')).replaceAll('\r\n','\n')).toBe(source.replace('DockStyle.Top','DockStyle.Bottom'))
     const tools=ui.locator('.sx-design-tools')
-    await tools.locator('summary').click()
+    await tools.getByText('Add control', {exact:true}).click()
     await tools.getByLabel('Container',{exact:true}).selectOption({label:'body'})
     await tools.getByRole('button',{name:'Insert Button'}).click()
     await expect(ui.getByTitle('Button · button1')).toBeVisible()

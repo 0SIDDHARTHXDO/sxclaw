@@ -1,3 +1,4 @@
+import { selectStartupTask } from './startup-task'
 import { developmentPreferencesSchema, type CodeTaskRun, type DevelopmentModel } from '@openassist/shared-contracts'
 import { saveAllWindow } from '../window-close-bridge'
 import { useCodeStore } from './code-store'
@@ -54,15 +55,7 @@ export async function launchDesktop(action: 'run' | 'debug', file: string | null
       const detected = await window.desktopApi.codetasks.detect()
       verifyWorkspace()
       if (!detected.ok) throw new Error(detected.error.message)
-      const projects = detected.data.tasks.filter(task => task.id.startsWith('msbuild:run:'))
-      const candidates = projects.filter(task => {
-        const manifest = (task.argv[1] ?? '').replace(/^\.\//u, '')
-        const path = task.cwd ? task.cwd + '/' + manifest : manifest
-        return !file || path === file || (task.cwd ? file.startsWith(task.cwd + '/') : !file.includes('/'))
-      })
-      const exact = candidates.find(task => file === (task.cwd ? task.cwd + '/' : '') + task.argv[1]?.slice(2))
-      const project = exact ?? (candidates.length === 1 ? candidates[0] : undefined)
-      if (!project && candidates.length > 1) throw new Error('Open the .csproj or .vcxproj of the application you want to run.')
+      const project = selectStartupTask(detected.data.tasks, file)
       if (project) {
         state.setBottomTab('tasks')
         const built = await window.desktopApi.codetasks.run({ taskId: project.id.replace('msbuild:run:', 'msbuild:') + ':Debug' })

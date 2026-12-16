@@ -22,6 +22,14 @@
  * the service owns the marker array and the clock.
  */
 
+// A new output directory is reported against its parent (often the project
+// root). Keep the real event for Explorer and other consumers. Only Android
+// readiness needs this hint, and a single unrelated change defeats it.
+export function gradleGeneratedOnly(paths: readonly string[]): boolean {
+  return paths.length > 0 && paths.every(path =>
+    /(?:^|\/)(?:(?:build|\.gradle)(?:\/.*)?|\.kotlin(?:\/sessions(?:\/[^/]+\.salive)?)?)$/u.test(path))
+}
+
 export type WatchOrigin = 'self' | 'external'
 
 export interface SelfWriteMarker {

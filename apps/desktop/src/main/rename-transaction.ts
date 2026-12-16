@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { open, readFile, rename, stat, unlink } from 'node:fs/promises'
+import { link, lstat, open, readFile, rename, stat, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 export const sourceHash = (text: string): string => createHash('sha256').update(text).digest('hex')
 
 interface Change {
+  readonly created?: boolean
+  readonly removeCreated?: boolean
   readonly path: string
   readonly absolute: string
   readonly baseHash: string
@@ -22,7 +24,7 @@ type NoteWrite = (...paths: string[]) => void
 
 async function stage(file: Change, text: string, note: NoteWrite): Promise<string> {
   const temporary = join(dirname(file.absolute), '.sxclaw-rename-' + randomUUID())
-  const mode = (await stat(file.absolute)).mode & 0o777
+  const mode = file.created || file.removeCreated ? 0o600 : (await stat(file.absolute)).mode & 0o777
   note(temporary)
   const handle = await open(temporary, 'wx', mode)
   try {
@@ -50,6 +52,14 @@ export async function commitRename(
   const written: Change[] = []
   const verify = async (file: Change, expected: string): Promise<string> => {
     await validatePath(file)
+    if (file.created && expected === file.baseHash) {
+      const occupied = await lstat(file.absolute).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return null
+        throw error
+      })
+      if (occupied) throw new RenameFailure('E-RENAME-CONFLICT', file.path + ' already exists. Choose another destination.')
+      return ''
+    }
     const bytes = await readFile(file.absolute)
     if (createHash('sha256').update(bytes).digest('hex') !== expected) {
       throw new RenameFailure('E-RENAME-CONFLICT', file.path + ' changed after review. Check the file and try again.')
@@ -62,17 +72,27 @@ export async function commitRename(
       checkWorkspace()
       const batch = await Promise.allSettled(files.slice(i, i + 8).map(async file => {
         originals.set(file.absolute, await verify(file, file.baseHash))
-        staged.set(file.absolute, await stage(file, file.next, note))
+        if (!file.removeCreated) staged.set(file.absolute, await stage(file, file.next, note))
       }))
       for (const result of batch) if (result.status === 'rejected') throw result.reason
     }
     for (const file of files) {
       await verify(file, file.baseHash)
       checkWorkspace()
+      if (file.removeCreated) {
+        note(file.absolute)
+        await unlink(file.absolute)
+        written.push(file)
+        continue
+      }
       const temporary = staged.get(file.absolute)!
       note(temporary, file.absolute)
-      await rename(temporary, file.absolute)
-      staged.delete(file.absolute)
+      // Publish new files without replacing a destination created after preflight.
+      if (file.created) await link(temporary, file.absolute)
+      else {
+        await rename(temporary, file.absolute)
+        staged.delete(file.absolute)
+      }
       written.push(file)
     }
     return originals
@@ -81,9 +101,20 @@ export async function commitRename(
     const unresolved: string[] = []
     for (const file of written.reverse()) {
       try {
-        await validatePath(file)
+        if (file.created) {
+          await verify(file, sourceHash(file.next))
+          note(file.absolute)
+          await unlink(file.absolute)
+          continue
+        }
+        await validatePath(file.removeCreated ? { ...file, created: true, removeCreated: false } : file)
         const backup = await stage(file, originals.get(file.absolute)!, note)
         staged.set(file.absolute, backup)
+        if (file.removeCreated) {
+          note(backup, file.absolute)
+          await link(backup, file.absolute)
+          continue
+        }
         // Never knowingly roll back a concurrent edit by the user.
         await verify(file, sourceHash(file.next))
         note(backup, file.absolute)

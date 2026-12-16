@@ -294,12 +294,77 @@ function plugins(dsl: Dsl): Plugin[] {
   return rows
 }
 const capitalize = (value: string): string => value ? value[0]!.toUpperCase() + value.slice(1) : value
-/** Candidate spellings only. Flavor concatenations are never runnable metadata. */
+/** Fallback spellings for display. Actual flavor tasks require a complete literal matrix. */
 export function androidVariants(buildTypes: readonly string[], flavors: readonly string[]): string[] {
   const types = [...new Set(['debug', 'release', ...buildTypes])].filter(identifier).slice(0, 24)
   const candidates = flavors.length ? flavors.slice(0, 24).flatMap((flavor) => types.map((type) => `${flavor}${capitalize(type)}`)) : types
   return [...new Set(candidates)].filter((candidate) => /^[A-Za-z][A-Za-z0-9]{0,79}$/u.test(candidate)).slice(0, 24)
 }
+// Only enumerate explicit dimension lists and unambiguous, literal flavor blocks.
+// Never infer a dimension from declaration order, execute a script for discovery,
+// or publish a partial Cartesian product when the metadata budget is exceeded.
+function literalFlavorVariants(tokens: Token[], android: Token[], types: string[]): string[] | null {
+  const dims = tokens.filter(t => is(t, 'flavorDimensions'))
+  const containers = tokens.filter(t => is(t, 'productFlavors'))
+  if (dims.length !== 1 || containers.length !== 1 || containers[0]!.depth !== 1) return null
+  const declaration = dims[0]!
+  if (declaration.depth !== 1 || !android.includes(declaration)) return null
+  const names: string[] = []
+  let i = android.indexOf(declaration) + 1
+  if (is(android[i], '+') && is(android[i+1], '=')) i += 2
+  const list = is(android[i], 'listOf')
+  if (list) i++
+  const parens = is(android[i], '(')
+  if (list && !parens) return null
+  if (parens) i++
+  for (;;) {
+    const t = android[i++]
+    if (!t?.literal || t.kind !== 'string' || !identifier(t.value) || names.includes(t.value) || names.length >= 4) return null
+    names.push(t.value)
+    if (!is(android[i], ',')) break
+    i++
+  }
+  if (parens && !is(android[i++], ')')) return null
+  const next = android[i]
+  if (next && !is(next, ';') && (next.line === android[i-1]!.line || next.kind !== 'word')) return null
+  const body = block(android, 'productFlavors', 1)
+  if (!body?.length) return null
+  const byDimension = new Map(names.map(name => [name, [] as string[]]))
+  const seen = new Set<string>()
+  const builds = [...new Set(['debug','release',...types])]
+  for (let k = 0; k < body.length;) {
+    if (is(body[k], ';')) { k++; continue }
+    const entry = body[k++]
+    if (entry?.kind !== 'word' || entry.depth !== 2) return null
+    let flavor = entry.value
+    if (flavor === 'create') {
+      if (!is(body[k++], '(')) return null
+      const arg = body[k++]
+      if (arg?.kind !== 'string' || !arg.literal || !is(body[k++], ')')) return null
+      flavor = arg.value
+    }
+    if (!identifier(flavor) || !/^[a-z]/u.test(flavor) || seen.has(flavor) || builds.includes(flavor) ||
+        !is(body[k++], '{') || seen.size >= 24) return null
+    seen.add(flavor)
+    const start = k
+    while (k < body.length && !(body[k]!.depth === 2 && is(body[k], '}'))) k++
+    if (k === body.length) return null
+    const fields = body.slice(start, k++)
+    if (fields.some(t => t.depth !== 3)) return null
+    const name = property(fields, ['dimension'], 'string', [])
+    const group = typeof name === 'string' ? byDimension.get(name) : undefined
+    if (!group) return null
+    group.push(flavor)
+  }
+  let prefixes = ['']
+  for (const group of byDimension.values()) {
+    if (!group.length || prefixes.length * group.length * builds.length > 24) return null
+    prefixes = prefixes.flatMap(prefix => group.map(value => prefix ? prefix + capitalize(value) : value))
+  }
+  const variants = prefixes.flatMap(prefix => builds.map(type => prefix + capitalize(type)))
+  return variants.every(identifier) && new Set(variants).size === variants.length ? variants : null
+}
+
 export function parseGradleModel(text: string): AndroidGradleModel {
   const dsl = lex(text); const declarations = plugins(dsl); const notes = [...dsl.notes]
   const application = declarations.some((p) => p.applied && p.id === 'com.android.application')
@@ -320,7 +385,9 @@ export function parseGradleModel(text: string): AndroidGradleModel {
   const dynamic = dsl.tokens.some((token) => token.kind === 'word' && ['if', 'for', 'while', 'when', 'variantFilter', 'androidComponents', 'beforeVariants', 'afterEvaluate', 'apply', 'alias', 'configureEach', 'all', 'remove', 'removeAll', 'clear', 'register'].includes(token.value)) || dsl.tokens.filter((token, i, tokens) => token.depth === 0 && is(token, 'android') && is(tokens[i + 1], '{')).length > 1
   const flavors = productFlavors.length > 0 || android.some((token) => is(token, 'productFlavors') || is(token, 'flavorDimensions'))
   if (dynamic) note(notes, 'Dynamic/convention/plugin configuration is not evaluated; build variants remain unresolved.')
-  if (flavors) note(notes, 'Flavor combinations and dimension ordering require AGP evaluation; candidate names are not runnable variants.')
+  const matrix = dsl.valid && flavors && !dynamic ? literalFlavorVariants(dsl.tokens, android, buildTypes) : null
+  if (matrix) note(notes, 'Static targets follow the declared flavor dimension order. Gradle validates each requested task at build time.')
+  else if (flavors) note(notes, 'Flavor combinations and dimension ordering require AGP evaluation; candidate names are not runnable variants.')
   if (dsl.tokens.some((token) => is(token, 'sourceSets'))) note(notes, 'Custom sourceSets are not evaluated. Listed roots are existing conventional folders, not resolved build inputs.')
   if (application && library) note(notes, 'Both application and library plugins are declared; module type and variants are unresolved.')
   const namespace = property(android, ['namespace'], 'string', notes) as string | null
@@ -330,8 +397,8 @@ export function parseGradleModel(text: string): AndroidGradleModel {
   const targetSdk = property(defaults, ['targetSdk', 'targetSdkVersion'], 'number', notes) as number | null
   const overridden = (name: string): boolean => dsl.tokens.filter((token) => token.kind === 'word' && token.value === name).length > 1 || dsl.tokens.some((token) => token.kind === 'word' && token.value === `${name}Suffix`)
   if (overridden('applicationId')) note(notes, 'Application ID overrides/suffixes are present; the installed application ID requires variant/artifact evaluation.')
-  const variantCandidates = androidVariants(buildTypes, productFlavors)
-  const variantState = dsl.valid && (application !== library) && !dynamic && !flavors && !notes.some((n) => /container/u.test(n)) ? 'static' : 'unresolved'
+  const variantCandidates = matrix ?? androidVariants(buildTypes, productFlavors)
+  const variantState = dsl.valid && (application !== library) && !dynamic && (!flavors || matrix !== null) && !notes.some((n) => /container/u.test(n)) ? 'static' : 'unresolved'
   const versions = [...new Set(declarations.filter((p) => p.applied && (p.id === 'com.android.application' || p.id === 'com.android.library')).map((p) => p.version).filter((v): v is string => v !== null))]
   note(notes, 'Static Gradle declarations only; dependencies, classpaths, manifests and variant graphs have not been evaluated.')
   return { isAndroid: application || library, application, library, kotlin, namespace: dsl.valid && !overridden('namespace') ? namespace : null, applicationId: dsl.valid && !overridden('applicationId') ? applicationId : null, compileSdk: dsl.valid && !overridden('compileSdk') ? compileSdk : null, minSdk: dsl.valid && !overridden('minSdk') ? minSdk : null, targetSdk: dsl.valid && !overridden('targetSdk') ? targetSdk : null, agpVersion: versions.length === 1 ? versions[0]! : null, buildTypes, productFlavors, flavorDimensions, variants: variantState === 'static' ? variantCandidates.filter(identifier) : [], variantCandidates, variantState, notes }
@@ -543,8 +610,9 @@ export function discoverAndroidProjects(root: string, max = LIMIT.projects): str
     for (const entry of entries) {
       if (found.length >= limit || ctx.entries >= LIMIT.totalEntries) return
       if (!entry.isDirectory() || entry.isSymbolicLink() || SKIP_DIRS.has(entry.name.toLowerCase()) || entry.name.startsWith('cmake-build-')) continue
-      const child = childPath(path, entry.name)
-      if (checkedPath(ctx, child, 'directory') !== null) walk(child, depth + 1)
+      // directoryEntries checks every ancestor before opening the folder.
+      if (depth >= 4 || ['.local', '.cache', '.venv', '.next', '.turbo'].includes(entry.name.toLowerCase())) continue
+      walk(childPath(path, entry.name), depth + 1)
     }
   }
   walk('', 0); return found.sort((a, b) => a.localeCompare(b))

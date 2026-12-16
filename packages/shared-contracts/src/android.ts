@@ -207,6 +207,12 @@ export const androidDiagnosticSchema = z.object({
 }).strict()
 
 export const androidBuildDataSchema = z.object({
+  bundle: z.object({
+    path: z.string().min(1).max(1000),
+    bytes: z.number().int().positive(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+    entries: z.number().int().positive()
+  }).strict().optional(),
   previews: z.array(z.object({
     name: z.string().max(1024), png: z.string().max(2700000), reference: z.string().max(2700000).optional()
   }).strict()).max(24).optional(),

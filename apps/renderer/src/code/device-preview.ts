@@ -1,4 +1,5 @@
-export interface DeviceFrame { base64: string; bytes: number; capturedAt: number }
+import type { AndroidViewTree } from '@openassist/shared-contracts'
+export interface DeviceFrame { layout?: AndroidViewTree | undefined; base64: string; bytes: number; capturedAt: number }
 export interface DevicePreviewState {
   serial: string | null
   live: boolean

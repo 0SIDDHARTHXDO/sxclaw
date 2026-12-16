@@ -114,3 +114,23 @@ describe('applyTextEdits', () => {
     expect(firstChangedLinePreview('a\nold name\nc', 'a\nnew name\nc')).toBe('new name')
   })
 })
+
+describe('bulk UTF-16 workspace edits', () => {
+  it('preserves adjacent edits, surrogate pairs, multiline replacements and CRLF', () => {
+    const source = '\u{1F680}ab\r\ncd'
+    const edits = [
+      { startLine: 1, startCharacter: 0, endLine: 1, endCharacter: 2, newText: 'z' },
+      { startLine: 0, startCharacter: 3, endLine: 0, endCharacter: 4, newText: 'B\r\n2' },
+      { startLine: 0, startCharacter: 2, endLine: 0, endCharacter: 3, newText: 'A' }
+    ]
+    expect(applyTextEdits(source, edits)).toBe('\u{1F680}AB\r\n2\r\nz')
+    expect(() => applyTextEdits(source, [edits[0]!, edits[0]!])).toThrow(WorkspaceEditError)
+  })
+
+  it('replaces 10,000 adjacent identifiers without shifting offsets', () => {
+    const edits = Array.from({ length: 10_000 }, (_, i) => ({
+      startLine: 0, startCharacter: 9999 - i, endLine: 0, endCharacter: 10000 - i, newText: 'item'
+    }))
+    expect(applyTextEdits('x'.repeat(10_000), edits)).toBe('item'.repeat(10_000))
+  })
+})

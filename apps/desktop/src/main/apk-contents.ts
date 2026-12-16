@@ -4,7 +4,7 @@ import type { AndroidBuildData } from '@openassist/shared-contracts'
 type Contents = NonNullable<AndroidBuildData['apk']>['contents']
 
 // Read only the ZIP directory. Never inflate, execute, or extract APK entries.
-export async function apkContents(file: FileHandle, size: number): Promise<Contents> {
+export async function apkContents(file: FileHandle, size: number, format: 'apk' | 'aab' = 'apk'): Promise<Contents> {
   const read = async (offset: number, bytes: number) => {
     const data = Buffer.alloc(bytes)
     let done = 0
@@ -29,6 +29,7 @@ export async function apkContents(file: FileHandle, size: number): Promise<Conte
   const directory = await read(offset, length)
   const groups = new Map<string, number>()
   const largest: {name: string; bytes: number}[] = []
+  const required = new Set(['BundleConfig.pb', 'base/manifest/AndroidManifest.xml'])
   let cursor = 0
   let total = 0
   for (let i = 0; i < count; i++) {
@@ -40,6 +41,9 @@ export async function apkContents(file: FileHandle, size: number): Promise<Conte
     const next = cursor + 46 + len + directory.readUInt16LE(cursor + 30) + directory.readUInt16LE(cursor + 32)
     if (next > length) return
     const name = directory.toString('utf8',cursor + 46,cursor + 46 + len).replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/gu, ' ')
+    if (format === 'aab' && (name === 'BundleConfig.pb' || name === 'base/manifest/AndroidManifest.xml')) {
+      if (!bytes || !required.delete(name)) return
+    }
     cursor = next
     const group = /^classes\d*\.dex$/u.test(name) ? 'DEX code' : name.startsWith('lib/') ? 'Native libraries'
       : name.startsWith('res/') || name === 'resources.arsc' ? 'Resources' : name.startsWith('assets/') ? 'Assets' : 'Other'
@@ -50,6 +54,6 @@ export async function apkContents(file: FileHandle, size: number): Promise<Conte
       if (largest.length > 8) largest.pop()
     }
   }
-  if (cursor !== length) return
+  if (cursor !== length || (format === 'aab' && required.size)) return
   return { count, largest, sections: Array.from(groups, ([name,bytes]) => ({name,bytes})).sort((a,b) => b.bytes - a.bytes) }
 }

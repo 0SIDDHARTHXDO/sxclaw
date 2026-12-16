@@ -13,7 +13,7 @@
 
 import { ChevronRight, FileText, Folder, LoaderCircle, Lock } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CodeFsEntry } from '@openassist/shared-contracts'
+import type { CodeFsTreeEntry } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { buildBreadcrumbs } from './breadcrumbs'
 import { useCodeStore } from './code-store'
@@ -21,7 +21,7 @@ import { useCodeStore } from './code-store'
 type LocalizedText = Record<keyof typeof en, string>
 
 /** Directories first, then case-insensitive by name — matches the Explorer. */
-const byKindThenName = (a: CodeFsEntry, b: CodeFsEntry): number => {
+const byKindThenName = (a: CodeFsTreeEntry, b: CodeFsTreeEntry): number => {
   if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1
   return a.name.localeCompare(b.name)
 }
@@ -36,7 +36,7 @@ export function CodeBreadcrumbs({ path, workspaceName, text }: {
 
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [dir, setDir] = useState('')
-  const [entries, setEntries] = useState<readonly CodeFsEntry[]>([])
+  const [entries, setEntries] = useState<readonly CodeFsTreeEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,7 +57,7 @@ export function CodeBreadcrumbs({ path, workspaceName, text }: {
     setDir(target)
     setLoading(true)
     setError(null)
-    const result = await window.desktopApi.codefs.listDir({ dir: target, showIgnored: false })
+    const result = await window.desktopApi.codefs.listDir({ treeOnly: true, dir: target, showIgnored: false })
     if (token !== fetchToken.current) return // a newer open/drill superseded this one
     if (result.ok) {
       setEntries([...result.data.entries].sort(byKindThenName))
@@ -99,7 +99,7 @@ export function CodeBreadcrumbs({ path, workspaceName, text }: {
     void loadDir(target)
   }, [openIndex, closeDropdown, loadDir])
 
-  const pickEntry = useCallback((entry: CodeFsEntry): void => {
+  const pickEntry = useCallback((entry: CodeFsTreeEntry): void => {
     if (entry.kind === 'directory') {
       void loadDir(entry.path) // drill in, keep the dropdown open
       return

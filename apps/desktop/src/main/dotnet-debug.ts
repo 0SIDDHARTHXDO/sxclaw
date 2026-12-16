@@ -1,3 +1,5 @@
+import { parseDotnetProject, tagValues, type DotnetProjectInfo } from './dotnet-declarations'
+export { parseDotnetProject, type DotnetProjectInfo } from './dotnet-declarations'
 import { MAX_DESKTOP_PROJECTS } from '@openassist/shared-contracts'
 /**
  * .NET / C# managed debugging foundation (Master PRD DOT-006).
@@ -75,12 +77,6 @@ export interface DotnetEnvironment {
   readonly adapterInstallHint: string
 }
 
-export interface DotnetProjectInfo {
-  readonly targetFrameworks: readonly string[]
-  readonly assemblyName: string | null
-  readonly outputType: string | null
-}
-
 export interface DotnetProjectEntry {
   /** Workspace-relative path with forward slashes. */
   readonly path: string
@@ -89,6 +85,7 @@ export interface DotnetProjectEntry {
 }
 
 export interface DotnetArtifact {
+  readonly executable: boolean
   readonly dll: string
   readonly pdb: string | null
   readonly projectDirectory: string
@@ -152,50 +149,6 @@ export function parseRuntimes(text: string): { name: string; version: string }[]
     runtimes.push({ name: match[1], version: match[2] })
   }
   return runtimes
-}
-
-const decodeXml = (value: string): string =>
-  value
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&apos;', "'")
-    .replaceAll('&amp;', '&')
-    .trim()
-
-const tagValues = (xml: string, tag: string): string[] => {
-  const pattern = new RegExp(`<${tag}\\b[^>]*>([^<]*)</${tag}>`, 'giu')
-  const values: string[] = []
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(xml)) !== null) {
-    const value = decodeXml(match[1] ?? '')
-    if (value.length > 0) values.push(value)
-  }
-  return values
-}
-
-/**
- * Parse the handful of MSBuild properties the debugger needs. Conditions are not
- * evaluated: the FIRST TargetFramework/w TargetFrameworks are used, and the
- * artifact resolver refuses an ambiguous multi-target output rather than guessing.
- */
-export function parseDotnetProject(xml: string): DotnetProjectInfo {
-  const withoutComments = xml.replace(/<!--[\s\S]*?-->/gu, '')
-  const plural = tagValues(withoutComments, 'TargetFrameworks')
-  const singular = tagValues(withoutComments, 'TargetFramework')
-  const frameworks: string[] = []
-  for (const value of plural.length > 0 ? plural : singular) {
-    for (const part of value.split(';')) {
-      const framework = part.trim()
-      if (framework.length === 0 || framework.length > 64) continue
-      if (!/^[A-Za-z0-9._-]+$/u.test(framework)) continue
-      if (!frameworks.includes(framework)) frameworks.push(framework)
-    }
-  }
-  const assembly = tagValues(withoutComments, 'AssemblyName')[0] ?? null
-  const webSdk = /<Project\b[^>]*?\sSdk\s*=\s*["']Microsoft\.NET\.Sdk\.Web(?:\/[^"']+)?["']/iu.test(withoutComments)
-  const outputType = tagValues(withoutComments, 'OutputType')[0] ?? (webSdk ? 'Exe' : null)
-  return { targetFrameworks: frameworks, assemblyName: assembly, outputType }
 }
 
 /** Accept only a workspace-relative path; absolute paths and `..` are refused. */
@@ -365,7 +318,8 @@ export async function resolveDotnetArtifacts(input: {
   } catch {
     return { ok: false, code: 'E-DOTNET-UNREADABLE', message: `${project} could not be read.` }
   }
-  if (input.requireExecutable && !/^(?:win)?exe$/iu.test(info.outputType?.trim() ?? '')) {
+  const executable = /^(?:win)?exe$/iu.test(info.outputType?.trim() ?? '')
+  if (input.requireExecutable && !executable) {
     return {ok:false, code:'E-DOTNET-PROJECT',message:'Select a runnable project with an Exe or WinExe output.'}
   }
   if (info.targetFrameworks.length === 0) {
@@ -465,6 +419,7 @@ export async function resolveDotnetArtifacts(input: {
   return {
     ok: true,
     artifact: {
+      executable,
       dll,
       pdb,
       projectDirectory,

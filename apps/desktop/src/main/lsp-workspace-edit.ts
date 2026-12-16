@@ -175,15 +175,21 @@ const offsetOf = (starts: readonly number[], content: string, line: number, char
  */
 export function applyTextEdits(content: string, edits: readonly NormalizedTextEdit[]): string {
   const starts = lineStarts(content)
-  let result = content
-  // Edits arrive sorted descending (later offsets first), so applying in order is safe.
+  // LSP ranges always refer to the original UTF-16 source. Collect slices from
+  // right to left so a large rename copies the file only once, at the final join.
+  let cursor = content.length
+  const parts: string[] = []
   for (const edit of edits) {
-    const start = offsetOf(starts, result, edit.startLine, edit.startCharacter)
-    const end = offsetOf(starts, result, edit.endLine, edit.endCharacter)
-    if (end < start) throw new WorkspaceEditError('invalid-edit', 'A rename edit has an inverted range.')
-    result = result.slice(0, start) + edit.newText + result.slice(end)
+    const start = offsetOf(starts, content, edit.startLine, edit.startCharacter)
+    const end = offsetOf(starts, content, edit.endLine, edit.endCharacter)
+    if (end < start || end > cursor) {
+      throw new WorkspaceEditError('invalid-edit', 'Rename ranges overlap or are out of order.')
+    }
+    parts.push(content.slice(end, cursor), edit.newText)
+    cursor = start
   }
-  return result
+  parts.push(content.slice(0, cursor))
+  return parts.reverse().join('')
 }
 
 /** The first changed line after applying, trimmed for the preview list. */

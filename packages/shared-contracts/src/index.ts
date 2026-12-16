@@ -450,6 +450,7 @@ import {
   type IdeOpenSessionInput,
   type IdePosition,
   type IdeCompletionInput,
+  type ProjectRefactorInput,
   type IdeRenameInput,
   type IdeSessionId
 } from './ide'
@@ -583,6 +584,8 @@ import {
   androidAvdSchema,
   androidEmulatorInputSchema,
   androidEmulatorStopDataSchema,
+  androidPairReportSchema, type AndroidPairInput,
+  androidProfileDataSchema, type AndroidProfileInput,
   androidScreenshotDataSchema,
   androidInteractInputSchema,
   androidScreenshotInputSchema,
@@ -886,6 +889,8 @@ export const IPC_CHANNELS = {
   ideReferences: 'ide:references',
   ideSymbols: 'ide:symbols',
   ideCompletion: 'ide:completion',
+  ideRenameDiff: 'ide:rename-diff',
+  ideProjectRefactor: 'ide:project-refactor',
   idePrepareRename: 'ide:prepare-rename',
   ideApplyRename: 'ide:apply-rename',
   ideEvent: 'ide:event',
@@ -1040,6 +1045,8 @@ export const IPC_CHANNELS = {
   androidEmulatorStop: 'android:emulator-stop',
   androidEmulatorRestart: 'android:emulator-restart',
   androidEmulatorEvent: 'android:emulator-event',
+  androidPairTests: 'android:pair-tests',
+  androidProfile: 'android:profile',
   androidInteract: 'android:interact',
   androidScreenshot: 'android:screenshot',
   androidFlutterStatus: 'android:flutter-status',
@@ -1339,6 +1346,18 @@ export const ideQueryResultSchema = z.discriminatedUnion('ok', [
 
 export const ideCompletionResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: ideCompletionDataSchema }),
+  z.object({ ok: z.literal(false), error: apiErrorSchema })
+])
+
+export const ideRenameDiffInputSchema = ideRenamePlanInputSchema.extend({
+  path: z.string().min(1).max(1_024)
+}).strict()
+
+export const ideRenameDiffResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), data: z.object({
+    before: z.string().max(2 * 1024 * 1024),
+    after: z.string().max(8 * 1024 * 1024)
+  }).strict() }),
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
 
@@ -1684,6 +1703,16 @@ export const androidEmulatorResultSchema = z.discriminatedUnion('ok', [
 
 export const androidEmulatorStopResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: androidEmulatorStopDataSchema }),
+  z.object({ ok: z.literal(false), error: apiErrorSchema })
+])
+
+export const androidPairResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok:z.literal(true), data:z.array(androidPairReportSchema).length(2) }),
+  z.object({ ok:z.literal(false), error:apiErrorSchema })
+])
+
+export const androidProfileResultSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), data: androidProfileDataSchema }),
   z.object({ ok: z.literal(false), error: apiErrorSchema })
 ])
 
@@ -2397,6 +2426,8 @@ export interface DesktopApi {
     /** LANG-002 — textDocument/completion through the same session/cancel path. */
     completion: (input: IdeCompletionInput) => Promise<ReturnType<typeof ideCompletionResultSchema.parse>>
     /** LANG-006 — ask the server for a rename plan; NOTHING is written yet. */
+    renameDiff: (input: { planId: string; path: string }) => Promise<ReturnType<typeof ideRenameDiffResultSchema.parse>>
+    projectRefactor: (input: ProjectRefactorInput) => Promise<ReturnType<typeof ideRenamePlanResultSchema.parse>>
     prepareRename: (input: IdeRenameInput) => Promise<ReturnType<typeof ideRenamePlanResultSchema.parse>>
     /** Apply a reviewed plan; refuses if any file changed since the preview. */
     applyRename: (input: { planId: string }) => Promise<ReturnType<typeof ideRenameAppliedResultSchema.parse>>
@@ -2681,6 +2712,8 @@ export interface DesktopApi {
     startEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorResultSchema.parse>>
     stopEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorStopResultSchema.parse>>
     restartEmulator: (input: AndroidEmulatorInput) => Promise<ReturnType<typeof androidEmulatorResultSchema.parse>>
+    testPair: (input: AndroidPairInput) => Promise<ReturnType<typeof androidPairResultSchema.parse>>
+    profile: (input: AndroidProfileInput) => Promise<ReturnType<typeof androidProfileResultSchema.parse>>
     interact: (input: AndroidInteractInput) => Promise<ReturnType<typeof androidScreenshotResultSchema.parse>>
     screenshot: (input: AndroidScreenshotInput) => Promise<ReturnType<typeof androidScreenshotResultSchema.parse>>
     flutterStatus: () => Promise<ReturnType<typeof androidFlutterStatusResultSchema.parse>>

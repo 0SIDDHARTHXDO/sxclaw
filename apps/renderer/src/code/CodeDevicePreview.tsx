@@ -2,11 +2,14 @@ import { ArrowLeft, Circle, Square, Download, Expand, Shrink, Store, MousePointe
 import { useEffect, useRef, useState } from 'react'
 import type { AndroidInteractInput } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
+import { AndroidProfilePanel } from './AndroidProfilePanel'
+import { AndroidInspector } from './AndroidInspector'
 import { PixelDiff } from './PixelDiff'
 import { createDevicePreview, type DevicePreviewState } from './device-preview'
 
-export function CodeDevicePreview({ serial, text, phone, packageHint, captureRequest = 0, label = text.androidDevicePreview }: {
+export function CodeDevicePreview({ serial, comparisonSerial, text, phone, packageHint, captureRequest = 0, label = text.androidDevicePreview }: {
   serial: string | null
+  comparisonSerial?: string | undefined
   text: Record<keyof typeof en, string>
   captureRequest?: number
   label?: string
@@ -93,6 +96,10 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
     const request = session.current
     const resume = state.live && (input.action === 'phone' || input.action === 'touch')
     controller.current?.setLive(false)
+    if (input.action === 'inspect') {
+      down.current = null
+      controller.current?.clear()
+    }
     setInteracting(true)
     setNotice('')
     try {
@@ -101,9 +108,9 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
       if (!result.ok) throw new Error(result.error.message)
       controller.current?.present(input.serial,result.data)
       setRotation(0)
-      setControlling(input.action==='phone' || input.action==='touch')
+      if (input.action !== 'inspect') setControlling(input.action==='phone' || input.action==='touch')
       if(input.action==='phone' && input.command==='install') setNotice('Installed. Open the app from the phone’s app drawer.')
-      setArmed(true)
+      if (input.action !== 'inspect') setArmed(true)
       if (resume) controller.current?.setLive(true)
     } catch (error) {
       if (session.current === request) {
@@ -124,7 +131,8 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
   }
   // The prop changes before effects run: never render a previous device's image.
   const frame = state.serial === serial ? state.frame : null
-  const canInteract = Boolean(armed && frame && !state.busy && !interacting && rotation === 0)
+  const layout = frame?.layout?.packageName === packageId ? frame.layout : undefined
+  const canInteract = Boolean(!frame?.layout && armed && frame && !state.busy && !interacting && rotation === 0)
   const validPackage = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/u.test(packageId)
   function send(command: Extract<AndroidInteractInput,{action:'phone'}>['command']) {
     if (phone && serial) void interact({action:'phone',command,serial,avd:phone})
@@ -137,13 +145,13 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
       </span>
     </header>
     <div className="code-device-preview-toolbar">
-      <button type="button" className="code-text-button" disabled={serial === null || state.busy} onClick={() => void controller.current?.refresh()}>
+      <button type="button" className="code-text-button" disabled={serial === null || state.busy || interacting} onClick={() => void controller.current?.refresh()}>
         {state.busy ? <LoaderCircle size={14} className="code-spin" /> : <Camera size={14} />}{text.androidScreenshot}
       </button>
-      <button type="button" className="code-text-button" disabled={serial === null} aria-pressed={state.live} onClick={() => controller.current?.setLive(!state.live)}>
+      <button type="button" className="code-text-button" disabled={serial === null || interacting} aria-pressed={state.live} onClick={() => controller.current?.setLive(!state.live)}>
         {state.live ? <Pause size={14} /> : <Play size={14} />}{state.live ? text.androidPreviewPause : text.androidPreviewStart}
       </button>
-      <button type="button" className="code-text-button" disabled={!frame} title={text.androidPreviewRotate} aria-label={text.androidPreviewRotate} onClick={() => setRotation(value => (value + 90) % 360)}><RotateCw size={14} /></button>
+      <button type="button" className="code-text-button" disabled={!frame || !!layout} title={text.androidPreviewRotate} aria-label={text.androidPreviewRotate} onClick={() => setRotation(value => (value + 90) % 360)}><RotateCw size={14} /></button>
       <button type="button" className="code-text-button" disabled={!frame && !state.live} title={text.androidScreenshotClose} aria-label={text.androidScreenshotClose} onClick={() => {disarm();pin(null);compare(null);controller.current?.clear()}}><X size={14} /></button>
     </div>
     {phone && serial && <section className="sx-phone" aria-label="Built-in Android phone">
@@ -164,13 +172,27 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
       <p role="status">{interacting?'Waiting for Android…':notice || (armed ? controlling ? 'Tap or swipe the screen. Select Auto-refresh for new frames.' : 'App input active. Select Home to control the phone.' : 'Select Home to enable touch. Install APKs or one compatible APKS/XAPK archive.')}</p>
       {armed && controlling && <button disabled={interacting} type="button" onClick={disarm}>Disable touch</button>}
     </section>}
+    {serial && !serial.startsWith('emulator-') && packageHint !== undefined && <details className="sx-emulator-controls">
+      <summary>Device performance</summary>
+      <fieldset>
+        <label>Debug application ID<input value={packageId} maxLength={180} placeholder="com.example.app"
+          onChange={event=>setPackageId(event.target.value.trim())}/></label>
+        <AndroidProfilePanel key={JSON.stringify([serial,packageId])} serial={serial} other={undefined}
+          pkg={packageId} disabled={!validPackage}/>
+        <p>Open the debug app on the selected device. Each sample needs approval.</p>
+      </fieldset>
+    </details>}
     {serial?.startsWith('emulator-') && packageHint !== undefined && <details className="sx-emulator-controls" onToggle={event => {
       if (!event.currentTarget.open && !controlling) disarm()
     }}>
       <summary><MousePointer2 size={15}/> Interactive preview</summary>
       <fieldset disabled={interacting}>
-        <label>Debug application ID<input value={packageId} maxLength={180} placeholder="com.example.app" onChange={e=>{setPackageId(e.target.value.trim());setArmed(false)}}/></label>
+        <label>Debug application ID<input value={packageId} maxLength={180} placeholder="com.example.app" onChange={e=>{disarm();if(frame?.layout) controller.current?.clear();setPackageId(e.target.value.trim())}}/></label>
         <button type="button" className="code-text-button" disabled={!validPackage} onClick={()=>void interact({serial,packageName:packageId,action:'launch'})}>Launch installed app</button>
+        <button type="button" className="code-text-button" disabled={!validPackage || state.busy}
+          onClick={()=>void interact({serial,packageName:packageId,action:'inspect'})}>Inspect layout</button>
+        <AndroidProfilePanel key={JSON.stringify([serial,comparisonSerial,packageId])} serial={serial}
+          other={comparisonSerial} pkg={packageId} disabled={!validPackage || interacting}/>
         <label>Compose function<input value={component} maxLength={300} placeholder="com.example.app.HomeKt.HomePreview" onChange={e=>setComponent(e.target.value.trim())}/></label>
         <button type="button" className="code-text-button" disabled={!validPackage || !/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}$/u.test(component)}
           onClick={()=>void interact({serial,packageName:packageId,action:'compose',component})}>Run Compose preview</button>
@@ -180,7 +202,9 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
       <p role="status">{interacting ? 'Waiting for emulator…' : notice || (armed ? rotation ? 'Rotate back to 0° to interact.' : 'Tap or drag on the screen to control this app.' : 'Input off')}</p>
     </details>}
     {state.error && <p className="code-device-preview-error" role="alert">{state.error}</p>}
-    {frame ? <div className="code-device-preview-screen" data-rotation={rotation}>
+    {layout && frame ? <AndroidInspector tree={layout} key={frame.capturedAt} image={frame.base64}
+      close={()=>{controller.current?.clear(); void controller.current?.refresh()}}/>
+      : frame && !frame.layout ? <div className="code-device-preview-screen" data-rotation={rotation}>
       <img draggable={false} data-input={canInteract} onPointerDown={event=>{
         if (!canInteract || !frame || !event.isPrimary || event.button!==0) return
         const point = position(event)
@@ -197,7 +221,7 @@ export function CodeDevicePreview({ serial, text, phone, packageHint, captureReq
           width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})
       }} src={`data:image/png;base64,${frame.base64}`} alt={text.androidScreenshotAlt} style={{ transform: `rotate(${rotation}deg)` }} />
     </div> : <div className="code-device-preview-empty"><Smartphone size={28} aria-hidden="true" /><p>{serial === null ? text.androidPreviewSelect : text.androidPreviewReady}</p></div>}
-    {frame && state.serial===serial && <details className="sx-frame-compare" onToggle={event=>{
+    {frame && !frame.layout && state.serial===serial && <details className="sx-frame-compare" onToggle={event=>{
       if(!event.currentTarget.open){pin(null);compare(null)}
     }}>
       <summary>Compare screen captures</summary>

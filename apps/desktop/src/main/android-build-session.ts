@@ -10,7 +10,7 @@ import { AndroidToolError } from './android-process'
 import { parseAndroidDiagnostics } from './android-diagnostics'
 import { isValidPackageName, isValidSerial } from './android-device'
 import {
-  androidArtifactIdentity, assertAndroidArtifactFileIdentity, captureAndroidSourceFingerprint, inspectBuiltAndroidApk, prepareAndroidDeployment,
+  androidArtifactIdentity, assertAndroidArtifactFileIdentity, captureAndroidSourceFingerprint, inspectBuiltAndroidApk, inspectBuiltAndroidBundle, prepareAndroidDeployment,
   type AndroidArtifactTarget, type AndroidInspectedArtifact, type AndroidPreparedDeployment, type AndroidSourceFingerprint
 } from './android-artifact'
 
@@ -90,7 +90,7 @@ export class AndroidBuildSession {
     const current = this.#context(false)
     if (JSON.stringify(context) !== JSON.stringify(current)) return error('E-ANDROID-WORKSPACE', 'Workspace changed while checking the Android build.')
     return {
-      ready: plan.ready, blockers: plan.blockers.map((entry) => `${entry.code}: ${entry.message}`.slice(0, 1600)).slice(0, 32),
+      ready: plan.ready, missingSdkPackages: plan.missingSdkPackages ?? [], blockers: plan.blockers.map((entry) => `${entry.code}: ${entry.message}`.slice(0, 1600)).slice(0, 32),
       notes: plan.notes.map((note) => note.slice(0, 1600)).slice(0, 32), gradleVersion: plan.gradleVersion,
       agpVersion: plan.agpVersion, jdkMajor: plan.jdkMajor, distributionState: plan.distributionState,
       taskPreview: plan.taskPreview.slice(0, 2000) || null
@@ -147,6 +147,17 @@ export class AndroidBuildSession {
         artifact = Object.freeze({ ...artifact, apk: Object.freeze({ ...artifact.apk }) })
         this.#artifact = { artifact, source, target, context }
       }
+      let bundle: AndroidBuildData['bundle']
+      if (action === 'bundle' && completed.run.state === 'passed' && completed.run.exitCode === 0 &&
+          source.moduleType === 'application' && !active.controller.signal.aborted) {
+        bundle = await inspectBuiltAndroidBundle({...target, startedAt:completed.run.startedAt, signal:active.controller.signal})
+        if (bundle) {
+          const current = await captureAndroidSourceFingerprint(target, active.controller.signal).catch(() => null)
+          if (source.sha256 !== current?.sha256) bundle = undefined
+        }
+        assertActive()
+        if (!bundle) note = '\nNo fresh single app bundle could be verified. Check the variant output directory, then clean and rebuild the bundle.'
+      }
       let previews: AndroidBuildData['previews']
       if (action === 'compose-preview' && plan.identity && !active.controller.signal.aborted && completed.run.state !== 'stopped') {
         const cached = completed.run.state === 'passed' && completed.output.split(/\r?\n/u)
@@ -157,7 +168,7 @@ export class AndroidBuildSession {
         if (!previews.length) note += '\nNo current Compose image. Check the selected variant, screenshot test plugin, dependencies and @PreviewTest annotations.'
       }
       const output = (completed.output + note).slice(-200_000)
-      return { ...(previews && !active.controller.signal.aborted ? {previews} : {}), taskRunId: completed.run.id, state: active.controller.signal.aborted ? 'stopped' : completed.run.state, durationMs: completed.run.durationMs ?? null, commandPreview: plan.taskPreview.slice(0, 2000), exitCode: active.controller.signal.aborted ? null : completed.run.exitCode, output, diagnostics: parseAndroidDiagnostics(output), apk: artifact?.apk ?? null }
+      return { ...(bundle && !active.controller.signal.aborted ? {bundle} : {}), ...(previews && !active.controller.signal.aborted ? {previews} : {}), taskRunId: completed.run.id, state: active.controller.signal.aborted ? 'stopped' : completed.run.state, durationMs: completed.run.durationMs ?? null, commandPreview: plan.taskPreview.slice(0, 2000), exitCode: active.controller.signal.aborted ? null : completed.run.exitCode, output, diagnostics: parseAndroidDiagnostics(output), apk: artifact?.apk ?? null }
     } finally { if (this.#active === active) this.#active = null }
   }
   cancel(): boolean {

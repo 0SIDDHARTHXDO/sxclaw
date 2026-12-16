@@ -163,6 +163,7 @@ export const ideCancelQueryInputSchema = z.object({
 }).strict()
 
 /** Payload of a hover/definition/references/symbols query. */
+export const MAX_IDE_LOCATIONS = 8_192
 export const ideQueryDataSchema = z.object({
   signatures: z.object({
     activeSignature: z.number().int().nonnegative(), activeParameter: z.number().int().nonnegative(),
@@ -183,7 +184,8 @@ export const ideQueryDataSchema = z.object({
   }).optional(),
   /** Present for hover queries. */
   hover: z.string().max(4_000).nullable(),
-  locations: z.array(ideLocationSchema).max(200),
+  // A large TS project can have thousands of imports and call sites.
+  locations: z.array(ideLocationSchema).max(MAX_IDE_LOCATIONS),
   symbols: z.array(ideSymbolSchema).max(500)
 }).strict()
 
@@ -222,6 +224,16 @@ export const ideRenameInputSchema = idePositionSchema.extend({
   newName: z.string().trim().min(1).max(200)
 }).strict()
 
+export const projectRefactorInputSchema = z.object({
+  action: z.enum(['move', 'extractFunction', 'extractConstant', 'fixImports']),
+  path: z.string().min(1).max(1024),
+  baseHash: z.string().regex(/^[a-f0-9]{64}$/),
+  start: z.number().int().min(0).max(2097152),
+  end: z.number().int().min(0).max(2097152),
+  value: z.string().trim().max(1024)
+}).strict()
+export type ProjectRefactorInput = z.infer<typeof projectRefactorInputSchema>
+
 export const ideRenameEditSchema = z.object({
   startLine: z.number().int().nonnegative(),
   startCharacter: z.number().int().nonnegative(),
@@ -231,6 +243,7 @@ export const ideRenameEditSchema = z.object({
 }).strict()
 
 export const ideRenameFileSchema = z.object({
+  created: z.boolean().optional(),
   /** Workspace-relative path (POSIX separators). */
   path: z.string().min(1).max(1_024),
   /** Content hash the preview was computed against; apply refuses a mismatch. */

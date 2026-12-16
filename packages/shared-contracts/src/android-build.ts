@@ -6,6 +6,7 @@ export const androidBuildReadinessInputSchema = z.object({
 export type AndroidBuildReadinessInput = z.infer<typeof androidBuildReadinessInputSchema>
 export const androidBuildReadinessSchema = z.object({
   ready: z.boolean(),
+  missingSdkPackages: z.array(z.string().regex(/^(?:platforms;android-\d{1,2}|build-tools;\d+\.\d+\.\d+)$/u)).max(2).optional(),
   blockers: z.array(z.string().max(1600)).max(32),
   notes: z.array(z.string().max(1600)).max(32),
   gradleVersion: z.string().max(100).nullable(),

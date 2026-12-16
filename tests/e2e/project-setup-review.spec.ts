@@ -26,7 +26,9 @@ test('project setup stays scoped, asks trust first and does nothing on decline',
     await expect(dialog.getByRole('heading', { name: 'Project setup', exact: true })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Approve selected tools', exact: true })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Approve selected tools', exact: true })).toBeDisabled()
-    await expect(dialog.locator('input[type="checkbox"]:checked')).toHaveCount(0)
+    // Background mode is a scheduling preference, independent of consent.
+    await expect(dialog.locator('.trustflow-rows input[type="checkbox"]:checked, .trustflow-note input[type="checkbox"]:checked')).toHaveCount(0)
+    await expect(dialog.getByLabel('Continue coding during setup')).toBeChecked()
     await expect(dialog).toContainText('JDK')
     await expect(dialog).toContainText('Gradle')
     await expect(dialog).toContainText('Android SDK command-line tools')

@@ -75,6 +75,32 @@ describe('AndroidDeviceService', () => {
     }
   }
 
+  it('reads only the explicitly selected authorized phone and refuses a lost connection',async()=>{
+    let online = true
+    const serial='R58M12ABCDE'
+    const {calls,run} = recording(({args})=>{
+      const cmd=args.slice(3).join(' ')
+      const stdout = args[0]==='devices' ? (online?DEVICES:'') :
+        cmd==='dumpsys package demo.app' ? 'Package [demo.app] flags=[ DEBUGGABLE ]' :
+        cmd==='pidof -s demo.app' ? '142' :
+        cmd==='dumpsys meminfo 142' ? '** MEMINFO in pid 142 [demo.app] **\nTOTAL PSS: 20000' : ''
+      return {stdout,exitCode:0}
+    })
+    const service = new AndroidDeviceService({adbPath:'adb',run})
+    const request = {serial,packageName:'demo.app'}
+    await expect(service.profile({...request,serial:'0123456789ABCDEF'},()=>{})).rejects.toThrow('unauthorized')
+    await expect(service.profile(request,()=>{})).resolves.toMatchObject({pid:142,pss:20000})
+    online = false
+    await expect(service.profile(request,()=>{})).rejects.toThrow('disconnected')
+    online = true
+    await expect(service.profile(request,()=>{})).resolves.toMatchObject({serial})
+    const shell = calls.filter(c=>c.args[0]!=='devices').map(c=>c.args.join(' '))
+    expect(shell.every(s=>s.startsWith('-s '+serial+' shell '))).toBe(true)
+    expect(shell.filter(s=>s.includes('batterystats'))).toEqual(Array(2).fill(
+      '-s '+serial+' shell dumpsys batterystats --checkin --charged demo.app'))
+    expect(shell.join(' ')).not.toMatch(/--reset|install|unplug|am start/u)
+  })
+
   it('lists devices with the exact adb arguments', async () => {
     const { run, calls } = recording(() => ({ stdout: DEVICES, exitCode: 0 }))
     const service = new AndroidDeviceService({ adbPath: 'C:/sdk/platform-tools/adb.exe', run })

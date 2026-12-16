@@ -1,6 +1,7 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { expect, test } from 'playwright/test'
 import { launchApp, closeApp, enterApp, enterCode, openFolder } from './harness'
 import { buildFixtureVsixFrom } from './vsix-fixture'
@@ -24,21 +25,54 @@ test('publisher secret survives a full restart in one desktop profile and sign-o
       const vscode=require('vscode')
       exports.activate=ctx=>ctx.subscriptions.push(vscode.window.registerWebviewViewProvider('qa.session',{
         async resolveWebviewView(view){
+          // Verify through the public webview API. Sandboxed frames may
+          // reject executeJavaScript even when the user can see the view.
+          view.webview.options={enableScripts:true}
+          const marker=vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri,'session-status.txt')
+          view.webview.onDidReceiveMessage(text=>vscode.workspace.fs.writeFile(marker,Buffer.from(text)))
+          const show=text=>{ view.webview.html='<p>'+text+'</p><script>acquireVsCodeApi().postMessage(document.querySelector("p").textContent)</script>' }
           try {
             const existing=await ctx.secrets.get('session')
             if(existing==='sxclaw-fixture-only'){
               await ctx.secrets.delete('session')
               if(await ctx.secrets.get('session')!==undefined)throw Error()
-              view.webview.html='<p>Session restored and deleted</p>'
+              show('Session restored and deleted')
             }else{
               await ctx.secrets.store('session','sxclaw-fixture-only')
-              view.webview.html='<p>Session created</p>'
+              show('Session created')
             }
-          }catch{view.webview.html='<p>Storage failed</p>'}
+          }catch{show('Storage failed')}
         }
       }))
     `)
     const archive=buildFixtureVsixFrom(ext,join(root,'session.vsix'))
+    const code = process.env.SXCLAW_COMPARE_VSCODE
+    if (code) {
+      // Run the same publisher source in an isolated VS Code profile.
+      const extensions = join(root,'extensions')
+      await cp(ext,join(extensions,'sxqa.session-1.0.0'),{recursive:true})
+      const marker = join(project,'session-status.txt')
+      for (const expected of ['Session created','Session restored and deleted']) {
+        const report = join(root,expected+'.json')
+        const child = spawn(code,[
+          '--new-window', '--disable-workspace-trust', '--skip-welcome','--skip-release-notes',
+          '--user-data-dir='+join(root,'official'), '--extensions-dir='+extensions,
+          '--extensionDevelopmentPath='+resolve('scripts/astra-bench/vscode'),project
+        ], {windowsHide:true,stdio:'ignore',timeout:85000,env:{
+          ...process.env,ASTRA_MEASURE_ROOT:project,ASTRA_MEASURE_JSON:report,ASTRA_SESSION_EXPECTED:expected
+        }})
+        const status = await new Promise((resolve,reject)=>{
+          child.once('error',reject)
+          child.once('close',resolve)
+        })
+        expect(status).toBe(0)
+        const result = JSON.parse(await readFile(report,'utf8'))
+        expect(result,result.error).toMatchObject({session:expected})
+        expect(await readFile(marker,'utf8')).toBe(expected)
+        await rm(marker)
+        console.log('VS Code',result.version,expected)
+      }
+    }
     for(const pass of [0,1]){
       const running=await launchApp({profile,env:{OPENASSIST_E2E_PICK_VSIX:archive,OPENASSIST_E2E_WORKSPACE:project}})
       const {app,page}=running
@@ -56,18 +90,24 @@ test('publisher secret survives a full restart in one desktop profile and sign-o
         await expect(icon).toBeVisible({timeout:50000})
         await icon.click()
         await expect(page.locator('.sx-panel-host')).toBeVisible()
-        const host=()=>app.context().pages().find(p=>p.url().startsWith('http://127.0.0.1:'))
-        await expect.poll(()=>!!host(),{timeout:65000}).toBe(true)
-        const body=host()!.frameLocator('iframe.sx-extension-frame').frameLocator('#active-frame').locator('body')
-        await expect(body).toHaveText(pass===0?'Session created':'Session restored and deleted',{timeout:55000})
+        const expected = pass===0 ? 'Session created' : 'Session restored and deleted'
+        const readSession = () => readFile(join(project,'session-status.txt'),'utf8').catch(()=>'')
+        await expect.poll(async()=>{
+          const errors = await page.locator('.sx-panel-error').allTextContents()
+          if (errors.length) throw new Error(errors.join(' '))
+          return readSession()
+        }, {timeout:45000}).toBe(expected)
         const vault=join(profile,'extension-accounts')
         const files=(await readdir(vault)).filter(n=>n.endsWith('.bin'))
         expect(files).toHaveLength(1)
         const bytes=await readFile(join(vault,files[0]!))
         expect(bytes.includes('sxclaw-fixture-only')).toBe(false)
-        await info.attach('profile-pass-'+pass,{body:await body.innerText(),contentType:'text/plain'})
+        await info.attach('profile-pass-'+pass,{body:await readSession(),contentType:'text/plain'})
         await page.getByRole('button',{name:'Close extension session'}).click()
         await expect(page.locator('.sx-panel-host')).toHaveCount(0)
+      } catch (error) {
+        await page.screenshot({path:info.outputPath('storage.png')})
+        throw error
       } finally {await closeApp(running,false)}
     }
   } finally {await rm(root,{recursive:true,force:true,maxRetries:4})}

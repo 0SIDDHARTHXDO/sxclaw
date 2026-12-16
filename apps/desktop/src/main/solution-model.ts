@@ -21,7 +21,7 @@ import {
 } from 'node:fs'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { TextDecoder } from 'node:util'
-import { parseDotnetProject } from './dotnet-debug'
+import { parseDotnetProject } from './dotnet-declarations'
 import { parseDotnetProjectMetadata } from './dotnet-project'
 
 export interface SolutionProjectModel {
@@ -81,7 +81,8 @@ export const SOLUTION_MODEL_LIMITS = Object.freeze({
 })
 
 const LIMIT = SOLUTION_MODEL_LIMITS
-const SKIP_DIRS = new Set(['bin', 'obj', '.git', 'node_modules', 'build', '.sxclaw', '.vs', '.idea', 'dist', 'out', 'packages'])
+const SKIP_DIRS = new Set(['bin', 'obj', '.git', 'node_modules', 'build', '.sxclaw', '.vs', '.idea', 'dist', 'out', 'packages',
+  '.local', '.cache', '.turbo', '.next', '.venv'])
 const CPP_EXTENSIONS = new Set(['.c', '.cc', '.cpp', '.cxx', '.c++', '.ixx', '.cppm', '.h', '.hh', '.hpp', '.hxx', '.h++', '.inl', '.ipp', '.tpp', '.inc'])
 const MSBUILD_NAMESPACE = 'http://schemas.microsoft.com/developer/msbuild/2003'
 const PROJECT_NOTE = 'Declared metadata only, not evaluated build inputs. Conditions, imports, targets and restore are never executed; package/assembly references are not resolved.'
@@ -110,6 +111,7 @@ const inside = (root: string, candidate: string): boolean => {
 
 interface Context {
   readonly root: string
+  readonly taskOnly: boolean
   bytes: number
   nodes: number
   entries: number
@@ -120,11 +122,11 @@ interface Context {
   readonly projectCache: Map<string, SolutionProjectModel | null>
 }
 
-function context(root: string): Context | null {
+function context(root: string, taskOnly = false): Context | null {
   try {
-    const canonical = realpathSync(resolve(root))
+    const canonical = realpathSync.native(resolve(root))
     if (!lstatSync(canonical).isDirectory()) return null
-    return { root: canonical, bytes: 0, nodes: 0, entries: 0, projects: 0, sources: 0, references: 0, directories: new Map(), projectCache: new Map() }
+    return { root: canonical, taskOnly, bytes: 0, nodes: 0, entries: 0, projects: 0, sources: 0, references: 0, directories: new Map(), projectCache: new Map() }
   } catch { return null }
 }
 
@@ -160,7 +162,7 @@ interface CheckedFile { readonly absolute: string; readonly stat: Stats }
 /** Check every ancestor, including parents of a missing file. Never follow links. */
 function checkedPath(ctx: Context, path: string, kind: 'file' | 'directory'): CheckedFile | null {
   let absolute = ctx.root
-  if (key(realpathSync(ctx.root)) !== key(ctx.root)) return fail('Workspace root changed or resolves outside its canonical boundary.')
+  if (key(realpathSync.native(ctx.root)) !== key(ctx.root)) return fail('Workspace root changed or resolves outside its canonical boundary.')
   const segments = path ? path.split('/') : []
   let stat = lstatSync(absolute)
   if (stat.isSymbolicLink() || !stat.isDirectory()) return fail('Workspace root changed or became a symbolic link/junction.')
@@ -171,7 +173,7 @@ function checkedPath(ctx: Context, path: string, kind: 'file' | 'directory'): Ch
       throw error
     }
     if (stat.isSymbolicLink()) return fail(`Refused symbolic link/junction: ${brief(path)}.`)
-    const canonical = realpathSync(absolute)
+    const canonical = realpathSync.native(absolute)
     if (!inside(ctx.root, canonical)) return fail(`Refused path resolving outside the workspace: ${brief(path)}.`)
     if (index < segments.length - 1 && !stat.isDirectory()) return fail(`Path ancestor is not a directory: ${brief(path)}.`)
     absolute = canonical
@@ -181,8 +183,8 @@ function checkedPath(ctx: Context, path: string, kind: 'file' | 'directory'): Ch
 }
 
 /** Bounded descriptor reads, not readFile (which can grow without a byte cap). */
-function readText(ctx: Context, path: string): { text: string; encoding: string } {
-  const checked = checkedPath(ctx, path, 'file')
+function readText(ctx: Context, path: string, initial?: CheckedFile): { text: string; encoding: string } {
+  const checked = initial ?? checkedPath(ctx, path, 'file')
   if (checked === null) return fail(`Missing file: ${brief(path)}.`)
   if (checked.stat.size > LIMIT.manifestBytes) return fail(`Manifest byte limit (${LIMIT.manifestBytes}) exceeded: ${brief(path)}.`)
   if (checked.stat.size > LIMIT.totalManifestBytes - ctx.bytes) return fail('Total manifest byte limit exceeded; remaining metadata is omitted.')
@@ -455,7 +457,7 @@ function projectMetadata(ctx: Context, path: string): SolutionProjectModel | nul
   else if (kind === 'unknown') note(notes, 'Unsupported project format; only .csproj and .vcxproj metadata are read.')
   else {
     try {
-      const text = readText(ctx, path)
+      const text = readText(ctx, path, checked)
       readProjectMetadata(ctx, model, parseXml(ctx, text))
       if (kind === 'csharp') {
         const parsed = parseDotnetProjectMetadata(text.text)
@@ -590,7 +592,11 @@ function readProjectMetadata(ctx: Context, model: MutableProject, root: XmlNode)
       ctx.sources += 1
     } catch (error) { note(notes, reason(error)) }
   }
-  if (uncertainRemovals) {
+  // Build discovery consumes targets, project references and test indicators only.
+  // Keep full source discovery for the explorer and the public solution index.
+  if (ctx.taskOnly) {
+    note(notes, 'Build discovery omitted the source list.')
+  } else if (uncertainRemovals) {
     note(notes, 'Unsupported source removal patterns; source discovery omitted rather than reporting possibly removed inputs.')
   } else if (explicitIncludes) {
     if (sdk) note(notes, 'Explicit source Include declarations take precedence over the SDK implicit scan; this is not the evaluated MSBuild item list.')
@@ -758,11 +764,21 @@ function slnxProjects(root: XmlNode, notes: string[]): ProjectDeclaration[] {
  * discovered malformed solutions remain visible with notes and no invented data.
  * No process or filesystem write APIs are used, and no global cache survives a call.
  */
-export function readSolutionModels(workspaceRoot: string): SolutionModel[] {
-  const ctx = context(workspaceRoot)
+export function readSolutionModels(workspaceRoot: string, manifests?: readonly string[], mode: 'full' | 'tasks' = 'full'): SolutionModel[] {
+  const ctx = context(workspaceRoot, mode === 'tasks')
   if (ctx === null) return []
   const scanNotes: string[] = []
-  const paths = walkFiles(ctx, '', scanNotes, (path) => ['.sln', '.slnx'].includes(extname(path).toLowerCase()), LIMIT.solutions)
+  // Task discovery already knows its solution paths. Avoid walking the rest
+  // of the repository, particularly generated native build directories.
+  const isSolution = (path: string) => /\.slnx?$/iu.test(path)
+  const paths = manifests === undefined
+    ? walkFiles(ctx, '', scanNotes, isSolution, LIMIT.solutions)
+    : [...new Set(manifests)].slice(0, LIMIT.solutions).flatMap(name => {
+        try {
+          const path = declaredPath('', name)
+          return isSolution(path) && checkedPath(ctx, path, 'file') ? [path] : []
+        } catch { return [] }
+      })
   const models: SolutionModel[] = []
   let returnedSources = 0
   let returnedReferences = 0

@@ -15,6 +15,7 @@ import { dirname } from 'node:path'
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { inspectDisplay, parseViewTree } from './android-view-tree'
 import { renderNativeLayout } from './android-native-layout'
 import { isValidSerial } from './android-device'
 import {
@@ -577,6 +578,25 @@ export class AndroidEmulatorService {
         if (!info.includes('Package [' + packageName + ']') || !/\b(?:flags|pkgFlags)=\[[^\]]*\bDEBUGGABLE\b/u.test(info)) {
           throw new AndroidToolError('E-ANDROID-DEBUGGABLE','Install the debug build of this package on the selected emulator first.')
         }
+      }
+      if (input.action === 'inspect') {
+        const display = async () => inspectDisplay(await shell('dumpsys','window','displays'), packageName)
+        const before = await display()
+        const density = await shell('wm','density')
+        verify()
+        const dump = await this.#adb(adb,['-s',serial,'exec-out','uiautomator','dump','/dev/tty'],20_000)
+        verify()
+        if (dump?.exitCode !== 0)
+          throw new AndroidToolError('E-ANDROID-HIERARCHY','UI Automator could not read this app. Pause animations or close system dialogs and retry.')
+        const layout = parseViewTree(dump.stdout, packageName, before.width, before.height, density)
+        const shot = await this.screenshot(serial)
+        const after = await display()
+        verify()
+        const png = Buffer.from(shot.base64, 'base64')
+        if (before.focus !== after.focus || before.width !== after.width || before.height !== after.height ||
+            png.length < 24 || png.readUInt32BE(16) !== before.width || png.readUInt32BE(20) !== before.height)
+          throw new AndroidToolError('E-ANDROID-FOCUS','The window or screen size changed. Inspect the current layout again.')
+        return { ...shot, layout }
       }
       if (input.action==='phone') {
         if (input.command==='install') {

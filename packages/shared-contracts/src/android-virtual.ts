@@ -7,6 +7,7 @@
  * cannot be expressed. Nothing here represents a device that does not exist.
  */
 
+import { androidTestClassSchema } from './android'
 import { z } from 'zod'
 
 const text = (max: number): z.ZodString => z.string().min(1).max(max)
@@ -145,6 +146,31 @@ const emulatorApp = {
   serial: z.string().regex(/^emulator-[0-9]{4,5}$/u),
   packageName: z.string().max(180).regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/u)
 }
+export const androidProfileInputSchema = z.object({
+  ...emulatorApp, serial:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/u)
+}).strict()
+export const androidPairInputSchema = z.object(emulatorApp).strict().extend({
+  comparison: emulatorApp.serial, testClass: androidTestClassSchema.optional()
+}).refine(input=>input.serial !== input.comparison)
+export type AndroidPairInput = z.infer<typeof androidPairInputSchema>
+export const androidPairReportSchema = z.object({
+  serial: emulatorApp.serial, passed: z.boolean(), output: z.string().max(6000), durationMs:z.number().int().nonnegative()
+}).strict()
+export type AndroidPairReport = z.infer<typeof androidPairReportSchema>
+
+const measured = z.number().finite().nonnegative().nullable()
+export const androidProfileDataSchema = androidProfileInputSchema.extend({
+  pid:z.number().int().positive(), capturedAt:z.number().int().nonnegative(),
+  cpu:measured, pss:measured, rss:measured, javaHeap:measured, nativeHeap:measured,
+  graphics:measured, frames:measured, janky:measured, p95:measured,
+  battery:z.object({
+    level:measured, plugged:z.boolean().nullable(), uid:measured, epoch:measured,
+    dischargeMs:measured, usedMah:measured, foregroundMs:measured, cpuMs:measured
+  }).strict()
+})
+export type AndroidProfile = z.infer<typeof androidProfileDataSchema>
+export type AndroidProfileInput = z.infer<typeof androidProfileInputSchema>
+
 const point = z.object({ x: z.number().int().min(0).max(16383), y: z.number().int().min(0).max(16383) }).strict()
 export const androidInteractInputSchema = z.discriminatedUnion('action', [
   z.object({ serial: emulatorApp.serial, action: z.literal('layout'), avd: androidEmulatorInputSchema.shape.avd,
@@ -155,6 +181,7 @@ export const androidInteractInputSchema = z.discriminatedUnion('action', [
   z.object({serial:emulatorApp.serial,action:z.literal('touch'),avd:androidEmulatorInputSchema.shape.avd,
     start:point,end:point,width:z.number().int().positive().max(16384),height:z.number().int().positive().max(16384)}).strict(),
   z.object({ ...emulatorApp, action:z.literal('compose'), component:z.string().max(300).regex(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}$/u) }).strict(),
+  z.object({ ...emulatorApp, action:z.literal('inspect') }).strict(),
   z.object({ ...emulatorApp, action:z.literal('launch') }).strict(),
   z.object({ ...emulatorApp, action:z.literal('gesture'), start:point, end:point,
     width:z.number().int().positive().max(16384), height:z.number().int().positive().max(16384) }).strict()
@@ -165,7 +192,21 @@ export const androidScreenshotInputSchema = z.object({
   serial: text(64)
 }).strict()
 
+const layoutSize = z.number().int().positive().max(16384)
+export const androidViewTreeSchema = z.object({
+  packageName: emulatorApp.packageName,
+  width: layoutSize, height: layoutSize, density: z.number().int().min(72).max(2000).nullable(),
+  nodes: z.array(z.object({
+    parent: z.number().int().min(-1).max(999), depth: z.number().int().min(0).max(64),
+    id: z.string().max(256), role: z.string().max(160), label: z.string().max(180),
+    left: point.shape.x, top: point.shape.y, right: layoutSize, bottom: layoutSize,
+    clickable: z.boolean(), enabled: z.boolean(), unlabelled: z.boolean()
+  }).strict()).min(1).max(1000)
+}).strict()
+export type AndroidViewTree = z.infer<typeof androidViewTreeSchema>
+
 export const androidScreenshotDataSchema = z.object({
+  layout: androidViewTreeSchema.optional(),
   mime: z.literal('image/png'),
   base64: z.string().max(17_000_000),
   bytes: z.number().int().positive().max(12 * 1024 * 1024),

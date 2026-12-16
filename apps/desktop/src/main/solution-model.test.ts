@@ -19,7 +19,7 @@ vi.mock('node:fs', async (importOriginal) => {
     ...actual,
     openSync: vi.fn(actual.openSync),
     opendirSync: vi.fn(actual.opendirSync),
-    realpathSync: vi.fn(actual.realpathSync),
+    realpathSync: Object.assign(vi.fn(actual.realpathSync), { native: vi.fn(actual.realpathSync.native) }),
     writeFileSync: vi.fn(actual.writeFileSync),
     writeSync: vi.fn(actual.writeSync),
     readSync: vi.fn(actual.readSync),
@@ -71,6 +71,31 @@ afterEach(() => {
 })
 
 describe('readSolutionModels', () => {
+  it('keeps task metadata fresh without collecting sources or weakening full discovery', () => {
+    const workspace = root()
+    write(workspace, 'Suite.slnx', '<Solution><Project Path="App/App.csproj"/></Solution>')
+    const project = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><ProjectReference Include="../Core.csproj"/></ItemGroup></Project>'
+    write(workspace, 'App/App.csproj', project)
+    write(workspace, 'Core.csproj', '<Project/>')
+    write(workspace, 'App/Program.cs', 'System.Console.WriteLine(42);')
+    const tasks = () => readSolutionModels(workspace, ['Suite.slnx'], 'tasks')[0]?.projects[0]
+    expect(tasks()).toMatchObject({sourceFiles:[],references:['Core.csproj'],frameworks:['net10.0'],outputType:'Exe'})
+    expect(readSolutionModels(workspace)[0]?.projects[0]?.sourceFiles).toEqual(['App/Program.cs'])
+    write(workspace, 'App/App.csproj', project.replace('net10.0','net8.0'))
+    expect(tasks()?.frameworks).toEqual(['net8.0'])
+  })
+  it('limits task indexing to requested solutions without walking unrelated folders', () => {
+    const workspace = root()
+    write(workspace, 'Other.sln', sln())
+    write(workspace, 'deep/Shop.slnx', '<Solution><Project Path="src/App.vcxproj"/></Solution>')
+    write(workspace, 'deep/src/App.vcxproj', '<Project><PropertyGroup><ConfigurationType>Application</ConfigurationType></PropertyGroup></Project>')
+    const models = readSolutionModels(workspace, ['../Other.sln', 'deep/Shop.slnx', 'deep/Shop.slnx', 'deep/src/App.vcxproj'])
+    expect(models.map(model => model.path)).toEqual(['deep/Shop.slnx'])
+    expect(models[0]?.projects[0]).toMatchObject({path: 'deep/src/App.vcxproj', outputType: 'Application'})
+    expect(fs.opendirSync).not.toHaveBeenCalled()
+    expect(readSolutionModels(workspace, [])).toEqual([])
+  })
+
   it('reads a real multi-project SLN with workspace-relative source, reference and framework metadata', () => {
     const workspace = root()
     write(workspace, 'Workspace.sln', sln(
@@ -257,7 +282,7 @@ describe('readProjectSources', () => {
     write(workspace, 'App/Program.cs')
     write(workspace, 'App/sub/Nested.CS')
     write(workspace, 'App/README.txt')
-    for (const directory of ['bin', 'OBJ', '.git', 'node_modules', 'build', '.sxclaw', '.vs', 'packages']) {
+    for (const directory of ['bin', 'OBJ', '.git', 'node_modules', 'build', '.sxclaw', '.vs', 'packages', '.LOCAL', '.cache', '.turbo', '.next', '.venv']) {
       write(workspace, `App/${directory}/NotSource.cs`)
       write(workspace, `${directory}/Hidden.sln`, sln())
     }
@@ -417,7 +442,7 @@ describe('read-only confinement and malformed input', () => {
     expect(model?.projects[0]).toMatchObject({ references: ['Missing.csproj'], sourceFiles: [] })
     expect([...model!.notes, ...model!.projects[0]!.notes].join(' ')).toMatch(/outside the workspace/)
     expect(opened().every((path) => !relative(workspace, path).startsWith('..'))).toBe(true)
-    expect(vi.mocked(fs.realpathSync).mock.calls.every(([path]) => !relative(workspace, resolve(String(path))).startsWith('..'))).toBe(true)
+    expect(vi.mocked(fs.realpathSync.native).mock.calls.every(([path]) => !relative(workspace, resolve(String(path))).startsWith('..'))).toBe(true)
   })
 
   it('excludes symlinks/junctions at discovery, explicit project/source/reference paths and missing ancestors', () => {
@@ -463,14 +488,14 @@ describe('read-only confinement and malformed input', () => {
     const project = write(workspace, 'App/App.csproj', csproj())
     write(workspace, 'Workspace.sln', sln(record('App', 'App/App.csproj', 1)))
     const outsideProject = write(outside, 'Outside.csproj', csproj())
-    const original = vi.mocked(fs.realpathSync).getMockImplementation()!
-    vi.mocked(fs.realpathSync).mockImplementation(((path: fs.PathLike, options?: unknown) => resolve(String(path)) === resolve(project) ? outsideProject : original(path, options as never)) as typeof fs.realpathSync)
+    const original = vi.mocked(fs.realpathSync.native).getMockImplementation()!
+    vi.mocked(fs.realpathSync.native).mockImplementation(((path: fs.PathLike, options?: unknown) => resolve(String(path)) === resolve(project) ? outsideProject : original(path, options as never)) as typeof fs.realpathSync.native)
     try {
       const model = readSolutionModels(workspace)[0]
       expect(model?.projects).toEqual([])
       expect(model?.notes.join(' ')).toMatch(/Refused unsafe\/unreadable project path/)
       expect(opened().some((path) => path.endsWith('App.csproj') || path.endsWith('Outside.csproj'))).toBe(false)
-    } finally { vi.mocked(fs.realpathSync).mockImplementation(original) }
+    } finally { vi.mocked(fs.realpathSync.native).mockImplementation(original) }
   })
 
   it('reports source metadata and namespaced attributes without applying link paths or XML base resolution', () => {

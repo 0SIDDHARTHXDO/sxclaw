@@ -41,6 +41,8 @@ export const codeTaskSchema = z.object({
    * the workspace root. The runner re-validates confinement before spawning.
    */
   cwd: z.string().max(1_024).optional(),
+  /** Confined solution memberships for selecting an MSBuild startup project. */
+  solutionPaths: z.array(z.string().min(1).max(1_024)).max(24).optional(),
   /**
    * `.vscode/tasks.json` dependency ids, already resolved by MAIN. Empty/absent
    * for manifest-detected tasks. The runner validates the graph again at launch.

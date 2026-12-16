@@ -30,3 +30,17 @@ it('distinguishes native dependency, export, architecture and marshalling failur
     expect(diagnoseRepair(log)).toBeNull()
   }
 })
+
+it('scopes a publish repair to the exact project and keeps lock conflicts explicit', () => {
+  const task = (id:string, verb:string, file:string):CodeTask => ({
+    id, source:'dotnet', argv:['dotnet',verb,file], label:verb, commandPreview:verb
+  })
+  const publish = task('dotnet:publish:a','publish','./Orders/App.csproj')
+  const restore = task('dotnet:focus-restore:a','restore',publish.argv[2]!)
+  const other = task('nuget:restore:b','restore','./Billing/App.csproj')
+  const directory = task('dotnet:restore','restore','.')
+  expect(restoreCandidates([publish,other,directory,restore],'',publish.id)).toEqual([restore])
+  expect(restoreCandidates([publish,other,directory],'',publish.id)).toEqual([])
+  expect(buildFailureAdvice('error NU1004: locked restore failed')).toContain('packages.lock.json')
+  expect(buildFailureAdvice('error NU1605: Detected package downgrade')).toContain('transitive')
+})

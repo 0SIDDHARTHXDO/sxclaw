@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { zipSync } from 'fflate'
 import { AndroidBuildSession } from './android-build-session'
 import { androidArtifactHash, androidArtifactIdentity, captureAndroidSourceFingerprint, parseApkBadging, type AndroidInspectedArtifact } from './android-artifact'
 import { AndroidDeviceService } from './android-device'
@@ -258,4 +259,39 @@ test('released reservation cannot become current again after pending hash valida
   pause = true; const pending = reservation.assertCurrent(); await entered.promise
   reservation.release(); paused.resolve()
   await expect(pending).rejects.toMatchObject({ code: 'E-ANDROID-ARTIFACT' })
+})
+
+test('only fresh, unique application bundles with base metadata get a packaging result', async () => {
+  const workspace = root()
+  const output = join(workspace, 'app/build/outputs/bundle/debug')
+  mkdirSync(output, {recursive:true})
+  const bundle = join(output, 'demo.aab')
+  const content = zipSync({
+    'BundleConfig.pb': Uint8Array.of(1),
+    'base/manifest/AndroidManifest.xml': Uint8Array.of(2)
+  })
+  let state: 'passed' | 'failed' | 'stopped' = 'passed'
+  const session = new AndroidBuildSession({
+    root: () => workspace, trusted: () => true, environment: () => ({}),
+    plan: async () => ready(workspace),
+    tasks: {runAndroidToCompletion: async () => completion(state)}
+  })
+  const build = () => session.build({...request, action:'bundle'})
+  writeFileSync(bundle, content)
+  const result = await build()
+  expect(result.bundle).toMatchObject({path:'app/build/outputs/bundle/debug/demo.aab', entries:2, bytes:content.length})
+  expect(result.bundle?.sha256).toBe(await androidArtifactHash(workspace, 'app/build/outputs/bundle/debug/demo.aab'))
+  expect(result.apk).toBeNull()
+  state = 'failed'
+  expect((await build()).bundle).toBeUndefined()
+  state = 'stopped'
+  expect((await build()).bundle).toBeUndefined()
+  state = 'passed'
+  utimesSync(bundle, new Date(0), new Date(0))
+  expect((await build()).bundle).toBeUndefined()
+  writeFileSync(bundle, zipSync({'BundleConfig.pb':Uint8Array.of(1)}))
+  expect((await build()).bundle).toBeUndefined()
+  writeFileSync(bundle, content)
+  writeFileSync(join(output,'ambiguous.aab'),content)
+  expect((await build()).bundle).toBeUndefined()
 })

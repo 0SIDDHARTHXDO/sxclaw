@@ -167,6 +167,14 @@ describe('CodeWorkspaceService — listing and reading', () => {
     expect(listing.entries.find((entry) => entry.name === '.env')?.secretGuarded).toBe(true)
     expect(listing.entries.find((entry) => entry.name === 'package.json')?.secretGuarded).toBe(false)
 
+    const tree = await fixture.service.listDir({dir: '', showIgnored: false, treeOnly: true})
+    expect(tree.entries).toEqual(listing.entries.map(({name,path,kind,ignored,secretGuarded}) =>
+      ({name,path,kind,ignored,secretGuarded})))
+    const nested = await fixture.service.listDir({dir: './src/', showIgnored: false, treeOnly: true})
+    expect(nested.entries.map(entry => entry.path)).toContain('src/index.ts')
+    expect(tree.entries[0]).not.toHaveProperty('modifiedAt')
+    expect(listing.entries[0]).toHaveProperty('modifiedAt')
+
     const withIgnored = await fixture.service.listDir({ dir: '', showIgnored: true })
     expect(withIgnored.entries.some((entry) => entry.name === 'node_modules' && entry.ignored)).toBe(true)
   })
@@ -762,6 +770,23 @@ describe('CodeWorkspaceService — ripgrep backend selection', () => {
 
 
 describe('large workspace coverage', () => {
+  it('keeps the generated-output hint through a capped watcher burst and clears it for source changes', async () => {
+    const f = createFixture(null)
+    const app = join(f.root, 'app')
+    mkdirSync(app)
+    const dirs = Array.from({length:48}, (_,i) => join(app, 'build', 'intermediates', String(i)))
+    for (const dir of dirs) mkdirSync(dir, {recursive:true})
+    await f.open()
+    const changed = () => f.events.filter(e => e.type === 'tree')
+    for (const dir of dirs) writeFileSync(join(dir, 'classes.dex'), 'output')
+    await new Promise(resolve => setTimeout(resolve, 700))
+    expect(changed().length).toBeGreaterThan(0)
+    expect(changed().filter(e => !e.gradleGeneratedOnly)).toEqual([])
+    writeFileSync(join(app, 'build.gradle.kts'), 'plugins {}')
+    await new Promise(resolve => setTimeout(resolve, 700))
+    expect(changed().some(e => e.dir === 'app' && !e.gradleGeneratedOnly)).toBe(true)
+  }, 30_000)
+
   it('attributes nested atomic writes to the IDE without masking an external sibling', async () => {
     const f = createFixture(null)
     const dir = join(f.root, 'src', 'workers')

@@ -40,3 +40,37 @@ it('cleans up the rest of a failed staging batch without publishing any source',
     for (const file of files) expect(await readFile(file.absolute, 'utf8')).toBe(file.path === '11.ts' ? 'mine' : 'original')
   } finally { await rm(root, {recursive:true, force:true}) }
 })
+
+it('never overwrites a file that appeared after move review and preserves edits before undo', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sx-move-'))
+  try {
+    const file = {path:'target.ts', absolute:join(root,'target.ts'), next:'export const price = 2', baseHash:sourceHash(''), created:true}
+    const apply = () => commitRename([file], async () => undefined, () => undefined)
+    await apply()
+    expect(await readFile(file.absolute,'utf8')).toBe(file.next)
+    await expect(apply()).rejects.toMatchObject({code:'E-RENAME-CONFLICT'})
+    const undo = { ...file, created:false, removeCreated:true, baseHash:sourceHash(file.next), next:'' }
+    await writeFile(file.absolute,'external change')
+    await expect(commitRename([undo], async () => undefined, () => undefined)).rejects.toMatchObject({code:'E-RENAME-CONFLICT'})
+    expect(await readFile(file.absolute,'utf8')).toBe('external change')
+    expect(await readdir(root)).toEqual(['target.ts'])
+  } finally { await rm(root, {recursive:true, force:true}) }
+})
+
+it.each([false,true])('rolls back creation or removal when the next file changed (undo=%s)', async undo => {
+  const root = await mkdtemp(join(tmpdir(),'sx-rollback-move-'))
+  try {
+    const target = {path:'new.ts',absolute:join(root,'new.ts'),created:!undo,removeCreated:undo,
+      baseHash:sourceHash(undo ? 'before' : ''), next:undo ? '' : 'after'}
+    const main = {path:'app.ts',absolute:join(root,'app.ts'),baseHash:sourceHash('old'),next:'new'}
+    if (undo) await writeFile(target.absolute,'before')
+    await writeFile(main.absolute,'old')
+    let count = 0
+    await expect(commitRename([target,main], async item => {
+      if (item.path==='app.ts' && ++count === 2) await writeFile(item.absolute,'changed')
+    },() => undefined)).rejects.toMatchObject({code:'E-RENAME-PARTIAL',message:expect.stringContaining('were restored')})
+    expect(await readFile(main.absolute,'utf8')).toBe('changed')
+    expect((await readdir(root)).sort()).toEqual(undo ? ['app.ts','new.ts'] : ['app.ts'])
+    if (undo) expect(await readFile(target.absolute,'utf8')).toBe('before')
+  } finally { await rm(root,{recursive:true,force:true}) }
+})

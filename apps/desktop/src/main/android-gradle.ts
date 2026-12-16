@@ -24,6 +24,7 @@ export interface AndroidGradlePlan {
   readonly distributionState: 'verified' | 'missing' | 'invalid'; readonly taskPreview: string
   /** Detect source/configuration changes while a managed action waits in the queue. */
   readonly metadataFingerprint: string
+  readonly missingSdkPackages?: string[]
 }
 export interface AndroidGradleInput {
   readonly root: string; readonly project: string; readonly module: string; readonly variant: string
@@ -327,8 +328,11 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   let cwd = input.root
   let argv: string[] = []
   let taskPreview = ''
+  const missingSdkPackages: string[] = []
   let metadataFingerprint = ''
-  const result = (): AndroidGradlePlan => ({ ok: blockers.length === 0, ready: blockers.length === 0, argv: blockers.length === 0 ? argv : [], cwd, env, blockers, notes, identity, gradleVersion, agpVersion, jdkMajor, distributionState, taskPreview, metadataFingerprint })
+  const result = (): AndroidGradlePlan => ({ ok: blockers.length === 0, ready: blockers.length === 0, argv: blockers.length === 0 ? argv : [], cwd, env, blockers, notes, identity, gradleVersion, agpVersion, jdkMajor, distributionState, taskPreview, metadataFingerprint,
+    missingSdkPackages: blockers.some(b => ['E-ANDROID-SDK-CONFLICT','E-ANDROID-SDK-UNRESOLVED','E-ANDROID-BUILD-TOOLS-UNRESOLVED','E-ANDROID-PATH'].includes(b.code))
+      ? [] : missingSdkPackages })
   if (input.trusted !== true) block('E-ANDROID-TRUST', 'Workspace trust is required before Android Gradle execution.')
   const root = canonicalAndroidPath(input.root, 'directory')
   if (root === null) { block('E-ANDROID-PATH', 'Workspace root is not a canonical directory without links/junctions.'); return result() }
@@ -344,7 +348,7 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   const validAction = ['build', 'assemble', 'test', 'clean', 'rebuild', 'lint', 'bundle', 'compose-preview'].includes(input.action)
   if (input.action === 'bundle' && module.type !== 'application') block('E-ANDROID-TASK', 'Select an Android application module to build an App Bundle.')
   if (!validAction || module.type === 'unknown' || !/^(?::[A-Za-z][A-Za-z0-9_-]*)*$|^:$/u.test(module.gradlePath)) block('E-ANDROID-TASK', 'Unsupported Android module or action; install/deploy and arbitrary tasks are not build actions.')
-  if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/u.test(input.variant) || module.model.variantState !== 'static' || !module.model.variants.includes(input.variant)) block('E-ANDROID-VARIANT', 'Variant is unresolved or not a supported static target of the selected module. Flavor matrices require evaluated AGP metadata.')
+  if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/u.test(input.variant) || module.model.variantState !== 'static' || !module.model.variants.includes(input.variant)) block('E-ANDROID-VARIANT', 'Variant is unresolved or not a supported static target of the selected module. Check the module and flavor declarations. Dynamic variants require evaluated AGP metadata.')
   const suffix = input.variant.charAt(0).toUpperCase() + input.variant.slice(1)
   const prefix = module.gradlePath === ':' ? ':' : `${module.gradlePath}:`
   if (input.action === 'compose-preview' && !canonicalAndroidPath(join(cwd, module.path, 'src/screenshotTest'), 'directory', cwd)) {
@@ -395,11 +399,17 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
     const api = module.model.compileSdk
     if (api === null) block('E-ANDROID-SDK-UNRESOLVED', 'compileSdk is unresolved; review the Android project configuration.')
     else if (compatibility.maxApi !== null && api > compatibility.maxApi) block('E-ANDROID-SDK-UNRESOLVED', `AGP ${agpVersion} officially supports compileSdk up to ${compatibility.maxApi}, but this module requests ${api}. Review an AGP upgrade supporting API ${api}; SXCLAW will not silently lower the API or overwrite build files.`)
-    else if (canonicalAndroidPath(join(sdkRoot, 'platforms', `android-${api}`, 'android.jar'), 'file', sdkRoot) === null) block('E-ANDROID-PLATFORM', `Android platform android-${api} with android.jar is missing or unsafe.`)
+    else if (canonicalAndroidPath(join(sdkRoot, 'platforms', `android-${api}`, 'android.jar'), 'file', sdkRoot) === null) {
+      block('E-ANDROID-PLATFORM', `Android platform android-${api} with android.jar is missing or unsafe.`)
+      missingSdkPackages.push('platforms;android-' + api)
+    }
     if (compatibility.buildTools !== null) {
       const tools = join(sdkRoot, 'build-tools', compatibility.buildTools)
       const required = process.platform === 'win32' ? ['aapt2.exe', 'aapt.exe', 'zipalign.exe', 'lib/d8.jar'] : ['aapt2', 'aapt', 'zipalign', 'lib/d8.jar']
-      if (required.some((file) => canonicalAndroidPath(join(tools, file), 'file', sdkRoot) === null)) block('E-ANDROID-BUILD-TOOLS', `Build Tools ${compatibility.buildTools} are missing or incomplete; platform-tools alone cannot build.`)
+      if (required.some((file) => canonicalAndroidPath(join(tools, file), 'file', sdkRoot) === null)) {
+        block('E-ANDROID-BUILD-TOOLS', `Build Tools ${compatibility.buildTools} are missing or incomplete; platform-tools alone cannot build.`)
+        missingSdkPackages.push('build-tools;' + compatibility.buildTools)
+      }
     }
   }
   // A declared Build Tools override is not silently replaced with the matrix default.

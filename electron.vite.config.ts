@@ -46,6 +46,24 @@ const jvmDebugSource = (): Plugin => ({
   }
 })
 
+// Keep the standalone compiler byte-for-byte intact. Electron's injected
+// CommonJS shim can otherwise split string literals in this generated module.
+const compilerId = 'monaco-editor/languages/features/typescript/lib/typescriptServices'
+const compilerAsset = 'refactor-typescript.mjs'
+const libraryId = 'monaco-editor/languages/features/typescript/lib/lib'
+const libraryAsset = 'refactor-libs.mjs'
+const refactorCompiler = (): Plugin => ({
+  name: 'sxclaw-refactor-compiler',
+  buildStart() {
+    this.emitFile({ type: 'asset', fileName: libraryAsset, source: readFileSync(
+      resolve('node_modules/monaco-editor/esm/vs/languages/features/typescript/lib/lib.js')
+    ) })
+    this.emitFile({ type: 'asset', fileName: compilerAsset, source: readFileSync(
+      resolve('node_modules/monaco-editor/esm/vs/languages/features/typescript/lib/typescriptServices.js')
+    ) })
+  }
+})
+
 export default defineConfig({
   main: {
     resolve: {
@@ -55,8 +73,10 @@ export default defineConfig({
     },
     plugins: [
       jvmDebugSource(),
+      refactorCompiler(),
       externalizeDepsPlugin({
         exclude: [
+          'monaco-editor',
           '@openassist/agent-runtime',
           '@openassist/browser',
           '@openassist/computer-use',
@@ -75,9 +95,11 @@ export default defineConfig({
     ],
     build: {
       rollupOptions: {
-        external: ['better-sqlite3', 'node-pty'],
+        external: ['better-sqlite3', 'node-pty', compilerId, libraryId],
+        output: { paths: { [compilerId]: './' + compilerAsset, [libraryId]: './' + libraryAsset } },
         input: {
           index: resolve('apps/desktop/src/main/index.ts'),
+          'refactor-worker': resolve('apps/desktop/src/main/refactor-worker.ts'),
           'solution-worker': resolve('apps/desktop/src/main/solution-worker.ts'),
           'gateway-utility': resolve('apps/desktop/src/main/gateway-utility.ts'),
           'extension-host': resolve('apps/desktop/src/main/extension-host-entry.ts')

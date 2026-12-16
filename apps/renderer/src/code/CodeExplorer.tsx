@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import { languageIdForPath } from './editor-language'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CodeFsEntry } from '@openassist/shared-contracts'
+import type { CodeFsTreeEntry } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
@@ -46,7 +46,7 @@ type LocalizedText = Record<keyof typeof en, string>
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp'])
 const CODE_EXTENSIONS = new Set(['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'py', 'rs', 'go', 'java', 'c', 'h', 'cpp', 'hpp', 'cs', 'html', 'css', 'scss', 'vue', 'svelte'])
 
-function fileIcon(entry: CodeFsEntry): typeof FileText {
+function fileIcon(entry: CodeFsTreeEntry): typeof FileText {
   if (entry.kind === 'directory') return Folder
   if (entry.secretGuarded) return Lock
   const extension = entry.name.split('.').pop()?.toLowerCase() ?? ''
@@ -68,7 +68,7 @@ const DRAG_MIME = 'application/x-sxclaw-path'
  * into itself or any of its own descendants — the same shapes the service
  * refuses, checked here so the UI never invites an impossible drop.
  */
-const canDrop = (source: CodeFsEntry, toDir: string): boolean => {
+const canDrop = (source: CodeFsTreeEntry, toDir: string): boolean => {
   if (parentDirOf(source.path) === toDir) return false
   if (source.kind === 'directory') {
     if (toDir === source.path) return false
@@ -90,14 +90,14 @@ export function CodeExplorer({ text }: { text: LocalizedText }): React.JSX.Eleme
   const inlineFiles = usePatchStore((state) => state.inlineFiles)
   const inlinePaths = useMemo(() => new Set(inlineFiles.map((file) => file.path)), [inlineFiles])
 
-  const [children, setChildren] = useState<Readonly<Record<string, readonly CodeFsEntry[]>>>({})
+  const [children, setChildren] = useState<Readonly<Record<string, readonly CodeFsTreeEntry[]>>>({})
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(['']))
   const [loadingDirs, setLoadingDirs] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<OpError<CodeExplorerOp> | null>(null)
   const [showIgnored, setShowIgnored] = useState(false)
-  const [menu, setMenu] = useState<{ x: number; y: number; entry: CodeFsEntry | null } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; entry: CodeFsTreeEntry | null } | null>(null)
   const [inline, setInline] = useState<InlineEdit | null>(null)
-  const [pendingDelete, setPendingDelete] = useState<CodeFsEntry | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<CodeFsTreeEntry | null>(null)
   const [busy, setBusy] = useState(false)
   // The delete confirm is a destructive modal — give it real modal focus
   // behaviour (focus in, Tab trapped, Escape cancels, focus restored on close).
@@ -108,7 +108,7 @@ export function CodeExplorer({ text }: { text: LocalizedText }): React.JSX.Eleme
   // dragged so `onDragOver` can validate a target before the drop fires
   // (dataTransfer payloads are unreadable during dragover in Chromium).
   const [dropTarget, setDropTarget] = useState<string | null>(null)
-  const dragSourceRef = useRef<CodeFsEntry | null>(null)
+  const dragSourceRef = useRef<CodeFsTreeEntry | null>(null)
   const childrenRef = useRef(children)
   childrenRef.current = children
   const errorChrome = useMemo(() => buildErrorChrome(text), [text])
@@ -127,7 +127,7 @@ export function CodeExplorer({ text }: { text: LocalizedText }): React.JSX.Eleme
     let entries = nextPage ? [...existing] : []
     // Preserve all pages already opened when a filesystem notification arrives.
     do {
-      const result = await window.desktopApi.codefs.listDir({ dir, showIgnored: includeIgnored, offset: entries.length })
+      const result = await window.desktopApi.codefs.listDir({ treeOnly: true, dir, showIgnored: includeIgnored, offset: entries.length })
       if (requests.current.get(dir) !== request) return
       if (!result.ok) { setError(opError('list', result.error)); break }
       entries = entries.concat(result.data.entries)
@@ -255,7 +255,7 @@ const commitInline = useCallback(async (): Promise<void> => {
     }
   }, [moveEntry, loadDir, showIgnored, text])
 
-  const runMenuAction = useCallback((id: string, entry: CodeFsEntry | null): void => {
+  const runMenuAction = useCallback((id: string, entry: CodeFsTreeEntry | null): void => {
     const dir = entry === null
       ? ''
       : entry.kind === 'directory'
@@ -288,7 +288,7 @@ const commitInline = useCallback(async (): Promise<void> => {
     }
   }, [openFile, refreshShown, showIgnored])
 
-  const menuItemsFor = useCallback((entry: CodeFsEntry | null): readonly CodeMenuItem[] => {
+  const menuItemsFor = useCallback((entry: CodeFsTreeEntry | null): readonly CodeMenuItem[] => {
     const items: CodeMenuItem[] = []
     if (entry !== null && entry.kind === 'file') {
       items.push({ id: 'open', label: text.codeOpenFile })

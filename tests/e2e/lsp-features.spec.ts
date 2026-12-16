@@ -26,6 +26,20 @@ const serverShim = join(
   process.platform === 'win32' ? 'typescript-language-server.cmd' : 'typescript-language-server'
 )
 
+async function openTrustedWorkspace(page: Awaited<ReturnType<typeof launchApp>>['page'], workspace: string): Promise<void> {
+  await enterApp(page)
+  await page.evaluate(async () => {
+    await (window as unknown as { desktopApi: { workspace: { choose: () => Promise<unknown> } } }).desktopApi.workspace.choose()
+  })
+  const trust = page.locator('.trust-bar-state')
+  await expect(trust).toBeEnabled({ timeout: 15_000 })
+  if ((await trust.getAttribute('data-trust')) !== 'trusted') await trust.click()
+  await expect(trust).toHaveAttribute('data-trust', 'trusted', { timeout: 10_000 })
+
+  await enterCode(page)
+  await openFolder(page, workspace)
+}
+
 test('real server: hover text, F12 to a cross-file declaration, references and outline', async () => {
   test.skip(!existsSync(serverShim), `LSP fixture not provisioned (${provisioned}); run npm install typescript-language-server@5 typescript@5.9.3 there`)
   const heavy = process.env.SXCLAW_LARGE_RENAME === '1'
@@ -82,17 +96,7 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     })
 
   try {
-    await enterApp(page)
-    await page.evaluate(async () => {
-      await (window as unknown as { desktopApi: { workspace: { choose: () => Promise<unknown> } } }).desktopApi.workspace.choose()
-    })
-    const trust = page.locator('.trust-bar-state')
-    await expect(trust).toBeEnabled({ timeout: 15_000 })
-    if ((await trust.getAttribute('data-trust')) !== 'trusted') await trust.click()
-    await expect(trust).toHaveAttribute('data-trust', 'trusted', { timeout: 10_000 })
-
-    await enterCode(page)
-    await openFolder(page, workspace)
+    await openTrustedWorkspace(page, workspace)
     await page.locator('.code-tree').getByText('src', { exact: true }).click()
     await page.locator('.code-tree').getByText('app.ts', { exact: true }).click()
     const editor = page.locator('.code-monaco-host .monaco-editor').first()
@@ -239,8 +243,22 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     expect(firstPlan.totalEdits).toBeGreaterThan(0)
     expect(firstPlan.files).toEqual(expect.arrayContaining(['src/app.ts', 'src/model.ts']))
 
+    const inspect = (planId: string, path: string) => page.evaluate(async input => {
+      const api = (window as unknown as { desktopApi: { ide: {
+        renameDiff: (value: typeof input) => Promise<unknown>
+      } } }).desktopApi
+      return api.ide.renameDiff(input)
+    }, { planId, path })
+    expect(await inspect(firstPlan.planId, 'src/model.ts')).toMatchObject({
+      ok: true, data: { before: originalModel, after: originalModel.replace('greet', 'welcome') }
+    })
+    for (const path of ['package.json', '../src/model.ts']) {
+      expect(await inspect(firstPlan.planId, path)).toMatchObject({ ok: false, error: { code: 'E-RENAME-INVALID' } })
+    }
+
     // A file changed after the preview must refuse the apply, with no writes.
     await writeFile(join(workspace, 'src', 'model.ts'), originalModel + '// changed after preview\n', 'utf8')
+    expect(await inspect(firstPlan.planId, 'src/model.ts')).toMatchObject({ ok: false, error: { code: 'E-RENAME-CONFLICT' } })
     const refused = await renameApi('apply', { planId: firstPlan.planId })
     expect(refused).toMatchObject({ ok: false, code: 'E-RENAME-CONFLICT' })
     expect(await readFile(join(workspace, 'src', 'app.ts'), 'utf8')).toContain('greet')
@@ -271,6 +289,8 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
       expect(await readFile(join(workerDir, name + '.ts'), 'utf8')).toContain('import { welcome }')
     }
     expect(applied?.undoPlanId).toBeTruthy()
+    expect(await inspect(secondPlan.planId, 'src/app.ts')).toMatchObject({ ok: false, error: { code: 'E-RENAME-PLAN-EXPIRED' } })
+    expect(await inspect(applied!.undoPlanId!, 'src/app.ts')).toMatchObject({ ok: false, error: { code: 'E-RENAME-PLAN-EXPIRED' } })
     const undoStart = Date.now()
     const undone = await renameApi('apply', { planId: applied?.undoPlanId })
     console.log('Undo (ms)', Date.now() - undoStart)
@@ -293,17 +313,120 @@ test('real server: hover text, F12 to a cross-file declaration, references and o
     const dialog = page.locator('.code-rename-dialog')
     await dialog.locator('input').fill('salute', {timeout:8000})
     await dialog.getByRole('button', {name:'Preview rename'}).click()
+    const filter = dialog.getByRole('searchbox', { name: 'Filter files' })
+    await expect(filter).toBeVisible({ timeout: 90000 })
+    const diff = dialog.locator('.rr-diff')
+    await expect(diff).toContainText('salute')
+    await dialog.getByRole('button', {name:'Next files'}).click()
+    await expect(dialog.locator('.rr-pages')).toContainText('51')
+    await dialog.getByRole('button', {name:'Previous files'}).click()
+    await dialog.getByRole('button', {name:'src/app.ts', exact: true}).click()
+    await expect(dialog.locator('.rr-path')).toContainText('src/app.ts')
+    await expect(diff).toContainText('alice')
+    await expect(diff).toContainText('salute')
+    await expect(diff.locator('.char-insert').first()).toBeVisible()
+    const apply = dialog.getByRole('button', { name: 'Apply rename' })
+    // A file watcher notification must never intercept a modal action.
+    expect(await apply.evaluate(button => {
+      const box = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    })).toBe(true)
+    await page.screenshot({ path: test.info().outputPath('rename-impact.png') })
+    await filter.fill('nothing-matches')
+    await expect(dialog.getByRole('button', { name: 'Apply rename' })).toBeDisabled()
+    await filter.fill('worker10.ts')
+    await expect(diff).toContainText('worker10')
+    await filter.fill('model.ts')
+    await expect(dialog.locator('.rr-path')).toContainText('src/model.ts')
+    await expect(diff).toContainText('salute')
     await dialog.getByRole('button', {name:'Apply rename'}).click({timeout:90000})
     const receipt = page.locator('.code-rename-receipt')
     await expect(receipt).toContainText(String(consumers.length + 2), {timeout:90000})
     await page.screenshot({path:test.info().outputPath('rename-receipt.png')})
     await expect(editor.locator('.view-lines')).toContainText('salute', {timeout:30000})
+    expect(await readFile(join(workerDir, 'worker10.ts'), 'utf8')).toContain('import { salute }')
     await receipt.getByRole('button', {name:'Undo rename'}).click()
     await expect(receipt).toHaveCount(0, {timeout:90000})
     await expect(editor.locator('.view-lines')).toContainText('greet', {timeout:30000})
     expect(await readFile(join(workspace, 'src', 'model.ts'), 'utf8')).toBe(originalModel)
   } catch (error) {
     await page.screenshot({path:test.info().outputPath('lsp-failure.png')}).catch(() => undefined)
+    throw error
+  } finally {
+    await closeApp(running, false)
+    await rm(workspace, { recursive: true, force: true }).catch(() => undefined)
+  }
+})
+
+test('Warehouse Audit: rename the ledger and verify inventory before and after undo', async () => {
+  test.skip(!existsSync(serverShim), 'Provision the TypeScript language server fixture first')
+  test.setTimeout(240_000)
+  const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-warehouse-'))
+  const files = ['ledger.mjs', 'build.mjs', 'ledger.test.mjs']
+  const read = (path: string) => readFile(join(workspace, path), 'utf8')
+  const run = (args: string[]) => execFileSync(process.execPath, args, { cwd: workspace, encoding: 'utf8', timeout: 60_000 })
+  const verify = () => {
+    run(['--test', 'ledger.test.mjs'])
+    console.log(run(['build.mjs']).trim())
+    if (process.env.SXCLAW_SQL_AUDIT === '1') {
+      console.log(execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['audit.py'],
+        { cwd: workspace, encoding: 'utf8', timeout: 60_000 }).trim())
+    }
+  }
+  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
+  const { page } = running
+  try {
+    for (const file of [...files, 'package.json', 'audit.py']) {
+      await cp(join(process.cwd(), 'examples', 'warehouse-audit', file), join(workspace, file))
+    }
+    await cp(join(provisioned, 'node_modules'), join(workspace, 'node_modules'), { recursive: true })
+    await writeFile(join(workspace, 'jsconfig.json'), JSON.stringify({
+      compilerOptions: { allowJs: true, module: 'nodenext', target: 'es2022' }, include: ['*.mjs']
+    }))
+    const originals = await Promise.all(files.map(read))
+    await openTrustedWorkspace(page, workspace)
+    await page.locator('.code-tree').getByText('ledger.mjs', { exact: true }).click()
+    const editor = page.locator('.code-monaco-host .monaco-editor').first()
+    await editor.waitFor({ state: 'visible', timeout: 25_000 })
+    await expect.poll(() => page.evaluate(async () => {
+      const api = (window as unknown as {desktopApi: {ide: {listSessions: () => Promise<{
+        data?: {sessions: {state: string}[]}
+      }>}}}).desktopApi
+      return (await api.ide.listSessions()).data?.sessions[0]?.state
+    }), { timeout: 50_000 }).toBe('ready')
+    await editor.click()
+    await page.keyboard.press('Control+G')
+    await page.keyboard.type('1:16')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('F2')
+    const dialog = page.locator('.code-rename-dialog')
+    await dialog.locator('#code-rename-name').fill('InventoryLedger')
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name: 'ledger.test.mjs', exact: true }).click()
+    await expect(dialog.locator('.rr-diff')).toContainText('InventoryLedger')
+    await expect(dialog.locator('.char-insert').first()).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('warehouse.png') })
+    await dialog.getByRole('button', { name: 'Next change' }).click()
+    await dialog.getByRole('button', { name: 'Previous change' }).click()
+    await dialog.getByRole('button', { name: 'Back' }).click()
+    await expect(dialog.locator('#code-rename-name')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog.locator('.rr-diff')).toContainText('InventoryLedger')
+    await dialog.getByRole('button', {name: 'Apply rename'}).click()
+    const undo = page.getByRole('button', {name: 'Undo rename'})
+    await expect(undo).toBeVisible()
+    for (const file of files) expect(await read(file)).toContain('InventoryLedger')
+    verify()
+    const after = await read('summary.json')
+    await undo.click()
+    // The button changes its name to Working while disk writes are still pending.
+    await expect(page.locator('.code-rename-receipt')).toHaveCount(0)
+    await expect(page.locator('.code-run-error')).toHaveCount(0)
+    expect(await Promise.all(files.map(read))).toEqual(originals)
+    verify()
+    expect(await read('summary.json')).toBe(after)
+  } catch (error) {
+    await page.screenshot({path:test.info().outputPath('warehouse-failure.png')}).catch(() => undefined)
     throw error
   } finally {
     await closeApp(running, false)

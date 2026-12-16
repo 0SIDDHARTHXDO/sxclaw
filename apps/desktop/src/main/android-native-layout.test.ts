@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { renderNativeLayout } from './android-native-layout'
 
-const sample = { serial:'emulator-5582', wide:false, night:false, xml:
+const avd = process.env.SXCLAW_LAYOUT_QA
+const optedIn = avd === 'SXCLAWlab14' || avd === 'AstraWarehouse'
+const sample = { serial:avd === 'AstraWarehouse' ? 'emulator-5584' : 'emulator-5582', wide:false, night:false, xml:
   '<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#202224">' +
   '<TextView android:layout_centerInParent="true" android:text="SXCLAW" android:textColor="#84efbc" android:textSize="36sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>' +
   '</RelativeLayout>' }
@@ -19,10 +21,10 @@ it('blocks physical devices, lost ownership and active XML content before buildi
   await expect(renderNativeLayout(sample,'',{},()=>{ throw Error('owner') })).rejects.toThrow('owner')
 })
 
-it.runIf(process.env.SXCLAW_LAYOUT_QA === 'SXCLAWlab14')('renders real Android widgets and removes its temporary app', async () => {
+it.runIf(optedIn)('renders real Android widgets and removes its temporary app', async () => {
   const adb = join(process.env.ANDROID_HOME!, 'platform-tools', 'adb.exe')
   const device = (...args:string[])=>execFileSync(adb,['-s', sample.serial,...args],{encoding:'utf8'}).trim()
-  expect(device('emu','avd','name').split(/\r?\n/u)[0]?.trim()).toBe('SXCLAWlab14')
+  expect(device('emu','avd','name').split(/\r?\n/u)[0]?.trim()).toBe(avd)
   const packages = () => device('shell','pm','list','packages','com.sxclaw.preview')
   const before = packages()
   const result = await renderNativeLayout(sample,adb,process.env,()=>{})
@@ -50,10 +52,10 @@ it.runIf(process.env.SXCLAW_LAYOUT_QA === 'SXCLAWlab14')('renders real Android w
   }
 },180000)
 
-it.runIf(process.env.SXCLAW_LAYOUT_QA==='SXCLAWlab14' && process.env.SXCLAW_INVOICE_APK)('loads a JNI view with two linked libraries only when explicitly selected',async()=>{
+it.runIf(optedIn && process.env.SXCLAW_INVOICE_APK)('loads a JNI view with two linked libraries only when explicitly selected',async()=>{
   const adb=join(process.env.ANDROID_HOME!, 'platform-tools','adb.exe')
   const device=(...args:string[])=>execFileSync(adb,['-s',sample.serial,...args],{encoding:'utf8'}).trim()
-  expect(device('emu','avd','name').split(/\r?\n/u)[0]?.trim()).toBe('SXCLAWlab14')
+  expect(device('emu','avd','name').split(/\r?\n/u)[0]?.trim()).toBe(avd)
   const packages=()=>device('shell','pm','list','packages','com.sxclaw.preview')
   const before=packages()
   const render=(native:boolean)=>renderNativeLayout({...sample,compiled:{layout:'invoice',theme:'Sales',native}},adb,process.env,()=>{},process.env.SXCLAW_INVOICE_APK)

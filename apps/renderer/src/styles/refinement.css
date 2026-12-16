@@ -407,10 +407,6 @@ select:focus-visible {
 .code-rename-dialog { max-width: 560px; }
 .code-rename-label { display: block; margin: 8px 0 4px; font-size: 11px; color: var(--text-secondary); }
 .code-rename-dialog .code-inline-input { width: 100%; }
-.code-rename-files { list-style: none; margin: 6px 0; padding: 0; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-.code-rename-files li { display: flex; flex-direction: column; gap: 1px; padding: 5px 7px; border: 1px solid var(--border-subtle); border-radius: 5px; }
-.code-rename-files code { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
-.code-rename-files small { font-size: 9.5px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-tests { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow-y: auto; }
 .code-ctest { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 7px; background: linear-gradient(180deg, color-mix(in srgb, var(--surface-raised) 92%, var(--user) 8%), var(--surface-raised)); }
 .code-ctest-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 11px; color: var(--text-primary); }

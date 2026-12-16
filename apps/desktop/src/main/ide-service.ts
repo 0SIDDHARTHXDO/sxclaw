@@ -24,6 +24,7 @@ import { prepareMixedAdapter } from './mixed-debug'
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { analyzeProject } from './refactor-client'
 import { localFixes, signatureHelp } from './editor-help'
 import { createHash, randomUUID } from 'node:crypto'
 /** Normalized completion items (pure, bounded). */
@@ -54,7 +55,7 @@ import { commandSpec, AndroidToolError } from './android-process'
 import { FLUTTER_ADAPTER_ID, FLUTTER_ADAPTER_DAP_ID, flutterCustomRequest, flutterLaunchConfig, type FlutterCustomCommand } from './flutter-debug'
 import { stdioDapTransport } from './stdio-dap'
 import { isWindowsShim, nodeShimSpawn, resolveNodeShim } from './windows-shim'
-import { MAX_IDE_RENAME_FILES } from '@openassist/shared-contracts'
+import { MAX_IDE_LOCATIONS, MAX_IDE_RENAME_FILES } from '@openassist/shared-contracts'
 import { commitRename, RenameFailure, sourceHash } from './rename-transaction'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { type Dirent, statSync } from 'node:fs'
@@ -102,6 +103,7 @@ import type {
   IdeOpenSessionInput,
   IdePosition,
   IdeQueryData,
+  ProjectRefactorInput,
   IdeRenameInput,
   IdeRenamePreview,
   IdeServer,
@@ -276,6 +278,8 @@ export const dapRecorderState = (state: DapSessionState): EnvLanguageServiceStat
 
 /** A prepared rename: everything needed to preview it and apply it exactly once. */
 interface RenamePlanFile {
+  readonly created?: boolean
+  readonly removeCreated?: boolean
   readonly path: string
   readonly absolute: string
   readonly baseHash: string
@@ -325,6 +329,13 @@ interface LspSession {
   /** True while the server still has this document open (didOpen without didClose). */
   documentOpen: boolean
   readonly client: LspClient
+  readonly host: {
+    key: string | null
+    sessions: Set<LspSession>
+    editing: boolean
+    revision: number
+  }
+  detachDiagnostics?: () => void
   readonly child: ChildProcess
   readonly stderr: string[]
   /** The advertised capabilities, empty until `initialize` answers. */
@@ -432,6 +443,9 @@ const DAP_STOP_TIMEOUT_MS = 1_200
 /** An attach may land on a running process that never stops; don't wait long. */
 const DAP_ATTACH_STOP_TIMEOUT_MS = 1_200
 const STDERR_TAIL_LINES = 12
+
+// Bound parallel reads in both passes of a rename. Each pass verifies file content.
+const RENAME_READ_BATCH = 8
 
 export class IdeService {
   readonly #noteSelfWrites: IdeServiceOptions['noteSelfWrites']
@@ -598,6 +612,8 @@ export class IdeService {
     if (existing !== undefined) {
       configuration?.dispose?.()
       if (!existing.documentOpen) {
+        if (existing.host.editing) throw new IdeServiceError('E-RENAME-BUSY', 'Retry after the rename preview is ready.')
+        existing.host.revision++
         existing.documentHash = sourceHash(text)
         existing.documentVersion += 1
         existing.client.openDocument(existing.uri, languageId, text, existing.documentVersion)
@@ -615,7 +631,17 @@ export class IdeService {
     // with shell:false on Windows; resolve the Node script it names and launch that
     // with Electron-as-Node, exactly like the linter and formatter do.
     const launchSpec = shimSpawn(executable, configuration?.args ?? spec.args)
-    const child = spawn(launchSpec.file, launchSpec.args, {
+    // One semantic TS project can serve many buffers. Keep different launch
+    // environments, workspaces and per-project server configurations isolated.
+    const hostKey = spec.id === 'typescript-language-server' && !configuration
+      ? sourceHash(JSON.stringify([workspaceRoot, generation, epoch, executable, launchSpec, environment]))
+      : null
+    const peer = hostKey && [...this.#lsp.values()].find(s =>
+      s.host.key === hostKey && !s.host.editing && s.state === 'ready' && !s.closing &&
+      !s.client.closed && s.child.exitCode === null && s.child.signalCode === null
+    ) || undefined
+    const host: LspSession['host'] = peer?.host ?? {key:hostKey,sessions:new Set(),editing:false,revision:0}
+    const child = peer?.child ?? spawn(launchSpec.file, launchSpec.args, {
       cwd: configuration?.rootPath ?? workspaceRoot,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
@@ -625,8 +651,8 @@ export class IdeService {
       // disagreement E2's main rule exists to prevent.
       env: { ...environment, ...launchSpec.env }
     })
-    const stderr: string[] = []
-    child.stderr?.on('data', (chunk: Buffer) => {
+    const stderr: string[] = peer?.stderr ?? []
+    if (!peer) child.stderr?.on('data', (chunk: Buffer) => {
       pushTail(stderr, chunk.toString('utf8'))
     })
 
@@ -658,7 +684,8 @@ export class IdeService {
       documentOpen: false,
       stderr,
       child,
-      client: new LspClient(this.#lspTransport(child), spec.id),
+      host,
+      client: peer?.client ?? new LspClient(this.#lspTransport(child), spec.id),
       capabilities: {},
       crashCount: this.#storedCrashCount('lsp', languageId, this.#lspCrashCounts),
       toolchainId: this.#toolchainIdForPath?.(executable) ?? null,
@@ -667,17 +694,22 @@ export class IdeService {
 
     // An unexpected exit is a real failure, not a quiet close. Without this the UI
     // would keep saying "ready" after the server process is gone.
-    child.once('exit', () => {
-      if (session.closing) return
-      if (session.state === 'failed' || session.state === 'stopped') return
-      session.state = 'failed'
-      session.error = describeFailure(new Error('The language server exited unexpectedly.'), session.stderr)
-      session.crashCount = this.#bumpCrash('lsp', languageId, this.#lspCrashCounts)
-      this.#recordLsp(languageId)
-      this.#onEvent({ type: 'lsp', session: this.#lspContract(session) })
+    host.sessions.add(session)
+    host.revision++
+    if (!peer) child.once('exit', () => {
+      const crashes = new Map<string,number>()
+      for (const doc of host.sessions) {
+        if (doc.closing || doc.state === 'failed' || doc.state === 'stopped') continue
+        doc.state = 'failed'
+        doc.error = describeFailure(new Error('The language server exited unexpectedly.'), doc.stderr)
+        doc.crashCount = crashes.get(doc.languageId) ?? this.#bumpCrash('lsp', doc.languageId, this.#lspCrashCounts)
+        crashes.set(doc.languageId,doc.crashCount)
+        this.#recordLsp(doc.languageId)
+        this.#onEvent({ type: 'lsp', session: this.#lspContract(doc) })
+      }
     })
 
-    session.client.onDiagnostics((uri, diagnostics) => {
+    session.detachDiagnostics = session.client.onDiagnostics((uri, diagnostics) => {
       if (session.closing || this.#lsp.get(id) !== session || this.#getWorkspaceRoot() !== workspaceRoot || !sameDocumentUri(uri, session.uri)) return
       session.fixDiagnostics = diagnostics
       session.diagnostics = diagnostics.map((diagnostic) => ({
@@ -716,52 +748,61 @@ export class IdeService {
           session.watchers.push(watcher)
         }
       }
-      const initialized = await withTimeout(
-        session.client.request('initialize', {
-          processId: process.pid,
-          rootUri: pathToFileUri(configuration?.rootPath ?? workspaceRoot),
-          workspaceFolders: [{ uri: pathToFileUri(configuration?.rootPath ?? workspaceRoot), name: configuration?.project || 'workspace' }],
-          capabilities: {
-            // Full sync (TextDocumentSyncKind.Full = 1): the server keeps the
-            // document from the text we send, so an edit can never leave it
-            // analysing stale content. openClose is declared because this client
-            // really does send didOpen/didClose.
-            textDocument: {
-              // Markdown first: the editor renders it as an untrusted markdown
-              // string, so a fenced signature block displays as code instead of
-              // literal backticks. Plaintext remains an accepted fallback.
-              signatureHelp: { signatureInformation: { parameterInformation: { labelOffsetSupport: true } } },
-              codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ['quickfix'] } }, isPreferredSupport: true },
-              hover: { contentFormat: ['markdown', 'plaintext'] },
-              completion: {
-                dynamicRegistration: false,
-                completionItem: { snippetSupport: true, documentationFormat: ['markdown', 'plaintext'] }
+      if (peer) {
+        session.capabilities = peer.capabilities
+      } else {
+        const initialized = await withTimeout(
+          session.client.request('initialize', {
+            processId: process.pid,
+            // Syntax-only responses can incorrectly resolve a cross-file query
+            // to just the local alias while the project is being indexed.
+            ...(spec.id === 'typescript-language-server'
+              ? { initializationOptions: { tsserver: { useSyntaxServer: 'never' } } }
+              : {}),
+            rootUri: pathToFileUri(configuration?.rootPath ?? workspaceRoot),
+            workspaceFolders: [{ uri: pathToFileUri(configuration?.rootPath ?? workspaceRoot), name: configuration?.project || 'workspace' }],
+            capabilities: {
+              // Full sync (TextDocumentSyncKind.Full = 1): the server keeps the
+              // document from the text we send, so an edit can never leave it
+              // analysing stale content. openClose is declared because this client
+              // really does send didOpen/didClose.
+              textDocument: {
+                // Markdown first: the editor renders it as an untrusted markdown
+                // string, so a fenced signature block displays as code instead of
+                // literal backticks. Plaintext remains an accepted fallback.
+                signatureHelp: { signatureInformation: { parameterInformation: { labelOffsetSupport: true } } },
+                codeAction: { codeActionLiteralSupport: { codeActionKind: { valueSet: ['quickfix'] } }, isPreferredSupport: true },
+                hover: { contentFormat: ['markdown', 'plaintext'] },
+                completion: {
+                  dynamicRegistration: false,
+                  completionItem: { snippetSupport: true, documentationFormat: ['markdown', 'plaintext'] }
+                },
+                definition: { linkSupport: false },
+                references: {},
+                documentSymbol: { hierarchicalDocumentSymbolSupport: false },
+                publishDiagnostics: { relatedInformation: false }
               },
-              definition: { linkSupport: false },
-              references: {},
-              documentSymbol: { hierarchicalDocumentSymbolSupport: false },
-              publishDiagnostics: { relatedInformation: false }
-            },
-            textDocumentSync: { openClose: true, change: 1 }
-          }
-        }),
-        LSP_READY_TIMEOUT_MS
-      )
-      if (!initialized.ok) {
-        throw new IdeServiceError(
-          'IDE_HANDSHAKE_TIMEOUT',
-          `Language server "${spec.id}" did not answer initialize within ${Math.round(LSP_READY_TIMEOUT_MS / 1_000)}s.`
+              textDocumentSync: { openClose: true, change: 1 }
+            }
+          }),
+          LSP_READY_TIMEOUT_MS
         )
+        if (!initialized.ok) {
+          throw new IdeServiceError(
+            'IDE_HANDSHAKE_TIMEOUT',
+            `Language server "${spec.id}" did not answer initialize within ${Math.round(LSP_READY_TIMEOUT_MS / 1_000)}s.`
+          )
+        }
+        assertOwned()
+        if (session.closing || this.#lsp.get(id) !== session) throw new IdeServiceError('IDE_CONFIGURATION_CHANGED', 'The language-server session was invalidated during initialization.')
+        const result = initialized.value as { readonly capabilities?: unknown }
+        session.capabilities = advertisedCapabilities(result.capabilities)
+        // Hand the negotiated set to the CLIENT too: it gates every query, so a
+        // server that never advertised hover must not be asked to hover.
+        session.client.setCapabilities(session.capabilities)
+        session.requestsSent += 1
+        session.client.notify('initialized', {})
       }
-      assertOwned()
-      if (session.closing || this.#lsp.get(id) !== session) throw new IdeServiceError('IDE_CONFIGURATION_CHANGED', 'The language-server session was invalidated during initialization.')
-      const result = initialized.value as { readonly capabilities?: unknown }
-      session.capabilities = advertisedCapabilities(result.capabilities)
-      // Hand the negotiated set to the CLIENT too: it gates every query, so a
-      // server that never advertised hover must not be asked to hover.
-      session.client.setCapabilities(session.capabilities)
-      session.requestsSent += 1
-      session.client.notify('initialized', {})
       session.client.openDocument(session.uri, languageId, text, session.documentVersion)
       session.openedDocuments = 1
       session.documentOpen = true
@@ -828,6 +869,7 @@ export class IdeService {
     session.fixDiagnostics = []
     session.documentHash = createHash('sha256').update(input.text).digest('hex')
     session.documentVersion += 1
+    session.host.revision++
     session.client.changeDocument(session.uri, input.text, session.documentVersion)
     session.requestsSent += 1
     this.#onEvent({ type: 'lsp', session: this.#lspContract(session) })
@@ -843,6 +885,7 @@ export class IdeService {
   closeDocument(input: IdeSessionId): IdeSession {
     const session = this.#requireLsp(input.sessionId)
     if (!session.documentOpen) return this.#lspContract(session)
+    session.host.revision++
     session.client.closeDocument(session.uri)
     session.documentOpen = false
     // A closed document is no longer analysed: do not keep showing diagnostics
@@ -898,55 +941,12 @@ export class IdeService {
 
   async definition(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
-    const first = await this.#query(session, input.requestId, (signal) =>
+    // The semantic server resolves imports. An earlier same-file line is a
+    // legitimate definition, including for non-TypeScript servers. Re-querying
+    // that location can change the target and used to stall navigation for 4 s.
+    const locations = await this.#query(session, input.requestId, (signal) =>
       session.client.definition(session.uri, { line: input.line, character: input.character }, { signal }))
-    const locations = await this.#followAlias(session, first, input)
-    return { hover: null, symbols: [], locations: locations.map((location) => this.#locationContract(location)) }
-  }
-
-  /**
-   * Follow a same-file import alias ONCE.
-   *
-   * While tsserver is still building the project graph it answers a cross-file
-   * definition with the local import specifier (`src/app.ts:0`) instead of the
-   * declaration. Observed on the real server; repeating the query at that
-   * position resolves it. The retry is deliberately narrow — one hop, same file,
-   * strictly upward — so it can never loop and never overrides a real same-file
-   * jump to a later line.
-   */
-  async #followAlias(
-    session: LspSession,
-    locations: readonly { readonly uri: string; readonly line: number; readonly character: number }[],
-    input: IdePosition
-  ): Promise<readonly { readonly uri: string; readonly line: number; readonly character: number }[]> {
-    let current = locations
-    // Bounded by TIME, not by a fixed count: tsserver keeps answering with the
-    // import specifier until its project graph finishes loading, which measured
-    // 1-4 s for a two-file project on this machine. 250 ms steps up to ~4 s covers
-    // that; the common case (project already loaded) returns the declaration on the
-    // first answer and never enters this loop at all.
-    const deadline = Date.now() + 4_000
-    while (Date.now() < deadline) {
-      const only = current.length === 1 ? current[0] : undefined
-      if (only === undefined) return current
-      // Compare CANONICALLY: the server spells the same document differently
-      // (`file:///c%3A/...`), which is exactly the trap that made every diagnostic
-      // get dropped before. A raw string compare here silently disabled the retry.
-      if (!sameDocumentUri(only.uri, session.uri) || only.line >= input.line) return current
-      await delay(250)
-      try {
-        const next = await session.client.definition(
-          session.uri,
-          { line: only.line, character: only.character },
-          { timeoutMs: 4_000 }
-        )
-        if (next.length === 0) return current
-        current = next
-      } catch {
-        return current
-      }
-    }
-    return current
+    return { hover: null, symbols: [], locations: this.#locationContracts(locations) }
   }
 
   async editorHelp(input: IdePosition, kind: 'codeAction' | 'signatureHelp'): Promise<IdeQueryData> {
@@ -972,8 +972,11 @@ export class IdeService {
   async references(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
     const locations = await this.#query(session, input.requestId, (signal) =>
-      session.client.references(session.uri, { line: input.line, character: input.character }, false, { signal }))
-    return { hover: null, symbols: [], locations: locations.map((location) => this.#locationContract(location)) }
+      session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal }))
+    if (locations.length > MAX_IDE_LOCATIONS) {
+      throw new IdeServiceError('IDE_TOO_MANY_REFERENCES', 'More than 8,192 matches. Open a smaller workspace to review all references.')
+    }
+    return { hover: null, symbols: [], locations: this.#locationContracts(locations) }
   }
 
   async symbols(sessionId: string): Promise<IdeQueryData> {
@@ -1009,6 +1012,38 @@ export class IdeService {
     return { items: [...normalized.items], isIncomplete: normalized.isIncomplete }
   }
 
+  async projectRefactor(input: ProjectRefactorInput): Promise<IdeRenamePreview> {
+    const root = this.#getWorkspaceRoot()
+    if (!root) throw new IdeServiceError('IDE_NO_WORKSPACE', 'Open a project first.')
+    this.#requireTrusted(root)
+    const generation = this.#workspaceGeneration
+    const key = 'project-refactor'
+    if (this.#renameApplying || this.#preparingRename.has(key)) {
+      throw new IdeServiceError('E-RENAME-BUSY', 'Another refactoring is running.')
+    }
+    this.#preparingRename.add(key)
+    try {
+      const changes = await analyzeProject(root, input)
+      const files = changes.map(change => ({...change, absolute: resolve(root, ...change.path.split('/'))}))
+      const plan: RenamePlan = {
+        id: randomUUID(), root, generation, files, expiresAt: Date.now() + 120_000,
+        totalEdits: files.reduce((sum, file) => sum + file.edits.length, 0)
+      }
+      this.#checkRenameWorkspace(plan)
+      this.#pruneRenamePlans()
+      this.#rememberRenamePlan(plan)
+      return {
+        planId: plan.id, totalEdits: plan.totalEdits, expiresAt: plan.expiresAt,
+        files: files.map(({ path, created, baseHash, edits, preview }) => ({ path, created, baseHash, edits, preview }))
+      }
+    } catch (error) {
+      if (error instanceof IdeServiceError) throw error
+      throw new IdeServiceError('E-RENAME-INVALID', error instanceof Error ? error.message : 'Analysis failed.')
+    } finally {
+      this.#preparingRename.delete(key)
+    }
+  }
+
   /**
    * LANG-006 — ask the server how to rename the symbol at a position.
    *
@@ -1018,14 +1053,43 @@ export class IdeService {
    * apply step refuses a hash mismatch.
    */
   async prepareRename(input: IdeRenameInput): Promise<IdeRenamePreview> {
-    if (this.#renameApplying || this.#preparingRename.has(input.sessionId)) {
+    const {host} = this.#requireLsp(input.sessionId)
+    if (host.editing || this.#renameApplying || this.#preparingRename.has(input.sessionId)) {
       throw new IdeServiceError('E-RENAME-BUSY', 'Wait for the current rename to finish.')
     }
+    host.editing = true
     this.#preparingRename.add(input.sessionId)
     try {
       return await this.#prepareRename(input)
     } finally {
+      host.editing = false
       this.#preparingRename.delete(input.sessionId)
+    }
+  }
+
+  /** Ask only the TypeScript server for the files it already indexes.
+   * Unknown hosts, inferred projects and incomplete answers keep the bounded
+   * didOpen path. No path supplied by the server is used to access disk. */
+  async #indexedSources(session: LspSession): Promise<Set<string>> {
+    const empty = new Set<string>()
+    const provider = session.capabilities.executeCommandProvider as {commands?: unknown} | undefined
+    const command = 'typescript.tsserverRequest'
+    if (session.serverId !== 'typescript-language-server' ||
+        !Array.isArray(provider?.commands) || !provider.commands.includes(command)) return empty
+    try {
+      const result = await session.client.request('workspace/executeCommand', {
+        command, arguments: ['projectInfo', {file: session.uri, needFileNameList: true}]
+      }, {timeoutMs: 5000}) as {body?: {fileNames?: unknown, configFileName?: unknown, languageServiceDisabled?: unknown}}
+      const {fileNames, configFileName, languageServiceDisabled} = result.body ?? {}
+      if (languageServiceDisabled || typeof configFileName !== 'string' || !/\.json$/iu.test(configFileName) ||
+          !Array.isArray(fileNames) || fileNames.length > 100_000) return empty
+      const indexed = new Set<string>()
+      for (const path of fileNames) {
+        if (typeof path === 'string' && isAbsolute(path)) indexed.add(indexedSourceKey(path))
+      }
+      return indexed.has(indexedSourceKey(session.sourcePath)) ? indexed : empty
+    } catch {
+      return empty
     }
   }
 
@@ -1039,37 +1103,53 @@ export class IdeService {
     }
     const root = this.#getWorkspaceRoot()
     if (root === null) throw new IdeServiceError('IDE_NO_WORKSPACE', 'Open a workspace before renaming.')
+    this.#requireTrusted(root)
     const generation = this.#workspaceGeneration
-    // Sessions are per FILE (one server per opened file), so a rename answer only covers
-    // documents the server has seen. Open the project's source files of this language
-    // (bounded) for the duration of the query, then close them — the same view the
-    // single-server probe had. This is what makes a cross-file rename complete.
+    // Snapshot every sibling, but avoid replaying didOpen/didClose on
+    // unchanged members of a configured project that the server already sees.
     const snapshots = new Map([[session.sourcePath, session.documentHash]])
     const version = session.documentVersion
+    const revision = session.host.revision
+    const buffers = new Map([...session.host.sessions].filter(s=>s.documentOpen)
+      .map(s=>[indexedSourceKey(s.sourcePath),s.documentHash]))
+    let dirtySibling = false
     const openedUris: string[] = []
-    const languageExtensions: Readonly<Record<string, readonly string[]>> = {
-      typescript: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
-      javascript: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
-      python: ['.py']
+    const scriptLanguages: Readonly<Record<string, string>> = {
+      '.ts': 'typescript', '.tsx': 'typescriptreact', '.mts': 'typescript', '.cts': 'typescript',
+      '.js': 'javascript', '.jsx': 'javascriptreact', '.mjs': 'javascript', '.cjs': 'javascript'
     }
-    const extensions = languageExtensions[session.languageId] ?? []
+    const siblings: Readonly<Record<string, string>> = session.languageId === 'python'
+      ? { '.py': 'python' }
+      : Object.values(scriptLanguages).includes(session.languageId) ? scriptLanguages : {}
+    const extensions = Object.keys(siblings)
     const skipDirs = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', 'bin', 'obj', '.venv', 'venv', 'vendor', '.next', 'coverage', '__pycache__'])
     let remainingBytes = 32 * 1024 * 1024
     let incomplete = false
+    let indexed = new Set<string>()
+    const pendingFiles: string[] = []
     const openFile = async (absolute: string): Promise<void> => {
       if (absolute === session.sourcePath) return
       if (openedUris.length >= MAX_IDE_RENAME_FILES - 1) { incomplete = true; return }
       try {
-        const size = (await stat(absolute)).size
+        const {size, mtimeMs, ctimeMs} = await stat(absolute)
         if (size > Math.min(remainingBytes, 2 * 1024 * 1024)) { incomplete = true; return }
         remainingBytes -= size
         const text = await readFile(absolute, 'utf8')
+        if (Buffer.byteLength(text) !== size || generation !== this.#workspaceGeneration) { incomplete = true; return }
         const relativePath = relative(root, absolute).split(sep).join('/')
         if (relativePath.length === 0 || relativePath.startsWith('../')) { incomplete = true; return }
+        const hash = sourceHash(text)
+        snapshots.set(absolute, hash)
+        const buffer = buffers.get(indexedSourceKey(absolute))
+        if (buffer !== undefined) {
+          if (buffer !== hash) dirtySibling = true
+          return
+        }
+        if (indexed.has(indexedSourceKey(absolute)) && Math.max(mtimeMs, ctimeMs) < session.startedAt) return
         const uri = pathToFileUri(absolute)
         this.#extraDocumentVersion += 1
-        session.client.openDocument(uri, session.languageId, text, this.#extraDocumentVersion)
-        snapshots.set(absolute, sourceHash(text))
+        const extension = absolute.slice(absolute.lastIndexOf('.')).toLowerCase()
+        session.client.openDocument(uri, siblings[extension] ?? session.languageId, text, this.#extraDocumentVersion)
         openedUris.push(uri)
       } catch {
         incomplete = true
@@ -1090,10 +1170,23 @@ export class IdeService {
           if (entry.isSymbolicLink() || skipDirs.has(entry.name)) continue
           const absolutePath = resolve(directory, entry.name)
           if (entry.isDirectory()) await walk(absolutePath, depth + 1)
-          else if (entry.isFile() && extensions.some(extension => entry.name.toLowerCase().endsWith(extension))) await openFile(absolutePath)
+          else if (entry.isFile() && extensions.some(extension => entry.name.toLowerCase().endsWith(extension)) && absolutePath !== session.sourcePath) {
+            if (pendingFiles.length >= MAX_IDE_RENAME_FILES - 1) { incomplete = true; return }
+            pendingFiles.push(absolutePath)
+          }
         }
       }
-      try { await walk(root, 0) } catch { incomplete = true }
+      try {
+        await walk(root, 0)
+        if (!incomplete && pendingFiles.length >= 32) indexed = await this.#indexedSources(session)
+        for (let i = 0; !incomplete && i < pendingFiles.length; i += RENAME_READ_BATCH) {
+          await Promise.all(pendingFiles.slice(i, i + RENAME_READ_BATCH).map(openFile))
+        }
+      } catch { incomplete = true }
+    }
+    if (dirtySibling || session.host.revision !== revision) {
+      for (const uri of openedUris) session.client.closeDocument(uri)
+      throw new IdeServiceError('E-RENAME-CONFLICT', 'An open file changed. Save edited tabs and retry the rename.')
     }
     if (incomplete || generation !== this.#workspaceGeneration) {
       for (const uri of openedUris) session.client.closeDocument(uri)
@@ -1102,13 +1195,23 @@ export class IdeService {
     }
     // Allow indexing the didOpen backlog before the first cross-project query.
     // Keep hover, completion and unrelated interactive requests on their normal budget.
-    const timeoutMs = Math.min(60_000, 8_000 + 52 * openedUris.length)
+    const timeoutMs = Math.min(60_000, 8_000 + 52 * pendingFiles.length)
     const referencePaths = new Set<string>()
+    // The same URI often appears many times across references and the edit.
+    // Limit the map to this plan so later queries cannot reuse stale paths.
+    const paths = new Map<string, string | null>()
+    const workspacePath = (uri: string): string | null => {
+      const known = paths.get(uri)
+      if (known !== undefined) return known
+      const path = this.#workspacePathFromUri(uri, root)
+      paths.set(uri, path)
+      return path
+    }
     try {
       const references = await this.#query(session, input.requestId, signal =>
         session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal, timeoutMs }))
       for (const reference of references) {
-        const path = this.#workspacePathFromUri(reference.uri, root)
+        const path = workspacePath(reference.uri)
         if (path !== null) referencePaths.add(path)
       }
     } catch (error) {
@@ -1129,7 +1232,7 @@ export class IdeService {
     }
     let normalized
     try {
-      normalized = normalizeWorkspaceEdit(raw, (uri) => this.#workspacePathFromUri(uri, root))
+      normalized = normalizeWorkspaceEdit(raw, workspacePath)
     } catch (error) {
       if (error instanceof WorkspaceEditError) {
         throw new IdeServiceError(
@@ -1150,8 +1253,12 @@ export class IdeService {
       )
     }
     const files: RenamePlanFile[] = []
+    // Resolve the root once for this read-only preview. Each target still
+    // gets its own realpath check, and apply checks the root and targets anew.
+    const previewRoot = await realpath(root).catch(() => null)
+    if (!previewRoot) throw new IdeServiceError('E-RENAME-OUTSIDE-WORKSPACE', 'The workspace root is not readable.')
     const planFile = async (file: (typeof normalized)[number]): Promise<RenamePlanFile> => {
-      const absolute = await this.#confinedAbsolute(root, file.path)
+      const absolute = await this.#confinedAbsolute(root, file.path, previewRoot)
       let before: string
       try {
         before = await readFile(absolute, 'utf8')
@@ -1178,13 +1285,13 @@ export class IdeService {
         preview: firstChangedLinePreview(before, next)
       }
     }
-    for (let i = 0; i < normalized.length; i += 8) {
+    for (let i = 0; i < normalized.length; i += RENAME_READ_BATCH) {
       if (generation !== this.#workspaceGeneration) {
         throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'The workspace changed during analysis.')
       }
-      files.push(...await Promise.all(normalized.slice(i, i + 8).map(planFile)))
+      files.push(...await Promise.all(normalized.slice(i, i + RENAME_READ_BATCH).map(planFile)))
     }
-    if (session.documentVersion !== version) {
+    if (session.documentVersion !== version || session.host.revision !== revision) {
       throw new IdeServiceError('E-RENAME-CONFLICT', 'The editor changed during analysis. Save your edits and retry.')
     }
     const totalEdits = files.reduce((sum, file) => sum + file.edits.length, 0)
@@ -1198,6 +1305,32 @@ export class IdeService {
       totalEdits,
       expiresAt: plan.expiresAt
     }
+  }
+
+  /** Only return one exact, approved workspace path from a still-live preview. */
+  async renameDiff(planId: string, path: string): Promise<{ before: string; after: string }> {
+    this.#pruneRenamePlans()
+    const plan = this.#renamePlans.get(planId)
+    if (!plan || plan.isUndo) {
+      throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'Refresh the rename preview to inspect this file.')
+    }
+    this.#checkRenameWorkspace(plan)
+    const file = plan.files.find(entry => entry.path === path)
+    if (!file) throw new IdeServiceError('E-RENAME-INVALID', 'This file is not part of the rename.')
+    await this.#validateChangePath(plan.root, file)
+    const absolute = file.absolute
+    if ((!file.created && (await stat(absolute)).size > 2 * 1024 * 1024) || file.next.length > 8 * 1024 * 1024) {
+      throw new IdeServiceError('E-RENAME-INVALID', 'This file exceeds the interactive diff size limit.')
+    }
+    const before = file.created ? '' : await readFile(absolute, 'utf8')
+    this.#checkRenameWorkspace(plan)
+    if (plan.expiresAt <= Date.now() || this.#renamePlans.get(planId) !== plan) {
+      throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'Refresh this preview before continuing.')
+    }
+    if (sourceHash(before) !== file.baseHash) {
+      throw new IdeServiceError('E-RENAME-CONFLICT', file.path + ' changed on disk. Review the rename again.')
+    }
+    return { before, after: file.next }
   }
 
   /**
@@ -1218,7 +1351,7 @@ export class IdeService {
     this.#renamePlans.delete(plan.id)
     try {
       const originals = await commitRename(plan.files, async file => {
-        await this.#confinedAbsolute(plan.root, file.path)
+        await this.#validateChangePath(plan.root, file)
       }, () => this.#checkRenameWorkspace(plan), (...paths) => {
         if (plan.generation === this.#workspaceGeneration) {
           this.#noteSelfWrites?.(paths.map(path => toDisplayPath(path, plan.root)))
@@ -1233,7 +1366,7 @@ export class IdeService {
         ...plan, id: undoPlanId, isUndo: true, expiresAt: Date.now() + 600_000,
         files: plan.files.map(file => ({
           path: file.path, absolute: file.absolute, baseHash: sourceHash(file.next),
-          next: originals.get(file.absolute)!, preview: '', edits: []
+          removeCreated: !!file.created, next: originals.get(file.absolute)!, preview: '', edits: []
         }))
       })
       return { ...result, undoPlanId }
@@ -1245,10 +1378,25 @@ export class IdeService {
     }
   }
 
+  async #validateChangePath(root: string, file: {path: string; created?: boolean}): Promise<void> {
+    if (!file.created) {
+      await this.#confinedAbsolute(root, file.path)
+      return
+    }
+    // The new leaf must not exist. The existing parent is still subject to the
+    // same canonical-path and symlink checks as any other workspace file.
+    const parts = file.path.split('/')
+    if (parts.some(part => !part || part === '.' || part === '..' || /[:\\]/u.test(part))) {
+      throw new IdeServiceError('E-RENAME-INVALID', 'Invalid destination path.')
+    }
+    await this.#confinedAbsolute(root, parts.slice(0, -1).join('/') || '.')
+  }
+
   #checkRenameWorkspace(plan: RenamePlan): void {
     if (plan.generation !== this.#workspaceGeneration || plan.root !== this.#getWorkspaceRoot()) {
       throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'The workspace changed. Review the rename again in the current project.')
     }
+    this.#requireTrusted(plan.root)
   }
 
   #rememberRenamePlan(plan: RenamePlan): void {
@@ -1283,11 +1431,11 @@ export class IdeService {
   }
 
   /** Resolve a workspace-relative path and refuse a symlink that escapes the workspace. */
-  async #confinedAbsolute(root: string, relativePath: string): Promise<string> {
+  async #confinedAbsolute(root: string, relativePath: string, previewRoot?: string): Promise<string> {
     const absolute = resolve(root, ...relativePath.split('/'))
     const real = await realpath(absolute).catch(() => null)
     if (real === null) throw new IdeServiceError('E-RENAME-INVALID', `${relativePath} does not exist on disk.`)
-    const realRoot = await realpath(root).catch(() => null)
+    const realRoot = previewRoot ?? await realpath(root).catch(() => null)
     if (realRoot === null) throw new IdeServiceError('E-RENAME-OUTSIDE-WORKSPACE', 'The workspace root is not readable.')
     if (real !== realRoot && !real.startsWith(`${realRoot}${sep}`)) {
       throw new IdeServiceError('E-RENAME-OUTSIDE-WORKSPACE', `${relativePath} resolves outside the workspace.`)
@@ -2639,7 +2787,13 @@ export class IdeService {
       this.#queries.delete(key)
     }
     session.disposal = (async () => {
-      try { await session.client.shutdown() } catch { /* The owned server may already be gone. */ }
+      session.detachDiagnostics?.()
+      session.host.sessions.delete(session)
+      session.host.revision++
+      try {
+        if (session.host.sessions.size === 0) await session.client.shutdown()
+        else if (session.documentOpen && !session.client.closed) session.client.closeDocument(session.uri)
+      } catch { /* The owned server may already be gone. */ }
       try { session.disposeConfiguration?.() } catch (error) { this.#onRecordError?.(error) }
       if (session.state !== 'failed') session.state = 'stopped'
     })()
@@ -2738,13 +2892,19 @@ export class IdeService {
     }
   }
 
-  #locationContract(location: { readonly uri: string; readonly line: number; readonly character: number }): IdeQueryData['locations'][number] {
-    return {
-      uri: location.uri,
-      file: toDisplayPathOrNull(location.uri, this.#getWorkspaceRoot() ?? ''),
-      line: location.line,
-      character: location.character
-    }
+  #locationContracts(locations: ReadonlyArray<{ uri: string; line: number; character: number }>): IdeQueryData['locations'] {
+    // A file may contain many references. Never share display paths across
+    // requests, since the workspace may have changed between them.
+    const root = this.#getWorkspaceRoot() ?? ''
+    const paths = new Map<string, string | null>()
+    return locations.map(({ uri, line, character }) => {
+      let file = paths.get(uri)
+      if (file === undefined) {
+        file = toDisplayPathOrNull(uri, root)
+        paths.set(uri, file)
+      }
+      return { uri, file, line, character }
+    })
   }
 
   /**
@@ -2914,6 +3074,13 @@ function toDisplayPath(sourcePath: string, workspaceRoot: string): string {
  * EVERY real diagnostic. The comparison is by resolved filesystem path, with the
  * case folding Windows itself applies.
  */
+// tsserver spells Windows drive letters in lowercase even for a canonical
+// path returned by realpath. Keep case-sensitive directory components intact.
+function indexedSourceKey(path: string): string {
+  const absolute = resolve(path)
+  return process.platform === 'win32' ? absolute.replace(/^[a-z]:/u, drive => drive.toUpperCase()) : absolute
+}
+
 function sameDocumentUri(left: string, right: string): boolean {
   if (left === right) return true
   const leftPath = fileUriToPath(left)

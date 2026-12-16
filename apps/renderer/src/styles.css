@@ -5195,6 +5195,29 @@ html, body,
 .apk-breakdown strong { margin-left: auto; white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; }
 .apk-breakdown h4 { border-top: 1px solid var(--border); padding-top: 10px; margin: 8px 0 2px; }
 .apk-breakdown code { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.code-android-details > summary {
+  cursor: pointer;
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 12px;
+  transition: color 160ms ease;
+}
+.code-android-details > summary:is(:hover, :focus-visible) { color: var(--text); }
+.code-android-bundle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.code-android-bundle > span { color: var(--muted); font-size: 12px; }
+.code-android-bundle code { overflow-wrap: anywhere; user-select: text; font: 12px/1.5 var(--font-mono); }
+.code-android-bundle > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .code-android-apk {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px;
@@ -5713,3 +5736,79 @@ html, body,
 .code-runtime-check details { max-height: 150px; overflow: auto; }
 .code-runtime-check summary { cursor: pointer; }
 .code-runtime-check code { display: block; padding: 3px 0 3px 12px; }
+
+.sx-inspector {
+  box-sizing:border-box; width:min(860px,94vw); max-height:92vh; margin:auto; padding:18px; overflow:auto;
+  background:var(--bg-stage); color:var(--text); border:1px solid var(--border); border-radius:14px;
+  box-shadow:0 24px 90px #0006; font-size:14px; line-height:1.5
+}
+.sx-inspector[open] { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+.sx-inspector::backdrop { background:rgba(8,10,12,.62) }
+.sx-inspector-side { display:flex; flex-direction:column; min-width:0; gap:10px }
+.sx-inspector header { border-bottom:1px solid var(--border); padding-bottom:12px; flex-wrap:wrap }
+.sx-inspector header span { font:13px ui-monospace,monospace; margin-right:auto; overflow-wrap:anywhere; opacity:.8 }
+.sx-inspector header strong { font-size:16px; padding-right:10px }
+.sx-inspector-foot { font-size:13px }
+@media (min-width:720px) {
+  .sx-inspector[open] { grid-template-columns: minmax(0,1.05fr) minmax(300px,1fr); gap:12px 18px }
+  .sx-inspector :is(header,.sx-inspector-foot,.sx-inspector-help) { grid-column:1/-1 }
+  .sx-inspector .sx-inspector-map { height:clamp(340px,61vh,720px) }
+  .sx-inspector .sx-inspector-list { flex:1; min-height:100px; max-height:34vh }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .sx-inspector[open] { animation:sx-inspect-in .15s ease-out }
+  @keyframes sx-inspect-in { from { opacity:.4; transform:translateY(5px) } }
+}
+.sx-inspector header, .sx-inspector strong, .sx-inspector-tools, .sx-inspector-list button { display:flex; align-items:center; gap:7px }
+.sx-inspector header { justify-content:space-between }
+.sx-inspector p { margin:0; color:inherit; opacity:.8 }
+.sx-inspector-map { width:100%; height:clamp(235px, 38vh, 465px); cursor:crosshair; background:#17181b; border-radius:8px }
+.sx-inspector-tools input { flex:1; min-width:0; padding:7px; color:inherit; background:var(--panel); border:1px solid var(--border); border-radius:6px }
+.sx-inspector-list { position:relative; overflow:auto; max-height:160px; overscroll-behavior:contain; border:1px solid var(--border); border-radius:6px }
+.sx-inspector-list button { width:100%; min-height:32px; text-align:left; font:inherit; cursor:pointer; border:0; background:transparent; color:inherit; transition:background-color .16s ease }
+.sx-inspector-list button:hover { background:color-mix(in srgb,currentColor 8%,transparent) }
+.sx-inspector button[aria-pressed=true] { background:color-mix(in srgb,var(--accent) 18%,transparent); box-shadow:inset 3px 0 var(--accent) }
+.sx-inspector :is(input,button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
+.sx-inspector-list :is(span,small) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sx-inspector-list small { opacity:.76; font-size:12px }
+.sx-inspector article { display:grid; gap:4px; border:1px solid var(--border); padding:10px; border-radius:8px; overflow-wrap:anywhere; user-select:text }
+.sx-inspector article strong { display:block }
+.sx-inspector-warning, .sx-inspector-list svg { color:var(--warning, #d98c21) }
+
+.sx-profile-dialog {
+  box-sizing:border-box; width:min(660px,93vw); margin:auto; max-height:90vh; padding:20px; overflow:auto;
+  background:var(--bg-stage); color:var(--text); border:1px solid var(--border); border-radius:14px;
+  box-shadow:0 24px 90px #0006; font-size:14px; line-height:1.5; user-select:text
+}
+.sx-profile-dialog::backdrop { background:#080a0c99 }
+.sx-profile-dialog header { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px }
+.sx-profile-dialog header strong { margin-right:auto; font-size:17px }
+.sx-profile-dialog code { overflow-wrap:anywhere }
+.sx-profile-dialog table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.sx-profile-dialog table[aria-busy=true] { opacity:.6 }
+.sx-profile-dialog :is(th,td) { padding:8px; border-block-end:1px solid var(--border); text-align:right }
+.sx-profile-dialog th:first-child { text-align:left }
+.sx-profile-dialog tbody th { font-weight:400 }
+.sx-profile-dialog thead { background:color-mix(in srgb,currentColor 5%,transparent) }
+.sx-profile-dialog small { display:block; opacity:.8; font-size:12px; font-weight:400 }
+.sx-profile-dialog tbody tr:hover { background:color-mix(in srgb,var(--accent) 9%,transparent) }
+.sx-profile-dialog p { font-size:13px }
+
+.sx-energy { margin-top:18px; border-top:1px solid var(--border); padding-top:14px }
+.sx-energy-devices { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)) }
+.sx-energy article { padding:12px; border:1px solid var(--border); border-radius:9px; overflow-wrap:anywhere }
+.sx-energy dl { display:grid; grid-template-columns:1fr auto; gap:5px 10px; font-size:13px; margin:10px 0 0 }
+.sx-energy dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; font-weight:600 }
+.sx-energy article p { margin:8px 0 0; border-top:1px solid var(--border); padding-top:8px }
+.sx-pair-tests { overflow-wrap:anywhere }
+.sx-pair-tests label { display:block; font-weight:600 }
+.sx-pair-tests label input { font-weight:400 }
+.sx-pair-tests details summary { display:flex; align-items:center; gap:7px }
+.sx-pair-tests details summary::before { content:""; width:8px; height:8px; border-radius:50%; background:#d98c21 }
+.sx-pair-tests details[data-pass=true] summary::before { background:#4bb884 }
+.sx-pair-tests details summary::after { content:"+"; margin-left:auto }
+.sx-pair-tests details[open] summary::after { content:"−" }
+.sx-pair-tests details pre { background:var(--panel); padding:12px; margin-top:0; border-radius:8px }
+.sx-pair-tests pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; user-select:text; max-height:200px; overflow:auto }
+.sx-pair-tests button { margin-bottom:8px }
+.sx-pair-tests details { border-top:1px solid var(--border) }
