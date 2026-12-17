@@ -28,6 +28,7 @@ export const windowsProfileHeader = String.raw`#pragma once
 namespace sxclaw {
 // Use on one thread. Snapshot only heaps owned by this program.
 class WindowsProfile {
+    friend class ThreadProfile;
     struct Reading {
         std::string name;
         std::string tags;
@@ -172,6 +173,99 @@ public:
         else std::fprintf(stderr,"Native counters: %s\n",path);
     }
 };
+// Share one recorder. Flush on the owner thread after joining all workers.
+// Steady-clock durations are independent of wall clock and include preemption.
+class ThreadProfile {
+    using Clock=std::chrono::steady_clock;
+    struct Interval { DWORD thread; std::string name; const char *kind; double ms; SYSTEMTIME end; };
+    std::mutex guard;
+    std::vector<Interval> samples;
+    // Use recording-local IDs. Raw addresses never enter a counter file.
+    std::unordered_map<const std::mutex*,size_t> mutexIds;
+    void order(const std::mutex* outer,const std::mutex* inner,std::string_view held,std::string_view requested) noexcept {
+        try {
+            SYSTEMTIME end{}; GetSystemTime(&end);
+            std::lock_guard<std::mutex> lock(guard);
+            if(samples.size()>=10000){limited=true;return;}
+            const size_t a=mutexIds.emplace(outer,mutexIds.size()+1).first->second;
+            const size_t b=mutexIds.emplace(inner,mutexIds.size()+1).first->second;
+            // A zero thread marks an order edge rather than a timing sample.
+            samples.push_back({0,"from="+std::to_string(a)+", to="+std::to_string(b)+", "+WindowsProfile::label(held)+" -> "+WindowsProfile::label(requested),"Lock order",1.0,end});
+        } catch (...) {
+            try {std::lock_guard<std::mutex> lock(guard);limited=true;} catch(...) {}
+        }
+    }
+    bool enabled=false,limited=false;
+    void record(std::string_view name,const char *kind,Clock::time_point start,Clock::time_point finish) noexcept {
+        if(!enabled) return;
+        try {
+            SYSTEMTIME end{}; GetSystemTime(&end);
+            std::lock_guard<std::mutex> lock(guard);
+            if(samples.size()>=10000){limited=true;return;}
+            samples.push_back({GetCurrentThreadId(),WindowsProfile::label(name),kind,
+                std::chrono::duration<double,std::milli>(finish-start).count(),end});
+        } catch(...) {
+            // Profiling must never throw from a user's scope destructor.
+            try {std::lock_guard<std::mutex> lock(guard);limited=true;} catch(...) {}
+        }
+    }
+public:
+    explicit ThreadProfile(const WindowsProfile& owner):enabled(owner.active){}
+    class Scope {
+        ThreadProfile& profile;
+        std::string name;
+        Clock::time_point start;
+    public:
+        Scope(ThreadProfile& log,std::string_view label):profile(log),name(label.substr(0,80)),start(Clock::now()){}
+        Scope(const Scope&)=delete;
+        ~Scope() noexcept {profile.record(name,"Worker scope (ms)",start,Clock::now());}
+    };
+    // Only link the guard on acquisition. Submit samples after releasing this lock.
+    // Keep each guard on its originating thread, as with std::lock_guard.
+    class Lock {
+        ThreadProfile& profile;
+        std::string name;
+        Clock::time_point before;
+        std::unique_lock<std::mutex> lock;
+        Clock::time_point acquired;
+        inline static thread_local Lock* top=nullptr;
+        Lock* parent=nullptr;
+        Lock* child=nullptr;
+    public:
+        Lock(ThreadProfile& log,std::mutex& mutex,std::string_view label)
+            :profile(log),name(label.substr(0,80)),before(Clock::now()),lock(mutex),acquired(Clock::now()){
+            if(profile.enabled){
+                parent=top;
+                if(parent)parent->child=this;
+                top=this;
+            }
+        }
+        Lock(const Lock&)=delete;
+        ~Lock() noexcept {
+            const auto end=Clock::now();
+            const auto inner=lock.mutex();
+            lock.unlock();
+            if(!profile.enabled) return;
+            if(child)child->parent=parent;
+            else top=parent;
+            if(parent)parent->child=child;
+            for(auto* p=parent;p;p=p->parent)
+                if(&p->profile==&profile)profile.order(p->lock.mutex(),inner,p->name,name);
+            profile.record(name,"Lock wait (ms)",before,acquired);
+            profile.record(name,"Lock held (ms)",acquired,end);
+        }
+    };
+    void flush(WindowsProfile& owner){
+        std::lock_guard<std::mutex> lock(guard);
+        for(const auto& row:samples){
+            if(!owner.room(1))break;
+            owner.samples.push_back({row.kind,row.thread==0?row.name:"thread="+std::to_string(row.thread)+", scope="+row.name,row.end,row.ms});
+        }
+        owner.limited=owner.limited||limited;
+        samples.clear(); mutexIds.clear(); limited=false;
+    }
+};
+
 // Use one resource per allocation category. Upstream must be thread safe when shared.
 class AllocationLog final: public std::pmr::memory_resource {
     using Clock=std::chrono::steady_clock;
@@ -192,8 +286,10 @@ class AllocationLog final: public std::pmr::memory_resource {
         try {
             std::lock_guard<std::mutex> guard(lock);
             if(rows.size()>=30000){limited=true;return ptr;}
-            live.emplace(ptr,rows.size());
+            // Roll back the row if allocating the lookup entry fails.
             rows.push_back({bytes,now()});
+            try { live.emplace(ptr,rows.size()-1); }
+            catch(...) { rows.pop_back(); throw; }
         } catch(...) {
             upstream->deallocate(ptr,bytes,alignment);
             throw;

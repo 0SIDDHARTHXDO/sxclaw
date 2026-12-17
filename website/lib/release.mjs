@@ -73,6 +73,7 @@ export function createReleaseHandler({ repo, token, request = fetch }) {
               version: release.version,
               size: release.size,
               download: path,
+              ...(typeof release.sha256 === "string" && /^[a-f0-9]{64}$/.test(release.sha256) ? { sha256: release.sha256 } : {}),
             }),
           );
         // JSON is valid YAML and preserves the exact SHA-512 and numeric file size.

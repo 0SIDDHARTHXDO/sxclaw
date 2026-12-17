@@ -1,0 +1,70 @@
+.sx-mobile-trends {
+  margin-block: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sx-mobile-trends article {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  margin-bottom: 10px;
+}
+.sx-mobile-trends small,
+.sx-trend-title span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sx-trend-title {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sx-trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+.sx-trend-grid div {
+  padding: 8px;
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.sx-trend-grid strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+}
+.sx-trend-bars {
+  display: flex;
+  gap: 3px;
+  height: 42px;
+  margin: 6px 0;
+  align-items: end;
+  border-bottom: 1px solid var(--border);
+}
+.sx-trend-bars i {
+  flex: 1;
+  min-width: 0;
+  background: var(--user);
+  border-radius: 3px 3px 0 0;
+}
+.sx-trend-bars i:last-child {
+  background: var(--green);
+}
+.sx-mobile-trends .sx-trend-warning {
+  border-left: 3px solid #d99743;
+  padding-left: 10px;
+  color: var(--text);
+  margin-top: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sx-trend-bars i {
+    transition: height 0.2s ease;
+  }
+}

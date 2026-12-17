@@ -426,10 +426,21 @@ export class DapClient {
   }
 
   /** Wait for the next stopped event (breakpoint hit, step, exception, pause). */
-  waitForStop(): Promise<DapStopEvent> {
+  waitForStop(signal?: AbortSignal): Promise<DapStopEvent> {
     if (this.#closed) return Promise.resolve({ reason: 'exited', threadId: null })
-    return new Promise((resolve) => {
-      this.#stopWaiters.push(resolve)
+    return new Promise((resolve, reject) => {
+      const complete = (event: DapStopEvent): void => {
+        signal?.removeEventListener('abort', cancel)
+        resolve(event)
+      }
+      const cancel = (): void => {
+        const index = this.#stopWaiters.indexOf(complete)
+        if (index >= 0) this.#stopWaiters.splice(index, 1)
+        reject(new Error('Stopped waiting for a debugger event.'))
+      }
+      if (signal?.aborted) { cancel(); return }
+      signal?.addEventListener('abort', cancel, { once: true })
+      this.#stopWaiters.push(complete)
     })
   }
 

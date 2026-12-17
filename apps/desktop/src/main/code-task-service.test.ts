@@ -138,6 +138,8 @@ describe('CodeTaskService — detection', () => {
     expect(ids).not.toContain('make:.PHONY')
     expect(ids).toContain('go:build')
     expect(ids).toContain('go:test')
+    expect(ids).toContain('go:race')
+    expect(ids).toContain('go:vet')
     expect(ids).not.toContain('pytest:test')
   })
 

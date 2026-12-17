@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { AndroidTrendPanel } from './AndroidTrendPanel'
+import { appendSample, type SampleWindow } from './android-trends'
 import { batteryDelta } from './android-energy'
 import { Activity, FlaskConical, RefreshCw } from 'lucide-react'
 import type { AndroidPairReport, AndroidProfile } from '@openassist/shared-contracts'
@@ -72,6 +74,10 @@ export function AndroidProfilePanel({serial, other, pkg, disabled}:{
   const [busy,setBusy] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const token = useRef(0)
+  const [history,setHistory]=useState<SampleWindow[]>([])
+  const [remaining,setRemaining]=useState(0)
+  const allowSeries=[serial,other].every(s=>!s || /^emulator-\d+$/u.test(s))
+  const cancelSeries=useRef(false)
   const paired = other && other !== serial && other.startsWith('emulator-')
   const devices = paired && other ? [serial,other] : [serial]
   async function runTests() {
@@ -94,26 +100,36 @@ export function AndroidProfilePanel({serial, other, pkg, disabled}:{
   }
   const close = () => {
     token.current++
+    setRemaining(0)
     dialog.current?.close()
     setBusy(false)
   }
   useEffect(()=>()=>{ token.current++ },[])
-  async function measure() {
-    if (busy || disabled) return
+  async function measure(rounds=1) {
+    if (busy || disabled || testing || (rounds>1 && !allowSeries)) return
+    cancelSeries.current=false
     const current = ++token.current
     dialog.current?.showModal()
     setBusy(true)
-    const results = await Promise.all(devices.map(async (device):Promise<Result> => {
-      try {
-        const result = await window.desktopApi.codeandroid.profile({serial:device,packageName:pkg})
-        if (!result.ok) return {serial:device,error:result.error.message}
-        if (result.data.packageName !== pkg || result.data.serial !== device)
-          return {serial:device,error:'Device changed. Refresh and try again.'}
-        return {serial:device,sample:result.data}
-      } catch { return {serial:device,error:'Device unavailable. Check the emulator connection.'} }
-    }))
-    if (current !== token.current) return
-    setRows(results)
+    for(let i=0;i<rounds;i++){
+      if(rounds>1)setRemaining(rounds-i)
+      const results = await Promise.all(devices.map(async (device):Promise<Result> => {
+        try {
+          const result = await window.desktopApi.codeandroid.profile({serial:device,packageName:pkg})
+          if (!result.ok) return {serial:device,error:result.error.message}
+          if (result.data.packageName !== pkg || result.data.serial !== device)
+            return {serial:device,error:'Device changed. Refresh and try again.'}
+          return {serial:device,sample:result.data}
+        } catch { return {serial:device,error:'Device unavailable. Check the emulator connection.'} }
+      }))
+      if (current !== token.current) return
+      setRows(results)
+      setHistory(previous=>results.flatMap(({serial,sample})=>sample
+        ? [appendSample(previous.find(series=>series.points[0]?.serial===serial),sample)]
+        : []))
+      if(cancelSeries.current || results.every(row=>row.error))break
+    }
+    setRemaining(0)
     setBusy(false)
   }
   return <>
@@ -151,10 +167,12 @@ export function AndroidProfilePanel({serial, other, pkg, disabled}:{
         <button type="button" className="code-text-button" disabled={busy} onClick={()=>void measure()}>
           <RefreshCw size={14} className={busy?'code-spin':undefined}/>Measure again
         </button>
+        {remaining>0?<button type="button" className="code-text-button" onClick={()=>{cancelSeries.current=true;setRemaining(0)}}>Stop sampling</button>:
+          allowSeries && <button type="button" className="code-text-button" disabled={disabled||busy} onClick={()=>void measure(6)}>Record 6 samples</button>}
         <button type="button" className="code-text-button" onClick={close}>Close</button>
       </header>
       <code>{pkg}</code>
-      <p role="status">{busy ? 'Reading Android process counters…' : 'Main process · '+rows.filter(r=>r.sample).length+' of '+devices.length+' measured'}</p>
+      <p role="status">{remaining>0 ? 'Recording '+(7-remaining)+' of 6' : busy ? 'Reading Android process counters…' : 'Main process · '+rows.filter(r=>r.sample).length+' of '+devices.length+' measured'}</p>
       {rows.map(r => r.error && <p key={r.serial} role="alert">{r.serial} · {r.error}</p>)}
       {rows.length>0 && <table aria-busy={busy}>
         <thead><tr><th scope="col">Metric</th>{rows.map(r=><th scope="col" key={r.serial}>{r.serial}
@@ -164,6 +182,7 @@ export function AndroidProfilePanel({serial, other, pkg, disabled}:{
           <th scope="row">{label}</th>{rows.map(r=><td key={r.serial}>{value(r.sample?.[key],unit)}</td>)}
         </tr>)}</tbody>
       </table>}
+      <AndroidTrendPanel history={history} reset={()=>setHistory([])} busy={busy}/>
       <BatteryPanel rows={rows} busy={busy}/>
       <p>Frame counts are cumulative. Heap and graphics values use proportional memory. Missing counters appear as —. Emulator timings depend on host load.</p>
     </dialog>

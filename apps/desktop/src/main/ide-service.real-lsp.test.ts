@@ -153,6 +153,8 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
         "const alice: User = { name: 'Alice', age: 42 }",
         'const message: string = greet(alice)',
         'console.log(message)',
+        'class Person implements User { name = "Ada"; age = 20 }',
+        'function present(user: User) { return greet(user) }',
         ''
       ].join('\n'),
       'utf8'
@@ -222,6 +224,14 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
       expect(names).toContain('greet')
       const greetSymbol = modelSymbols.symbols.find((symbol) => symbol.name === 'greet')
       expect(greetSymbol?.line).toBe(1)
+
+      const jump = (navigation: 'typeDefinition'|'implementation'|'incomingCalls'|'outgoingCalls',
+          sessionId:string,line:number,character:number) =>
+        service.definition({sessionId,line,character,navigation}).then(data => data.locations.map(loc=>[loc.file,loc.line]))
+      expect(await jump('typeDefinition',session.id,1,7)).toContainEqual(['src/model.ts',0])
+      expect(await jump('implementation',modelSession.id,0,18)).toContainEqual(['src/app.ts',4])
+      expect(await jump('incomingCalls',modelSession.id,1,17)).toContainEqual(['src/app.ts',5])
+      expect(await jump('outgoingCalls',session.id,5,11)).toContainEqual(['src/model.ts',1])
 
       // A second tab must see the unsaved declaration in the same semantic project.
       const modelText = await readFile(join(workspace, 'src', 'model.ts'), 'utf8')

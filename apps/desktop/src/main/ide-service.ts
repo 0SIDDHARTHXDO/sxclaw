@@ -388,6 +388,7 @@ interface DapSessionInternal {
   output: DapOutput[]
   /** Coalesces chatty output into at most one renderer event per interval. */
   outputTimer: ReturnType<typeof setTimeout> | null
+  threadInspection?: DapSession['threadInspection']
   lastStop: { reason: string; threadId: number | null } | null
   readonly client: DapClient
   readonly child: ChildProcess | null
@@ -777,7 +778,11 @@ export class IdeService {
                   dynamicRegistration: false,
                   completionItem: { snippetSupport: true, documentationFormat: ['markdown', 'plaintext'] }
                 },
-                definition: { linkSupport: false },
+                definition: { linkSupport: true },
+                typeDefinition: { linkSupport: true },
+                declaration: { linkSupport: true },
+                implementation: { linkSupport: true },
+                callHierarchy: { dynamicRegistration: false },
                 references: {},
                 documentSymbol: { hierarchicalDocumentSymbolSupport: false },
                 publishDiagnostics: { relatedInformation: false }
@@ -932,10 +937,21 @@ export class IdeService {
     for (const language of new Set(dap.map((session) => session.languageId))) this.#recordDap(language)
   }
 
+  /** A cold TypeScript server may still be loading the project after initialize.
+   * Give its first queries one shared startup window. The normal query timeout
+   * resumes as soon as diagnostics arrive or the window elapses. No retries. */
+  #semanticQueryOptions(session: LspSession, signal: AbortSignal) {
+    if (session.serverId === 'typescript-language-server' && !session.diagnosticsReceived) {
+      const remaining = 30_000 - Math.max(0, Date.now() - session.startedAt)
+      if (remaining > 8_000) return { signal, timeoutMs: remaining }
+    }
+    return { signal }
+  }
+
   async hover(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
     const result = await this.#query(session, input.requestId, (signal) =>
-      session.client.hover(session.uri, { line: input.line, character: input.character }, { signal }))
+      session.client.hover(session.uri, { line: input.line, character: input.character }, this.#semanticQueryOptions(session, signal)))
     return { hover: result, locations: [], symbols: [] }
   }
 
@@ -944,8 +960,12 @@ export class IdeService {
     // The semantic server resolves imports. An earlier same-file line is a
     // legitimate definition, including for non-TypeScript servers. Re-querying
     // that location can change the target and used to stall navigation for 4 s.
-    const locations = await this.#query(session, input.requestId, (signal) =>
-      session.client.definition(session.uri, { line: input.line, character: input.character }, { signal }))
+    const revision = session.host.revision
+    const position = { line:input.line, character:input.character }
+    const locations = await this.#query(session, input.requestId, signal => input.navigation
+      ? session.client.navigate(input.navigation, session.uri, position, this.#semanticQueryOptions(session, signal))
+      : session.client.definition(session.uri, position, this.#semanticQueryOptions(session, signal)))
+    if (!session.documentOpen || session.host.revision !== revision) return {hover:null, symbols:[], locations:[]}
     return { hover: null, symbols: [], locations: this.#locationContracts(locations) }
   }
 
@@ -963,7 +983,7 @@ export class IdeService {
     const raw = await this.#query(session, input.requestId, signal => session.client.request('textDocument/' + kind, {
       textDocument: { uri: session.uri },
       ...(kind === 'signatureHelp' ? { position } : { range: diagnostics[0]?.range ?? { start: position, end: position }, context: { diagnostics, only: ['quickfix'] } })
-    }, { signal }))
+    }, this.#semanticQueryOptions(session, signal)))
     if (!session.documentOpen || session.documentVersion !== version) return result
     if (kind === 'signatureHelp') return { ...result, signatures: signatureHelp(raw) }
     return { ...result, fixes: { hash: session.documentHash, actions: localFixes(raw, uri => sameDocumentUri(uri, session.uri), version) } }
@@ -972,7 +992,7 @@ export class IdeService {
   async references(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
     const locations = await this.#query(session, input.requestId, (signal) =>
-      session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal }))
+      session.client.references(session.uri, { line: input.line, character: input.character }, true, this.#semanticQueryOptions(session, signal)))
     if (locations.length > MAX_IDE_LOCATIONS) {
       throw new IdeServiceError('IDE_TOO_MANY_REFERENCES', 'More than 8,192 matches. Open a smaller workspace to review all references.')
     }
@@ -981,7 +1001,7 @@ export class IdeService {
 
   async symbols(sessionId: string): Promise<IdeQueryData> {
     const session = this.#requireLsp(sessionId)
-    const symbols = await this.#query(session, undefined, (signal) => session.client.documentSymbols(session.uri, { signal }))
+    const symbols = await this.#query(session, undefined, (signal) => session.client.documentSymbols(session.uri, this.#semanticQueryOptions(session, signal)))
     return { hover: null, locations: [], symbols: symbols.map((symbol) => ({ ...symbol })) }
   }
 
@@ -1007,7 +1027,7 @@ export class IdeService {
         ...(input.triggerCharacter === undefined
           ? {}
           : { context: { triggerKind: input.triggerKind ?? 2, triggerCharacter: input.triggerCharacter } })
-      }, { signal }))
+      }, this.#semanticQueryOptions(session, signal)))
     const normalized = normalizeCompletion(raw)
     return { items: [...normalized.items], isIncomplete: normalized.isIncomplete }
   }
@@ -2157,6 +2177,77 @@ export class IdeService {
     return await session.client.evaluate(input.expression, input.frameId)
   }
 
+  /** Sample the top of independent DAP stacks only on an explicit request.
+   * No stepping, evaluation or polling of running programs. Some adapters
+   * suspend a single thread, so an empty stack stays explicitly unavailable. */
+  async #inspectThreads(session: DapSessionInternal, target?: {threadId: number; snapshotId: string}): Promise<DapSession> {
+    const stop = session.lastStop
+    const previous = session.threadInspection
+    const root = this.#getWorkspaceRoot()
+    const check = (): void => {
+      if (!stop || !root || this.#getWorkspaceRoot() !== root || this.#dap.get(session.id) !== session ||
+          session.state !== 'stopped' || session.lastStop !== stop || session.closing ||
+          session.threadInspection !== previous) {
+        throw new IdeServiceError('DAP_STALE_THREADS', 'Pause the program and refresh the thread list.')
+      }
+    }
+    check()
+    await this.#dapFrameRefresh.get(session)?.pending
+    check()
+    if (target) {
+      if (!previous?.canSelect || previous.id !== target.snapshotId ||
+          !session.threads.some(t => t.id === target.threadId)) {
+        throw new IdeServiceError('DAP_THREAD_UNAVAILABLE', 'Refresh the paused threads before selecting one.')
+      }
+      const raw = await session.client.stackTrace(target.threadId)
+      check()
+      if (!raw.length) throw new IdeServiceError('DAP_THREAD_RUNNING', 'The adapter returned no paused frames for this thread.')
+      const frames = raw.slice(0, 200).map(frame => ({
+        ...frame, sourcePath: frame.sourcePath === null ? null : toDisplayPathOrNull(frame.sourcePath, root!)
+      }))
+      const scopes = (await session.client.scopes(frames[0]!.id)).slice(0, 20)
+      check()
+      const ref = scopes[0]?.variablesReference
+      const variables = ref ? (await session.client.variables(ref)).slice(0, 500) : []
+      check()
+      session.stackFrames = frames
+      session.scopes = scopes.map(s => ({name:s.name,variablesReference:s.variablesReference}))
+      session.variables = variables.map(v => ({...v}))
+      session.threadInspection = {...previous, selected:target.threadId}
+    } else {
+      const reported = await session.client.threads()
+      check()
+      const selected = previous?.selected ?? stop!.threadId
+      const threads = [...new Map(reported.filter(t => Number.isSafeInteger(t.id))
+        .map(t => [t.id,{id:t.id,name:(t.name || 'Thread ' + t.id).slice(0,200)}])).values()]
+      threads.sort((a,b) => Number(b.id === selected) - Number(a.id === selected))
+      const stacks: {id:number; frames:string[]}[] = []
+      const budget = Date.now()+6000
+      for (let i=0; i<Math.min(threads.length,32) && Date.now()<budget; i+=4) {
+        const batch = await Promise.all(threads.slice(i,i+4).map(async thread => {
+          try {
+            const result = await withTimeout(session.client.stackTrace(thread.id,12), 1600)
+            const frames = result.ok ? result.value.slice(0,12).map(frame => {
+              const path = frame.sourcePath && toDisplayPathOrNull(frame.sourcePath, root!)
+              return ((frame.name || 'Unknown') + (path ? ' · '+path+':'+frame.line : '')).slice(0,512)
+            }) : []
+            return {id:thread.id,frames}
+          } catch { return {id:thread.id,frames:[]} }
+        }))
+        check()
+        stacks.push(...batch)
+      }
+      session.threads = threads.slice(0,100)
+      session.threadInspection = {
+        id:randomUUID(), selected, total:threads.length, stacks,
+        canSelect:!session.jit && session.adapterId !== 'windows-mixed'
+      }
+    }
+    const result = this.#dapContract(session)
+    this.#onEvent({type:'dap',session:result})
+    return result
+  }
+
   async selectFrame(input: DapFrameInput): Promise<DapSession> {
     const session = this.#requireDap(input.sessionId)
     if(session.jit && input.frameId<0 && session.stackFrames.some(frame=>frame.id===input.frameId)){
@@ -2169,20 +2260,24 @@ export class IdeService {
       if(thread)session.variables=(await session.jit.stopped(thread))?.variables??[]
       return this.#dapContract(session)
     }
+    const stop = session.lastStop
+    const inspection = session.threadInspection
     const scopes = await session.client.scopes(input.frameId)
-    session.scopes = scopes.map((scope) => ({ name: scope.name, variablesReference: scope.variablesReference }))
     const reference = input.variablesReference ?? scopes[0]?.variablesReference ?? null
-    if (reference === null) {
-      session.variables = []
-    } else {
-      session.variables = (await session.client.variables(reference)).map((variable) => ({ ...variable }))
+    const values = reference === null ? [] : await session.client.variables(reference)
+    if (session.lastStop !== stop || session.threadInspection !== inspection || session.state !== 'stopped' || session.closing) {
+      throw new IdeServiceError('DAP_STALE_FRAME','The selected frame changed during inspection.')
     }
+    session.scopes = scopes.map(scope => ({name:scope.name, variablesReference:scope.variablesReference}))
+    session.variables = values.map(variable => ({ ...variable }))
     this.#onEvent({ type: 'dap', session: this.#dapContract(session) })
     return this.#dapContract(session)
   }
 
   async controlDap(input: DapControl): Promise<DapSession> {
     const session = this.#requireDap(input.sessionId)
+    if (input.action === 'inspect-threads') return this.#inspectThreads(session)
+    if (input.action === 'select-thread') return this.#inspectThreads(session,input)
     const managed=session.jit && session.stackFrames[0]?.sourcePath?.toLowerCase().endsWith('.cs')
 
     // Restart is a service-level operation: it ends this execution and launches a
@@ -2214,7 +2309,7 @@ export class IdeService {
       return await this.launchDap(session.launchInput, session.launchContext)
     }
 
-    const threadId = session.lastStop?.threadId ?? session.threads[0]?.id ?? null
+    const threadId = session.threadInspection?.selected ?? session.lastStop?.threadId ?? session.threads[0]?.id ?? null
 
     // Every action but disconnect needs a thread; saying so beats issuing a
     // request the adapter is certain to reject.
@@ -2238,6 +2333,7 @@ export class IdeService {
         }
         // A fast target can stop again (or exit) before replying to continue.
         if (session.lastStop === previousStop && !dapTerminal(session)) {
+          delete session.threadInspection
           session.state = 'running'
           session.stackFrames = []
           session.variables = []
@@ -2253,13 +2349,22 @@ export class IdeService {
       case 'step-in':
       case 'step-out': {
         const tid = threadId as number
+        const previousStop = session.lastStop
         if (input.action === 'step-over') await session.client.stepOver(tid)
         else if (input.action === 'step-in') await session.client.stepIn(tid)
         else await session.client.stepOut(tid)
-        const stopped = await withTimeout(session.client.waitForStop(), DAP_STOP_TIMEOUT_MS)
-        if (stopped.ok) {
-          session.lastStop = stopped.value
-          session.state = 'stopped'
+        // Adapters can stop before replying to next/stepIn/stepOut. In that case
+        // use the stop already delivered to the event handler, without waiting
+        // for (or issuing) a second step.
+        if (session.lastStop === previousStop && !dapTerminal(session)) {
+          delete session.threadInspection
+          session.state = 'running'
+          session.stackFrames = []
+          session.variables = []
+          session.scopes = []
+          await this.#waitForDapStop(session, DAP_STOP_TIMEOUT_MS)
+        }
+        if (session.state === 'stopped' && session.lastStop !== previousStop && !session.stackFrames.length) {
           await this.#refreshFrame(session)
         }
         break
@@ -2503,6 +2608,7 @@ export class IdeService {
       if (name === 'stopped') {
         if (session.closing || dapTerminal(session)) return
         const event = body as { readonly reason?: string; readonly threadId?: number } | undefined
+        delete session.threadInspection
         session.jit?.resetStop()
         session.lastStop = { reason: event?.reason ?? 'unknown', threadId: event?.threadId ?? null }
         session.state = 'stopped'
@@ -2570,6 +2676,7 @@ export class IdeService {
       }
       if (name === 'continued') {
         if (session.closing || dapTerminal(session)) return
+        delete session.threadInspection
         session.state = 'running'
         session.stackFrames = []
         session.variables = []
@@ -2651,6 +2758,16 @@ export class IdeService {
     session.breakpoints = collected
   }
 
+  async #waitForDapStop(session: DapSessionInternal, timeoutMs: number) {
+    const controller = new AbortController()
+    try {
+      return await withTimeout(session.client.waitForStop(controller.signal), timeoutMs)
+    } finally {
+      // A timed-out listener must not consume a later breakpoint.
+      controller.abort()
+    }
+  }
+
   /**
    * Settle the launch/attach handshake against a stop that may arrive BEFORE the
    * stop waiter is registered (a fast breakpoint, common on attach). Without this
@@ -2667,11 +2784,11 @@ export class IdeService {
       if (session.stackFrames.length === 0) await applyStop(session.lastStop)
       return
     }
-    const stopped = await withTimeout(session.client.waitForStop(), timeoutMs)
+    const stopped = await this.#waitForDapStop(session, timeoutMs)
     // The transport close handler resolves waiters with reason `exited`; that is the
     // program ending, not a stop the editor should display.
-    if (stopped.ok && stopped.value.reason !== 'exited') {
-      await applyStop(stopped.value)
+    if (stopped.ok && stopped.value.reason !== 'exited' && !dapTerminal(session)) {
+      await applyStop(session.state === 'stopped' ? session.lastStop ?? stopped.value : stopped.value)
       return
     }
     // The stop may have raced the waiter registration and been recorded by the
@@ -2883,7 +3000,8 @@ export class IdeService {
       attached: session.attached,
       capabilities,
       breakpoints: session.breakpoints.map((breakpoint) => ({ ...breakpoint, path: breakpoint.path })),
-      threads: session.threads.map((thread) => ({ ...thread })),
+      threads: session.threads.slice(0,100).map(thread => ({id:thread.id,name:(thread.name || 'Thread '+thread.id).slice(0,200)})),
+      ...(session.state === 'stopped' && session.threadInspection ? {threadInspection:session.threadInspection} : {}),
       stackFrames: session.stackFrames.map((frame) => ({ ...frame })),
       variables: session.variables.map((variable) => ({ ...variable })),
       scopes: session.scopes.map((scope) => ({ ...scope })),
@@ -2892,18 +3010,18 @@ export class IdeService {
     }
   }
 
-  #locationContracts(locations: ReadonlyArray<{ uri: string; line: number; character: number }>): IdeQueryData['locations'] {
+  #locationContracts(locations: ReadonlyArray<{ uri: string; line: number; character: number; symbol?: string }>): IdeQueryData['locations'] {
     // A file may contain many references. Never share display paths across
     // requests, since the workspace may have changed between them.
     const root = this.#getWorkspaceRoot() ?? ''
     const paths = new Map<string, string | null>()
-    return locations.map(({ uri, line, character }) => {
+    return locations.map(({ uri, line, character, symbol }) => {
       let file = paths.get(uri)
       if (file === undefined) {
         file = toDisplayPathOrNull(uri, root)
         paths.set(uri, file)
       }
-      return { uri, file, line, character }
+      return { uri, file, line, character, ...(symbol ? {symbol} : {}) }
     })
   }
 

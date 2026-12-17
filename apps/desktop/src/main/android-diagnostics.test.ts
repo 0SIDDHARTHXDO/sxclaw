@@ -58,3 +58,9 @@ describe('parseAndroidDiagnostics', () => {
     expect(parseAndroidDiagnostics('just some log output')).toEqual([])
   })
 })
+
+it('surfaces an exact missing tool revision inside the Gradle dependency failure',()=>{
+  const rows=parseAndroidDiagnostics("* What went wrong:\nCould not determine the dependencies of task ':app:compileDebugJavaWithJavac'.\n> Failed to find Build Tools revision 34.0.0")
+  expect(rows.at(-1)).toMatchObject({source:'gradle',severity:'error',message:expect.stringContaining('build-tools;34.0.0')})
+  expect(parseAndroidDiagnostics('> Failed to find Build Tools revision 34.0.0;other')).toHaveLength(0)
+})

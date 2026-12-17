@@ -1,0 +1,131 @@
+SXCLAW | ASTRA 2 | PHASE 3 AND PHASE 2 FOLLOW-UP
+17 December 2026 · Windows x64 · Local development build, package version 0.1.40
+
+Scope
+The local Astra roadmap identifies mobile development as Phase 3.
+This iteration covers Android build readiness, diagnostics, APK/AAB delivery,
+repeat profiling and multi-emulator tests. It also adds concrete checks for
+the memory and concurrency risks from Phase 2. This is a scope-specific
+validation report. It does not certify Android Studio parity, every app or
+every type of issue. No installer, signing, publication or version change.
+
+Try the build
+Use the following files in .local/astra2/p3 under the SXCLAW checkout.
+They use a local Electron build and a separate profile. Continue offline if
+prompted. Review the project before trusting it. Select Trust folder for a reviewed project to enable builds and ADB.
+Read-only mode lets you browse without enabling those operations.
+
+  Open-AndroidLedger.cmd    128 Java partitions and a Kotlin activity
+  Open-Warehouse.cmd        Kotlin and Java with two flavor dimensions
+  Open-audit.cmd            Conflicting C++ mutex order and retained buffers
+  Open-repaired.cmd         Same workload after both fixes
+
+The Android launchers use a local SDK and a checksum-verified Gradle 8.9
+distribution for the demo process. Open Android and select the app module.
+Use proEastDebug for AndroidLedger, freeEastDebug or proWestDebug for Warehouse.
+For the C++ examples open *.allocations.json > Allocations and
+*.counters.json > Runtime counters. The recordings are already on disk.
+For Go use .local/astra2/p2/Open-GoLedger.cmd and open Tasks. On Windows
+the race task needs a compatible C compiler. The launcher includes MinGW-w64
+GCC on its process PATH and leaves the system PATH unchanged.
+See examples/phase2/INVENTORY.md and examples/phase3/README.md.
+
+Build and delivery
+PASS  npm run build, including TypeScript checks and Electron production output.
+PASS  PowerLab. The first SDK had only Build Tools 36.0.0. The plugin asked
+      for 34.0.0. Retried using a second local SDK with that exact package.
+      Offline Gradle build completed 31 tasks. ADB installed the fresh APK.
+PASS  Android build diagnostics now recognize a missing Build Tools revision
+      inside the Gradle failure cause and name the SDK package. The planner
+      reads a single supported literal Build Tools declaration and checks that
+      specific revision. Comments do not request downloads. Unsupported or
+      ambiguous values block inferred repairs. Review still precedes installs.
+PASS  Warehouse. SXCLAW's task service detected eight build variants. With
+      compileSdk 35, Build Tools 34.0.0, Java 17 and AGP 8.7.3, it assembled
+      freeEastDebug and proWestDebug offline. Package and activity matched.
+      Both installed and showed Inventory: 1008 on the Android 15 test AVD.
+      The proWestDebug AAB was 719,415 bytes. The test checked its size,
+      ZIP entries, base DEX, manifest and bundle configuration. It did not
+      submit a bundle to Google Play.
+PASS  AndroidLedger. SXCLAW found the deliberate missing symbol at line 6
+      of Region89.java. The test harness restored the original calculation
+      and required a fresh successful build. The proEastDebug APK launched
+      and displayed Inventory: 3445204032. This matches the 1,048,576 record
+      Go ledger result. The test scripted the repair. AI was not involved.
+      Deployment used ADB and checked both foreground package and actual UI
+      text. One console-only verification returned no text, so the successful
+      rerun checked the XML snapshot saved on the test emulator.
+
+Runtime and Android inspection
+PASS  The performance dialog keeps up to 24 readings per device, calculates
+      memory and CPU deltas, shows a PSS chart, computes jank from frame
+      increments and provides investigation hints. It reports unavailable
+      intervals when counters decrease, are missing or show no new frames.
+      Changing the target, a process restart, failed reading or backwards
+      clock prevents a comparison with stale readings.
+PASS  PowerLab selected in the desktop preview on emulator-5584. The first
+      series showed PSS rising from 27.1 to 46.7 MiB, Java heap from 8.1
+      to 24.1 MiB and CPU from 0 to 35%. The final run recorded 26.8 to
+      46.3 MiB PSS, 8.1 to 24.1 MiB Java and 0 to 32% CPU. The panel
+      correctly pointed to Java heap growth. The test set and cleared an
+      energy baseline, recorded six samples, stopped another series after
+      the current sample and cleared history. XML inspection and a Compose
+      preview interaction from Orders 0 to Orders 1 were also checked.
+PASS  AstraWarehouse and AstraCompact. The desktop panel ran two Android
+      instrumentation tests per emulator. Both showed OK (2 tests).
+      Independent performance histories remained separate. A test with an
+      app present on only one device retained that device's reading and
+      identified the other device's failure. The layout inspector detected
+      an undersized control and a missing accessibility label.
+NOTE  Emulator frames were slow under load. Short samples here validate
+      counter handling only. Physical
+      phones still require an individual approval per sample. No phone was
+      available for this run. No system battery history was cleared.
+
+Concurrency and memory
+PASS  Go modules at the root and in subfolders get vet and fresh race-test
+      tasks. The real Go test executed on the 128-package ledger. A seeded
+      concurrent write failed with WARNING: DATA RACE. The renderer exposed
+      an expandable report with race_test.go. The fixed version passed after
+      guarding updates with a mutex. A separate deliberate build error in
+      region89 failed and passed again after repair. These expected failures
+      are visible in final-qa.log.
+PASS  An MSVC C++ example acquired Catalog then Documents, then the reverse
+      in sequence. The viewer identified a cycle without hanging the process.
+      It highlighted 16 retained 16 KiB buffers, 262,144 bytes in total.
+      The repaired example used one order and released the buffers before
+      capture. Neither warning appeared on the repaired recording.
+PASS  Previous regression checks. The C++ inventory test covered 16 workers,
+      12,289 tracked blocks, 2,442 counters and 120 hardware D3D11 transfers.
+      The Python debugger inspected 13 paused threads, switched frames and
+      rejected an expired thread selection.
+NOTE  Go race detection only covers executed paths. C++ lock-order analysis
+      uses completed nested ThreadProfile::Lock guards in one recorder.
+      Reused addresses can give false positives. Use one final flush after
+      worker completion. Repeated retention is a heuristic for same-sized
+      allocations across multiple time slices. Caches can match. None of
+      these checks proves absence of leaks, races or deadlocks.
+
+Evidence in .local/astra2/p3
+203 distinct named Vitest checks passed across units.log, extras.log,
+gradfinal.log, matrix.log and ledger.log after excluding repeat names.
+The four opt-in cases from the first set all passed in extras.log.
+Playwright results are separate. Four desktop workflows in final-qa.log,
+one single-emulator workflow in mobile-final.log and one paired workflow
+in pair-ui.log. Reruns are not additional unique workflows.
+See also finalbuild.log, lock-build.log, powerbuild2.log, delivery2.log,
+delivery3.log and the related screenshot directories.
+
+Additional launch checks
+PASS  launch-verified.log. Four independent Electron profiles opened the
+      four demo folders listed above. The test selected Keep read-only,
+      checked the Android device controls for the two Gradle projects,
+      then verified the correct build file in each Explorer. The initial
+      harness assumed Explorer was already visible and missed the trust
+      prompt. Both of those test assumptions were corrected. The ADB
+      trust warning in read-only mode is expected. No bypass was used.
+PASS  launcher-go.log. The Go demo's process-local paths resolved Go 1.27.5
+      and MinGW GCC. go vet ./... and go test -race -count=1 . passed.
+PASS  Rechecked the AndroidLedger debug APK on disk against the tested APK.
+      SHA-256 8fffe2c9d82410f892db2b9fb1e8ef059430bb29741fbcd3b16ad8711d052c80
+      This is the sample Android app. SXCLAW itself is a Windows desktop app.

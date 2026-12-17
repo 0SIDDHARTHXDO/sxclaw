@@ -18,6 +18,13 @@ const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'))
 const packageFiles = files.filter(p => p.endsWith('/package.json') || p === 'package.json')
 const inventory = []
 const notices = []
+// Some packages omit their MIT texts from npm. Only credit the pinned version
+// when the separately packaged notice is actually present in the installer.
+const externalNotices = new Map([
+  ['lazy-val@1.0.5', 'lazy-val-MIT.txt'],
+  ['onnxruntime-node@1.29.0', 'onnxruntime-node-and-common-MIT.txt'],
+  ['onnxruntime-common@1.29.0', 'onnxruntime-node-and-common-MIT.txt']
+])
 for (const p of packageFiles) {
   const manifest = JSON.parse(read(p).toString())
   if (!manifest.name || !manifest.version) continue
@@ -30,6 +37,18 @@ for (const p of packageFiles) {
       licenses.push({ path: file, sha256: hash(bytes) })
       notices.push(`\n${'='.repeat(80)}\n${manifest.name}@${manifest.version} — ${file}\n${'='.repeat(80)}\n${bytes.toString('utf8')}\n`)
     } catch (error) { licenses.push({ path: file, error: String(error) }) }
+  }
+  const notice = externalNotices.get(manifest.name + '@' + manifest.version)
+  if (!licenses.length && notice) {
+    const file = 'resources/ThirdPartyNotices/' + notice
+    const source = path.join(candidate, file)
+    if (fs.existsSync(source)) {
+      const bytes = fs.readFileSync(source)
+      if (bytes.includes('MIT License') && bytes.includes('Permission is hereby granted')) {
+        licenses.push({ path: file, sha256: hash(bytes) })
+        notices.push(`\n${manifest.name}@${manifest.version} — ${file}\n${bytes.toString('utf8')}\n`)
+      }
+    }
   }
   const location = directory === '.' ? '' : directory
   inventory.push({ name: manifest.name, version: manifest.version, location, license: manifest.license ?? null, internal: manifest.name.startsWith('@openassist/') || manifest.name === app.name, noticeFiles: licenses, lockVersion: lock.packages[location]?.version ?? null, manifestSha256: hash(read(p)) })

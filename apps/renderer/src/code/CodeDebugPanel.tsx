@@ -1,3 +1,4 @@
+import { ThreadInspector } from './ThreadInspector'
 import { NativeSelect } from "../primitives/Select"
 import type { DapSession, DapSessionState, FlutterProjectSummary, FlutterStatusData, NativeReadiness } from '@openassist/shared-contracts'
 import { useEnvironmentStore } from '../environment/environmentStore'
@@ -169,7 +170,7 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   /** Per-session selected frame (defaults to the top frame) for scope switching. */
   const [frameBySession, setFrameBySession] = useState<Record<string, number>>({})
   const frameFor = (session: DapSession): number =>
-    frameBySession[session.id] ?? session.stackFrames[0]?.id ?? 0
+    session.stackFrames.find(frame => frame.id === frameBySession[session.id])?.id ?? session.stackFrames[0]?.id ?? 0
 
   const anyAdapter = adapters.some((server) => server.available)
   const bpFiles = Object.keys(breakpoints).sort((a, b) => a.localeCompare(b))
@@ -955,6 +956,11 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
             {session.lastStop !== null && <p className="panel-description code-debug-note">{text.ideLastStop}: {session.lastStop.reason}{session.lastStop.threadId === null ? '' : ` · thread ${session.lastStop.threadId}`}</p>}
 
+            <ThreadInspector session={session} frameId={frameFor(session)} onSelect={() => setFrameBySession(previous => {
+              const next = {...previous}
+              delete next[session.id]
+              return next
+            })}/>
             <span className="section-label">{text.ideStack}</span>
             {session.stackFrames.length === 0
               ? <p className="panel-description code-debug-note">{text.ideNoFrames}</p>

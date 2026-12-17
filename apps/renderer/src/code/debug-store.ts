@@ -117,6 +117,7 @@ interface DebugState {
   readonly step: (action: DebugStepAction) => Promise<void>
   /** Disconnect the session a global key targets — the stopped one, else the newest live one. */
   readonly stopActive: () => Promise<void>
+  readonly inspectThreads: (session:DapSession, threadId?:number) => Promise<boolean>
   readonly selectFrame: (session: DapSession, frameId: number, variablesReference?: number | null) => Promise<void>
   readonly addWatch: (expression: string) => void
   readonly removeWatch: (expression: string) => void
@@ -265,8 +266,14 @@ export const useDebugStore = create<DebugState>((set, get) => {
       // carries 'servers' refreshes, so adapter availability stays live too.
       window.desktopApi.dap.onEvent((event) => {
         if (event.type === 'dap') {
+          const previous = get().sessions.find(row => row.id === event.session.id)
+          if (event.session.state !== 'stopped' || !event.session.stackFrames.length ||
+            previous?.threadInspection?.selected !== event.session.threadInspection?.selected) {
+            if (inspection?.session === event.session.id) inspection = undefined
+            watchGeneration++
+          }
           set((state) => ({ sessions: upsertSession(state.sessions, event.session) }))
-          if (event.session.state === 'stopped') void refreshWatches(event.session)
+          if (event.session.state === 'stopped' && event.session.stackFrames.length) void refreshWatches(event.session)
         } else if (event.type === 'dap-removed') {
           set((state) => ({ sessions: state.sessions.filter((session) => session.id !== event.sessionId) }))
         } else if (event.type === 'servers') {
@@ -484,6 +491,22 @@ export const useDebugStore = create<DebugState>((set, get) => {
     stopActive: async () => {
       const target = primarySession(get().sessions)
       if (target !== null) await get().control(target, 'disconnect')
+    },
+
+    inspectThreads: async (session,threadId) => {
+      if (get().busy || session.state !== 'stopped' || (threadId !== undefined && !session.threadInspection)) return false
+      set({busy:'threads',error:null})
+      try {
+        const result = await window.desktopApi.dap.control(threadId === undefined
+          ? {action:'inspect-threads',sessionId:session.id}
+          : {action:'select-thread',sessionId:session.id,snapshotId:session.threadInspection!.id,threadId})
+        if (!result.ok) {
+          set({error:opError('frame',result.error)})
+          return false
+        }
+        // DAP events are authoritative. A control reply can arrive after resume.
+        return true
+      } finally { set({busy:null}) }
     },
 
     selectFrame: async (session, frameId, variablesReference = null) => {

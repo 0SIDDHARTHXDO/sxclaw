@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0-windows;net8.0-windows;net48</TargetFrameworks>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <Nullable Condition="'$(TargetFramework)'!='net48'">enable</Nullable>
+    <ImplicitUsings Condition="'$(TargetFramework)'!='net48'">enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ToolkitSource Condition="'$(ToolkitSource)'==''">../../../apps/desktop/src/main/mixed-debug/SXCLAW.UI.cs</ToolkitSource>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)'=='net48'">
+    <DefineConstants>$(DefineConstants);SXCLAW_XLSX</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)'=='net48'">
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(ToolkitSource)" Link="Toolkit/SXCLAW.UI.cs" />
+  </ItemGroup>
+</Project>

@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SXCLAW — Free AI Code Editor for Windows</title>
-    <meta name="theme-color" content="#0a0b1c" />
+    <title>SXCLAW — AI Code Editor for Windows | Free Download</title>
+    <meta name="theme-color" content="#080811" />
     <meta
       name="description"
       content="Download SXCLAW, a free Windows IDE for web, desktop and Android development. Connect your own AI model, review changes inline and run your projects."
@@ -19,7 +19,7 @@
     <link rel="icon" href="/assets/mark.svg" />
     <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/assets/alpine.webp" as="image" />
+    <script type="module" src="/sculpture.js"></script>
     <link rel="stylesheet" href="/site.css" />
     <script type="module" src="/site.js"></script>
   </head>
@@ -71,9 +71,10 @@
           <a href="#workspace">Workspace</a>
           <a href="#features">Features</a>
           <a href="#models">AI models</a>
+          <a href="#patches">Releases</a>
           <a href="#questions">FAQ</a>
         </nav>
-        <a class="top-download" href="#download"
+        <a class="top-download" data-download href="/download/windows"
           >Download <svg><use href="#down" /></svg
         ></a>
         <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav">
@@ -83,29 +84,35 @@
     </header>
     <main id="main">
       <section class="hero" aria-labelledby="headline">
-        <div class="sky" aria-hidden="true">
-          <div class="mountains"></div>
-          <i></i><i></i><i></i>
-        </div>
-        <div class="opening">
-          <button class="announcement" data-notes aria-haspopup="dialog">
-            <span class="pulse"></span><span data-news>What’s new in SXCLAW</span
-            ><svg><use href="#chevron" /></svg>
-          </button>
-          <h1 id="headline">Your code. <em>Your AI.</em></h1>
-          <p>
-            A free Windows IDE for web, desktop and Android. <br />Bring your own model and review every edit
-            inline.
-          </p>
-          <div class="actions">
-            <a class="primary" data-download href="/download/windows"
-              ><svg><use href="#windows" /></svg>Download for Windows</a
-            >
-            <a class="secondary" href="#workspace"
-              ><svg><use href="#code" /></svg>Explore the IDE</a
-            >
+        <div class="stage wrap">
+          <div class="universe" aria-hidden="true">
+            <div class="dust"></div>
+            <div class="orbits"><i></i><i></i><i></i><i></i> <b></b><b></b><b></b></div>
+            <div class="sculpture">
+              <img src="/assets/sculpture.png" alt="" width="1100" height="1100" fetchpriority="high" />
+              <canvas width="640" height="640"></canvas>
+            </div>
           </div>
-          <div class="meta" data-release>Windows x64 · Free download</div>
+          <div class="opening">
+            <button class="announcement" data-notes aria-haspopup="dialog">
+              <span class="pulse"></span><span data-news>What’s new in SXCLAW</span>
+              <svg><use href="#chevron" /></svg>
+            </button>
+            <h1 id="headline">Your code. <br /><em>Your AI.</em></h1>
+            <p>
+              A free AI code editor for Windows. Bring your own model, review edits inline and build for web,
+              desktop and Android.
+            </p>
+            <div class="actions">
+              <a class="primary" data-download href="/download/windows"
+                ><svg><use href="#windows" /></svg>Download for Windows</a
+              >
+              <a class="secondary" href="#workspace"
+                >Explore the IDE <svg><use href="#arrow" /></svg
+              ></a>
+            </div>
+            <div class="meta" data-release>Windows x64 · Free download</div>
+          </div>
         </div>
         <section id="workspace" class="demo wrap" aria-label="Interactive code review example">
           <div class="glass">
@@ -195,7 +202,7 @@ export function ProductCard({ product }: Props) {
         <div class="heading reveal">
           <div>
             <p class="kicker">Inside SXCLAW</p>
-            <h2>See the <em>workspace.</em></h2>
+            <h2>One editor.<br /><em>Three workspaces.</em></h2>
           </div>
           <p>
             Open a project folder and keep your files, build output and AI conversation in view as you work.
@@ -206,16 +213,23 @@ export function ProductCard({ product }: Props) {
             <button data-mode="review" aria-pressed="true">
               <svg><use href="#code" /></svg><span>Web &amp; scripts</span>
               <small
-                >Ask about a selection, compare suggestions line by line and keep the edits you want.</small
+                >Trace incoming calls, preview a rename across files and review suggested edits line by
+                line.</small
               >
             </button>
             <button data-mode="desktop" aria-pressed="false">
               <svg><use href="#screen" /></svg><span>Desktop apps</span>
-              <small>Work with C++ or C# solutions. Check your toolchain and run builds from the IDE.</small>
+              <small
+                >Work with C++ or C# solutions. Review your tools, run .NET Hot Reload or inspect C++ memory
+                and lock traces.</small
+              >
             </button>
             <button data-mode="mobile" aria-pressed="false">
               <svg><use href="#phone" /></svg><span>Android &amp; Flutter</span>
-              <small>Review SDK requirements and choose a compatible device or emulator for testing.</small>
+              <small
+                >Check Android SDK requirements, build an APK and inspect app performance on an
+                emulator.</small
+              >
             </button>
           </div>
           <figure>
@@ -328,6 +342,55 @@ export function ProductCard({ product }: Props) {
           </div>
         </div>
       </section>
+      <section id="patches" class="release-band" aria-labelledby="patch-heading">
+        <div class="wrap section split">
+          <div class="edition reveal">
+            <p class="kicker">Release notes</p>
+            <h2 id="patch-heading">What’s <em>new.</em></h2>
+            <p class="lead">
+              Already using SXCLAW? Open <strong>Settings → About</strong> and check for updates. Save your
+              work before installing.
+            </p>
+            <a class="text-link" href="#download"
+              >Get the latest version <svg><use href="#down" /></svg
+            ></a>
+          </div>
+          <div class="changelog">
+            <div class="version-row">
+              <h3 id="build-number">Windows x64</h3>
+              <span id="release-tag">Checking…</span>
+            </div>
+            <div id="changes"><p>Loading the latest release notes…</p></div>
+            <button class="text-link" data-notes aria-haspopup="dialog">
+              View release details <svg><use href="#arrow" /></svg>
+            </button>
+            <div class="archive">
+              <details>
+                <summary>v0.1.40 · Large projects</summary>
+                <p>
+                  Reuse the TypeScript language server across files. In large .NET solutions, project
+                  discovery reads metadata first and focused builds include the selected app and its
+                  dependencies.
+                </p>
+              </details>
+              <details>
+                <summary>v0.1.39 · Project repairs</summary>
+                <p>
+                  Review a project repair before applying it, run checks after an edit and inspect web
+                  previews at different screen sizes.
+                </p>
+              </details>
+              <details>
+                <summary>v0.1.38 · Computer Use</summary>
+                <p>
+                  Follow task progress, check results against the requested goal and resume supported
+                  workflows from saved work.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="wrap section split" id="questions">
         <div class="reveal">
           <p class="kicker">Before you install</p>
@@ -377,6 +440,14 @@ export function ProductCard({ product }: Props) {
             </p>
           </details>
           <details>
+            <summary>How do I install SXCLAW on Windows?</summary>
+            <p>
+              Download the x64 installer and save it to your PC. Review the version, file size and any Windows
+              security notice before running Setup. Open a folder after launch. Choose Continue offline for
+              local editing or sign in to use your account.
+            </p>
+          </details>
+          <details>
             <summary>How do I get the latest update?</summary>
             <p>
               Update-enabled versions check for releases on startup and periodically. Click the green Update
@@ -407,6 +478,14 @@ export function ProductCard({ product }: Props) {
               Release notes <svg><use href="#arrow" /></svg>
             </button>
           </div>
+          <details class="checksum" hidden>
+            <summary>Verify the download · SHA-256</summary>
+            <p>
+              Run <code>Get-FileHash</code> with the installer path in PowerShell. Compare the result with the
+              value below. A match checks the file contents. It does not verify the publisher’s identity.
+            </p>
+            <div><code id="digest"></code><button id="copy-digest" aria-live="polite">Copy</button></div>
+          </details>
         </div>
       </section>
     </main>
@@ -421,7 +500,7 @@ export function ProductCard({ product }: Props) {
       </button>
       <p class="kicker">Windows x64</p>
       <h2 id="release-title">Release notes</h2>
-      <div id="notes" aria-live="polite"></div>
+      <div id="notes" role="region" tabindex="0" aria-label="Patch notes" aria-live="polite"></div>
       <a class="primary" href="/download/windows" data-download
         ><svg><use href="#down" /></svg>Download for Windows</a
       >

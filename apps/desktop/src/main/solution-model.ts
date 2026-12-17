@@ -581,12 +581,14 @@ function readProjectMetadata(ctx: Context, model: MutableProject, root: XmlNode)
   const sourceSet = new Set<string>()
   const sourceLimitReached = (): boolean => model.sourceFiles.length >= LIMIT.sourceFilesPerProject || ctx.sources >= LIMIT.totalSourceFiles
   const sourceExtension = (path: string): boolean => kind === 'csharp' ? extname(path).toLowerCase() === '.cs' : CPP_EXTENSIONS.has(extname(path).toLowerCase())
-  const addSource = (path: string): void => {
+  // walkFiles already validated each implicit source, including every ancestor.
+  // No file is opened here. Explicit declarations still require the same checks.
+  const addSource = (path: string, origin: 'declared' | 'walk'): void => {
     if (sourceSet.has(key(path)) || removals.has(key(path))) return
     if (sourceLimitReached()) { note(notes, 'Source file result limit reached; source list is partial.'); return }
     if (!sourceExtension(path)) { note(notes, `Unsupported source/header extension: ${brief(path)}.`); return }
     try {
-      if (checkedPath(ctx, path, 'file') === null) { note(notes, `Missing declared source file: ${brief(path)}.`); return }
+      if (origin === 'declared' && checkedPath(ctx, path, 'file') === null) { note(notes, `Missing declared source file: ${brief(path)}.`); return }
       sourceSet.add(key(path))
       model.sourceFiles.push(path)
       ctx.sources += 1
@@ -614,13 +616,13 @@ function readProjectMetadata(ctx: Context, model: MutableProject, root: XmlNode)
         if (sourceLimitReached()) { note(notes, 'Source file result limit reached; source list is partial.'); break }
         try {
           const path = declaredPath(directory, value)
-          if (!excluded.has(key(path))) addSource(path)
+          if (!excluded.has(key(path))) addSource(path, 'declared')
         } catch (error) { note(notes, reason(error)) }
       }
     }
   } else if (kind === 'csharp' && sdk && !implicitDisabled) {
     note(notes, 'Sources use a bounded SDK-style **/*.cs approximation, excluding bin/obj/.git/node_modules/build/.sxclaw and dependency/output directories; imports and generated items are not evaluated.')
-    for (const path of walkFiles(ctx, directory, notes, sourceExtension, Math.min(LIMIT.sourceFilesPerProject, LIMIT.totalSourceFiles - ctx.sources))) addSource(path)
+    for (const path of walkFiles(ctx, directory, notes, sourceExtension, Math.min(LIMIT.sourceFilesPerProject, LIMIT.totalSourceFiles - ctx.sources))) addSource(path, 'walk')
   } else if (!explicitIncludes) {
     note(notes, kind === 'cpp' ? 'No explicit ClCompile/ClInclude source items; C++ sources are not guessed.' : 'No explicit Compile items and no enabled, recognized SDK default; C# sources are not guessed.')
   }

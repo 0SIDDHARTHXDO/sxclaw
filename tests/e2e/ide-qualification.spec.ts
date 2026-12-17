@@ -55,15 +55,26 @@ test('real TypeScript server returns overload hints and a local spelling repair'
       const opened = await page.evaluate(() => window.desktopApi.ide.openSession({filePath:'main.ts',serverId:'typescript-language-server'}))
       if (!opened.ok) throw Error(opened.error.message)
       const sessionId = opened.data.id
-      const signature = await page.evaluate(sessionId => window.desktopApi.ide.signature({sessionId,line:1,character:22}),sessionId)
-      expect(JSON.stringify(signature)).toContain('second: number')
-      await expect.poll(async () => {
-        const fixes = await page.evaluate(sessionId=>window.desktopApi.ide.fixes({sessionId,line:2,character:12}),sessionId)
-        return JSON.stringify(fixes)
-      },{timeout:20000}).toContain('"text":"sum"')
-      expect(await readFile(join(folder,'main.ts'),'utf8')).toBe(src)
+      try {
+        const start = Date.now()
+        const signature = await page.evaluate(sessionId => window.desktopApi.ide.signature({sessionId,line:1,character:22}),sessionId)
+        if (!signature.ok) throw Error(signature.error.message)
+        expect(JSON.stringify(signature.data)).toContain('second: number')
+        console.log('First TypeScript signature returned in', Date.now() - start, 'ms')
+        await expect.poll(async () => {
+          const fixes = await page.evaluate(sessionId=>window.desktopApi.ide.fixes({sessionId,line:2,character:12}),sessionId)
+          return JSON.stringify(fixes)
+        },{timeout:20000}).toContain('"text":"sum"')
+        expect(await readFile(join(folder,'main.ts'),'utf8')).toBe(src)
+      } finally {
+        const closed = await page.evaluate(sessionId => window.desktopApi.ide.closeSession({sessionId}), sessionId)
+        if (!closed.ok) throw Error(closed.error.message)
+      }
     } finally { await closeApp(running) }
-  } finally { await rm(folder,{recursive:true,force:true,maxRetries:5}) }
+  } finally {
+    // Windows can retain handles briefly after the server exits, as with the Electron profile.
+    await rm(folder,{recursive:true,force:true,maxRetries:20,retryDelay:100})
+  }
 })
 
 test('assemble Kotlin project from packaged desktop API', async () => {

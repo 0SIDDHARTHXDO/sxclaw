@@ -68,11 +68,25 @@ test('inspect an installed XML layout, then inspect and operate its Compose prev
       await expect(panel.locator('article').first()).toContainText(/mAh over .* on battery/u,{timeout:50_000})
       await panel.screenshot({path:info.outputPath('battery.png')})
       if (powerLab) {
+        const trends = profile.getByRole('region',{name:'Performance trends'})
+        await expect(trends).toContainText('2 / 24 samples')
+        await expect(trends).toContainText('Java heap growth first')
+        await trends.screenshot({path:info.outputPath('trends.png')})
         const loaded = await counters()
         console.log('PowerLab idle and loaded',JSON.stringify({idle,loaded}))
         await profile.screenshot({path:info.outputPath('load.png')})
         expect(parseFloat(loaded[1]!)).toBeGreaterThan(parseFloat(idle[1]!)+8)
         expect(parseFloat(loaded[0]!)).toBeGreaterThan(parseFloat(idle[0]!))
+        if (!comparison) {
+          await profile.getByRole('button',{name:'Record 6 samples'}).click()
+          await expect(trends).toContainText('8 / 24 samples',{timeout:95000})
+          await trends.screenshot({path:info.outputPath('series.png')})
+          await profile.getByRole('button',{name:'Record 6 samples'}).click()
+          await profile.getByRole('button',{name:'Stop sampling'}).click()
+          await expect(trends).toContainText('9 / 24 samples',{timeout:30000})
+          await trends.getByRole('button',{name:'Clear history'}).click()
+          await expect(trends).toHaveCount(0)
+        }
       }
       await panel.getByRole('button',{name:'Clear baseline'}).click()
       await expect(panel.getByRole('button',{name:'Set baseline'})).toBeVisible()
@@ -119,6 +133,11 @@ test('inspect an installed XML layout, then inspect and operate its Compose prev
       await expect(profile).toContainText('2 of 2 measured',{timeout:45_000})
       await expect(profile.locator('tbody tr').first()).not.toContainText('—')
       await expect(profile.locator('tbody tr').nth(1)).not.toContainText('—')
+      const pairTrends=profile.getByRole('region',{name:'Performance trends'})
+      await expect(pairTrends.locator('article')).toHaveCount(2)
+      await profile.getByRole('button',{name:'Measure again'}).click()
+      await expect(pairTrends.locator('article').filter({hasText:'2 / 24 samples'})).toHaveCount(2,{timeout:45_000})
+      await pairTrends.screenshot({path:info.outputPath('paired-trends.png')})
       await profile.screenshot({path:info.outputPath('performance.png')})
       await profile.getByRole('button',{name:'Close'}).click()
     }
@@ -161,6 +180,10 @@ test('inspect an installed XML layout, then inspect and operate its Compose prev
         await expect(profile.getByRole('alert')).toContainText(comparison)
         await expect(profile.locator('tbody tr').nth(1).locator('td').first()).not.toHaveText('—')
         await expect(profile.locator('tbody tr').nth(1).locator('td').last()).toHaveText('—')
+        const history=profile.getByRole('region',{name:'Performance trends'})
+        await expect(history.locator('article')).toHaveCount(1)
+        await expect(history).toContainText('1 / 24 samples')
+        await expect(history).toContainText(serial!)
         await profile.screenshot({path:info.outputPath('isolation.png')})
       }
     }

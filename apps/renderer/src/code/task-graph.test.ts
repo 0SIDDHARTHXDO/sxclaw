@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CodeTask } from '@openassist/shared-contracts'
-import { dependencyCount, shellCommandsForTask } from './task-graph'
+import { dependencyCount, shellCommandsForTask, taskSummaryIndex } from './task-graph'
 
 const task = (overrides: Partial<CodeTask> & Pick<CodeTask, 'id' | 'label'>): CodeTask => ({
   argv: ['node'],
@@ -31,4 +31,18 @@ describe('task-graph', () => {
     expect(dependencyCount('a', tasks)).toBe(1)
     expect(shellCommandsForTask('a', tasks)).toEqual([])
   })
+})
+
+it('orders shared prerequisites once across 512 task summaries', () => {
+  const tasks = Array.from({ length: 512 }, (_, i) =>
+    task({
+      id: String(i),
+      label: String(i),
+      ...(i === 0 ? { shell: true, shellCommand: 'echo prepare' } : { dependsOn: i === 1 ? ['0'] : ['0', '1'] })
+    })
+  )
+  const index = taskSummaryIndex(tasks)
+  expect(index.size).toBe(512)
+  expect(index.get('511')?.ordered.map((t) => t.id)).toEqual(['0', '1', '511'])
+  expect(index.get('511')?.commands).toEqual([{ taskId: '0', label: '0', command: 'echo prepare' }])
 })

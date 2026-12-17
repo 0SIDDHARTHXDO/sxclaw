@@ -1,3 +1,4 @@
+import {AllocationAnalysis} from './PerformanceAnalysis'
 import {useEffect,useMemo,useState} from 'react'
 import type {editor} from 'monaco-editor'
 
@@ -17,7 +18,7 @@ export function allocationReport(source:string){
       if(!safe(total))throw Error()
       return {id:i+1,size,start,end,age:(end===-1?at:end)-start}
     })
-    return {name,count,total,retained,rows,limited:limited===true}
+    return {name,at,count,total,retained,rows,limited:limited===true}
   }catch{return null}
 }
 const number=(n:number)=>n.toLocaleString()
@@ -48,6 +49,7 @@ export function AllocationView({model}:{model:editor.ITextModel}){
       <button disabled={(page+1)*100>=rows.length} onClick={()=>go(page+1)}>Next</button>
     </header>
     <p>{number(data.retained)} bytes live in {number(data.count)} blocks · {number(data.total)} bytes allocated · {number(rows.length)} matching blocks</p>
+    <AllocationAnalysis rows={data.rows} at={data.at} key={data.name+data.at}/>
     {data.limited&&<p role="alert">Only the first 30,000 allocations were tracked.</p>}
     <table><thead><tr><th>Block</th><th>Bytes</th><th>Allocated (ns)</th><th>Released (ns)</th><th>Lifetime (ns)</th></tr></thead>
       <tbody>{rows.slice(page*100,page*100+100).map(r=><tr key={r.id}><td>#{r.id}</td><td>{number(r.size)}</td><td>{number(r.start)}</td><td>{r.end===-1?'Live':number(r.end)}</td><td>{number(r.age)}</td></tr>)}</tbody>

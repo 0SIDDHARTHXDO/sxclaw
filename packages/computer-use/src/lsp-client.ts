@@ -14,6 +14,7 @@ export interface LspPosition {
 }
 
 export interface LspLocation {
+  readonly symbol?: string
   readonly uri: string
   readonly line: number
   readonly character: number
@@ -320,6 +321,38 @@ export class LspClient {
     return result.contents?.value ?? null
   }
 
+  async navigate(
+    kind: 'implementation' | 'typeDefinition' | 'declaration' | 'incomingCalls' | 'outgoingCalls',
+    uri: string, position: LspPosition, options: LspRequestOptions = {}
+  ): Promise<readonly LspLocation[]> {
+    const calls = kind === 'incomingCalls' || kind === 'outgoingCalls'
+    const provider = calls ? 'callHierarchyProvider' : kind + 'Provider'
+    if (!this.capabilities[provider]) return []
+    const params = { textDocument: { uri }, position }
+    if (!calls) return normalizeLocations(await this.request('textDocument/' + kind, params, options))
+    const items = await this.request('textDocument/prepareCallHierarchy', params, options)
+    if (!Array.isArray(items)) return []
+    // Server-specific item data stays on this connection. A declaration may
+    // have multiple overloads. Keep one result per distinct target.
+    const targets = new Map<string, LspLocation>()
+    if (items.length > 8) throw new Error('Select a more specific overload to inspect its calls.')
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || options.signal?.aborted) continue
+      const edges = await this.request('callHierarchy/' + kind, { item }, options)
+      if (!Array.isArray(edges)) continue
+      for (const edge of edges) {
+        const target = kind === 'incomingCalls' ? edge?.from : edge?.to
+        if (!target) continue
+        const [loc] = normalizeLocations({uri:target.uri, range:target.selectionRange ?? target.range})
+        if (!loc) continue
+        const symbol = typeof target.name === 'string' ? target.name.slice(0,256) : undefined
+        targets.set(JSON.stringify(loc), symbol ? {...loc, symbol} : loc)
+        if (targets.size > 8192) throw new Error('Too many call targets. Narrow the workspace.')
+      }
+    }
+    return [...targets.values()]
+  }
+
   async definition(uri: string, position: LspPosition, options: LspRequestOptions = {}): Promise<readonly LspLocation[]> {
     this.#requireFeature('definition', 'go to definition')
     const result = await this.request('textDocument/definition', { textDocument: { uri }, position }, options)
@@ -467,12 +500,12 @@ function normalizeLocations(result: unknown): readonly LspLocation[] {
   const list = Array.isArray(result) ? result : result !== null && result !== undefined ? [result] : []
   return list.flatMap((item) => {
     if (item === null || typeof item !== 'object') return []
-    const location = item as { readonly uri?: string; readonly range?: { readonly start?: { readonly line?: number; readonly character?: number } } }
-    if (typeof location.uri !== 'string') return []
-    return [{
-      uri: location.uri,
-      line: location.range?.start?.line ?? 0,
-      character: location.range?.start?.character ?? 0
-    }]
+    type Range = { start?: { line?: number; character?: number } }
+    const loc = item as {uri?: string; targetUri?: string; range?: Range; targetSelectionRange?: Range; targetRange?: Range}
+    const uri = loc.uri ?? loc.targetUri
+    const point = (loc.range ?? loc.targetSelectionRange ?? loc.targetRange)?.start
+    if (typeof uri !== 'string' || !point || !Number.isSafeInteger(point.line) || !Number.isSafeInteger(point.character) ||
+      point.line! < 0 || point.character! < 0) return []
+    return [{uri, line:point.line!, character:point.character!}]
   })
 }

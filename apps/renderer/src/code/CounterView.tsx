@@ -1,3 +1,4 @@
+import {CounterAnalysis} from './PerformanceAnalysis'
 import { useEffect,useMemo,useState } from 'react'
 import type {editor} from 'monaco-editor'
 import {counterSession,type Series} from './runtime-counters'
@@ -38,6 +39,7 @@ export function CounterView({model}:{model:editor.ITextModel}){
     </header>
     {result.limited && <p role="status">Capture limit reached. Later samples were omitted.</p>}
     {current?<Chart series={current}/>:<p>No counters match your search.</p>}
+    <CounterAnalysis rows={result.series} select={key=>{filter('');select(key)}} />
     <table>
       <thead><tr><th>Counter</th><th>Last</th><th>Peak</th><th>Samples</th></tr></thead>
       <tbody>{rows.slice(0,250).map(row=><tr key={row.key}>

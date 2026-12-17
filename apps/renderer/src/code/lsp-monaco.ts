@@ -112,7 +112,22 @@ export function registerLspProviders(api: MonacoApi, bridge: LspBridge): MonacoN
     }
   }
 
+  const navigate = (navigation: 'implementation' | 'typeDefinition' | 'declaration') =>
+    async (model: MonacoNamespace.editor.ITextModel, position: MonacoNamespace.Position, token: MonacoNamespace.CancellationToken) => {
+      const version = model.getVersionId()
+      return runQuery(model, token, async (sessionId, requestId) => {
+        const result = await window.desktopApi.ide.definition({
+          sessionId, requestId, navigation, line:position.lineNumber - 1, character:position.column - 1
+        })
+        if (!result.ok || model.isDisposed() || model.getVersionId() !== version) return null
+        return toMonacoLocations(monaco, api, result.data.locations.filter(loc => loc.file !== null))
+      })
+    }
+
   const disposables: MonacoNamespace.IDisposable[] = [
+    monaco.languages.registerImplementationProvider(selector, {provideImplementation:navigate('implementation')}),
+    monaco.languages.registerTypeDefinitionProvider(selector, {provideTypeDefinition:navigate('typeDefinition')}),
+    monaco.languages.registerDeclarationProvider(selector, {provideDeclaration:navigate('declaration')}),
     monaco.languages.registerSignatureHelpProvider(selector, {
       signatureHelpTriggerCharacters: ['(', ','],
       signatureHelpRetriggerCharacters: [','],

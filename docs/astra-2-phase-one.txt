@@ -1,0 +1,137 @@
+SXCLAW   /   PHASE 1   /   LOCAL ENGINEERING REPORT
+Windows x64   •   17 December 2026
+
+What changed
+------------
+The Tasks panel can execute ordered builds across existing Cargo, CMake, .NET,
+Python and Go projects. It shows the commands and working directories before
+approval, including CMake configure and .NET restore. A failed prerequisite
+stops the sequence. Arbitrary executable and shell fields are rejected.
+Builds still need installed toolchains and trusted project code.
+
+Hot Reload launches dotnet watch for detected SDK-style C# applications. The
+Stop action remains available while filtering tasks. Unsupported changes can
+trigger an SDK restart. The default watch limit is four hours.
+
+Monaco uses the project language server for implementation, type definition,
+declaration, incoming calls and outgoing calls. The call list is searchable,
+paged and cancellable. These actions depend on server support.
+
+Large workspace work includes a reusable task dependency index, single-pass
+validation of SDK source paths and a bounded startup allowance for TypeScript.
+The startup allowance preserves cancellation and the usual warm query timeout.
+
+Reproducible workloads
+----------------------
+OrderLab    406 source files   •   200 orders   •   100 regions
+The generated Rust and C++ libraries feed the C# program through an explicit
+native interface. A Python oracle verified 2,011,613. A second build kept the
+Rust library timestamp unchanged. A managed method edit produced 2,011,650
+in the same process. A separate desktop edit added 50 instead of 37.
+A deliberate Rust compile error stopped the remaining sequence. The desktop
+Cancel action did not start Cargo. The Stop action terminated the watcher.
+
+TypeScript    1,000 distinct callers   •   1,000-file project refactor
+The desktop test found dispatch999, opened its file, then followed the outgoing
+call back to greet. Rename preview plus apply took 11,155 ms and undo took
+9,259 ms in a separate workload. A project move covered 1,000 files with
+1,999 edits. Preparation took 4,112 ms and application took 5,501 ms.
+The warehouse audit maintained 654,208 units from 98,304 unique movements
+across 256 depots, including rename and undo checks.
+
+C#    102 projects
+The full run produced 5050. A missing symbol in Lib99 stopped the build. After
+repair, the output became 5051 and the untouched Lib0 DLL retained its original
+timestamp. Restore took 22,739 ms, the first build 53,157 ms, and the repaired
+incremental build 16,388 ms. Times include task launch, detection and polling.
+They reflect one run on this PC and include normal machine load.
+
+Focused build used just the application and its referenced projects. Output
+changed from 6 to 9 after an edit. Unreferenced Lib99 was absent after both
+builds. First focused build took 10,660 ms, then 6,256 ms.
+
+Checking and reproducing
+------------------------
+Windows host with Node 26.13.0, TypeScript 5.9.3, typescript-language-server
+5.3.0, .NET SDK 11.0.101 targeting net10.0, CMake 4.4.4, Cargo 1.100.1 and
+Python 3.15.2. Desktop automation used isolated offline profiles. Test data was
+generated locally. See examples/phase1/README.md to reproduce the pricing lab.
+
+npm run build                                  PASS   Local production bundles
+Vitest regression run                          PASS   225 in nine test files
+Targeted tests incl. path check on refresh     PASS   85 overlapping checks
+Separate compiler-plan.real.test.ts            PASS   Real native build + watch
+Desktop test results were recorded in stages. The first broad run passed 10/11.
+Quick-fix cleanup initially encountered a Windows directory lock. An isolated
+run hit an 8 s timeout on the first signature request. The revised test closes
+the session explicitly and retries temporary cleanup for bounded time. The
+product allows cold TypeScript projects up to 30 s from session creation,
+until diagnostics arrive. The final run produced the first signature in
+2,512 ms, found the spelling repair, left the document untouched and closed.
+Both concurrent hierarchy requests saw 3,072 C# files and then 3,073 on refresh.
+
+Fresh production build                         PASS   11/11 desktop scenarios
+After a focused 5/5 rerun, all eleven workflows passed together on one final
+bundle. These include the original failing test. The demo executable was
+also built separately and checked with the Python verifier. Automated desktop
+checks used the local production Electron build. No packaged installer was tested.
+
+Performance
+-----------
+Full C# solution worker scan, 102 projects with 40 C# files each. Seven fresh
+worker launches checked each project and a changed framework declaration.
+The pre-change worker was run first. Times include worker startup and transfer.
+
+Prior worker   3505 3374 3388 3320 3384 3537 3368   median 3384 ms
+New worker     1973 2004 1995 1948 1940 1932 1970   median 1970 ms
+
+The observed median fell 41.8%. The new worker avoids repeating path validation
+for each already checked implicit source. Explicit declarations are checked
+individually. Link, removal, workspace-boundary and refresh checks passed.
+
+An isolated JavaScript benchmark of dependency counts and shell summaries
+for 512 tasks, grouped into 128 short chains, produced identical results.
+Medians after 3 warm-ups and 11 timed runs were 31.095 ms for per-row map
+construction from 539657ae1 and 0.215 ms for a single index. This excludes DOM
+rendering, process launches, project scanning and network requests.
+
+Reproduction from the checkout root in PowerShell
+------------------------------------------------
+npm.cmd run build
+node scripts/astra-bench/solution-scan.mjs --large
+node scripts/astra-bench/task-summary.mjs
+
+$env:SXCLAW_QUOTE_LAB='1'
+$env:SXCLAW_TEST_WINFORMS_DOTNET=(Get-Command dotnet).Source
+$env:SXCLAW_TEST_LARGE_SOLUTION='1'
+$env:SXCLAW_LARGE_REFACTOR='1'
+$env:SXCLAW_LARGE_RENAME='1'
+$env:SXCLAW_E2E_LSP_FIXTURE=(Resolve-Path .local/qa-lsp-phase1).Path
+$env:SXCLAW_TEST_NATIVE='1'
+$env:SXCLAW_TEST_ANALYSIS='1'
+$env:SXCLAW_TEST_EVALUATION='1'
+
+node node_modules/vitest/vitest.mjs run --maxWorkers=1 apps/desktop/src/main/compiler-plan.real.test.ts
+node node_modules/vitest/vitest.mjs run --maxWorkers=1 apps/desktop/src/main/code-task-service.test.ts apps/desktop/src/main/code-task-orchestration.test.ts apps/desktop/src/main/ide-service.real-lsp.test.ts apps/desktop/src/main/ide-service.test.ts packages/computer-use/src/lsp-client.test.ts apps/renderer/src/code/task-graph.test.ts apps/desktop/src/main/compiler-plan.test.ts apps/desktop/src/main/solution-model.test.ts packages/shared-contracts/src/code-tasks.test.ts
+node node_modules/playwright/cli.js test -c scripts/astra-bench/bench.config.ts phase-one.spec.ts ide-qualification.spec.ts solution-scale.spec.ts project-refactor.spec.ts lsp-features.spec.ts -g 'phase one|background solution indexing|real TypeScript server|TypeScript refactor|102-project|project refactoring|project move|Warehouse Audit|real server:' --output=.local/astra2/repeat-ui
+
+Use scripts/astra-bench/README.md for the TypeScript fixture setup. Run the
+build before tests. Rebuilding task-job.exe while a managed child owns it
+caused a Windows file lock on an earlier attempt. The sequential build passed.
+
+Scope and limitations
+---------------------
+The test projects are generated workloads compiled by actual toolchains.
+Follow-up verification on 17 December 2026 used Go 1.27.5 windows/amd64.
+The desktop built a Go and Python plan, ran go test and main.go across 128
+region packages and verified 1,048,576 records with a total of 3,445,204,032.
+After a deliberate build failure in region89, the repaired build passed.
+See tests/e2e/phase-one.spec.ts with SXCLAW_TEST_GO=1.
+Live reload was verified for a supported C# method
+body change. Native library replacement still needs a rebuild. This is local
+Phase 1 work. No publishing, installation, release signing, version bump or
+competitive ranking took place.
+
+An initial quick-fix test left its isolated ts-quickfix-0HWHkY temporary folder
+behind. Automatic approval review blocked a separate recursive cleanup attempt.
+The subsequent test closed the server and cleaned up its own folder correctly.

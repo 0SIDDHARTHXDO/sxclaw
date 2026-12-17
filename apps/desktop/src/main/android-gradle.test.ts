@@ -239,3 +239,25 @@ describe('typed Android Gradle planning (never launches a process)', () => {
     expect((await planAndroidGradleExecution(absentTools.input)).blockers.some((b) => b.code === 'E-ANDROID-BUILD-TOOLS')).toBe(true)
   })
 })
+
+it('checks a supported literal Build Tools pin, including its exact repair package', async () => {
+  const {cwd,input}=fixture({version:'8.9',agp:'8.7.3'})
+  const script=join(cwd,'app/build.gradle.kts')
+  const pin=(line:string)=>file(script,`plugins { id("com.android.application") version "8.7.3" }
+android {
+    compileSdk = 35
+    ${line}
+}`)
+  pin('/* buildToolsVersion = "35.0.0" */')
+  expect((await planAndroidGradleExecution(input)).missingSdkPackages).toEqual([])
+  pin('buildToolsVersion = "34.0.0"')
+  expect((await planAndroidGradleExecution(input)).blockers.filter(b=>b.code.includes('BUILD-TOOLS'))).toEqual([])
+  pin('buildToolsVersion = "35.0.0"')
+  expect((await planAndroidGradleExecution(input)).missingSdkPackages).toEqual(['build-tools;35.0.0'])
+  for(const bad of ['some.buildToolsVersion = "35.0.0"', 'buildToolsVersion = tools', 'buildToolsVersion = "30.0.3"', 'buildToolsVersion = "34.0.0" + suffix','buildToolsVersion = "35.0.0"\n    buildToolsVersion = "34.0.0"']){
+    pin(bad)
+    const plan=await planAndroidGradleExecution(input)
+    expect(plan.blockers.some(b=>b.code==='E-ANDROID-BUILD-TOOLS-UNRESOLVED')).toBe(true)
+    expect(plan.missingSdkPackages).toEqual([])
+  }
+})

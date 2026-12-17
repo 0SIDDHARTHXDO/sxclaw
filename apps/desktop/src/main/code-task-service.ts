@@ -1,4 +1,5 @@
 /** Real manifest-detected tasks, managed child processes and bounded output. */
+import { detectCompilerPlan } from './compiler-plan'
 import { findNativeAnalysisTools, analysisTasks } from './native-analysis'
 import { startControl, type LiveControl } from './live-controls'
 import { prepareCapture } from './control-capture'
@@ -271,6 +272,29 @@ function resolveFrameworkCsc(): string | null {
 function isProgramFile(path: string): boolean {
   try { return statSync(path, { throwIfNoEntry: false })?.isFile() === true }
   catch { return false }
+}
+
+// A Windows LLDB installation can contain an ABI-incompatible copy of
+// libwinpthread. When CMake and g++ are supplied together, keep the toolchain
+// runtime ahead of that debugger for the profile child only. Never add a
+// directory from the project, its CMake cache or an unverified search path.
+export function nativeProfileEnvironment(env: Record<string,string>): Record<string,string> {
+  if (process.platform !== 'win32') return env
+  const compiler = resolveExecutableOnPath('g++', env)
+  const cmake = resolveExecutableOnPath('cmake', env)
+  if (!compiler || !cmake || !isAbsolute(compiler) || !isAbsolute(cmake)) return env
+  const bin = dirname(compiler)
+  if (bin.toLowerCase() !== dirname(cmake).toLowerCase() || !isProgramFile(join(bin, 'libwinpthread-1.dll'))) return env
+  const folders = (env.PATH ?? env.Path ?? '').split(';')
+  const index = folders.findIndex(path => isAbsolute(path) && resolve(path).toLowerCase() === bin.toLowerCase())
+  if (index <= 0) return env
+  const conflicting = (path: string): boolean => isAbsolute(path) &&
+    isProgramFile(join(path, 'lldb-dap.exe')) && isProgramFile(join(path, 'libwinpthread-1.dll'))
+  const earlier = folders.slice(0, index)
+  const move = earlier.filter(conflicting)
+  if (move.length === 0) return env
+  const updated = [...earlier.filter(path => !move.includes(path)), folders[index], ...move, ...folders.slice(index+1)].join(';')
+  return {...env, ...(env.PATH !== undefined ? {PATH:updated} : {}), ...(env.Path !== undefined ? {Path:updated} : {})}
 }
 
 /** Resolve a bare executable against the composed environment's PATH (Windows PATHEXT). */
@@ -618,7 +642,9 @@ export class CodeTaskService {
     if (existsSync(join(root, 'go.mod'))) {
       tasks.push(
         { id: 'go:build', label: 'go build', argv: ['go', 'build', './...'], commandPreview: 'go build ./...', source: 'go' },
-        { id: 'go:test', label: 'go test', argv: ['go', 'test', './...'], commandPreview: 'go test ./...', source: 'go' }
+        { id: 'go:test', label: 'go test', argv: ['go', 'test', './...'], commandPreview: 'go test ./...', source: 'go' },
+        { id: 'go:vet', label: 'Go: inspect code (vet)', argv: ['go', 'vet', './...'], commandPreview: 'go vet ./...', source: 'go' },
+        { id: 'go:race', label: 'Go: test for data races', argv: ['go', 'test', '-race', '-count=1', './...'], commandPreview: 'go test -race -count=1 ./...', source: 'go' }
       )
     }
     // ── Project-system tasks (adaptive IDE, monorepo-aware) ────────────────
@@ -803,6 +829,10 @@ export class CodeTaskService {
           } catch { /* Invalid nested manifest does not create tasks. */ }
         }
 
+        if (project.kind === 'python' && (await lstat(join(root, project.root, 'main.py')).catch(() => null))?.isFile()) {
+          tasks.push(withCwd({ id: 'python:check' + suffix, label: 'Compile Python · main.py',
+            argv: ['python', '-I', '-m', 'py_compile', 'main.py'], commandPreview: 'python -I -m py_compile main.py', source: 'python' }))
+        }
         if (project.kind === 'python' && project.root.length > 0) {
           tasks.push(withCwd({
             id: `pytest:test${suffix}`.slice(0, 120),
@@ -898,9 +928,18 @@ export class CodeTaskService {
           const solutionOnly = solutionsHere.size > 0 &&
             !projectsHere.some(name => /\.(?:cs|fs|vb)proj$/iu.test(name))
           const runTasks: CodeTask[] = []
+          const offerWatch = (path: string) => {
+            const key = createHash('sha256').update(inProject(project.root, path.slice(2))).digest('hex').slice(0,16)
+            const taskId = 'dotnet:watch:' + key
+            if (path.length > 300 || tasks.some(t => t.id === taskId) || runTasks.some(t => t.id === taskId)) return
+            const argv = ['dotnet','watch','--non-interactive','--project',path,'run']
+            runTasks.push(withCwd({id:taskId, label:('Hot Reload · '+path.slice(2)).slice(0,120), source:'dotnet',
+              argv, commandPreview:argv.map(arg => arg.includes(' ') ? JSON.stringify(arg) : arg).join(' '), network:true}))
+          }
           if (solutionOnly) {
             const prefix = project.root ? project.root + '/' : ''
             const startup = new Set<string>()
+            const managedExecutables = new Set<string>()
             try {
               for (const solution of await solutions()) {
                 if (!solutionsHere.has(solution.path)) continue
@@ -910,12 +949,16 @@ export class CodeTaskService {
                   const path = './' + entry.path.slice(prefix.length)
                   if (path.length <= 360 && !path.split('/').includes('..')) {
                     startup.add(path)
-                    if (entry.projectSdk) offerPublish(path.slice(2), entry.frameworks)
+                    if (entry.projectSdk) {
+                      managedExecutables.add(path)
+                      offerPublish(path.slice(2), entry.frameworks)
+                    }
                   }
                 }
               }
             } catch { /* An unreadable solution cannot provide a safe startup target. */ }
             for (const path of startup) {
+              if (managedExecutables.has(path)) offerWatch(path)
               // Keep the whole solution build available. This target asks MSBuild
               // for the transitive project references of just one executable.
               const appId = createHash('sha256').update(inProject(project.root,path.slice(2))).digest('hex').slice(0,16)
@@ -938,12 +981,17 @@ export class CodeTaskService {
           for (const target of projectsHere) {
             const id = createHash('sha256').update(inProject(project.root, target)).digest('hex').slice(0, 16)
             if (/\.csproj$/iu.test(target)) {
+              const watchFile = join(directory, target)
+              const watchInfo = await lstat(watchFile).catch(() => null)
+              const watchXml = watchInfo?.isFile() && watchInfo.size <= 512000
+                ? (await readFile(watchFile, 'utf8').catch(() => '')).replace(/<!--[\s\S]*?-->/gu, '') : ''
+              if (/<Project\s[^>]*Sdk\s*=/iu.test(watchXml) &&
+                (/<OutputType>\s*(Win)?Exe\s*<\/OutputType>/iu.test(watchXml) || /Sdk\s*=\s*["']Microsoft\.NET\.Sdk\.Web["']/iu.test(watchXml))) {
+                offerWatch('./' + target)
+              }
               if(process.platform==='win32' && process.arch==='x64' && /^[\w .-]+\.csproj$/iu.test(target)){
-                const projectFile=join(directory,target)
-                const info=await lstat(projectFile).catch(()=>undefined)
-                if(info?.isFile() && info.size<=512000){
-                  const source=await readFile(projectFile,'utf8').catch(()=>'')
-                  const projectXml=source.replace(/<!--[\s\S]*?-->/gu,'')
+                if(watchXml){
+                  const projectXml=watchXml
                   if(/<Project\s[^>]*Sdk\s*=/iu.test(projectXml)){
                     // Only reviewed package IDs and versions may become task arguments.
                     const catalog=[
@@ -971,7 +1019,7 @@ export class CodeTaskService {
                         argv,commandPreview:argv.map(a=>a.includes(' ')?JSON.stringify(a):a).join(' ').slice(0,400),source:'dotnet',network:true}))
                     }
                   }
-                  if(/<OutputType>\s*Exe\s*<\/OutputType>/iu.test(source) && !/<Use(?:WPF|WindowsForms)>\s*true/iu.test(source)){
+                  if(/<OutputType>\s*Exe\s*<\/OutputType>/iu.test(projectXml) && !/<Use(?:WPF|WindowsForms)>\s*true/iu.test(projectXml)){
                     const output='./bin/SXCLAW-AOT/'+target.slice(0,-7)
                     const argv=['dotnet','publish','./'+target,'-c','Debug','-r','win-x64','-p:PublishAot=true','-p:DebugSymbols=true','-o',output]
                     runTasks.push(withCwd({id:'dotnet:aot:'+id,label:('Publish NativeAOT Debug · '+target).slice(0,120),
@@ -1062,7 +1110,9 @@ export class CodeTaskService {
           tasks.push(
             withCwd({ id: `go:download${suffix}`.slice(0, 120), label: 'go mod download', argv: ['go', 'mod', 'download'], commandPreview: 'go mod download', source: 'go', network: true }),
             withCwd({ id: `go:build${suffix}`.slice(0, 120), label: 'go build', argv: ['go', 'build', './...'], commandPreview: 'go build ./...', source: 'go' }),
-            withCwd({ id: `go:test${suffix}`.slice(0, 120), label: 'go test', argv: ['go', 'test', './...'], commandPreview: 'go test ./...', source: 'go' })
+            withCwd({ id: `go:test${suffix}`.slice(0, 120), label: 'go test', argv: ['go', 'test', './...'], commandPreview: 'go test ./...', source: 'go' }),
+            withCwd({ id: `go:vet${suffix}`.slice(0, 120), label: 'Go: inspect code (vet)', argv: ['go', 'vet', './...'], commandPreview: 'go vet ./...', source: 'go' }),
+            withCwd({ id: `go:race${suffix}`.slice(0, 120), label: 'Go: test for data races', argv: ['go', 'test', '-race', '-count=1', './...'], commandPreview: 'go test -race -count=1 ./...', source: 'go' })
           )
         }
 
@@ -1192,6 +1242,7 @@ export class CodeTaskService {
         tasks.push(item)
       }
     } catch { /* Detection failure never invents tasks. */ }
+    await detectCompilerPlan(root, tasks, notes)
     // A filesystem watcher can start a second scan between a build and its
     // preview request. Return the latest *completed* snapshot in this workspace.
     // An older scan may never overwrite a newer completed scan.
@@ -1303,6 +1354,9 @@ export class CodeTaskService {
     if (options.reviewedGraph && options.reviewedGraph.some(item => JSON.stringify(graph.get(item.id)) !== JSON.stringify(item))) {
       throw new CodeTaskError('E-TASK-CHANGED', 'A dependency changed since approval. Review the new task graph.')
     }
+    if (graph.get(rootTaskId)?.network && !options.allowNetwork) {
+      throw new CodeTaskError('E-TASK-NETWORK-CONSENT', 'Approve network access before starting this task and its prerequisites.')
+    }
     const started = new Map<string, Promise<GraphNodeResult>>()
     const backgrounds = new Set<string>()
     /** Read through a call so TypeScript does not treat an earlier check as final. */
@@ -1319,7 +1373,11 @@ export class CodeTaskService {
         const dependencyIds = task.dependsOn ?? []
         const dependencyResults: GraphNodeResult[] = []
         if (task.dependsOrder === 'sequence') {
-          for (const dependency of dependencyIds) dependencyResults.push(await runNode(dependency))
+          for (const dependency of dependencyIds) {
+            const result = await runNode(dependency)
+            dependencyResults.push(result)
+            if (!result.readiness?.ready && result.completion?.run.state !== 'passed') break
+          }
         } else {
           dependencyResults.push(...await Promise.all(dependencyIds.map(async (dependency) => await runNode(dependency))))
         }
@@ -1334,6 +1392,9 @@ export class CodeTaskService {
           )
         }
 
+        if (root !== this.#options.getWorkspaceRoot()) {
+          throw new CodeTaskError('E-TASK-WORKSPACE-CHANGED', 'Workspace switched during the build. Detect tasks again.')
+        }
         if (task.isBackground === true) {
           const marker = this.#vscodeTaskMeta.get(task.id)?.readinessMarker ?? null
           if (marker === null) {
@@ -2136,6 +2197,21 @@ export class CodeTaskService {
       if (key.toUpperCase().startsWith('SXCLAW_TOOL_EXECUTABLE_') && envOverrides[key] !== selectedEnvironment[key]) throw new CodeTaskError('E-TASK-TOOLCHAIN-OVERRIDE', 'A build profile cannot change the selected toolchain executable.')
     }
     let env = sanitiseEnv({ ...selectedEnvironment, ...envOverrides })
+    if (task.source === 'cmake' && /^cmake:(profile|replay)(?:@|$)/u.test(task.id)) {
+      env = nativeProfileEnvironment(env)
+    }
+    if (task.source === 'go' && /^go:race(?:@|$)/u.test(task.id)) {
+      if (extraArgs.length) throw new CodeTaskError('E-GO-RACE-ARGS', 'Run the detected race test without extra arguments.')
+      if (process.platform === 'win32' && !env.CC && !resolveExecutableOnPath('gcc', env)) {
+        throw new CodeTaskError('E-GO-RACE-CGO','Go race tests on Windows need a compatible C compiler. Select a recent MinGW-w64 GCC toolchain in Project setup and refresh Tasks.')
+      }
+      env.CGO_ENABLED = '1'
+    }
+    if (task.id.startsWith('dotnet:watch:')) {
+      if (extraArgs.length) throw new CodeTaskError('E-WATCH-ARGS', 'Hot Reload uses the detected project arguments.')
+      env.DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER = '1'
+      env.DOTNET_WATCH_SUPPRESS_EMOJIS = '1'
+    }
     let argv = [...task.argv, ...extraArgs]
     if (task.source === 'dotnet' && task.id.startsWith('dotnet:publish:')) {
       // NuGet assets can have older or identical timestamps after an upgrade
@@ -2480,7 +2556,7 @@ export class CodeTaskService {
       }
       child.stdout?.on('data', (chunk: Buffer) => output('stdout', chunk))
       child.stderr?.on('data', (chunk: Buffer) => output('stderr', chunk))
-      timeout = setTimeout(() => this.#requestStop(entry, 'timeout'), this.#options.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS)
+      timeout = setTimeout(() => this.#requestStop(entry, 'timeout'), this.#options.runTimeoutMs ?? (spec.taskId.startsWith('dotnet:watch:') ? 4 * 60 * 60 * 1000 : DEFAULT_RUN_TIMEOUT_MS))
       timeout.unref?.()
       this.#options.onEvent({ type: 'run', run: entry.run })
       if (spec.signal?.aborted) onAbort()

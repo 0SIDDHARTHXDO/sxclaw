@@ -143,6 +143,37 @@ describe('LspClient protocol', () => {
     })
   })
 
+  it('skips unavailable navigation and resolves declaration links at the target selection', async () => {
+    const { client, sent, receive, sentMessages } = makeClient()
+    const at = { line: 0, character: 0 }
+    client.setCapabilities({ declarationProvider: {}, callHierarchyProvider: false })
+    expect(await client.navigate('incomingCalls', 'file:///src.ts', at)).toEqual([])
+    expect(sent).toHaveLength(0)
+    const result = client.navigate('declaration', 'file:///src.ts', at)
+    const message = sentMessages()[0]!
+    expect(message.method).toBe('textDocument/declaration')
+    receive({ jsonrpc: '2.0', id: message.id, result: [
+      { targetUri: 'file:///def.ts', targetSelectionRange: { start: { line: 7, character: 4 } }, targetRange: { start: at } },
+      { uri: 'file:///invalid.ts', range: { start: { line: -1, character: 5 } } }
+    ] })
+    expect(await result).toEqual([{ uri: 'file:///def.ts', line: 7, character: 4 }])
+  })
+
+  it('passes opaque data back to its server and combines duplicate caller edges', async () => {
+    const { client, receive, sentMessages } = makeClient()
+    const at = { line: 3, character: 5 }
+    client.setCapabilities({ callHierarchyProvider: true })
+    const result = client.navigate('incomingCalls','file:///lib.ts',at)
+    const item = { name: 'total', uri: 'file:///lib.ts', data: { symbol: 42 } }
+    receive({ jsonrpc: '2.0', id: sentMessages()[0]!.id, result: [item] })
+    await expect.poll(() => sentMessages().length).toBe(2)
+    const message = sentMessages()[1]!
+    expect(message).toMatchObject({ method: 'callHierarchy/incomingCalls', params: { item } })
+    const edge = { from: { name: 'run', uri: 'file:///runner.ts', selectionRange: { start: at } } }
+    receive({ jsonrpc: '2.0', id: message.id, result: [edge, null, edge] })
+    expect(await result).toEqual([{ uri: 'file:///runner.ts', symbol: 'run', ...at }])
+  })
+
   it('times out and tells the server to cancel', async () => {
     const harness = makeClient()
     harness.client.setCapabilities({ hoverProvider: true })

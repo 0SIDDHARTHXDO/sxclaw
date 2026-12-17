@@ -6,7 +6,7 @@ import { createReadStream, existsSync, lstatSync, opendirSync, readFileSync, rea
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 import { Unzip, UnzipInflate } from 'fflate'
-import { discoverAndroidProjects, readAndroidProject } from './android-project'
+import { discoverAndroidProjects, parseBuildToolsPin, readAndroidProject } from './android-project'
 import { findAndroidSdkRoot, parseLocalPropertiesSdkDir, readJdkRelease } from './android-toolchain'
 import { sanitiseEnv } from './process-utils'
 
@@ -393,6 +393,21 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   const sdk = localSdk ?? findAndroidSdkRoot({ workspaceRoot: null, env, userHome: env.USERPROFILE ?? env.HOME ?? homedir() })
   const sdkRoot = sdk === null ? null : canonicalAndroidPath(sdk, 'directory')
   if (localSdk !== null && (sdkRoot === null || [env.ANDROID_HOME, env.ANDROID_SDK_ROOT].some((selected) => selected !== undefined && canonicalAndroidPath(selected, 'directory') !== sdkRoot))) block('E-ANDROID-SDK-CONFLICT', 'local.properties sdk.dir does not match the selected verified SDK; Gradle would use a different installation.')
+  // Only use one complete literal statement. Do not evaluate Gradle code,
+  // interpolate variables, or suggest an unrelated default for unknown pins.
+  const buildText = boundedText(join(root, module.buildFile), root)
+  let toolsVersion = compatibility.buildTools
+  const literal = buildText === null ? null : parseBuildToolsPin(buildText)
+  if (literal !== undefined) {
+    const known = literal && ANDROID_COMPATIBILITY_MATRIX.entries.some(row => row.buildTools === literal)
+    if (literal && known && toolsVersion && Number(literal.split('.')[0]) >= Number(toolsVersion.split('.')[0])) {
+      toolsVersion = literal
+      notes.push('Module requests Android Build Tools ' + literal + '.')
+    } else {
+      toolsVersion = null
+      block('E-ANDROID-BUILD-TOOLS-UNRESOLVED', 'Check the buildToolsVersion declaration. Use one supported literal version at or above the plugin minimum, or review the evaluated Gradle configuration.')
+    }
+  }
   if (sdkRoot === null) block('E-ANDROID-SDK', 'A canonical Android SDK installation is required; no SDK package downloads or license acceptance are authorized.')
   else {
     env.ANDROID_HOME = sdkRoot; env.ANDROID_SDK_ROOT = sdkRoot
@@ -403,18 +418,15 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
       block('E-ANDROID-PLATFORM', `Android platform android-${api} with android.jar is missing or unsafe.`)
       missingSdkPackages.push('platforms;android-' + api)
     }
-    if (compatibility.buildTools !== null) {
-      const tools = join(sdkRoot, 'build-tools', compatibility.buildTools)
+    if (toolsVersion !== null) {
+      const tools = join(sdkRoot, 'build-tools', toolsVersion)
       const required = process.platform === 'win32' ? ['aapt2.exe', 'aapt.exe', 'zipalign.exe', 'lib/d8.jar'] : ['aapt2', 'aapt', 'zipalign', 'lib/d8.jar']
       if (required.some((file) => canonicalAndroidPath(join(tools, file), 'file', sdkRoot) === null)) {
-        block('E-ANDROID-BUILD-TOOLS', `Build Tools ${compatibility.buildTools} are missing or incomplete; platform-tools alone cannot build.`)
-        missingSdkPackages.push('build-tools;' + compatibility.buildTools)
+        block('E-ANDROID-BUILD-TOOLS', `Build Tools ${toolsVersion} are missing or incomplete. Select Review SDK repair to inspect build-tools;${toolsVersion} for the selected SDK.`)
+        missingSdkPackages.push('build-tools;' + toolsVersion)
       }
     }
   }
-  // A declared Build Tools override is not silently replaced with the matrix default.
-  const buildText = boundedText(join(root, module.buildFile), root)
-  if (buildText !== null && /\bbuildToolsVersion\b/u.test(buildText)) block('E-ANDROID-BUILD-TOOLS-UNRESOLVED', 'An explicit buildToolsVersion requires evaluated project metadata; it is not assumed to equal the AGP default.')
   if (wrapper !== null) {
     const candidates: Array<{ home: string; archive: string }> = []
     if (env.GRADLE_HOME) candidates.push({ home: env.GRADLE_HOME, archive: join(dirname(env.GRADLE_HOME), wrapper.archiveName) })

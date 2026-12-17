@@ -20,7 +20,7 @@ import { opError, type OpError } from '../errors/opError'
 import { codeTasksErrorToSx, type CodeTasksOp } from './codeErrorModel'
 import { useCodeStore } from './code-store'
 import { SavedRunConfigDialog } from './SavedRunConfigDialog'
-import { dependencyCount, shellCommandsForTask } from './task-graph'
+import { taskSummaryIndex } from './task-graph'
 import { stripAnsi, taskRunReason } from './taskRunPresentation'
 import { OPEN_PROJECT_SETUP_EVENT } from './WorkspaceTrustFlow'
 import { useDialogFocus } from '../useDialogFocus'
@@ -39,6 +39,8 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const treeVersion = useCodeStore((state) => state.treeVersion)
 
   const [tasks, setTasks] = useState<readonly CodeTask[]>([])
+  const [filter, setFilter] = useState('')
+  const summaries = useMemo(()=>taskSummaryIndex(tasks),[tasks])
   const [taskNotes, setTaskNotes] = useState<readonly string[]>([])
   const [runs, setRuns] = useState<readonly CodeTaskRun[]>([])
   const [configs, setConfigs] = useState<readonly EnvRunConfig[]>([])
@@ -50,7 +52,13 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   const [dependencyReview, setDependencyReview] = useState(false)
   useDialogFocus(dependencyReview, () => setDependencyReview(false), dependencyDialog)
   const workspacePath = useCodeStore(state => state.workspace?.path ?? null)
-  useEffect(() => { setDependencyRetry(null); setDependencyReview(false) }, [workspacePath])
+  useEffect(() => {
+    setDependencyRetry(null)
+    setDependencyReview(false)
+    setPendingNetworkTask(null)
+    setPendingShellTask(null)
+    setFilter('')
+  }, [workspacePath])
   useEffect(() => {
     const changed = (event: Event): void => {
       if (!(event instanceof CustomEvent) || event.detail?.ready !== true || event.detail.workspace !== workspacePath) return
@@ -149,11 +157,6 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     })
   }, [detect])
 
-  // Follow the tail of the selected run's output.
-  useEffect(() => {
-    const element = outputRef.current
-    if (element !== null) element.scrollTop = element.scrollHeight
-  }, [outputByRun, selectedRunId])
 
   const [packageQuery,searchPackages]=useState('')
   const controls=tasks.filter(task=>task.id.startsWith('nuget:controls:')&&!task.id.startsWith('nuget:controls:review:'))
@@ -165,6 +168,18 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     const running = new Set(runs.filter((run) => run.state === 'running').map((run) => run.taskId))
     return running
   }, [runs])
+
+  // Keep Stop reachable when a filtered build is running a prerequisite in
+  // another folder. Recompute only on run transitions, not on console output.
+  const matchesTask = useMemo(() => {
+    const words = filter.trim().toLowerCase().split(/\s+/u)
+    return tasks.filter(task => {
+      if (task.id.startsWith('nuget:controls:')) return false
+      if (runningTasks.has(task.id)) return true
+      const terms = [task.label, task.cwd, task.commandPreview, task.source].join(' ').toLowerCase()
+      return words.every(word => terms.includes(word))
+    })
+  }, [tasks, filter, runningTasks])
 
   const runTask = useCallback(async (task: CodeTask, allowShell = false, allowNetwork = false): Promise<void> => {
     setBusy(task.id)
@@ -192,7 +207,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
 
   /** A shell task (or a shell prerequisite) requires an explicit reviewed run. */
   const requestRun = useCallback((task: CodeTask): void => {
-    if (shellCommandsForTask(task.id, tasks).length > 0) {
+    if ((summaries.get(task.id)?.commands.length ?? 0) > 0) {
       shellReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       setPendingShellTask(task)
       return
@@ -203,7 +218,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
       return
     }
     void runTask(task)
-  }, [runTask, tasks])
+  }, [runTask, summaries])
 
   const closeNetworkReview = useCallback((): void => {
     setPendingNetworkTask(null)
@@ -220,12 +235,12 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   }, [])
 
   const stopRun = useCallback(async (runId: string): Promise<void> => {
-    setBusy(runId)
+    setBusy(current => current ?? runId)
     try {
       const result = await window.desktopApi.codetasks.stop({ runId })
       if (!result.ok) setError(opError('stop', result.error))
     } finally {
-      setBusy(null)
+      setBusy(current => current === runId ? null : current)
     }
   }, [])
 
@@ -264,7 +279,15 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
   // The pane is a <pre>, not a terminal: show the program's text without VT noise.
   const selectedOutput = selectedOutputRaw === null ? null : stripAnsi(selectedOutputRaw)
   const selectedRun = selectedRunId === null ? undefined : runs.find((run) => run.id === selectedRunId)
-  const pendingShellCommands = pendingShellTask === null ? [] : shellCommandsForTask(pendingShellTask.id, tasks)
+  const raceIndex = selectedRun?.taskId.startsWith('go:race') ? selectedOutput?.indexOf('WARNING: DATA RACE') ?? -1 : -1
+  const raceFailed = raceIndex >= 0 && selectedRun?.state === 'failed'
+  // On failure, lead with the finding. Output from unrelated tasks should
+  // never drag a developer away from a stack they are reading.
+  useEffect(() => {
+    const element = outputRef.current
+    if (element) element.scrollTop = raceFailed ? 0 : element.scrollHeight
+  }, [raceFailed, selectedOutput, selectedRunId])
+  const pendingShellCommands = pendingShellTask === null ? [] : summaries.get(pendingShellTask.id)?.commands ?? []
   const shellName = navigator.userAgent.includes('Windows') ? 'cmd.exe' : '/bin/sh'
 
   return (
@@ -375,18 +398,24 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             <button className="code-text-button" onClick={() => void detect()}>{text.codeRefresh}</button>
           </div>
         )}
-        {tasks.filter(task=>!task.id.startsWith('nuget:controls:')).map((task) => (
+        {tasks.length>0 && <div className="code-task-filter">
+          <input type="search" value={filter} placeholder={text.codeTaskFilter} aria-label={text.codeTaskFilter}
+            onChange={event=>setFilter(event.target.value)} />
+          <span>{matchesTask.length}</span>
+        </div>}
+        {filter && !matchesTask.length && <p role="status">{text.codeSearchEmpty}</p>}
+        {matchesTask.map((task) => (
           <div key={task.id} className="code-task-row" data-task-id={task.id} data-source={task.source} title={task.commandPreview}>
             <span className="code-task-label">{task.label}</span>
-            {task.cwd !== undefined && task.cwd.length > 0 && (
+            {!task.id.startsWith('compiler:plan:') && task.cwd !== undefined && task.cwd.length > 0 && (
               <small className="code-task-cwd">{task.cwd}/</small>
             )}
-            {dependencyCount(task.id, tasks) > 0 && (
-              <small className="code-task-deps" title={text.codeTaskDependsOn.replace('{count}', String(dependencyCount(task.id, tasks)))}>
-                {text.codeTaskDependsOn.replace('{count}', String(dependencyCount(task.id, tasks)))}
+            {((summaries.get(task.id)?.ordered.length ?? 1)-1) > 0 && (
+              <small className="code-task-deps" title={text.codeTaskDependsOn.replace('{count}', String(((summaries.get(task.id)?.ordered.length ?? 1)-1)))}>
+                {text.codeTaskDependsOn.replace('{count}', String(((summaries.get(task.id)?.ordered.length ?? 1)-1)))}
               </small>
             )}
-            {shellCommandsForTask(task.id, tasks).length > 0 && (
+            {(summaries.get(task.id)?.commands.length ?? 0) > 0 && (
               <ShieldAlert size={11} className="code-task-shell" aria-label={text.codeTaskShellReviewTitle} />
             )}
             <span className="code-task-source">{task.source}</span>
@@ -402,7 +431,7 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             {runningTasks.has(task.id) ? (
               <button
                 className="code-icon-button"
-                disabled={busy !== null}
+                disabled={busy !== null && !busy.startsWith('compiler:plan:')}
                 title={text.codeTaskStop}
                 aria-label={text.codeTaskStop}
                 onClick={() => {
@@ -468,6 +497,15 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           })()}
           {dependencyRetry && <div role="status"><p>{dependencyRetry.reason}</p><button type="button" className="code-text-button" onClick={() => setDependencyReview(true)}>Review dependencies / retry</button></div>}
           {selectedRun !== undefined && taskRunReason(selectedRun, text) !== null && <p role="status">{taskRunReason(selectedRun, text)}{selectedRun.reason === 'spawn-error' ? ` ${text.codeTaskLaunchNext}` : ''}</p>}
+          {raceFailed && selectedOutput !== null && (
+            <div role="alert" className="inline-error">
+              <strong>Concurrent access detected</strong>
+              <p>Check the conflicting accesses. Protect shared state with a mutex or pass ownership through a channel, then repeat the race test.</p>
+              <details><summary>First race report</summary>
+                <pre className="code-tasks-output-pre">{selectedOutput.slice(raceIndex,raceIndex+5000).split('==================')[0]}</pre>
+              </details>
+            </div>
+          )}
           {selectedRun !== undefined && selectedOutput !== null && (
             selectedRun.state === 'passed' && selectedRun.taskId.startsWith('evaluate:')
               ? <ProjectEvaluation output={selectedOutput}/>
@@ -548,17 +586,21 @@ export function CodeTasksPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             if (event.key === 'Escape') closeNetworkReview()
           }}
         >
-          <div className="code-dialog code-task-shell-dialog" role="dialog" aria-modal="true" aria-label="Approve package resolution">
+          <div className="code-dialog code-task-shell-dialog code-build-review" role="dialog" aria-modal="true" aria-label="Approve package resolution">
             <h2 className="code-dialog-title"><ShieldAlert size={14} /> Approve package resolution</h2>
             {pendingNetworkTask.id.startsWith('nuget:controls:')&&<p>This edits {[pendingNetworkTask.cwd,pendingNetworkTask.argv[2]?.slice(2)].filter(Boolean).join('/')} and restores packages from NuGet.org. Project targets may execute. Only continue in a project you trust.</p>}
             <p className="code-dialog-body">
               <code>{pendingNetworkTask.commandPreview}</code> may contact package registries and download dependencies. SXCLAW does not start this automatically. No download has occurred yet.
             </p>
-            <div className="code-task-shell-commands">
-              <div className="code-task-shell-command">
-                <span className="code-task-shell-label">{pendingNetworkTask.label}</span>
-                <code>{pendingNetworkTask.argv.join(' ')}</code>
-              </div>
+            {pendingNetworkTask.id.startsWith('dotnet:watch:') && <p className="code-dialog-body">{text.codeWatchHint}</p>}
+            {pendingNetworkTask.id.startsWith('compiler:plan:') && <strong>{text.codePlanOrder} · {summaries.get(pendingNetworkTask.id)?.ordered.length}</strong>}
+            <div className="code-task-shell-commands" tabIndex={0} role="region" aria-label={text.codePlanOrder}>
+              {(summaries.get(pendingNetworkTask.id)?.ordered ?? [pendingNetworkTask]).map((item,i)=>(
+                <div key={item.id} className="code-task-shell-command">
+                  <span className="code-task-shell-label">{i+1}. {item.cwd || '.'}</span>
+                  <code>{item.argv.map(arg=>/\s/u.test(arg)?JSON.stringify(arg):arg).join(' ')}</code>
+                </div>
+              ))}
             </div>
             <div className="code-dialog-actions">
               <button className="code-text-button" autoFocus onClick={closeNetworkReview}>Cancel</button>

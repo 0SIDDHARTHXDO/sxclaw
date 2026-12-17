@@ -1,0 +1,294 @@
+// The two contours use the same 64-unit coordinate system as assets/mark.svg.
+// A rounded bevel, a machined edge and a separate violet backing share each outline.
+function outline() {
+  const rim = [
+    [48, 14],
+    [27, 14],
+  ];
+  function curve(x1, y1, x2, y2, x3, y3) {
+    const [x0, y0] = rim.at(-1);
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16,
+        s = 1 - t;
+      const at = (a, b, c, d) => s ** 3 * a + 3 * s * s * t * b + 3 * s * t * t * c + t ** 3 * d;
+      rim.push([at(x0, x1, x2, x3), at(y0, y1, y2, y3)]);
+    }
+  }
+  curve(23, 14, 21, 15, 18, 19);
+  rim.push([13, 26]);
+  curve(11, 29, 12, 32, 16, 33);
+  rim.push([34, 38], [30, 43], [14, 43], [8, 51], [31, 51]);
+  curve(35, 51, 37, 50, 40, 46);
+  rim.push([46, 38]);
+  curve(48, 35, 47, 32, 43, 31);
+  rim.push([25, 26], [29, 21], [43, 21]);
+  return [
+    rim,
+    [
+      [57, 15],
+      [48, 23],
+      [44, 28],
+      [49, 33],
+    ],
+  ];
+}
+
+const cross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+// Ear clipping is only run once on our two simple, counterclockwise contours.
+function triangles(points) {
+  const list = points.slice(),
+    faces = [];
+  while (list.length >= 3) {
+    const i = list.findIndex((b, i) => {
+      const a = list.at(i - 1),
+        c = list[(i + 1) % list.length];
+      return (
+        cross(a, b, c) > 1e-6 &&
+        !list.some(
+          (p) =>
+            p !== a &&
+            p !== b &&
+            p !== c &&
+            cross(a, b, p) >= 0 &&
+            cross(b, c, p) >= 0 &&
+            cross(c, a, p) >= 0,
+        )
+      );
+    });
+    if (i < 0) throw new Error("Invalid mark contour");
+    faces.push(list.at(i - 1), list[i], list[(i + 1) % list.length]);
+    list.splice(i, 1);
+  }
+  return faces;
+}
+
+function geometry() {
+  const vertices = [];
+  for (const [part, shape] of outline().entries()) {
+    const points = shape.map(([x, y]) => [x - 32, 32 - y]);
+    const edge = points.map(([x, y], i) => {
+      const [u, v] = points[(i + 1) % points.length];
+      const n = Math.hypot(u - x, v - y);
+      return [(v - y) / n, (x - u) / n];
+    });
+    const inset = (width) =>
+      points.map(([x, y], i) => {
+        const [a, b] = edge.at(i - 1),
+          [c, d] = edge[i];
+        const w = width / (1 + a * c + b * d);
+        return [x - w * (a + c), y - w * (b + d)];
+      });
+    const radius = part ? 0.31 : 0.57;
+    const face = inset(radius);
+    for (const p of triangles(face)) vertices.push(...p, 4, 0, 0, 1, part);
+    let last = face,
+      z = 4,
+      angle = 0;
+    function strip(r, nextZ, nextAngle, material) {
+      const ring = inset(r);
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length;
+        // Smooth the small segments along each curved edge, keeping sharp corners.
+        function normal(a, neighbour) {
+          let [nx, ny] = edge[i];
+          const [u, v] = neighbour;
+          if (nx * u + ny * v > 0.96) {
+            const len = Math.hypot(nx + u, ny + v);
+            nx = (nx + u) / len;
+            ny = (ny + v) / len;
+          }
+          return [nx * Math.sin(a), ny * Math.sin(a), Math.cos(a)];
+        }
+        const a = [...last[i], z, ...normal(angle, edge.at(i - 1)), material];
+        const b = [...last[j], z, ...normal(angle, edge[j]), material];
+        const c = [...ring[i], nextZ, ...normal(nextAngle, edge.at(i - 1)), material];
+        const d = [...ring[j], nextZ, ...normal(nextAngle, edge[j]), material];
+        vertices.push(...a, ...b, ...c, ...b, ...c, ...d);
+      }
+      last = ring;
+      z = nextZ;
+      angle = nextAngle;
+    }
+    for (let n = 1; n <= 8; n++) {
+      const a = (n * Math.PI) / 16;
+      strip(radius * (1 - Math.sin(a)), 4 - radius * (1 - Math.cos(a)), a, 2);
+    }
+    const side = Math.PI / 2;
+    strip(0, 1.65, side, 3);
+    strip(0.13, 1.49, side, 2);
+    strip(0.13, 1.14, side, 4);
+    strip(0, 0.99, side, 2);
+    strip(0, -2, side, 3);
+    strip(0.12, -2.2, side, 2);
+    strip(0.12, -3.2, side, 4);
+    strip(0, -3.4, side, 2);
+    strip(0, -5.25, side, 3);
+    strip(0.18, -5.4, side, 2);
+  }
+  return new Float32Array(vertices);
+}
+
+// Studio lighting in object space. The highlights sweep across the surface as it rotates.
+const vertex = `
+attribute vec3 position, normal;
+attribute float finish;
+uniform vec3 angles;
+varying vec3 p, n;
+varying float layer;
+mat2 rotate(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
+void main(){
+  p = position;
+  layer = finish;
+  vec3 v = position;
+  n = normal;
+  v.yz = rotate(angles.x)*v.yz;
+  n.yz = rotate(angles.x)*n.yz;
+  v.xz = rotate(angles.y)*v.xz;
+  n.xz = rotate(angles.y)*n.xz;
+  v.xy = rotate(angles.z)*v.xy;
+  n.xy = rotate(angles.z)*n.xy;
+  gl_Position = vec4(v.xy/32.,-v.z/55.,1.-v.z/108.);
+}`;
+const fragment = `
+precision highp float;
+varying vec3 p, n;
+varying float layer;
+uniform vec3 angles;
+float lamp(float x,float width){ return exp(-x*x/(width*width)); }
+void main(){
+  vec3 N=normalize(n);
+  vec3 R=reflect(normalize(vec3(p.xy*.006,-1.)),N);
+  vec3 lilac=vec3(.63,.49,1.), frost=vec3(.94,.96,1.);
+  float u=p.x*.021+p.y*.012+angles.y*.68;
+  float line=u+.04*sin(p.y*.16);
+  float v=R.y*.67+R.x*.36+R.z*.17+line*.24;
+  float spec=lamp(v-.13,.08)+lamp(v+.50,.11)+lamp(v-.66,.045);
+  vec3 color;
+  if (layer<.5){
+    float a=clamp(.67+.30*sin(line*6.3+.15)+p.y*.008+.30*lamp(line+.4,.21),0.,1.);
+    color=mix(vec3(.29,.25,.48),frost,a);
+    color+=.26*lamp(line+.01,.15)+.35*lamp(line-.54,.06)*lilac;
+    color+=.18*lamp(line-.70,.20)*lilac;
+    color+=vec3(.12,.08,.22)*(1.-smoothstep(-18.,4.,p.y));
+  } else if (layer<1.5){
+    color=mix(vec3(.29,.07,1.),vec3(.96,.81,1.),clamp((p.y-1.)*.053,0.,1.));
+    color+=.25*lamp(line-.88,.035);
+  } else if(layer<2.5){
+    color=mix(vec3(.20,.12,.45),frost,.48+.41*sin(v*21.));
+    color+=spec*.65+lamp(v,.07)*.45;
+  } else if(layer<3.5){
+    float glint=lamp(fract(p.z*.29+.5)-.5,.20);
+    color=vec3(.065,.038,.16)+lilac*(glint*.27+.1*sin(v*16.)+.35*spec);
+    color+=lilac*(.30*lamp(line-.09,.048)+.48*lamp(line-.62,.024));
+    color+=vec3(.2,.06,.41)*(1.-smoothstep(-5.,2.,p.z));
+  } else {
+    color=mix(vec3(.42,.14,1.),vec3(.95,.83,1.),.48+.38*cos(line*10.));
+  }
+  gl_FragColor=vec4(color,1.);
+}`;
+
+function setup(gl) {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const data = geometry();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  for (const [name, count, offset] of [
+    ["position", 3, 0],
+    ["normal", 3, 3],
+    ["finish", 1, 6],
+  ]) {
+    const id = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(id);
+    gl.vertexAttribPointer(id, count, gl.FLOAT, false, 28, offset * 4);
+  }
+  const angles = gl.getUniformLocation(program, "angles");
+  gl.enable(gl.DEPTH_TEST);
+  return (x, y, z) => {
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(angles, x, y, z);
+    gl.drawArrays(gl.TRIANGLES, 0, data.length / 7);
+  };
+}
+
+const canvas = document.querySelector(".sculpture canvas");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let draw,
+  frame,
+  last = 0,
+  time = 0;
+let tx = 0,
+  ty = 0,
+  x = 0,
+  y = 0,
+  visible = false;
+function tick(now) {
+  frame = 0;
+  if (!visible || document.hidden || motion.matches || !draw) return;
+  frame = requestAnimationFrame(tick);
+  if (now - last < 30) return;
+  time += Math.min(60, now - last) / 1000;
+  last = now;
+  x += (tx - x) * 0.12;
+  y += (ty - y) * 0.12;
+  const progress = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
+  const side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, devicePixelRatio)));
+  if (side !== canvas.width) canvas.width = canvas.height = side;
+  draw(
+    0.36 + 0.09 * Math.sin(time * 0.74) + 0.16 * y - progress * 0.64,
+    -0.48 + 0.09 * Math.sin(time * 0.51) + 0.25 * x + progress * 1.24,
+    0.09 + 0.04 * Math.sin(time * 0.59) + 0.28 * progress,
+  );
+  canvas.classList.add("ready");
+}
+function activate() {
+  cancelAnimationFrame(frame);
+  if (motion.matches || document.hidden || !visible) return;
+  if (!draw) {
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
+    if (!gl) return;
+    try {
+      draw = setup(gl);
+    } catch (error) {
+      console.warn(error);
+      return;
+    }
+  }
+  frame = requestAnimationFrame(tick);
+}
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  cancelAnimationFrame(frame);
+  draw = null;
+  canvas.classList.remove("ready");
+});
+canvas.addEventListener("webglcontextrestored", activate);
+document.addEventListener("visibilitychange", activate);
+motion.addEventListener("change", activate);
+window.addEventListener(
+  "pointermove",
+  (event) => {
+    if (!visible || motion.matches || event.pointerType !== "mouse") return;
+    tx = event.clientX / window.innerWidth - 0.5;
+    ty = event.clientY / window.innerHeight - 0.5;
+  },
+  { passive: true },
+);
+new IntersectionObserver(([entry]) => {
+  visible = entry.isIntersecting;
+  activate();
+}).observe(canvas);

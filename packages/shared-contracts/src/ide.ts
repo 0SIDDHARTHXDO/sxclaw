@@ -60,6 +60,7 @@ export const ideSymbolSchema = z.object({
 }).strict()
 
 export const ideLocationSchema = z.object({
+  symbol: z.string().max(256).optional(),
   uri: z.string().min(1).max(2_048),
   file: z.string().max(1_024).nullable(),
   line: z.number().int().nonnegative(),
@@ -142,6 +143,8 @@ export const ideDocumentCloseInputSchema = z.object({
 }).strict()
 
 export const idePositionSchema = z.object({
+  /** Only the definition endpoint interprets navigation. No arbitrary LSP method passes IPC. */
+  navigation: z.enum(['implementation', 'typeDefinition', 'declaration', 'incomingCalls', 'outgoingCalls']).optional(),
   sessionId: z.uuid(),
   line: z.number().int().nonnegative(),
   character: z.number().int().nonnegative(),
@@ -571,6 +574,17 @@ export const dapSessionSchema = z.object({
     name: z.string().min(1).max(200)
   }).strict()).max(100),
   stackFrames: z.array(dapStackFrameSchema).max(200),
+  // A snapshot belongs to one pause. No frame IDs are reused across stops.
+  threadInspection: z.object({
+    id: z.uuid(),
+    selected: z.number().int().nullable(),
+    total: z.number().int().nonnegative(),
+    canSelect: z.boolean(),
+    stacks: z.array(z.object({
+      id: z.number().int(),
+      frames: z.array(z.string().min(1).max(512)).max(12)
+    }).strict()).max(32)
+  }).strict().optional(),
   variables: z.array(dapVariableSchema).max(500),
   /** Scopes of the selected frame; the UI lets the user switch between them. */
   scopes: z.array(dapScopeSchema).max(20).default([]),
@@ -590,10 +604,18 @@ export const dapFrameInputSchema = z.object({
   variablesReference: z.number().int().nonnegative().nullable().default(null)
 }).strict()
 
-export const dapControlSchema = z.object({
-  sessionId: z.uuid(),
-  action: z.enum(['continue', 'pause', 'step-over', 'step-in', 'step-out', 'restart', 'disconnect'])
-}).strict()
+export const dapControlSchema = z.union([
+  z.object({
+    sessionId: z.uuid(),
+    action: z.enum(['continue', 'pause', 'step-over', 'step-in', 'step-out', 'restart', 'disconnect', 'inspect-threads'])
+  }).strict(),
+  z.object({
+    sessionId: z.uuid(),
+    action: z.literal('select-thread'),
+    snapshotId: z.uuid(),
+    threadId: z.number().int()
+  }).strict()
+])
 
 export const dapSetBreakpointsInputSchema = z.object({
   sessionId: z.uuid(),

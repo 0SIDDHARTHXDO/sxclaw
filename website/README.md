@@ -10,6 +10,12 @@ From the repository root, run the following with Node 22 or later. Open the addr
 node website/server.mjs release/windows-0.1.28/SXCLAW-Setup-0.1.28-x64.exe
 ```
 
+## Homepage and patch notes
+
+The 3D mark uses a local WebGL mesh and an image fallback for reduced motion or unsupported devices. The download and update links work independently of the 3D renderer. The main release section checks the version and installer path against the desktop feed before displaying release notes. If the catalog includes a SHA-256 digest, the download section offers it for copying.
+
+Use one English release note per line. A bullet formatted as `- Android builds — Description` is displayed with a separate heading. The included archive is editorial. Add a short summary of the outgoing version to the Releases section when publishing a new site design.
+
 ## One-time setup for sxclawai.com
 
 1. Create a **private** GitHub repository. Use Git or GitHub Desktop to commit and push the project from its root, including the hidden `.github/workflows` folder. Git uses the supplied ignore rules for local environment files, generated installers and build caches. Review the files shown in the first commit.

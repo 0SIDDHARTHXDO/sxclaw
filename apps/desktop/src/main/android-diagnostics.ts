@@ -116,6 +116,13 @@ export function parseAndroidDiagnostics(output: string, cap = 200): AndroidDiagn
       })
       continue
     }
+    // AGP can report this only in a nested cause after the generic reason.
+    const tools = /^(?:>\s*)?Failed to find Build Tools revision (\d{2}\.\d{1,2}\.\d{1,2})\.?$/u.exec(line)
+    if (tools) {
+      push({ severity:'error', source:'gradle', file:null, line:null, column:null,
+        message:'Missing Android SDK package build-tools;' + tools[1] + '. Check sdk.dir and the selected SDK, then review the package in Android SDK Manager and rebuild.' })
+      continue
+    }
     // Gradle task failure
     const task = /^>\s*Task\s+(\S+)\s+FAILED$/u.exec(line)
     if (task !== null) {

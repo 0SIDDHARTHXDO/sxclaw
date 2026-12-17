@@ -1,0 +1,66 @@
+.code-calls {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(32%, 270px);
+  overflow: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 13px;
+}
+.code-calls header, .code-task-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 9px;
+  background: var(--panel);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.code-calls header code { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
+.code-calls header span, .code-task-filter span { font-variant-numeric: tabular-nums; color: var(--muted); }
+.code-calls header button:last-child { margin-left: auto; }
+.code-calls p { color: var(--muted); padding: 0 10px 10px; margin: 0; }
+.code-calls input, .code-task-filter input {
+  flex: 1; min-width: 80px; max-width: 340px;
+  padding: 6px 8px; color: inherit; font: inherit;
+  border-radius: 6px; background: var(--bg); border: 1px solid var(--border);
+}
+.code-call-list button {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px;
+  width: 100%; padding: 7px 12px; color: inherit; background: transparent;
+  border: none; cursor: pointer; text-align: left; overflow-wrap: anywhere; font-size: inherit;
+}
+.code-call-list button span { margin-left: auto; color: var(--muted); font-family: monospace; }
+.code-call-list button:hover { background: var(--surface-2); }
+.code-calls :focus-visible, .code-task-filter input:focus-visible { outline: 2px solid var(--user); outline-offset: -2px; }
+.code-tasks-panel .code-tasks-list { flex-basis: clamp(240px, 36%, 395px); }
+.code-task-filter { padding: 4px; font-size: 12px; }
+.code-tasks-list .code-task-row { flex-wrap: wrap; gap: 4px 6px; padding: 6px; }
+.code-tasks-list .code-task-label { flex: 1 0 100%; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.code-tasks-list .code-task-cwd { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.code-tasks-list .code-task-source { margin-right: auto; font-size: 11px; }
+.code-tasks-list .code-task-row .code-icon-button { min-width: 27px; min-height: 27px; }
+.code-tasks-list .code-task-row[data-task-id^="compiler:plan:"],
+.code-tasks-list .code-task-row[data-task-id^="dotnet:watch:"] { box-shadow: inset 2px 0 var(--user); padding-left: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-call-list button, .code-tasks-list .code-task-row { transition: background-color 140ms ease; }
+}
+
+.code-build-review .code-dialog-title {
+  display: flex; align-items: center; gap: 8px; font-size: 15px;
+}
+.code-build-review .code-dialog-body { font-size: 13px; }
+.code-build-review .code-task-shell-commands {
+  max-height: min(46vh, 420px); gap: 5px; margin-bottom: 14px;
+  scrollbar-gutter: stable; grid-template-columns: minmax(0,1fr);
+}
+.code-build-review .code-task-shell-command {
+  grid-template-columns: minmax(90px, 26%) minmax(0, 1fr); align-items: baseline; gap: 10px;
+}
+.code-build-review .code-task-shell-label { overflow-wrap: anywhere; font-size: 12px; }
+.code-build-review .code-task-shell-command code { font-size: 12px; }
+@media (max-width: 520px) {
+  .code-build-review .code-task-shell-command { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}

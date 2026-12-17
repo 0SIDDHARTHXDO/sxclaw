@@ -1,0 +1,143 @@
+SXCLAW • Astra 2 • Phase 2 engineering report
+17 December 2026 | Windows x64 | Local checkout, package version 0.1.40
+
+HOW TO TRY IT
+The lab launchers open the local Electron build in a separate user-data directory.
+A first launch can ask you to sign in. Continue offline works for these examples.
+Review and trust the example before running its tasks. These are local developer
+builds and sample executables. No installer, version change or deployment is included.
+
+1. Open .local/astra2/p2/Open-Inventory.cmd
+   For C++ use Tasks > Profile native scopes. In the project root open
+   *.allocations.json > Allocations, then *.counters.json > Runtime counters.
+   For Python open workers.py. Set a breakpoint on the print line marked
+   "pause here", then Run and Debug > Thread lab. Pin locals, inspect threads,
+   filter for Depot-07, select the worker and open the consolidate stack frame.
+   depot_id should be 7. See examples/phase2/INVENTORY.md for details.
+2. Open .local/astra2/p2/Open-GoLedger.cmd
+   Run go:test. Run main.go to generate ledger.txt and check 3445204032.
+   If Go is missing in an existing terminal, open a new terminal first.
+
+GO INSTALLATION AND QUALIFICATION
+Installed Go 1.27.5 windows/amd64 in %LOCALAPPDATA%\Programs\Go-1.27.5\go.
+The bin folder was added to this user's PATH. Machine PATH was not changed.
+Archive go1.27.5.windows-amd64.zip from https://go.dev/dl/
+SHA-256 d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847
+The download matched the official metadata.
+
+PASS  The desktop detected a Go and Python build plan. It ran the plan, go:test
+      and main.go. 128 region packages, 1,048,576 records, total 3,445,204,032.
+      The test deliberately broke region89, required go:build to fail, repaired it
+      and required go:build to succeed. This explains the failure line in the log.
+PASS  Standalone go vet ./... and two runs of the parallel ledger test using
+      go test -race -count=2. Neither run reported a data race.
+PASS  Built Go's own cmd/go CLI from the installed source with 336 packages using
+      go build -o go-built.exe cmd/go. This additional shell test was offline.
+      The new executable passed go/parser, encoding/json, net/http/httptest and
+      sync tests. It also tested and ran the ledger with the expected result.
+
+PHASE 2 BEHAVIOR
+Debugger
+- Inspect a paused debug adapter session, group workers by stack, filter by name,
+  id or frame, select a worker and view its scopes, locals and watches.
+- The original stop reason stays visible. A refresh issues a new snapshot id.
+  A stale selection is rejected. A cancelled wait no longer consumes
+  the next stop. Thread selection is disabled for the Windows mixed/JIT bridge.
+- Pin locals from the chosen frame. A missing value and a blank value are shown
+  separately. The comparison uses displayed variable names and values, so it
+  cannot distinguish identically named variables in one scope or nested changes
+  hidden behind the same display text.
+
+Memory
+- Choose an interval of a recorded allocation timeline. Compare initial, ending
+  and peak live bytes. See new survivors, previous blocks freed, temporary bytes
+  and the five largest new survivors. An intentional cache can remain live.
+- A real MSVC memory-error test found the injected fault and the repair passed.
+  The run-current-file test also checked that a failed compile could not launch
+  an old binary.
+
+GPU
+- GPU measurements now show median, P95, P99, worst sample, over-budget count
+  and the longest continuous run above a chosen threshold. Each pass links to
+  the underlying series. These nearest-rank numbers describe timed passes.
+- Windows D3D11 heap and hardware timing checks passed. D3D12 and Vulkan
+  counters, allocation reports and replay were exercised in the editor.
+  This PC used Intel HD Graphics 630. Results vary by driver and load.
+
+Worker timing
+- A C++ recorder measures named worker scopes and mutex wait and hold time.
+  The viewer ranks workers by cumulative wait and can filter or expand them.
+  The profiler releases the application lock before recording lock samples.
+- The generated C++ project calculated 320,863,086 from 6,291,456 records.
+  Sixteen workers acquired the same mutex 48 times each. Checked all 768
+  scope, 768 wait and 768 hold samples plus 120 hardware 1080p D3D11 transfers
+  and Windows heap measurements. Total 2,442 counters, no truncation.
+- The Python debugger test paused 12 worker threads plus the main thread,
+  inspected Depot-07 and verified depot_id = 7. The Python total was 78,636,450.
+
+MEASUREMENTS FROM TWO INVENTORY RUNS
+                       MinGW GCC            MSVC Debug
+Tracked blocks         12,289               24,578
+Live at snapshot       8,192 B              8,208 B
+Temporary allocations  25,165,824 B         25,362,432 B
+GPU median             6.468 ms             6.172 ms
+GPU P95                7.283 ms             6.566 ms
+GPU P99                7.580 ms             6.759 ms
+Worst GPU sample       7.960 ms             7.047 ms
+
+These are separate runs in final-qa.log and ui2.log, not a compiler ranking.
+MSVC debug iterators accounted for additional small allocations. Assertions
+check the required data buffers, then compare the viewer with raw samples.
+The 8 KiB buffer was intentionally alive at snapshot time.
+
+ISSUES FOUND AND FIXED
+- An LLVM debugger folder ahead of MinGW loaded the wrong libwinpthread-1.dll
+  in a profiling process (exit 0xc0000139). Conflicting debugger runtime paths
+  are reordered for the relevant CMake profile and replay child only. Retested
+  with the debugger ahead of MinGW on the parent PATH.
+- A cancelled wait could leave a debugger listener behind. Added a regression
+  test for the next stop. A stale thread snapshot is also rejected after refresh.
+- The pinned frame label and blank value display were corrected during UI review.
+
+BOUNDS
+This local qualification uses a real existing Go codebase plus generated workloads,
+test projects and real compilers. It does not measure every language or GPU.
+Native counters require instrumentation. Recordings are bounded to 10,000
+counter events and 30,000 tracked allocations. Timing can include scheduling
+delays. These observations alone cannot establish a leak, a race or deadlock.
+The thread panel shows up to 100 threads and samples at most 32 stacks of
+12 frames within a time budget. Adapters can withhold unsuspended stacks.
+Only the named workflows were qualified. No competitive ranking is claimed.
+
+VALIDATION AND EVIDENCE
+PASS  npm run build including repository type checks and Electron production build.
+PASS  17 targeted test files, 265 passed plus four hardware/toolchain-dependent
+      tests run separately. All four skipped names matched the separate passes.
+      This is 269 distinct checks in the selected suites.
+PASS  7 desktop tests on the final build in 2.7 minutes. Includes real C++ and
+      .NET breakpoints and stepping or continuing, the Go build/run workflow,
+      hardware timing and replay, and switching Python threads. The final run
+      checked pinning the selected worker frame after switching, clearing the
+      baseline, and rejecting an old selection. D3D11 P95 was 6.981 ms on the
+      last run. The table above preserves the preceding paired measurements.
+PASS  Started local Electron from the checkout in isolated profiles using
+      --open-folder with Inventory and GoLedger. Verified workers.py and main.go
+      respectively in the explorer after Continue offline.
+
+Local logs under .local/astra2/p2/
+  go-install.log, go-example.log, go-cli.log, go-race.log
+  example.log, ui2.log, final-qa.log, final-units.log, nativeextras.log
+  release-build.log, verified-run.log, launch-test.log
+  Screenshots and raw traces are in the verified-run directory.
+
+Test sources
+  tests/e2e/phase-one.spec.ts, tests/e2e/phase-two.spec.ts
+  tests/e2e/native-debug.spec.ts, tests/e2e/dotnet-debug.spec.ts
+  tests/e2e/desktop-profiling.spec.ts
+
+Workspace note
+The new guide is examples/phase2/INVENTORY.md. During editing, the existing
+examples/phase2/README.md was overwritten and restored from the latest local
+archive found containing it, SXCLAW-Async-Designer-2026-12-14.zip.
+SHA-256 4185afcb52f3671af3984bc7965a63dc74b41dc22d2a9e6b2a6d1a2513015013
+Any edits between that archive and this session could not be independently checked.

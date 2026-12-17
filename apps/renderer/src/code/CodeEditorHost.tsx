@@ -1,3 +1,4 @@
+import { CallHierarchy } from './CallHierarchy'
 import { AndroidPackageView } from './AndroidPackageView'
 import { registerRefactors } from './editor-refactor'
 import { ProjectRepair } from './ProjectRepair'
@@ -1704,6 +1705,9 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
             <X size={12} aria-hidden="true" />
           </button>
         </div>
+      )}
+      {editorReady && editorRef.current && activeTab && (
+        <CallHierarchy key={workspaceRevision+'-'+activeTab} editor={editorRef.current} sessions={lspSessionsRef} path={activeTab} text={text} />
       )}
       <div className="code-tabstrip" role="tablist" aria-label={text.codeTabsLabel}>
         {openTabs.map((path) => {

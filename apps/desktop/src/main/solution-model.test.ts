@@ -84,6 +84,21 @@ describe('readSolutionModels', () => {
     write(workspace, 'App/App.csproj', project.replace('net10.0','net8.0'))
     expect(tasks()?.frameworks).toEqual(['net8.0'])
   })
+  it('checks each scanned SDK source once and notices removal on the next refresh', () => {
+    const workspace = root()
+    write(workspace, 'Suite.slnx', '<Solution><Project Path="App/App.csproj"/></Solution>')
+    write(workspace, 'App/App.csproj', '<Project Sdk="Microsoft.NET.Sdk"/>')
+    const source = write(workspace, 'App/Program.cs', 'System.Console.WriteLine(42);')
+    const scan = () => readSolutionModels(workspace)[0]?.projects[0]?.sourceFiles
+    vi.mocked(fs.realpathSync.native).mockClear()
+    expect(scan()).toEqual(['App/Program.cs'])
+    const checked = vi.mocked(fs.realpathSync.native).mock.calls.filter(([path]) =>
+      String(path).toLowerCase() === source.toLowerCase())
+    expect(checked).toHaveLength(1)
+    fs.unlinkSync(source)
+    expect(scan()).toEqual([])
+  })
+
   it('limits task indexing to requested solutions without walking unrelated folders', () => {
     const workspace = root()
     write(workspace, 'Other.sln', sln())

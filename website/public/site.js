@@ -274,6 +274,15 @@ async function loadRelease() {
   $("[data-news]").textContent = "New in SXCLAW v" + data.version;
   $("[data-release]").textContent = label;
   status.textContent = "v" + data.version + " · " + label;
+  $("#build-number").textContent = "SXCLAW " + data.version;
+  $("#release-title").textContent = "SXCLAW " + data.version;
+  $("#release-tag").textContent = "Latest";
+  $("#release-dialog .kicker").textContent = label;
+  if (typeof data.sha256 === "string" && /^[a-f0-9]{64}$/.test(data.sha256)) {
+    $("#digest").textContent = data.sha256;
+    $(".checksum").hidden = false;
+  }
+  loadNotes(data);
   return data;
 }
 function refresh() {
@@ -282,6 +291,8 @@ function refresh() {
       $("[data-release]").textContent = "Download unavailable · Click download to retry";
       status.textContent = "The Windows installer is unavailable. Use Download to retry.";
       $("[data-news]").textContent = "Check release status";
+      $("#release-tag").textContent = "Unavailable";
+      renderNotes([status.textContent]);
       return null;
     })
     .then((value) => (release = value))
@@ -303,36 +314,82 @@ for (const button of all("[data-download]")) {
     }
   });
 }
-for (const button of all("[data-notes]")) {
-  button.addEventListener("click", async () => {
-    const title = $("#release-title");
-    notes.textContent = "Checking for updates…";
-    $("#release-dialog").showModal();
-    try {
-      const data = release || (await refresh());
-      if (!data) throw Error();
-      title.textContent = "SXCLAW " + data.version;
-      const response = await fetch("/updates/windows/latest.yml", { signal: AbortSignal.timeout(10000) });
-      if (!response.ok) throw Error();
-      const feed = await response.json();
-      if (feed.version !== data.version || feed.path !== data.download.split("/").pop() || !feed.releaseNotes)
-        throw Error();
-      const lines = feed.releaseNotes
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-      if (lines[0]?.startsWith("SXCLAW " + data.version)) lines.shift();
-      notes.replaceChildren(
-        ...lines.map((line) => {
-          const p = document.createElement("p");
-          p.textContent = line.replace(/^[-•*] /, "");
-          if (/unsigned/i.test(line)) p.className = "warning";
-          return p;
-        }),
-      );
-    } catch {
-      notes.textContent = "Release notes are unavailable right now. " + status.textContent;
+function renderNotes(lines) {
+  const content = document.createDocumentFragment();
+  for (const line of lines) {
+    const p = document.createElement("p");
+    const text = line.replace(/^[-•*] /, "");
+    const split = text.indexOf(" — ");
+    if (split > 0 && split < 50) {
+      const label = document.createElement("strong");
+      label.textContent = text.slice(0, split);
+      p.append(label, text.slice(split + 3));
+    } else {
+      p.textContent = text;
     }
+    if (/unsigned/i.test(text)) p.classList.add("warning");
+    content.append(p);
+  }
+  for (const target of [notes, $("#changes")]) {
+    target.replaceChildren(content.cloneNode(true));
+    target.scrollTop = 0;
+  }
+}
+
+async function getNotes(data) {
+  renderNotes(["Checking for updates…"]);
+  try {
+    const response = await fetch("/updates/windows/latest.yml", { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw Error();
+    const feed = await response.json();
+    if (
+      feed.version !== data.version ||
+      feed.path !== data.download.split("/").pop() ||
+      typeof feed.releaseNotes !== "string"
+    )
+      throw Error();
+    const lines = feed.releaseNotes
+      .slice(0, 4000)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines[0]?.startsWith("SXCLAW " + data.version)) lines.shift();
+    if (!lines.length) throw Error();
+    renderNotes(lines);
+    return true;
+  } catch {
+    renderNotes(["Release notes are unavailable right now. " + status.textContent]);
+    return false;
+  }
+}
+let notesRequest;
+function loadNotes(data) {
+  notesRequest ??= getNotes(data).then((ok) => {
+    if (!ok) notesRequest = null;
+    return ok;
   });
 }
+for (const button of all("[data-notes]")) {
+  button.addEventListener("click", async () => {
+    $("#release-dialog").showModal();
+    const data = release || (await refresh());
+    if (data) loadNotes(data);
+  });
+}
+const copy = $("#copy-digest");
+copy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#digest").textContent);
+    copy.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($("#digest"));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    copy.textContent = "Selected";
+  }
+  setTimeout(() => {
+    copy.textContent = "Copy";
+  }, 2400);
+});
 refresh();

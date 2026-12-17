@@ -161,6 +161,18 @@ describe('DapClient', () => {
     expect(await harness.client.variables(7)).toEqual([{ name: 'x', value: '42', variablesReference: 0 }])
   })
 
+  it('removes a cancelled stop waiter without swallowing the next breakpoint', async () => {
+    const harness = makeHarness(DEFAULT_SCRIPT)
+    const abort = new AbortController()
+    const expired = harness.client.waitForStop(abort.signal)
+    const next = harness.client.waitForStop()
+    abort.abort()
+    await expect(expired).rejects.toThrow('Stopped waiting')
+    await expect(harness.client.waitForStop(abort.signal)).rejects.toThrow('Stopped waiting')
+    await harness.client.continue_(1)
+    expect(await next).toEqual({ reason: 'breakpoint', threadId: 1 })
+  })
+
   it('delivers a stopped event to a pending waitForStop and records lastStop', async () => {
     const harness = makeHarness(DEFAULT_SCRIPT)
     const stopped = harness.client.waitForStop()

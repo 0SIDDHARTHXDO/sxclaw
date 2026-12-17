@@ -37,7 +37,7 @@ try {
       if (target.pathname === "/release.json")
         return outage
           ? route.fulfill({ status: 503, body: "{}" })
-          : route.fulfill({ json: { version, download, size: 287750432 } });
+          : route.fulfill({ json: { version, download, size: 287750432, sha256: "ac".repeat(32) } });
       if (target.pathname === "/updates/windows/latest.yml")
         return route.fulfill({
           contentType: "application/yaml",
@@ -59,7 +59,11 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     await page.getByText("New in SXCLAW v1.2.3").click();
-    await page.getByText("Sample release").waitFor();
+    assert.equal(await page.locator("#digest").textContent(), "ac".repeat(32));
+    assert.equal(await page.locator(".checksum").isVisible(), true);
+    assert.equal(await page.locator(".top-download").getAttribute("href"), download);
+    await page.locator("#notes").getByText("Sample release").waitFor();
+    await page.locator("#changes").getByText("Sample release").waitFor();
     assert.equal(await page.locator("#release-dialog a").getAttribute("href"), download);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("dialog[open]").count(), 0);
@@ -90,6 +94,18 @@ try {
     await page.locator('a[href="#data"]').click();
     assert(await page.locator("#data p").isVisible());
     assert.equal(await page.locator("#download [data-download]").getAttribute("href"), download);
+    if (width === 1440) {
+      await page.locator(".checksum summary").click();
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          value: { writeText: async (text) => (window.testCopy = text) },
+        });
+      });
+      await page.locator("#copy-digest").click();
+      assert.equal(await page.evaluate(() => window.testCopy), "ac".repeat(32));
+      await page.locator(".archive summary").first().click();
+      await page.locator(".archive details[open] p").waitFor();
+    }
     if (width === 390) {
       outage = true;
       await page.reload();

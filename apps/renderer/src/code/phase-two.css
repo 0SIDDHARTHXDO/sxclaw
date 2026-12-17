@@ -1,0 +1,188 @@
+.sx-inspect,
+.sx-analysis {
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sx-inspect-tools,
+.sx-thread-summary,
+.sx-analysis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.sx-inspect button,
+.sx-inspect input,
+.sx-analysis input,
+.sx-analysis select {
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 5px 8px;
+  font: inherit;
+  min-height: 32px;
+  max-width: 100%;
+}
+.sx-inspect button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+  text-align: left;
+}
+.sx-inspect input {
+  width: 100%;
+  margin: 6px 0;
+}
+.sx-inspect button:hover:enabled,
+.sx-inspect button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--user) 18%, var(--panel));
+  border-color: var(--user);
+}
+.sx-inspect button:active:enabled {
+  transform: translateY(1px);
+}
+.sx-inspect :focus-visible,
+.sx-analysis :focus-visible {
+  outline: 2px solid var(--user);
+  outline-offset: 1px;
+}
+.sx-inspect small,
+.sx-inspect span,
+.sx-analysis small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.sx-thread-summary {
+  margin-top: 10px;
+}
+.sx-thread-groups,
+.sx-local-diff {
+  max-height: 230px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.sx-thread-groups article {
+  margin: 6px 0;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.sx-thread-groups button {
+  display: flex;
+  width: 100%;
+  margin-top: 4px;
+}
+.sx-inspect summary {
+  cursor: pointer;
+  margin: 5px 0;
+}
+.sx-local-diff ins,
+.sx-local-diff del {
+  display: block;
+  font-family: var(--mono);
+  text-decoration: none;
+  padding: 3px 6px;
+}
+.sx-local-diff ins {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+}
+.sx-local-diff del {
+  background: color-mix(in srgb, #e85565 16%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sx-inspect button {
+    transition:
+      background 150ms ease,
+      border-color 150ms ease,
+      transform 100ms ease;
+  }
+}
+
+.sx-analysis {
+  margin: 12px 0;
+  text-align: left;
+}
+.sx-analysis article {
+  border-top: 1px solid var(--border);
+  padding: 10px 0 4px;
+  margin-top: 8px;
+}
+.sx-analysis .sx-analysis-head input[type='number'] {
+  width: 96px;
+}
+.sx-analysis summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.sx-analysis-range,
+.sx-stat-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  margin: 10px 0;
+}
+.sx-stat-grid > div {
+  display: grid;
+  gap: 4px;
+  background: var(--panel);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+}
+.sx-stat-grid strong {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.sx-analysis-range label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sx-analysis-range input[type='range'] {
+  flex: 1;
+  min-width: 40px;
+  accent-color: var(--user);
+  cursor: pointer;
+}
+.sx-meter {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--border);
+}
+.sx-meter span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.sx-meter [data-over='true'] {
+  background: #cf8a41;
+}
+
+.sx-risk {
+  margin-block: 12px;
+  padding: 12px;
+  border-left: 3px solid #d99743;
+  background: color-mix(in srgb, #d99743 6%, var(--panel));
+  line-height: 1.55;
+}
+.sx-risk button {
+  display: block;
+  margin-block: 6px;
+  max-width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

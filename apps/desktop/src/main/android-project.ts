@@ -228,6 +228,28 @@ function block(tokens: Token[], name: string, depth = 0): Token[] | null {
   }
   return null
 }
+// undefined = use the plugin default, null = unsafe to infer the package.
+// Only accept a single statement directly inside the module's android block.
+export function parseBuildToolsPin(source: string): string | null | undefined {
+  if (!source.includes('buildToolsVersion')) return undefined
+  const {valid, tokens} = lex(source)
+  if (!valid) return null
+  const pins = tokens.filter(token => is(token, 'buildToolsVersion'))
+  if (!pins.length) return undefined
+  const body = block(tokens, 'android')
+  if (!body || pins.length !== 1 || pins[0]!.depth !== 1) return null
+  const offset = body.indexOf(pins[0]!)
+  if (offset < 0) return null
+  const prior = body[offset-1]
+  if (prior && !is(prior,';') && !is(prior,'}') && (prior.line === pins[0]!.line || is(prior,'.'))) return null
+  const index = offset + (is(body[offset + 1], '=') ? 2 : 1)
+  const value = body[index]
+  if (value?.kind !== 'string' || !value.literal || !/^\d{2}\.\d{1,2}\.\d{1,2}$/u.test(value.value)) return null
+  const next = body[index+1]
+  if (next && !is(next,';') && (next.line === value.line || next.kind !== 'word')) return null
+  return value.value
+}
+
 const identifier = (value: string): boolean => /^[A-Za-z][A-Za-z0-9]{0,39}$/u.test(value)
 function childNames(tokens: Token[] | null, notes: string[]): string[] {
   if (tokens === null || !tokens.length) return []

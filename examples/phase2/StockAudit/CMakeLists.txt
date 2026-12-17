@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.23)
+project(StockAudit LANGUAGES CXX)
+add_library(Inventory SHARED inventory.cpp)
+target_compile_features(Inventory PRIVATE cxx_std_20)
+if(MSVC)
+  target_compile_options(Inventory PRIVATE /W4 /WX)
+endif()
