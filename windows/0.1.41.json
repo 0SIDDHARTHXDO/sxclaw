@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.41 for Windows x64\n\n- This build is unsigned. Windows may show an unknown publisher or SmartScreen warning. Save your work before updating.\n- Project builds — Review ordered build steps for CMake, Cargo, .NET, Python and Go projects. See commands and working folders before starting. A failed prerequisite stops the remaining steps.\n- Code navigation — Jump to implementations and type declarations. Search incoming and outgoing calls when your project’s language server supports them.\n- .NET Hot Reload — Start dotnet watch for supported C# apps and apply compatible edits while the app runs. Some changes require a restart.\n- Go diagnostics — Run go vet and fresh race tests from Tasks. Inspect the conflicting code paths in the output. Race tests on Windows need a compatible C compiler.\n- Native profiling — Compare C++ allocation windows, inspect recorded lock order and review GPU timings. These checks use instrumented traces and point to potential problems.\n- Thread debugging — Inspect paused threads and switch stack frames. SXCLAW clears expired selections when the program continues.\n- Android builds — See which Android SDK Build Tools revision Gradle needs. Review the suggested package before installing. Build variant APKs and Android App Bundles.\n- Android profiling — Track memory, CPU and frame changes by device. Record six samples on an emulator and compare readings across two virtual devices.\n\nTested on Windows x64 with a 128-package Go project, an Android ledger processing 1,048,576 records and two Android emulators. Physical-device performance and battery life were not measured.",
+  "size": 289591553,
+  "sha256": "ac13c5ff578b35d5b9f7f47981eacc62fcf4a8b0e7d6058c360a371f825df4a9",
+  "filename": "SXCLAW-Setup-0.1.41-x64-unsigned.exe",
+  "version": "0.1.41",
+  "assetId": 896613278,
+  "sha512": "NsdPFeqIF5CRL+Oj0KVz69vDvOYu9KRMi/Q5LY3mlteSuygvvAa/S8xeWXMRSdHY4iP7Y08KPW/Yuy12UR42rA=="
+}
