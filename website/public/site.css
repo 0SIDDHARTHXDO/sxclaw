@@ -1129,6 +1129,75 @@ details[open] p,
 .guide ol {
   animation: arrive 0.34s var(--ease);
 }
+#developer {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #0d0b1c;
+  border-bottom: 1px solid var(--line);
+}
+#developer::before {
+  content: "";
+  position: absolute;
+  inset: -8% 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #0b0a17 5%, #0e0b1bf5 30%, #100d21bf 48%, #100d2110 80%),
+    linear-gradient(0deg, #0c0a18a1, transparent 45%),
+    url(/assets/alpine.webp) 80% 72% / cover;
+}
+#developer .section {
+  padding-block: clamp(78px, 7.8vw, 130px);
+}
+.maker-note {
+  max-width: min(49%, 510px);
+}
+.maker-note h2 {
+  margin-bottom: 27px;
+}
+.maker-note p:not(.kicker) {
+  color: #dedbe9;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.maker-note p + p {
+  margin-top: 14px;
+}
+.maker-note a {
+  color: #e2d1ff;
+  margin-top: 16px;
+}
+@media (min-width: 731px) and (max-width: 970px) {
+  nav {
+    gap: clamp(12px, 1.9vw, 18px);
+  }
+  nav a {
+    font-size: 13px;
+  }
+  .maker-note {
+    max-width: 56%;
+  }
+}
+@media (max-width: 730px) {
+  #developer .section {
+    padding-block: 72px clamp(166px, 42vw, 245px);
+  }
+  .maker-note {
+    max-width: 510px;
+  }
+  .maker-note h2 {
+    font-size: clamp(37px, 10vw, 55px);
+  }
+  .maker-note p:not(.kicker) {
+    font-size: 15px;
+  }
+  #developer::before {
+    inset: 0;
+    background:
+      linear-gradient(#0d0b1c 38%, #0d0b1cee 56%, #0d0b1c99 73%, transparent 92%),
+      url(/assets/alpine.webp) 80% 100% / auto 68% no-repeat;
+  }
+}
 #download {
   text-align: center;
 
@@ -1691,6 +1760,16 @@ dialog h2 {
         transform: perspective(1500px) rotateX(0) scale(1);
       }
     }
+    .sculpture img {
+      animation: tilt-fallback linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 440px;
+    }
+    @keyframes tilt-fallback {
+      to {
+        transform: perspective(780px) rotateY(28deg) rotateX(-14deg) rotateZ(-9deg) scale(0.94);
+      }
+    }
     .orbits {
       animation: orbit linear both;
       animation-timeline: scroll(root);
@@ -1698,7 +1777,7 @@ dialog h2 {
     }
     @keyframes orbit {
       to {
-        transform: rotate(-48deg) scale(1.25);
+        transform: perspective(1100px) rotateX(28deg) rotate(-52deg) scale(1.18);
       }
     }
   }

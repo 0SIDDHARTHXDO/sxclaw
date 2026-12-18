@@ -133,6 +133,7 @@ const vertex = `
 attribute vec3 position, normal;
 attribute float finish;
 uniform vec3 angles;
+uniform float travel;
 varying vec3 p, n;
 varying float layer;
 mat2 rotate(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
@@ -147,7 +148,9 @@ void main(){
   n.xz = rotate(angles.y)*n.xz;
   v.xy = rotate(angles.z)*v.xy;
   n.xy = rotate(angles.z)*n.xy;
-  gl_Position = vec4(v.xy/32.,-v.z/55.,1.-v.z/108.);
+  // A short push towards the viewer, then a retreat as the editor comes forward.
+  float zoom = 1. + .055*sin(travel*3.14159) - .12*travel*travel;
+  gl_Position = vec4(zoom*v.xy/32.,-v.z/55.,1.-v.z/108.);
 }`;
 const fragment = `
 precision highp float;
@@ -216,8 +219,10 @@ function setup(gl) {
     gl.vertexAttribPointer(id, count, gl.FLOAT, false, 28, offset * 4);
   }
   const angles = gl.getUniformLocation(program, "angles");
+  const travel = gl.getUniformLocation(program, "travel");
   gl.enable(gl.DEPTH_TEST);
-  return (x, y, z) => {
+  return (x, y, z, progress) => {
+    gl.uniform1f(travel, progress);
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform3f(angles, x, y, z);
@@ -236,28 +241,48 @@ let tx = 0,
   x = 0,
   y = 0,
   visible = false;
+// The mark sits below the heading on phones. Its own document position
+// determines how much scrolling is available before it leaves the viewport.
+const scene = canvas.closest(".universe");
+let distance = 1,
+  progress;
+function measureScene() {
+  const rect = scene.getBoundingClientRect();
+  distance = Math.max(1, rect.top + window.scrollY + 0.36 * rect.height);
+}
+measureScene();
+new ResizeObserver(measureScene).observe(document.querySelector(".stage"));
+window.addEventListener("resize", measureScene);
 function tick(now) {
   frame = 0;
   if (!visible || document.hidden || motion.matches || !draw) return;
   frame = requestAnimationFrame(tick);
   if (now - last < 30) return;
-  time += Math.min(60, now - last) / 1000;
+  const elapsed = Math.min(120, now - last);
+  time += elapsed / 1000;
   last = now;
   x += (tx - x) * 0.12;
   y += (ty - y) * 0.12;
-  const progress = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
+  const target = Math.max(0, Math.min(1, window.scrollY / distance));
+  progress ??= target;
+  progress += (target - progress) * (1 - Math.exp(-elapsed / 85));
+  const arc = Math.sin(progress * Math.PI);
   const side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, devicePixelRatio)));
   if (side !== canvas.width) canvas.width = canvas.height = side;
   draw(
-    0.36 + 0.09 * Math.sin(time * 0.74) + 0.16 * y - progress * 0.64,
-    -0.48 + 0.09 * Math.sin(time * 0.51) + 0.25 * x + progress * 1.24,
-    0.09 + 0.04 * Math.sin(time * 0.59) + 0.28 * progress,
+    0.36 + 0.065 * Math.sin(time * 0.74) + 0.16 * y - 0.72 * progress,
+    -0.48 + 0.065 * Math.sin(time * 0.51) + 0.25 * x + 1.19 * progress,
+    0.09 + 0.035 * Math.sin(time * 0.59) + 0.16 * arc - 0.12 * progress,
+    progress,
   );
   canvas.classList.add("ready");
 }
 function activate() {
   cancelAnimationFrame(frame);
-  if (motion.matches || document.hidden || !visible) return;
+  if (motion.matches || document.hidden || !visible) {
+    progress = undefined;
+    return;
+  }
   if (!draw) {
     const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
     if (!gl) return;

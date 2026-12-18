@@ -94,6 +94,15 @@ try {
     await page.locator('a[href="#data"]').click();
     assert(await page.locator("#data p").isVisible());
     assert.equal(await page.locator("#download [data-download]").getAttribute("href"), download);
+    if (width < 731) await page.locator(".menu").click();
+    await page.locator('nav a[href="#developer"]').click();
+    assert(page.url().endsWith("#developer"));
+    assert.equal(await page.locator("#developer-title").innerText(), "Hi, I’m Siddharth.");
+    assert(await page.locator("#developer a").isVisible());
+    assert.equal(
+      await page.locator(".sculpture img").evaluate((element) => getComputedStyle(element).visibility),
+      "visible",
+    );
     if (width === 1440) {
       await page.locator(".checksum summary").click();
       await page.evaluate(() => {
