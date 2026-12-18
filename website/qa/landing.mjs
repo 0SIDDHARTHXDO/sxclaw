@@ -17,6 +17,42 @@ const csp = config.headers[0].headers.find((h) => h.key === "Content-Security-Po
 const version = "1.2.3";
 const path = "SXCLAW-Setup-1.2.3-x64-unsigned.exe";
 const download = "/updates/windows/" + path;
+
+async function verifyLogoScroll(page, width) {
+  const button = page.locator(".logo-motion");
+  const wheel = width < 731 ? 240 : 120;
+  const expectTurn = (selector, amount) =>
+    page.waitForFunction(
+      ({ selector, amount }) => {
+        const transform = getComputedStyle(document.querySelector(selector)).transform;
+        const angle = transform === "none" ? 0 : Math.abs(new DOMMatrix(transform).m12);
+        return amount ? angle > amount : angle < 0.001;
+      },
+      { selector, amount },
+    );
+
+  // Windows can request reduced motion even on a machine with WebGL.
+  await page.mouse.wheel(0, wheel);
+  await expectTurn(".sculpture img", 0.01);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await button.click();
+  await expectTurn(".sculpture", 0.1);
+  await page.mouse.wheel(0, -1000);
+  await expectTurn(".sculpture", 0);
+  await page.reload();
+  assert.equal(await button.getAttribute("aria-pressed"), "true");
+  await button.click();
+  assert.equal(await button.getAttribute("aria-pressed"), "false");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await button.waitFor({ state: "hidden" });
+  await page.mouse.wheel(0, wheel);
+  await expectTurn(".sculpture", 0.1);
+  await page.mouse.wheel(0, -1000);
+  await expectTurn(".sculpture", 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button.waitFor({ state: "visible" });
+}
+
 let browser;
 try {
   const [startup] = await once(server.stdout, "data");
@@ -27,6 +63,14 @@ try {
     page.setDefaultTimeout(4000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    if (width === 390) {
+      await page.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+          return kind === "webgl" ? null : getContext.call(this, kind, ...args);
+        };
+      });
+    }
     let outage = false;
     await page.route("**/*", async (route) => {
       const target = new URL(route.request().url());
@@ -58,6 +102,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    if (width === 390 || width === 1440) await verifyLogoScroll(page, width);
     await page.getByText("New in SXCLAW v1.2.3").click();
     assert.equal(await page.locator("#digest").textContent(), "ac".repeat(32));
     assert.equal(await page.locator(".checksum").isVisible(), true);

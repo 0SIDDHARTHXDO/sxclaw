@@ -231,89 +231,162 @@ function setup(gl) {
 }
 
 const canvas = document.querySelector(".sculpture canvas");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-let draw,
-  frame,
-  last = 0,
-  time = 0;
-let tx = 0,
-  ty = 0,
-  x = 0,
-  y = 0,
-  visible = false;
-// The mark sits below the heading on phones. Its own document position
-// determines how much scrolling is available before it leaves the viewport.
-const scene = canvas.closest(".universe");
-let distance = 1,
-  progress;
+const mark = canvas.parentElement;
+const scene = mark.closest(".universe");
+const still = mark.querySelector("img");
+const rings = scene.querySelector(".orbits");
+const toggle = scene.querySelector(".logo-motion");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const preferenceKey = "sxclaw.logo.fullMotion";
+let optedIn = false;
+try {
+  optedIn = localStorage.getItem(preferenceKey) === "yes";
+} catch {
+  // Storage is optional, including in private windows.
+}
+
+let draw, frame, progress;
+let visible = false, fullMotion = false, triedWebGL = false;
+let distance = 1, target = 0, side = 640, drift = 0;
+let tx = 0, ty = 0, x = 0, y = 0, last = 0, time = 0;
+
+function requestDraw() {
+  if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
+}
+
+function trackScroll() {
+  const next = Math.max(0, Math.min(1, window.scrollY / distance));
+  if (next === target) return;
+  target = next;
+  requestDraw();
+}
+
+// Measure a non-moving parent. The S starts below the headline on phones.
 function measureScene() {
   const rect = scene.getBoundingClientRect();
-  distance = Math.max(1, rect.top + window.scrollY + 0.36 * rect.height);
+  distance = Math.max(1, rect.top + window.scrollY + 0.38 * rect.height);
+  drift = reduced.matches ? 6 : window.innerWidth <= 730 ? 10 : 15;
+  side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, devicePixelRatio)));
+  trackScroll();
+  requestDraw();
 }
-measureScene();
-new ResizeObserver(measureScene).observe(document.querySelector(".stage"));
-window.addEventListener("resize", measureScene);
+
+function renderCanvas(active) {
+  canvas.classList.toggle("ready", active);
+  mark.classList.toggle("rendered", active);
+}
+
 function tick(now) {
   frame = 0;
-  if (!visible || document.hidden || motion.matches || !draw) return;
-  frame = requestAnimationFrame(tick);
-  if (now - last < 30) return;
-  const elapsed = Math.min(120, now - last);
-  time += elapsed / 1000;
-  last = now;
-  x += (tx - x) * 0.12;
-  y += (ty - y) * 0.12;
-  const target = Math.max(0, Math.min(1, window.scrollY / distance));
-  progress ??= target;
-  progress += (target - progress) * (1 - Math.exp(-elapsed / 85));
-  const arc = Math.sin(progress * Math.PI);
-  const side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, devicePixelRatio)));
-  if (side !== canvas.width) canvas.width = canvas.height = side;
-  draw(
-    0.36 + 0.065 * Math.sin(time * 0.74) + 0.16 * y - 0.72 * progress,
-    -0.48 + 0.065 * Math.sin(time * 0.51) + 0.25 * x + 1.19 * progress,
-    0.09 + 0.035 * Math.sin(time * 0.59) + 0.16 * arc - 0.12 * progress,
-    progress,
-  );
-  canvas.classList.add("ready");
-}
-function activate() {
-  cancelAnimationFrame(frame);
-  if (motion.matches || document.hidden || !visible) {
-    progress = undefined;
+  if (!visible || document.hidden) return;
+  if (!fullMotion) {
+    // No clock, parallax or inertia in reduced motion. Only the scroll
+    // position changes the viewing angle of the stationary image.
+    still.style.transform = `perspective(850px) rotateY(${-18 * target}deg) rotateX(${8 * target}deg) rotateZ(${-4 * target}deg)`;
     return;
   }
-  if (!draw) {
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
-    if (!gl) return;
+
+  if (!triedWebGL) {
+    triedWebGL = true;
     try {
-      draw = setup(gl);
+      const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
+      if (gl) draw = setup(gl);
     } catch (error) {
-      console.warn(error);
-      return;
+      console.warn("Using the CSS logo renderer", error);
     }
   }
-  frame = requestAnimationFrame(tick);
+
+  // Keep full frame rate during interaction, throttle the idle glint.
+  if (draw && progress === target && Math.abs(tx - x) + Math.abs(ty - y) < 0.005 && now - last < 32) {
+    requestDraw();
+    return;
+  }
+  const elapsed = Math.min(100, now - last);
+  last = now;
+  time += elapsed / 1000;
+  progress ??= target;
+  progress += (target - progress) * (1 - Math.exp(-elapsed / 68));
+  if (Math.abs(target - progress) < 0.0005) progress = target;
+  const arc = Math.sin(progress * Math.PI);
+  const turn = Math.sin(progress * 2.14);
+  const lift = draw ? 1.2 * Math.sin(time * 0.9) : 0;
+  // Translate independently of the renderer so the S visibly follows the
+  // first wheel or touch gesture, even without GPU or scroll-timeline support.
+  mark.style.transform = `translate3d(${-6 * arc}%, ${drift * progress + lift}%, 0) rotate(${-16 * arc + 6 * progress}deg)`;
+  rings.style.transform = `perspective(1100px) rotateX(${32 * progress}deg) rotate(${-23 - 29 * progress}deg) scale(${1 + 0.12 * arc})`;
+  if (draw) {
+    const ease = 1 - Math.exp(-elapsed / 160);
+    x += (tx - x) * ease;
+    y += (ty - y) * ease;
+    if (side !== canvas.width) canvas.width = canvas.height = side;
+    draw(
+      0.36 + 0.065 * Math.sin(time * 0.74) + 0.16 * y - 0.78 * progress,
+      -0.48 + 0.065 * Math.sin(time * 0.51) + 0.25 * x + 1.5 * turn,
+      0.09 + 0.035 * Math.sin(time * 0.59) - 0.12 * progress,
+      progress,
+    );
+    if (!canvas.classList.contains("ready")) renderCanvas(true);
+  } else {
+    still.style.transform = `perspective(850px) rotateY(${-53 * turn}deg) rotateX(${24 * progress}deg) scale(${1 - 0.1 * progress})`;
+  }
+  if (draw || progress !== target) requestDraw();
 }
+
+function activate() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  progress = undefined;
+  last = performance.now();
+  requestDraw();
+}
+
+function configureMotion() {
+  fullMotion = !reduced.matches || optedIn;
+  toggle.hidden = !reduced.matches;
+  toggle.setAttribute("aria-pressed", String(fullMotion));
+  toggle.querySelector("span").textContent = fullMotion ? "Reduce motion" : "Enable 3D motion";
+  mark.style.transform = rings.style.transform = still.style.transform = "";
+  if (!fullMotion) renderCanvas(false);
+  measureScene();
+  activate();
+}
+
+toggle.addEventListener("click", () => {
+  optedIn = !optedIn;
+  try {
+    if (optedIn) localStorage.setItem(preferenceKey, "yes");
+    else localStorage.removeItem(preferenceKey);
+  } catch {
+    // The selection still works for this page.
+  }
+  configureMotion();
+});
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
-  cancelAnimationFrame(frame);
   draw = null;
-  canvas.classList.remove("ready");
+  renderCanvas(false);
+  activate();
 });
-canvas.addEventListener("webglcontextrestored", activate);
+canvas.addEventListener("webglcontextrestored", () => {
+  triedWebGL = false;
+  activate();
+});
 document.addEventListener("visibilitychange", activate);
-motion.addEventListener("change", activate);
+reduced.addEventListener("change", configureMotion);
+window.addEventListener("scroll", trackScroll, { passive: true });
+window.addEventListener("resize", measureScene);
 window.addEventListener(
   "pointermove",
   (event) => {
-    if (!visible || motion.matches || event.pointerType !== "mouse") return;
+    if (!visible || !fullMotion || event.pointerType !== "mouse") return;
     tx = event.clientX / window.innerWidth - 0.5;
     ty = event.clientY / window.innerHeight - 0.5;
   },
   { passive: true },
 );
+configureMotion();
+new ResizeObserver(measureScene).observe(document.querySelector(".stage"));
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;
   activate();
-}).observe(canvas);
+}).observe(scene);

@@ -19,8 +19,8 @@
     <link rel="icon" href="/assets/mark.svg" />
     <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/instrument-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <script type="module" src="/sculpture.js"></script>
-    <link rel="stylesheet" href="/site.css" />
+    <script type="module" src="/sculpture.js?v=scroll-2"></script>
+    <link rel="stylesheet" href="/site.css?v=scroll-2" />
     <script type="module" src="/site.js"></script>
   </head>
   <body id="top">
@@ -86,13 +86,16 @@
     <main id="main">
       <section class="hero" aria-labelledby="headline">
         <div class="stage wrap">
-          <div class="universe" aria-hidden="true">
+          <div class="universe">
             <div class="dust"></div>
             <div class="orbits"><i></i><i></i><i></i><i></i> <b></b><b></b><b></b></div>
-            <div class="sculpture">
+            <div class="sculpture" aria-hidden="true">
               <img src="/assets/sculpture.png" alt="" width="1100" height="1100" fetchpriority="high" />
               <canvas width="640" height="640"></canvas>
             </div>
+            <button class="logo-motion" type="button" hidden aria-pressed="false">
+              <svg aria-hidden="true"><use href="#spark" /></svg> <span>Enable 3D motion</span>
+            </button>
           </div>
           <div class="opening">
             <button class="announcement" data-notes aria-haspopup="dialog">

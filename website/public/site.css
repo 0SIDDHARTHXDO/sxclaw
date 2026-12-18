@@ -244,9 +244,8 @@ nav a[aria-current] {
   position: absolute;
   top: 48%;
   left: 52%;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   filter: drop-shadow(3px 18px 32px #28097cb3) drop-shadow(1px 1px 12px #864bff57);
-  animation: levitate 7s ease-in-out infinite;
 }
 .sculpture canvas,
 .sculpture img {
@@ -259,21 +258,39 @@ nav a[aria-current] {
   inset: 0;
   opacity: 0;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .sculpture canvas.ready {
-    opacity: 1;
-  }
-  .sculpture:has(.ready) img {
-    visibility: hidden;
-  }
+.sculpture canvas.ready {
+  opacity: 1;
 }
-@keyframes levitate {
-  0%,
-  100% {
-    transform: translate(-50%, -50%);
-  }
-  50% {
-    transform: translate(-50%, -52.4%);
+.sculpture.rendered img {
+  visibility: hidden;
+}
+.logo-motion {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: -52px;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  min-height: 44px;
+  white-space: nowrap;
+  background: #17132ef2;
+  color: #e3dafe;
+  border: 1px solid #c9b4ff54;
+  border-radius: 32px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.logo-motion:hover,
+.logo-motion[aria-pressed="true"] {
+  background: #302653;
+  border-color: #c9b4ffad;
+}
+@media (max-width: 730px) {
+  .universe:has(.logo-motion:not([hidden])) {
+    margin-bottom: 68px;
   }
 }
 .orbits {
@@ -1758,26 +1775,6 @@ dialog h2 {
       }
       to {
         transform: perspective(1500px) rotateX(0) scale(1);
-      }
-    }
-    .sculpture img {
-      animation: tilt-fallback linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 440px;
-    }
-    @keyframes tilt-fallback {
-      to {
-        transform: perspective(780px) rotateY(28deg) rotateX(-14deg) rotateZ(-9deg) scale(0.94);
-      }
-    }
-    .orbits {
-      animation: orbit linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 740px;
-    }
-    @keyframes orbit {
-      to {
-        transform: perspective(1100px) rotateX(28deg) rotate(-52deg) scale(1.18);
       }
     }
   }
