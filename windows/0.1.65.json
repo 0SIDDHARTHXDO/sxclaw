@@ -1,0 +1,10 @@
+{
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 0.1.65 for Windows\n\n- This Windows installer is unsigned. Check the download and its source before installing.\n- Computer Use — Open a dedicated workspace from the sidebar. Choose a model, type or dictate a task, control spoken updates and review app permissions. Use one task or keep the session open for follow-ups.\n- Project setup — Review missing tools and licences before installing. Supported downloads can retry after connection failures, with integrity checks before use.\n- Extensions — Open supported VSIX panels from the Installed list. Workspace extensions can register menus, settings and keymaps without a startup script.\n- About introduces Siddharth, the founder and developer of SXCLAW, in English and Hindi. Version information, update checks and privacy controls stay together.\n- Windows retries a temporary failure to load the app window after an upgrade.\n- Run and Debug check for edited C++ modules, CMake presets and deeply nested sources before reusing a build.\n- Changes in referenced .NET projects, XAML and shared project settings now flag the application for a rebuild.\n- Library outputs without a runtime configuration skip unnecessary scans when discovering runnable .NET tasks.\n- TypeScript rename checks references and prepares edits together. Cancelling a rename leaves your files untouched.\n- Restored editor tabs share language server startup and preserve diagnostics for unchanged files.\n- Managed builds in the same workspace queue across windows to avoid competing writes.\n- Android projects can repackage an up-to-date APK without cleaning the project.\n- Android, Debug, Git, Languages and Extensions panels load on demand.",
+  "size": 289637633,
+  "sha256": "ea8e582e769f0d310e21f0486fa9fc5cf21fdf767a61aa9dca515d621b919704",
+  "filename": "SXCLAW-Setup-0.1.65-x64-unsigned.exe",
+  "version": "0.1.65",
+  "assetId": 929348857,
+  "sha512": "7bxypCSBWx2KtWKfEuWXdXyyael/2Abvt1X9aLzBpM4kYMrGrjn9mdRTch80sWofW031UQSAfP6g1eH+8z43ew=="
+}
