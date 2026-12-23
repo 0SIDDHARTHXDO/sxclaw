@@ -167,6 +167,19 @@ describe('runSingleTurnChat', () => {
     })
   })
 
+  it('explains a credit refusal without revealing the provider body or losing partial output', async () => {
+    const adapter = mockAdapter(() => (async function* () {
+      yield { type: 'text_delta', text: 'partial' }
+      throw new AdapterError('HTTP_ERROR', 'private account details', 402)
+    })())
+    const result = await runSingleTurnChat(adapter, input)
+    expect(result).toMatchObject({
+      status: 'failed', text: 'partial',
+      error: { code: 'PROVIDER_ERROR', message: expect.stringMatching(/HTTP 402.*billing.*another model/) }
+    })
+    expect(JSON.stringify(result)).not.toContain('private account details')
+  })
+
   it('normalizes adapter aborts and does not expose provider errors', async () => {
     const aborted = mockAdapter(() => (async function* () {
       throw new AdapterError('ABORTED', 'secret provider abort details')

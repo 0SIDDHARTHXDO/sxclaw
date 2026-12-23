@@ -143,7 +143,11 @@ const copyEntryData = async (
   }
 }
 
-export async function extractTarGz(archivePath: string, destinationDir: string): Promise<ExtractArchiveResult> {
+export async function extractTarGz(
+  archivePath: string,
+  destinationDir: string,
+  options: { include?: (entryPath: string) => boolean; signal?: AbortSignal } = {}
+): Promise<ExtractArchiveResult> {
   try {
     await stat(destinationDir)
     throw new ProvisioningError('conflict', `${destinationDir} already exists; refusing to overwrite an installed toolchain.`)
@@ -173,8 +177,9 @@ export async function extractTarGz(archivePath: string, destinationDir: string):
         expanded += chunk.length
         callback(expanded > budget ? new ProvisioningError('size', 'The archive exceeds the expanded-byte or available disk budget.') : null, chunk)
       } })
-      await pipeline(createReadStream(archivePath), createGunzip(), limiter, createWriteStream(inflatedPath, { flags: 'wx' }))
+      await pipeline(createReadStream(archivePath), createGunzip(), limiter, createWriteStream(inflatedPath, { flags: 'wx' }), { signal: options.signal })
     } catch (error) {
+      options.signal?.throwIfAborted()
       if (error instanceof ProvisioningError) throw error
       throw new ProvisioningError('extract', 'The archive could not be decompressed as gzip.')
     }
@@ -183,10 +188,14 @@ export async function extractTarGz(archivePath: string, destinationDir: string):
     try {
       let offset = 0
       let count = 0
+      let headers = 0
       const archiveSize = (await file.stat()).size
       const seen = new Set<string>()
       for (;;) {
-        if (++count > MAX_ENTRIES) throw new ProvisioningError('extract', 'The archive contains too many entries.')
+        options.signal?.throwIfAborted()
+        // A GNU long name or PAX record precedes its file. Keep a separate
+        // bound for these records without charging one long path as two files.
+        if (++headers > MAX_ENTRIES * 2 + 1) throw new ProvisioningError('extract', 'The archive contains too many headers.')
         const header = await readHeader(file, offset)
         if (header === null) {
           const end = Buffer.alloc(BLOCK)
@@ -213,6 +222,7 @@ export async function extractTarGz(archivePath: string, destinationDir: string):
           continue
         }
 
+        if (++count > MAX_ENTRIES) throw new ProvisioningError('extract', 'The archive contains too many entries.')
         const entryPath = pendingLongName ?? pendingPaxPath ?? header.path
         pendingLongName = null
         pendingPaxPath = null
@@ -220,6 +230,11 @@ export async function extractTarGz(archivePath: string, destinationDir: string):
         const key = target.normalize('NFC').toLowerCase()
         if (seen.has(key)) throw new ProvisioningError('extract', 'The archive contains duplicate or case-colliding targets.')
         seen.add(key)
+        // Omitted components still count toward limits and undergo path validation.
+        if (options.include && !options.include(entryPath)) {
+          offset = nextOffset
+          continue
+        }
 
         if (header.type === '5') {
           await mkdir(target, { recursive: true })

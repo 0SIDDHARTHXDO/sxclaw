@@ -8,6 +8,7 @@
  * raw HTTP request proves the same server refuses to leave the workspace, and
  * closing the window releases the port.
  */
+import { pickDropdown } from './custom-select'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -107,7 +108,15 @@ test('Preview serves the static site, runs its CSS/JS, and cannot leave the fold
     const port = Number(new URL(preview.url()).port)
     expect(port).toBeGreaterThan(0)
     const pane = running.page.getByRole('region', {name:'Web preview'})
-    await pane.getByLabel('Preview viewport').selectOption('390')
+    const viewport = pane.getByLabel('Preview viewport')
+    await viewport.press('Enter')
+    await expect(viewport).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('listbox', {name: 'Preview viewport'})).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Escape')
+    await expect(viewport).toBeFocused()
+    await expect(viewport).toHaveAttribute('data-value', 'fit')
+    await pickDropdown(viewport, '390')
     await expect.poll(() => preview.evaluate(() => innerWidth)).toBe(390)
     await pane.getByRole('button', {name:'Expand preview'}).click()
     await expect(pane).toHaveAttribute('data-expanded','true')
@@ -117,7 +126,7 @@ test('Preview serves the static site, runs its CSS/JS, and cannot leave the fold
     await pane.getByLabel('Local preview path').fill('/')
     await pane.getByRole('button', {name:'Open local path'}).click()
     await expect(pane.getByRole('alert')).toHaveCount(0)
-    await pane.getByLabel('Preview viewport').selectOption('fit')
+    await pickDropdown(pane.getByLabel('Preview viewport'), 'fit')
     await expect.poll(() => running.page.frames().find(frame => frame.name() === 'sxclaw-site-preview')?.url()).toBe(`http://127.0.0.1:${port}/`)
     preview = running.page.frames().find(frame => frame.name() === 'sxclaw-site-preview')!
 

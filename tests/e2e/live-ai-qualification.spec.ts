@@ -6,6 +6,7 @@ import { expect, test } from 'playwright/test'
 import { codeAIContextRequestSchema } from '../../packages/shared-contracts/src/code-ai'
 import { closeApp, declineWorkspaceSetup, enterApp, enterCode, launchApp, openFolder } from './harness'
 import { checkLiveDesign } from './live-design-check'
+import { qualifyLanguages } from './live-language-check'
 
 const original = 'exports.allocate = (total, weights) => weights.map(() => 0);\n'
 const projectTests = `const {test}=require('node:test'); const assert=require('node:assert/strict'); const {allocate}=require('./allocate.cjs');
@@ -24,7 +25,8 @@ const providerLabel = eko ? 'ekoaham' : 'numes ai'
 const requestedModel = eko ? 'claude-sonnet-5-5' : 'deepseek/deepseek-v4.1-flash:free'
 test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real project through reviewed patch and task execution', async ({}, info) => {
   test.skip(!process.env.SXCLAW_LIVE_PROVIDER_PROFILE, 'Explicitly selected existing provider profile is required.')
-  test.setTimeout(900_000)
+  const languages = process.env.SXCLAW_LIVE_LANGUAGES?.split(',')
+  test.setTimeout(languages ? 1800_000 : 900_000)
   const sourceProfile = process.env.SXCLAW_LIVE_PROVIDER_PROFILE!
   const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-live-allocation-'))
   await writeFile(join(workspace, 'allocate.cjs'), original)
@@ -79,7 +81,12 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
       expect(declared.ok).toBe(true)
       await info.attach('reasoning-configuration', { body: JSON.stringify({ reasoning, source: 'rc84-numes-capabilities.json' }), contentType: 'application/json' })
     }
-    await enterCode(page); await openFolder(page, workspace); await declineWorkspaceSetup(page)
+    await enterCode(page)
+    if (languages) {
+      await qualifyLanguages(page, `${selection.id}/${selection.model}`, info, languages)
+      return
+    }
+    await openFolder(page, workspace); await declineWorkspaceSetup(page)
     const trust = page.locator('.trust-bar-state')
     if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
     await expect(trust).toHaveAttribute('data-trust', 'trusted')
@@ -175,6 +182,11 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     const result = await page.evaluate(input => window.desktopApi.codeai.runAction(input), { action: 'fix', modelRef, context, contextFingerprint: disclosure.data.fingerprint, ...(reasoning === undefined ? {} : { reasoning }) })
     const transport = await running.app.evaluate(() => (globalThis as typeof globalThis & { __qualificationTransport?: unknown[] }).__qualificationTransport)
     await info.attach('live-transport-timing', { body: JSON.stringify(transport, null, 2), contentType: 'application/json' })
+    if (!result.ok && Array.isArray(transport)) {
+      // The list reporter does not retain attachments. Keep a redacted diagnosis.
+      console.log('Live request metrics', JSON.stringify(transport.map(({status, bytes, headersMs, failedMs}) =>
+        ({ status, bytes, headersMs, failedMs }))))
+    }
     await info.attach('live-result', { body: JSON.stringify(result, null, 2), contentType: 'application/json' })
     expect(result.ok, JSON.stringify(result.ok ? { kind: result.data.kind } : result.error)).toBe(true)
     if (!result.ok || result.data.kind !== 'proposal') throw new Error('Live model did not return a valid proposal')
@@ -195,6 +207,10 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     expect(await readFile(join(workspace, 'allocation.test.cjs'), 'utf8')).toBe(projectTests)
     await runTests('passed')
     await page.screenshot({ path: info.outputPath('live-model-tests-passed.png') })
+    await page.keyboard.press('Control+Shift+C')
+    await changes.getByTestId('patch-undo').click()
+    await expect.poll(() => readFile(join(workspace, 'allocate.cjs'), 'utf8')).toBe(original)
+    expect(await readFile(join(workspace, 'allocation.test.cjs'), 'utf8')).toBe(projectTests)
     await info.attach('qualification', { body: JSON.stringify({ provider: providerLabel, model: selection.model, workspace, assertions: 8, mocked: false }), contentType: 'application/json' })
   } finally { await closeApp(running) }
 })

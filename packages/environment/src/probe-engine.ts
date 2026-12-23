@@ -57,6 +57,10 @@ export const PROBE_COMMAND_TIMEOUT_MS = 10_000
 /** The overall budget for one toolchain's probe. */
 export const PROBE_TOTAL_TIMEOUT_MS = 30_000
 
+// A VM can synchronize its wall clock while a child process is running.
+// Only timestamps and IDs should depend on that clock.
+const elapsedMs = (start: number): number => Math.floor(performance.now() - start)
+
 /** Captured output is bounded; a probe that prints megabytes is a defect, not a fact. */
 const OUTPUT_CAP = 64 * 1024
 
@@ -139,7 +143,7 @@ export const runProbeCommand = async (
   argv: readonly string[],
   options: { cwd: string, timeoutMs: number, env: NodeJS.ProcessEnv }
 ): Promise<ProbeCommandOutcome> => {
-  const startedAt = Date.now()
+  const startedAt = performance.now()
   const [file, ...args] = argv
   if (file === undefined) {
     return {
@@ -184,7 +188,7 @@ export const runProbeCommand = async (
         exitCode: null,
         stdout: '',
         stderr: '',
-        durationMs: Date.now() - startedAt,
+        durationMs: elapsedMs(startedAt),
         timedOut: false,
         spawnError: error as NodeJS.ErrnoException
       })
@@ -210,7 +214,7 @@ export const runProbeCommand = async (
         exitCode: null,
         stdout,
         stderr,
-        durationMs: Date.now() - startedAt,
+        durationMs: elapsedMs(startedAt),
         timedOut,
         spawnError: error as NodeJS.ErrnoException
       })
@@ -219,7 +223,7 @@ export const runProbeCommand = async (
       if (settled) return
       settled = true
       clearTimeout(timer)
-      resolve({ argv, exitCode: code, stdout, stderr, durationMs: Date.now() - startedAt, timedOut, spawnError: null })
+      resolve({ argv, exitCode: code, stdout, stderr, durationMs: elapsedMs(startedAt), timedOut, spawnError: null })
     })
   })
 }
@@ -581,6 +585,7 @@ export async function probeToolchain(
   options: ProbeToolchainOptions = {}
 ): Promise<ProbeToolchainResult> {
   const startedAt = Date.now()
+  const probeStart = performance.now()
   const baseEnv = options.env ?? process.env
   const environment = probeEnvironment(baseEnv, toolchain.tool)
   const commandTimeoutMs = options.commandTimeoutMs ?? PROBE_COMMAND_TIMEOUT_MS
@@ -615,13 +620,14 @@ export async function probeToolchain(
         note: verdict.note ?? (outcome.timedOut ? 'The executable probe timed out.' : null),
         failureState: verdict.failureState ?? null
       })
-      if (Date.now() - startedAt > totalTimeoutMs) break
+      if (elapsedMs(probeStart) >= totalTimeoutMs) break
     }
   } finally {
     if (ownsScratch) await rm(scratch, { recursive: true, force: true }).catch(() => undefined)
   }
 
   const failed = results.filter((result) => !result.ok)
+  const incomplete = results.length < steps.length
   const firstFailure = failed[0]
   const version = results.find((result) => result.version !== null)?.version ?? null
   const notes = results.map((result) => result.note).filter((note): note is string => note !== null)
@@ -631,6 +637,10 @@ export async function probeToolchain(
   if (firstFailure !== undefined) {
     health = firstFailure.failureState ?? classifyFailure(firstFailure.outcome)
     failureCode = firstFailure.id
+  } else if (incomplete) {
+    health = 'broken'
+    failureCode = 'probe-timeout'
+    notes.unshift('Toolchain verification timed out before all commands could run.')
   }
 
   const record = envProbeRecordSchema.parse({
@@ -642,8 +652,8 @@ export async function probeToolchain(
       stdoutHash: hashOutput(`${result.outcome.stdout}\n${result.outcome.stderr}`),
       durationMs: result.outcome.durationMs
     })),
-    passed: failed.length === 0 && results.length > 0,
-    durationMs: Date.now() - startedAt,
+    passed: !incomplete && failed.length === 0 && results.length > 0,
+    durationMs: elapsedMs(probeStart),
     ts: startedAt,
     version,
     notes,

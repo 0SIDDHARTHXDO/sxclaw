@@ -1,5 +1,5 @@
 import { crc32, deflateRawSync } from 'node:zlib'
-import { mkdtempSync, rmSync, writeFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { closeSync, mkdtempSync, openSync, rmSync, writeFileSync, writeSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -20,6 +20,22 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 // Fixture writer: a real (if minimal) zip — local headers, central directory, EOCD.
 // ---------------------------------------------------------------------------
+
+it('extracts overlapping sibling paths and drains writers before cleaning a failed batch', async () => {
+  const root = createDir()
+  const zip = join(root, 'runtime.zip')
+  const dest = join(root, 'node')
+  const entries = Array.from({length: 97}, (_, i) => ({
+    name: 'lib/group' + i % 3 + '/' + i + '.js',
+    data: Buffer.from('module.exports = ' + i), deflate: Boolean(i % 2)
+  }))
+  writeFileSync(zip, buildZip(entries.map((entry, i) => ({ ...entry, corruptCrc: i === 23 }))))
+  await expect(extractZip(zip, dest)).rejects.toThrow(/CRC-32/)
+  expect(readdirSync(root)).toEqual(['runtime.zip'])
+  writeFileSync(zip, buildZip([...entries, {name:'lib/group1/', data:Buffer.alloc(0)}]))
+  expect(await extractZip(zip, dest)).toMatchObject({files:97, directories:1})
+  for (const {name, data} of entries) expect(readFileSync(join(dest,name))).toEqual(data)
+})
 
 interface ZipEntry {
   readonly name: string
@@ -132,6 +148,41 @@ const writeZip = (dir: string, entries: readonly ZipEntry[]): { archive: string;
 // ---------------------------------------------------------------------------
 
 describe('extractZip', () => {
+  it('seeks past 1 GiB only for an explicitly bounded SDK, without loading its prefix', async () => {
+    const root = createDir()
+    const archive = join(root, 'large.zip')
+    const prefix = 1024 ** 3
+    const data = buildZip([{ name: 'bin/tool', data: Buffer.from('ready') }])
+    const eocd = data.length - 22
+    const central = data.readUInt32LE(eocd + 16)
+    data.writeUInt32LE(prefix, central + 42)
+    data.writeUInt32LE(prefix + central, eocd + 16)
+    const fd = openSync(archive, 'wx')
+    try { writeSync(fd, data, 0, data.length, prefix) } finally { closeSync(fd) }
+    const out = join(root, 'sdk')
+    await expect(extractZip(archive, out)).rejects.toThrow(/bounded archive size/)
+    await extractZip(archive, out, { maxBytes: prefix + data.length })
+    expect(readFileSync(join(out, 'bin/tool'), 'utf8')).toBe('ready')
+  }, 60_000)
+
+  it('streams large compressed and stored files and rolls back on CRC failure or cancellation', async () => {
+    const root = createDir()
+    const data = Buffer.alloc(3 * 1024 ** 2, 0x53)
+    const out = join(root, 'tools')
+    const { archive } = writeZip(root, [
+      { name: 'sdk/fileA', data, deflate: true },
+      { name: 'sdk/fileB', data }
+    ])
+    await extractZip(archive, out)
+    for (const name of ['fileA', 'fileB']) expect(readFileSync(join(out, 'sdk', name)).equals(data)).toBe(true)
+    const failed = join(root, 'bad')
+    writeZip(root, [{ name: 'bad.bin', data, deflate: true, corruptCrc: true }])
+    await expect(extractZip(archive, failed)).rejects.toThrow(/CRC-32/)
+    await expect(extractZip(archive, failed, { signal: AbortSignal.abort() })).rejects.toThrow(/abort/i)
+    expect(existsSync(failed)).toBe(false)
+    expect(readdirSync(root).some(name => name.startsWith('.provision-work-'))).toBe(false)
+  })
+
   it('extracts stored and deflate entries with modes, atomically', async () => {
     const root = createDir()
     const { archive } = writeZip(root, [

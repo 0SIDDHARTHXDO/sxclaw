@@ -477,13 +477,13 @@ export function CodeTerminalPanel({ text }: { text: LocalizedText }): React.JSX.
         event.preventDefault()
         if (!creating && endpoint.success) void createTerminal(undefined, endpoint.data)
       }}>
-        <select aria-label="Connection type" value={protocol} onChange={event => {
+        <NativeSelect aria-label="Connection type" value={protocol} onChange={event => {
           setProtocol(event.target.value as TerminalTarget['kind'])
           setDestination(''); setPort(''); setForward(false)
         }}>
           <option value="ssh">SSH</option><option value="sftp">SFTP</option>
           <option value="wsl">WSL</option><option value="docker">Docker</option><option value="podman">Podman</option>
-        </select>
+        </NativeSelect>
         {container && <input aria-label="WSL distribution" placeholder="WSL distro (optional)" maxLength={96}
           title="Leave empty for the Windows CLI. Enter your distribution name to run the engine inside WSL."
           value={linuxHost} onChange={event=>setLinuxHost(event.target.value)} />}

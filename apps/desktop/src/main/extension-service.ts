@@ -52,7 +52,8 @@ import { parseJsonc, parseJsoncLoose, stripJsonComments } from './extension-json
 import { isExtensionPermission, type ExtensionPermission } from './extension-sandbox'
 import { hasActivatableContributions, parseContributions } from './extension-contributions'
 
-const MAX_MANIFEST_BYTES = 512 * 1024
+// Language servers and debugger bundles can ship large configuration schemas.
+const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 const MAX_CONTRIBUTED_FILE_BYTES = 512 * 1024
 const MAX_GRAMMAR_BYTES = 8 * 1024 * 1024
 const MAX_TIER1_ENTRY_BYTES = 2 * 1024 * 1024
@@ -330,7 +331,7 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
   }
   const info = await stat(packageJson)
   if (info.size > MAX_MANIFEST_BYTES) {
-    throw new ExtensionError('E-EXT-MANIFEST', 'The extension manifest is larger than 512 KB.')
+    throw new ExtensionError('E-EXT-MANIFEST', 'The extension manifest is larger than 4 MiB.')
   }
   const parsed = parseJsonc(await readFile(packageJson, 'utf8'))
   if (!isRecord(parsed)) {
@@ -343,6 +344,7 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
     throw new ExtensionError('E-EXT-MANIFEST', 'The manifest needs a valid publisher, name and version.')
   }
   await checkArchivePlatform(extractDir, publisher + '.' + name)
+  if (isRecord(parsed.__metadata)) checkPlatform(publisher + '.' + name, parsed.__metadata.targetPlatform)
   const contributes = isRecord(parsed['contributes']) ? parsed['contributes'] : {}
   const sxclaw = isRecord(parsed['sxclaw']) ? parsed['sxclaw'] : {}
   const rawEntry = typeof parsed['main'] === 'string' ? parsed['main'] : typeof parsed['browser'] === 'string' ? parsed['browser'] : null
@@ -367,9 +369,13 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
   }
   // A language bundle may include optional task diagnostics alongside a
   // complete set of grammars. Keep those grammars in the native editor.
-  const matchersOnly = (Object.hasOwn(contributes,'problemMatchers') || Object.hasOwn(contributes,'problemPatterns')) &&
-    !['grammars','snippets','languages','themes'].some(key => Array.isArray(contributes[key]) && contributes[key].length > 0)
-  const hostOnly = matchersOnly || injection || globalSnippets || legacyThemes || largeSnippets || ['extensionPack','extensionDependencies'].some(key =>
+  // Standard keymaps and settings bundles have no JS entry point. Let the
+  // workspace host register them, including future host-only contribution types.
+  const editorData = ['grammars','snippets','languages','themes'].some(key =>
+    Array.isArray(contributes[key]) && contributes[key].length > 0)
+  const needsHost = Object.keys(contributes).some(key =>
+    !editorData || ['keybindings','viewsContainers','views','commands','menus'].includes(key))
+  const hostOnly = needsHost || injection || globalSnippets || legacyThemes || largeSnippets || ['extensionPack','extensionDependencies'].some(key =>
     Array.isArray(parsed[key]) && parsed[key].length > 0
   ) || [
     'iconThemes','productIconThemes','localizations','debuggers','breakpoints',
@@ -996,17 +1002,20 @@ export class ExtensionService {
     for (const record of records) {
       if (!record.enabled) continue
       const stored = contributionsFor(record)
-      languages.push(...stored.activation.languages)
+      const availableLanguages = 200 - languages.length
+      if (stored.activation.languages.length > availableLanguages) notes.push(`${record.id}: The active language limit is 200. Disable unused language packs to make room.`)
+      languages.push(...stored.activation.languages.slice(0, availableLanguages))
       const available = 10_000 - snippets.length
       if (available < stored.activation.snippets.length) notes.push(`${record.id}: Some snippets exceed the 10,000 active snippet limit. Disable unused packs to make room.`)
       if (available > 0) snippets.push(...stored.activation.snippets.slice(0, available))
       if (themes.length < 2_000) themes.push(...stored.activation.themes.slice(0, Math.max(0, 2_000 - themes.length)))
-      if (grammars.length < 50) grammars.push(...stored.activation.grammars.slice(0, Math.max(0, 50 - grammars.length)))
+      if (grammars.length + stored.activation.grammars.length > 50) notes.push(`${record.id}: The active grammar limit is 50. Disable unused grammar packs to make room.`)
+      if (grammars.length < 50) grammars.push(...stored.activation.grammars.slice(0, 50 - grammars.length))
       for (const note of stored.activation.notes) notes.push(`${record.id}: ${note}`)
     }
     return {
       installed: records.map(installedFrom),
-      activation: { languages, snippets, themes, grammars, notes: notes.slice(0, 50) }
+      activation: { languages, snippets, themes, grammars, notes: notes.slice(0, 50).map(note => note.slice(0, 500)) }
     }
   }
 
@@ -1044,6 +1053,9 @@ export class ExtensionService {
       const { manifest, packageDir } = await readManifest(extractDir)
       const id = `${manifest.publisher}.${manifest.name}`.toLowerCase()
       const existing = this.#repository.get(id)
+      if (!existing && this.#repository.list().length >= 1000) {
+        throw new ExtensionError('E-EXT-LIMIT', 'Uninstall an unused editor package before adding another. The editor inventory holds 1,000 packages.')
+      }
       if (existing !== undefined && existing.version === manifest.version) {
         throw new ExtensionError('E-EXT-EXISTS', `${id} ${manifest.version} is already installed. Uninstall it first to reinstall.`)
       }
@@ -1794,7 +1806,11 @@ export class ExtensionService {
         throw new ExtensionError('E-EXT-MANIFEST', 'The package identity differs from the selected registry release.')
       }
       const id = `${manifest.publisher}.${manifest.name}`.toLowerCase()
-      const { activation, contributions, unsupported } = await buildActivation(packageDir, manifest, id)
+      // The workspace host owns these APIs. Running its manifest through the
+      // declarative editor parser incorrectly marked its own commands unsupported.
+      const { activation, contributions, unsupported } = runtime
+        ? { activation: { languages: [], snippets: [], themes: [], grammars: [], notes: [] }, contributions: EMPTY_EXTENSION_CONTRIBUTIONS, unsupported: [] }
+        : await buildActivation(packageDir, manifest, id)
       if (!runtime && !hasActivatableContributions(contributions, manifest.tier === 1) &&
           activation.languages.length === 0 && activation.snippets.length === 0 &&
           activation.themes.length === 0 && activation.grammars.length === 0) {
@@ -1841,6 +1857,8 @@ export class ExtensionService {
         sha256,
         permissions: [...manifest.permissions],
         tier: runtime ? 'runtime' : manifest.tier,
+        ...(runtime ? { hostContributions: Object.keys(manifest.contributes)
+          .filter(key => /^[a-zA-Z0-9_.-]{1,80}$/.test(key)).sort().slice(0, 60) } : {}),
         compatibility: !runtime && unsupported.length === 0 ? 'compatible' : 'partial',
         contributions,
         unsupported: [...unsupported]

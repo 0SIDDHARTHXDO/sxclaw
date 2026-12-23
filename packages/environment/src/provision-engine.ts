@@ -9,15 +9,15 @@ import { extractZip } from './artifact-extract-zip'
  * The archive format is decided by the file's MAGIC BYTES, never by its extension:
  * a URL that lies about ".tar.gz" is caught here before any extraction runs.
  */
-export const extractArchiveByMagic = async (archivePath: string, destinationDir: string) => {
+export const extractArchiveByMagic = async (archivePath: string, destinationDir: string, options: { maxBytes?: number; signal?: AbortSignal } = {}) => {
   const handle = await open(archivePath, 'r')
   try {
     const { buffer } = await handle.read({ buffer: Buffer.alloc(4), position: 0, length: 4 })
     const magic = buffer.subarray(0, 4)
     // gzip: 1f 8b; zip (incl. empty/pk variants): 'PK' + 03 04 | 05 06 | 07 08.
-    if (magic[0] === 0x1f && magic[1] === 0x8b) return extractTarGz(archivePath, destinationDir)
+    if (magic[0] === 0x1f && magic[1] === 0x8b) return extractTarGz(archivePath, destinationDir, options)
     if (magic[0] === 0x50 && magic[1] === 0x4b && (magic[2] === 0x03 || magic[2] === 0x05 || magic[2] === 0x07)) {
-      return extractZip(archivePath, destinationDir)
+      return extractZip(archivePath, destinationDir, options)
     }
     throw new ProvisioningError(
       'extract',

@@ -4,7 +4,11 @@ import { dirname, join } from 'node:path'
 import { existsSync } from 'node:fs'
 import { canonicalAndroidPath, validateAndroidGradleWrapper, verifyAndroidGradleDistribution } from './android-gradle'
 import { readJdkRelease } from './android-toolchain'
-import { spawnTool } from './android-process'
+import { outputTail, spawnTool } from './android-process'
+
+// Generation uses a new GRADLE_USER_HOME on every attempt. A first JVM and
+// daemon startup can exceed two minutes on a clean Windows VM.
+const WRAPPER_TIMEOUT_MS = 10 * 60_000
 
 /**
  * Windows keeps file handles open briefly after a JVM exits (Gradle's daemon
@@ -56,8 +60,20 @@ export async function generateAndroidWrapperFiles(input: {
     await writeFile(join(project, 'build.gradle'), '', { flag: 'wx' })
     const environment = { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, JAVA_HOME: jdk.home, PATH: join(jdk.home, 'bin'), GRADLE_USER_HOME: join(scratch, 'gradle-home'), HOME: scratch, USERPROFILE: scratch, TEMP: scratch, TMP: scratch }
     await input.assertApproved(); input.signal.throwIfAborted()
-    const result = await spawnTool(jdk.javaPath, ['-cp', verified.launcher, 'org.gradle.launcher.GradleMain', '--offline', '--no-daemon', '-p', project, 'wrapper', '--gradle-version', wrapper.version, '--distribution-type', wrapper.archiveName.endsWith('-all.zip') ? 'all' : 'bin', '--gradle-distribution-sha256-sum', wrapper.sha256, '--no-validate-url'], 120_000, environment, input.signal, scratch)
-    if (result.exitCode !== 0) throw new Error('The verified Gradle distribution could not generate its wrapper. Existing project files were preserved.')
+    const result = await spawnTool(jdk.javaPath, [
+      '-cp', verified.launcher, 'org.gradle.launcher.GradleMain',
+      '--offline', '--no-daemon', '--max-workers=2', '-p', project, 'wrapper',
+      '--gradle-version', wrapper.version, '--distribution-type', wrapper.archiveName.endsWith('-all.zip') ? 'all' : 'bin',
+      '--gradle-distribution-sha256-sum', wrapper.sha256, '--no-validate-url'
+    ], WRAPPER_TIMEOUT_MS, environment, input.signal, scratch)
+    input.signal.throwIfAborted()
+    if (result.exitCode !== 0) {
+      const reason = result.exitCode === null
+        ? 'did not finish within 10 minutes or was interrupted'
+        : `failed with exit code ${result.exitCode}`
+      const detail = outputTail(result, 500)
+      throw new Error(`Gradle wrapper generation ${reason}. Existing files were preserved. Check free disk space and retry Project setup.${detail ? `\n${detail}` : ''}`)
+    }
     const generated = await readFile(join(project, 'gradle/wrapper/gradle-wrapper.properties'), 'utf8')
     // --no-validate-url avoids a network request in the scratch project. Its
     // generated properties are discarded; the workspace keeps its reviewed file.

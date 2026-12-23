@@ -167,7 +167,8 @@ html[data-theme="light"] .release-action:focus-visible { outline-color: white; }
 .sx-form-properties input[type="checkbox"] {width:15px;height:15px;margin:0}
 .sx-thread-profile {flex:0 1 55%;overflow:auto;min-height:125px;padding:0 14px 12px;border-top:1px solid var(--border);font-size:13px}
 .sx-thread-profile header {position:sticky;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;background:var(--bg-primary,Canvas)}
-.sx-thread-profile :is(select,input) {max-width:42%;padding:5px 8px;border:1px solid var(--border);border-radius:5px;color:inherit;background:transparent}
+.sx-thread-profile .ap-select {max-width:42%}
+.sx-thread-profile input {max-width:42%;padding:5px 8px;border:1px solid var(--border);border-radius:5px;color:inherit;background:transparent}
 .sx-thread-profile p {color:var(--text-secondary);margin:4px 0 10px}
 .sx-thread-profile table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .sx-thread-profile :is(th,td) {padding:6px 8px;text-align:right;border-bottom:1px solid var(--border)}
@@ -338,7 +339,7 @@ html[data-theme="light"] .release-action:focus-visible { outline-color: white; }
   background:var(--bg-stage);color:var(--text);padding:5px 8px;border-radius:5px;border:1px solid var(--border);
   font:inherit;line-height:1.4;max-width:100%;min-width:0;
 }
-.sx-design-tools select {max-width:180px}
+.sx-design-tools .ap-select {max-width:180px}
 .sx-thread-profile button,.sx-design-tools button {cursor:pointer;transition:background .15s,border-color .15s}
 .sx-thread-profile button:is(:hover,[aria-pressed=true]),.sx-design-tools button:hover {background:color-mix(in srgb,#699fff 17%, var(--bg-panel));border-color:#719de2}
 .sx-thread-profile td button {border:0;background:none;text-align:left;overflow-wrap:anywhere}
@@ -350,7 +351,7 @@ html[data-theme="light"] .release-action:focus-visible { outline-color: white; }
 .ide-form-layout:has(.sx-design-tools[open]) {flex-basis:65%}
 
 .ide-form-layout.sx-resource {flex-basis:72%}
-.sx-resource select {padding:4px 6px;max-width:100%;background:var(--bg-stage);border:1px solid var(--border);color:inherit;border-radius:5px}
+.sx-resource .ap-select-trigger {padding:4px 6px;max-width:100%;background:var(--bg-stage);border:1px solid var(--border);color:inherit;border-radius:5px}
 .sx-resource input:not([type=number]) {width:156px}
 .sx-rc-scroll {flex:1;overflow:auto;min-height:105px;padding:12px;background-image:radial-gradient(color-mix(in srgb,currentColor 14%,transparent) 1px,transparent 1px);background-size:14px 14px}
 .sx-rc-page {position:relative;margin:auto;background:#eee;color:#1c2025;box-shadow:0 6px 20px #0002}
@@ -388,7 +389,7 @@ html[data-theme="light"] .release-action:focus-visible { outline-color: white; }
 .sx-live-grid>div {overflow:auto;padding:8px;border:1px solid var(--border);border-radius:6px}
 .sx-live-grid img {cursor:pointer;background:white}
 .sx-live-grid label {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;padding:3px;overflow-wrap:anywhere}
-.sx-thread-profile .sx-live-grid :is(input,select),.sx-live-control textarea {width:100%;max-width:100%;min-width:0}
+.sx-thread-profile .sx-live-grid :is(input,.ap-select),.sx-live-control textarea {width:100%;max-width:100%;min-width:0}
 .sx-live-control header {position:static;flex-wrap:wrap}
 .sx-live-frame:has(.sx-live-grid) ~ img {display:none}
 .sx-live-control {margin-bottom:8px;scroll-margin-top:56px}
@@ -421,7 +422,7 @@ dialog.sx-lib[open]{display:flex;flex-direction:column;gap:14px}
 .sx-lib header,.sx-lib footer{justify-content:space-between}
 .sx-lib header strong{font-size:18px}
 .sx-lib :is(button,input,select){font:inherit;color:inherit;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);min-height:36px;padding:6px 11px}
-.sx-lib :is(select,input){flex:1;min-width:100px;max-width:100%}
+.sx-lib :is(.ap-select,input){flex:1;min-width:100px;max-width:100%}
 .sx-lib button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,box-shadow .15s}
 .sx-lib button:enabled:hover,.sx-lib button[aria-pressed=true]{background:color-mix(in srgb,currentColor 12%,transparent);box-shadow:0 2px 6px #0002}
 .sx-lib button:disabled{opacity:.6;cursor:default}
@@ -455,8 +456,8 @@ dialog.sx-lib[open]{display:flex;flex-direction:column;gap:14px}
 .sx-tool-item svg {flex-shrink:0;color:var(--text-secondary)}
 .sx-tool-item button:last-child[aria-pressed=true] svg {color:#d49531}
 .sx-form-stage .sx-design-tools form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.sx-form-stage .sx-design-tools form>:not(label),.sx-form-stage .sx-design-tools label:has(select) {grid-column:1/-1}
-.sx-form-stage .sx-design-tools form :is(input,select,button) {width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.sx-form-stage .sx-design-tools form>:not(label),.sx-form-stage .sx-design-tools label:has(.ap-select) {grid-column:1/-1}
+.sx-form-stage .sx-design-tools form :is(input,.ap-select,button) {width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .sx-form-stage .sx-design-tools button[type=submit] {background:#3264bd;color:white;border-color:transparent;white-space:normal;overflow-wrap:anywhere}
 .sx-form-stage .sx-design-tools button[type=submit]:hover:enabled {background:#2056b2}
 .ide-form-layout[data-preview=false] .ide-form-canvas {background-image:radial-gradient(#1f29372b .7px,transparent .9px);background-size:8px 8px}
@@ -478,9 +479,9 @@ dialog.sx-lib[open]{display:flex;flex-direction:column;gap:14px}
 
 .sx-live-control .sx-control-groups,.sx-control-groups label {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .sx-control-groups {padding-block:6px}
-.sx-control-groups select {max-width:min(320px,100%);min-width:0}
+.sx-control-groups .ap-select {max-width:min(320px,100%);min-width:0}
 
-.sx-tool-custom>select,.sx-tool-custom>button {max-width:100%;width:100%;box-sizing:border-box}
+.sx-tool-custom>.ap-select,.sx-tool-custom>button {max-width:100%;width:100%;box-sizing:border-box}
 .sx-tool-custom p {overflow-wrap:anywhere}
 
 .sx-live-frame[open] {position:static;box-sizing:border-box;border:0;background:transparent;color:inherit;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:0}

@@ -283,7 +283,7 @@ export const installedExtensionSchema = z.object({
 export type InstalledExtension = z.infer<typeof installedExtensionSchema>
 
 export const extensionsStateSchema = z.object({
-  installed: z.array(installedExtensionSchema).max(200),
+  installed: z.array(installedExtensionSchema).max(1000),
   activation: extensionActivationSchema
 }).strict()
 export type ExtensionsState = z.infer<typeof extensionsStateSchema>
@@ -355,6 +355,8 @@ export const extensionCatalogDetailResultSchema = z.discriminatedUnion('ok', [
 export type ExtensionCatalogDetailResult = z.infer<typeof extensionCatalogDetailResultSchema>
 
 export const extensionInstallReviewSchema = z.object({
+  /** Publisher declarations for the workspace host, before activation. */
+  hostContributions: z.array(z.string().min(1).max(80)).max(60).optional(),
   requirements: z.object({
     engine: z.string().max(256).nullable(),
     host: z.string().max(64).nullable(),
@@ -739,7 +741,7 @@ export const extensionUpdateStatusSchema = z.object({
 export type ExtensionUpdateStatus = z.infer<typeof extensionUpdateStatusSchema>
 
 export const extensionUpdatesResultSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), data: z.object({ updates: z.array(extensionUpdateStatusSchema).max(200) }).strict() }).strict(),
+  z.object({ ok: z.literal(true), data: z.object({ updates: z.array(extensionUpdateStatusSchema).max(1000) }).strict() }).strict(),
   z.object({ ok: z.literal(false), error: errorSchema }).strict()
 ])
 export type ExtensionUpdatesResult = z.infer<typeof extensionUpdatesResultSchema>

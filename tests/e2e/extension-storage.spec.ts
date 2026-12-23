@@ -7,7 +7,8 @@ import { launchApp, closeApp, enterApp, enterCode, openFolder } from './harness'
 import { buildFixtureVsixFrom } from './vsix-fixture'
 
 test('publisher secret survives a full restart in one desktop profile and sign-out removes it', async ({},info)=>{
-  test.setTimeout(360000)
+  const slowHost = process.env.SXCLAW_QA_SLOW_HOST === '1'
+  test.setTimeout(slowHost ? 900000 : 360000)
   const root=await mkdtemp(join(tmpdir(),'sx-storage-'))
   const profile=join(root,'profile'), project=join(root,'orders'), ext=join(root,'publisher')
   try {
@@ -88,7 +89,13 @@ test('publisher secret survives a full restart in one desktop profile and sign-o
         }
         const icon=page.locator('[data-tool="runtime:sxqa.session" i]')
         await expect(icon).toBeVisible({timeout:50000})
-        await icon.click()
+        if(pass===0){
+          const card=page.locator('.code-ext-card[data-extension-id="sxqa.session" i]')
+          await expect(card).toHaveCount(1)
+          await expect(card).toContainText('1.0.0')
+          await expect(page.getByText('No extensions installed',{exact:true})).not.toBeVisible()
+          await card.getByRole('button',{name:'Open',exact:true}).click()
+        }else await icon.click()
         await expect(page.locator('.sx-panel-host')).toBeVisible()
         const expected = pass===0 ? 'Session created' : 'Session restored and deleted'
         const readSession = () => readFile(join(project,'session-status.txt'),'utf8').catch(()=>'')
@@ -96,7 +103,7 @@ test('publisher secret survives a full restart in one desktop profile and sign-o
           const errors = await page.locator('.sx-panel-error').allTextContents()
           if (errors.length) throw new Error(errors.join(' '))
           return readSession()
-        }, {timeout:45000}).toBe(expected)
+        }, {timeout:slowHost ? 150000 : 45000}).toBe(expected)
         const vault=join(profile,'extension-accounts')
         const files=(await readdir(vault)).filter(n=>n.endsWith('.bin'))
         expect(files).toHaveLength(1)

@@ -89,6 +89,7 @@ export function CommandMenu({ text }: { text: LocalizedText }): React.JSX.Elemen
     }
     const list: CodeCommand[] = [
       { id: 'go.agent', title: text.cmdGoAgent, category: go, keybinding: 'Ctrl+1', run: () => shell().setPrimarySection('agent') },
+      { id: 'go.operator', title: text.statusSectionOperator, category: go, run: () => shell().setPrimarySection('operator') },
       { id: 'go.code', title: text.cmdGoCode, category: go, keybinding: 'Ctrl+2', run: () => shell().setPrimarySection('code') },
       { id: 'task.new', title: text.cmdNewTask, category: text.cmdCatTask, keybinding: 'Ctrl+N', run: () => {
         shell().setPrimarySection('agent')

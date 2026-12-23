@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import {handleOperatorProbe} from './operator-probe-fixture'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -84,7 +85,10 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     const tab=await browser.newPage()
     const cdp=await tab.context().newCDPSession(tab)
     const {targetInfo}=await cdp.send('Target.getTargetInfo')
-    await cdp.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:directory,browserContextId:targetInfo.browserContextId})
+    const { browserContextId } = targetInfo
+    await cdp.send('Browser.setDownloadBehavior', {
+      behavior: 'allow', downloadPath: directory, ...(browserContextId ? { browserContextId } : {})
+    })
     await tab.goto(origin+'/lesson')
     const page=running.page
     await enterApp(page)
@@ -97,9 +101,8 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     await form.getByLabel(/Default model/).fill('fixture-vision')
     await form.getByRole('button',{name:'Save securely'}).click()
     await library.getByRole('button',{name:'Close model setup'}).click()
-    const draft=page.locator('.chat-pane textarea').last()
+    const draft=page.locator('.op-composer textarea')
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
-    await page.getByRole('button',{name:'Operator settings'}).click()
     const panel=page.getByRole('region',{name:'Desktop task'})
     await panel.locator('summary',{hasText:'Check a signed-in account'}).click()
     for(const service of ['Gmail','YouTube','WhatsApp']) {
@@ -107,9 +110,12 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
       await expect(draft).toHaveValue(new RegExp(service))
     }
     await draft.fill('Use my browser to test the game, fix the preview and review this lesson')
-    await panel.getByLabel('Screen operator').selectOption({label:'Media qualification · fixture-vision'})
+    await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
+    await page.getByRole('option').filter({hasText:'fixture-vision'}).first().click()
+    await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-vision')
     await panel.getByRole('checkbox',{name:'Chrome',exact:true}).check()
-    await panel.getByLabel('Approvals').selectOption('1')
+    await panel.getByText('Limits & instructions', {exact:true}).click()
+    await pickDropdown(panel.getByLabel('Approvals'), '1')
     await draft.press('Enter')
     await page.locator('.approval-actions .primary-button').click()
     await expect(page.locator('.computer-chat-status')).toContainText(notes,{timeout:135000})
@@ -117,14 +123,14 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     await expect(tab.locator('#error')).toHaveText('Preview restored')
     expect(await tab.locator('video').evaluate((el:HTMLVideoElement)=>!el.paused && el.currentTime>0)).toBe(true)
     expect(await readFile(join(directory,filename),'utf8')).toBe(notes)
-    await panel.locator('summary',{hasText:'Task report'}).click()
-    await expect(panel.locator('pre')).toContainText('read file head')
-    await expect(panel.locator('pre')).toContainText(comment)
+    await page.locator('summary',{hasText:'Task report'}).click()
+    await expect(page.locator('.op-log pre')).toContainText('read file head')
+    await expect(page.locator('.op-log pre')).toContainText(comment)
     const reportPath = join(directory, 'task-report.txt')
     await running.app.evaluate(({session}, path) => {
       session.defaultSession.once('will-download', (_event, download) => download.setSavePath(path))
     }, reportPath)
-    await panel.getByRole('button',{name:'Save report'}).click()
+    await page.getByRole('button',{name:'Save report'}).click()
     await expect.poll(() => readFile(reportPath, 'utf8').catch(() => '')).toContain(comment)
   } finally {await closeApp(running);await browser.close();server.closeAllConnections();server.close();await rm(directory,{recursive:true,force:true})}
 })

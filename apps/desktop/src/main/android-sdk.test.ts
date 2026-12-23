@@ -10,7 +10,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { AndroidSdkService, parseSdkmanagerList, validateSdkPackages } from './android-sdk'
+import { AndroidSdkService, getAndroidSdkService, parseSdkmanagerList, validateSdkPackages, verifyInstalledSdkPackages } from './android-sdk'
 
 const roots: string[] = []
 
@@ -53,6 +53,17 @@ const LIST = [
 ].join('\n')
 
 describe('sdkmanager list parsing', () => {
+  it('reads the installed table after sdkmanager 22.0 overwrites the progress line with a bare carriage return', () => {
+    const output = 'Loading package information...  \rLoading local repository...  \r' +
+      '[=========                              ] 25% Loading local repository...       \rInstalled packages:\r\n' +
+      '  Path                 | Version | Description                    | Location            \n' +
+      '  -------              | ------- | -------                        | -------             \n' +
+      '  platforms;android-35 | 2       | Android SDK Platform 35, rev 2 | platforms\\android-35\n\r\n'
+    expect(parseSdkmanagerList(output).installed).toEqual([
+      { path: 'platforms;android-35', version: '2', description: 'Android SDK Platform 35, rev 2', installed: true }
+    ])
+  })
+
   it('separates installed and available packages and ignores headers', () => {
     const list = parseSdkmanagerList(LIST)
     expect(list.installed.map((entry) => entry.path)).toEqual(['build-tools;35.0.0', 'platforms;android-35'])
@@ -67,6 +78,32 @@ describe('sdkmanager list parsing', () => {
   it('tolerates ANSI colour and an empty list', () => {
     expect(parseSdkmanagerList('\u001b[32mInstalled packages:\u001b[0m').installed).toEqual([])
     expect(parseSdkmanagerList('just noise')).toEqual({ installed: [], available: [] })
+  })
+})
+
+describe('SDK package verification', () => {
+  const stdout = 'Loading local repository...\rInstalled packages:\r\n' +
+    '  Path                 | Version | Description                       | Location\n' +
+    '  -------              | ------- | -------                           | -------\n' +
+    '  build-tools;36.0.0   | 36.0.0  | Android SDK Build-Tools 36        | build-tools\\36.0.0\n' +
+    '  platform-tools       | 37.0.3  | Android SDK Platform-Tools 37.0.3 | platform-tools\n' +
+    '  platforms;android-35 | 2       | Android SDK Platform 35, rev 2    | platforms\\android-35\n\r\n'
+  const result = { stdout, stderr: '', exitCode: 0 }
+  const approved = ['platform-tools', 'platforms;android-35', 'build-tools;36.0.0']
+
+  it('requires every exact approved ID in the installed section', () => {
+    expect(() => verifyInstalledSdkPackages(result, approved)).not.toThrow()
+    for (const heading of ['Available Packages:', 'Available Updates:']) {
+      const extra = '\r' + heading + '\r\nbuild-tools;34.0.0 | 34.0.0 | Android SDK Build-Tools 34\r\n'
+      expect(() => verifyInstalledSdkPackages({ ...result, stdout: stdout + extra },
+        ['platform-tools', 'platforms;android-35', 'build-tools;34.0.0'])).toThrow('build-tools;34.0.0')
+    }
+  })
+
+  it('rejects failed commands and inventory text on stderr alone', () => {
+    for (const failed of [{ ...result, exitCode: 1 }, { ...result, exitCode: null }, { ...result, stdout: '', stderr: stdout }]) {
+      expect(() => verifyInstalledSdkPackages(failed, approved)).toThrow(expect.objectContaining({ code: 'E-ANDROID-SDK-VERIFY' }))
+    }
   })
 })
 
@@ -88,6 +125,34 @@ describe('package plan validation', () => {
 })
 
 describe('AndroidSdkService', () => {
+  const stableTerms = { name: 'android-sdk-license', text: 'Standard fixture', id: 'a'.repeat(64) }
+  const unrelated = { name: 'android-sdk-preview-license', text: 'Preview fixture', id: 'b'.repeat(64) }
+  it.each([
+    'system-images;android-35;google_apis;x86_64', 'platforms;android-VanillaIceCream',
+    'platforms;android-35-ext14', 'build-tools;36.0.0-rc1', 'platform-tools-preview', 'emulator'
+  ])('keeps the full pending review for mixed sets including %s', async (extra) => {
+    const service = new AndroidSdkService({
+      sdkmanagerPath: 'sdkmanager', scopeKey: () => 'owner', run: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      authorizeInstall: async () => 'decision', reviewLicenses: async () => [stableTerms, unrelated]
+    })
+    const plan = await service.reviewPlan(['platform-tools', extra])
+    expect(plan.licenseReview).toEqual([stableTerms, unrelated])
+    await expect(service.install(plan.id, true, [stableTerms.id])).rejects.toMatchObject({ code: 'E-ANDROID-SDK-LICENSE' })
+  })
+
+  it('does not ask to accept an unrelated agreement when the standard agreement is already installed', async () => {
+    const service = new AndroidSdkService({
+      sdkmanagerPath: 'sdkmanager', scopeKey: () => 'owner', run: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      authorizeInstall: async () => 'decision', reviewLicenses: async () => [unrelated],
+      install: async () => ({ stdout: 'done', stderr: '', exitCode: 0 })
+    })
+    const bad = await service.reviewPlan(['platforms;android-35'])
+    expect(bad.licenseReview).toEqual([])
+    await expect(service.install(bad.id, true, [unrelated.id])).rejects.toMatchObject({ code: 'E-ANDROID-SDK-LICENSE' })
+    const good = await service.reviewPlan(['build-tools;35.0.0'])
+    await expect(service.install(good.id, true, [])).resolves.toMatchObject({ output: 'done' })
+  })
+
   it('refuses list/plan/install without sdkmanager', async () => {
     const service = new AndroidSdkService({ scopeKey: () => 'test-user:test-window:test-project', authorizeInstall: async () => 'test-decision', sdkmanagerPath: null, run: async () => ({ stdout: '', stderr: '', exitCode: 0 }) })
     await expect(service.listPackages()).rejects.toMatchObject({ code: 'E-ANDROID-SDKMANAGER-MISSING' })
@@ -160,6 +225,36 @@ describe('real fake sdkmanager process', () => {
 })
 
 describe('live install state', () => {
+  it('rediscovers an SDK installed after an empty inventory and invalidates stale plans', async () => {
+    const cache = new Map<string, { key: string; manager: AndroidSdkService }>()
+    const manager = (path: string | null) => getAndroidSdkService(cache, 'window', path ?? '', {
+      sdkmanagerPath: path, scopeKey: () => 'owner', run: async () => ({ stdout: '', stderr: '', exitCode: 0 })
+    })
+    await expect(manager(null).listPackages()).rejects.toMatchObject({ code: 'E-ANDROID-SDKMANAGER-MISSING' })
+    expect(cache.size).toBe(0)
+    const installed = manager('sdkmanager')
+    expect(manager('sdkmanager')).toBe(installed)
+    const plan = installed.plan(['platform-tools'])
+    await expect(manager('replacement').install(plan.id, true)).rejects.toMatchObject({ code: 'E-ANDROID-SDK-PLAN' })
+  })
+
+  it('keeps the original reviewed tool during an active licence review', async () => {
+    const cache = new Map<string, { key: string; manager: AndroidSdkService }>()
+    let finish!: () => void
+    const gate = new Promise<void>(resolve => { finish = resolve })
+    const manager = (path: string) => getAndroidSdkService(cache, 'window', path, {
+      sdkmanagerPath: path, scopeKey: () => 'owner', run: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      reviewLicenses: async () => { await gate; return [] }
+    })
+    const original = manager('initial')
+    const review = original.reviewPlan(['platform-tools'])
+    try {
+      expect(() => manager('replacement')).toThrow(/configuration changed/i)
+      expect(manager('initial')).toBe(original)
+    } finally { finish(); await review }
+    expect(manager('replacement')).not.toBe(original)
+  })
+
   it('reports the running plan, packages and streamed tail, then null when done', async () => {
     let release!: () => void
     const gate = new Promise<void>((resolve) => { release = resolve })

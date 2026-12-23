@@ -107,6 +107,36 @@ afterAll(() => {
 })
 
 describe('Computer Use durable Run Ledger producer', () => {
+  it('binds standby to one window, account and workspace and rejects stale task ids',async()=>{
+    const {database,directory}=createDatabase()
+    databases.push(database);directories.push(directory)
+    let workspace='A'
+    const createAdapter=vi.fn(async()=>null)
+    const service=new ComputerUseService({database,approvals:new ApprovalGateway({send:()=>false}),
+      sessionsRoot:join(directory,'sessions'),createAdapter,onEvent:()=>{},getWorkspaceRoot:()=>workspace})
+    const start=()=>service.control({action:'start_live'},'owner')
+    expect(start().ok).toBe(true)
+    expect(start().ok).toBe(false)
+    expect(service.snapshot()).toMatchObject({state:'idle',liveMode:true,liveTasks:0})
+    const liveId=service.snapshot().liveId!
+    const task={task:'read a page',liveMode:true,liveId}
+    expect(service.canUseWindow('other')).toBe(false)
+    expect((await service.start(task,{windowId:'other'})).ok).toBe(false)
+    expect((await service.start(task,{alreadyApproved:true,windowId:'owner'})).ok).toBe(false)
+    expect((await service.start({task:'unscoped'},{windowId:'owner'})).ok).toBe(false)
+    service.endLiveForWindow('other')
+    expect(service.snapshot().liveMode).toBe(true)
+    workspace='B'
+    expect((await service.start(task,{windowId:'owner'})).ok).toBe(false)
+    expect(service.snapshot().liveMode).toBe(false)
+    expect(start().ok).toBe(true)
+    expect(service.snapshot().liveId).not.toBe(liveId)
+    expect((await service.start(task,{windowId:'owner'})).ok).toBe(false)
+    expect(service.control({action:'stop'},'owner').ok).toBe(true)
+    expect(service.snapshot().liveMode).toBe(false)
+    expect(createAdapter).not.toHaveBeenCalled()
+    await service.shutdown()
+  })
   it('keeps the selected operator through toggles and service restart', async () => {
     const { database, directory } = createDatabase()
     databases.push(database); directories.push(directory)
@@ -135,7 +165,35 @@ describe('Computer Use durable Run Ledger producer', () => {
     const aborted = new AbortController(); aborted.abort()
     await expect(service.runToolTask('fixture', aborted.signal)).resolves.toContain('cancelled before starting')
     expect(createAdapter).not.toHaveBeenCalled()
-    await expect(service.runToolTask('fixture', new AbortController().signal)).resolves.toContain('The selected operator model is unavailable. Select a configured model in the chat.')
+    await expect(service.runToolTask('fixture', new AbortController().signal)).resolves.toContain('The selected operator model is unavailable. Choose a configured model in Computer Use.')
+    await service.shutdown()
+  })
+
+  it('requires specific consent for all apps and discards requests on account changes', async () => {
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    const approvals = new ApprovalGateway({ send: () => false })
+    let account = 'a'
+    const request = vi.spyOn(approvals, 'request').mockImplementation(async () => {
+      account = 'b'
+      return true
+    })
+    const createAdapter = vi.fn(async () => null)
+    const service = new ComputerUseService({
+      database, approvals, sessionsRoot: join(directory, 'sessions'), createAdapter,
+      getAccountId: () => account, onEvent: () => {}
+    })
+    const task = { task:'Inspect my desktop', allApps:true, autonomyLevel:1, appAccessMode:'all', learnWorkflow:false }
+    await expect(service.start(task,{alreadyApproved:true})).resolves.toMatchObject({ok:false,error:{code:'E-CU-APP-SCOPE'}})
+    await expect(service.start({...task,task:'Open cmd.exe'})).resolves.toMatchObject({ok:false,error:{code:'E-CU-APP-SCOPE'}})
+    expect(request).not.toHaveBeenCalled()
+    await expect(service.start(task)).resolves.toMatchObject({ok:false,error:{code:'E-CU-DENIED'}})
+    expect(request.mock.calls[0]?.[0].preview).toContain('All apps')
+    expect(request.mock.calls[0]?.[0].preview).not.toContain('Learn verified')
+    expect(service.snapshot().allApps).toBe(false)
+    expect(service.snapshot().state).toBe('idle')
+    expect(createAdapter).not.toHaveBeenCalled()
     await service.shutdown()
   })
 
@@ -340,9 +398,11 @@ describe('Computer Use — explicit screen preview and live guidance (AH)', () =
 
     await service.start({ task: 'First long task' }, { alreadyApproved: true })
     expect(service.guide({ text: 'Use the Export menu' })).toMatchObject({ ok: true, data: { accepted: 1 } })
-    for (let index = 2; index <= 6; index += 1) {
-      expect(service.guide({ text: `note ${index}` })).toMatchObject({ ok: true, data: { accepted: Math.min(index, 5) } })
+    for (let index = 2; index <= 5; index += 1) {
+      expect(service.guide({ text: `note ${index}` })).toMatchObject({ ok: true, data: { accepted: index } })
     }
+    // Acknowledging a sixth correction used to discard the first silently.
+    expect(service.guide({ text: 'note 6' })).toMatchObject({ ok: false, error: { code: 'E-CU-BUSY' } })
     expect(service.guide({ text: '' })).toMatchObject({ ok: false, error: { code: 'E-CU-INVALID' } })
     await waitFor(() => calls === 1 ? true : undefined)
     await service.stop('Stopped by you.')

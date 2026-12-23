@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { expect, test } from 'playwright/test'
 import { mkdtemp, copyFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -29,7 +30,7 @@ test('compare Android packages in the editor without extracting or launching the
     await view.getByText('Largest files', {exact:false}).first().click()
     await expect(view.locator('li').first()).toContainText('classes.dex')
     await tree.getByText('build-two.aab', {exact:true}).click()
-    await view.getByRole('combobox').selectOption('build-one.apk')
+    await pickDropdown(view.getByLabel('Compare with', { exact: true }), 'build-one.apk')
     const change = (await stat(aab)).size - (await stat(apk)).size
     await expect(view.getByRole('status')).toContainText(change > 0 ? '+' : change < 0 ? '−' : '0 B')
     await expect(view.getByRole('table')).toContainText('Δ packed')

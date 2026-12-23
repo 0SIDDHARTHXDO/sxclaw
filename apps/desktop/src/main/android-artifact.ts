@@ -1,5 +1,6 @@
 /** Successful-run evidence, not a full evaluated Gradle input graph or signing verification. */
 import { apkContents } from './apk-contents'
+import { kotlinCompilerOutput } from './watch-origin'
 import { createHash } from 'node:crypto'
 import { constants, lstatSync, type Stats } from 'node:fs'
 import { chmod, mkdtemp, open, opendir, rm, type FileHandle } from 'node:fs/promises'
@@ -165,10 +166,10 @@ export async function captureAndroidSourceFingerprint(input: AndroidArtifactTarg
     if (depth > ANDROID_ARTIFACT_LIMITS.sourceDepth) fail('Android source depth exceeds the fingerprint limit.')
     const before = lstatSync(safePath(path, 'directory', selected.root))
     observed.push({ path, kind: 'directory', identity: identity(before) })
-    // Kotlin creates these empty session directories on first compile. Ignore
-    // only their directory identities. Still traverse and hash every file.
+    // The daemon creates these folders even on a successful fallback compile.
+    // Traverse them so real source/config edits and links remain detectable.
     const relativeDirectory = posix(relative(base, path))
-    if (relativeDirectory !== '.kotlin' && relativeDirectory !== '.kotlin/sessions') {
+    if (!['.kotlin', '.kotlin/sessions', '.kotlin/errors'].includes(relativeDirectory)) {
       hash.update(JSON.stringify([relativeDirectory, directoryIdentity(before)]))
     }
     const names = await entries(path, selected.root, ANDROID_ARTIFACT_LIMITS.sourceEntries)
@@ -178,6 +179,7 @@ export async function captureAndroidSourceFingerprint(input: AndroidArtifactTarg
       if (excludedNames.has(name) || excludedBuilds.has(child)) continue
       const stat = lstatSync(child)
       if (stat.isSymbolicLink()) fail('Linked source/configuration cannot be fingerprinted.')
+      if (stat.isFile() && kotlinCompilerOutput(relativeDirectory + '/' + name)) continue
       if (stat.isDirectory()) await walk(child, depth + 1)
       else {
         if (++files > ANDROID_ARTIFACT_LIMITS.sourceFiles || stat.size > ANDROID_ARTIFACT_LIMITS.sourceBytes - bytes) fail('Android source fingerprint exceeds file or byte limits.')

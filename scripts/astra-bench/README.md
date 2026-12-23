@@ -175,3 +175,38 @@ node scripts/astra-bench/windows-report.mjs "$env:ASTRA_MEASUREMENTS/windows.log
 ~~~
 
 Each sx-N.json contains cold and warm rows. Compare medians separately, and require all reference counts and correctness assertions to pass. The worker benchmark accepts an optional compiled worker path for baseline measurements. The full scan must return all 4080 source files. The tasks-only run deliberately omits source inventory and checks the current framework.
+## Phase 3 qualification on Windows x64
+
+Use the pinned TypeScript setup below, an unpacked release candidate and an
+official VS Code installation. The task pipeline needs Node, npm and Python.
+Run without other builds to limit contention. The script creates temporary
+projects and launches both editors in disposable profiles.
+
+~~~powershell
+$env:SXCLAW_PACKAGED_EXECUTABLE = (Resolve-Path 'release/windows-0.1.60/win-unpacked/SXCLAW.exe').Path
+$env:ASTRA_CODE_PATH = (Resolve-Path '.local/astra-phase1/vscode/Code.exe').Path
+$dir = ".local/qualification-$(Get-Date -Format yyyyMMdd-HHmmss)"
+node scripts/astra-bench/phase3.mjs $dir 3
+node scripts/astra-bench/phase3-report.mjs $dir "$dir/results.txt"
+~~~
+
+The first command records product launches and the exit status of each suite.
+After investigating a failure, append `--retry` to the runner command with the
+same directory and round count to rerun failed suites. Keep the raw attempts
+and identify retries in any report. Start a fresh directory for a different
+build. The report rejects incomplete pairs and missing suite results.
+
+The benchmark checks the first visible file, process-tree working set,
+semantic navigation, editing plans, verified debug stops and resume, npm
+tasks and offline recovery. Each recovery attempt must reproduce a missing
+local package, repair it with scripts disabled and produce the same totals.
+The second attempt moves the first install aside inside the disposable
+fixture. Times include automation overhead and the products have different
+first-run flows. Do not use these numbers as pure engine measurements.
+
+For separate registry evidence run `openvsx-snapshot.mjs`,
+`openvsx-qualification.mjs`, `openvsx-version-review.mjs` and
+`openvsx-evidence.mjs` under scripts in that order. Their file headers list
+the arguments. The last script needs the VSIX corpus results and the
+activation JSON from publisher-activation.spec.ts. Preserve the version in
+each observation. Metadata checks do not run publisher code.

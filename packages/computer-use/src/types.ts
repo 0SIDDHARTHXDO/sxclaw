@@ -52,6 +52,9 @@ export interface ScreenFrame {
   readonly capturedAt: number
   readonly foregroundVisible?: boolean
   readonly monitorIndex: number
+  /** OS coordinates of this capture. A display left of the primary can start below zero. */
+  readonly physicalBounds?: Rect
+  readonly displayId?: number
 }
 
 export interface CoordinateFrame {
@@ -60,6 +63,7 @@ export interface CoordinateFrame {
   readonly screenshotHeight: number
   readonly physicalWidth: number
   readonly physicalHeight: number
+  readonly origin?: Point
   readonly scaleFactor: number
 }
 
@@ -151,7 +155,14 @@ export interface ActionRequest {
   readonly reasoning: string
 }
 
+export interface ExportReceipt {
+  readonly summary: string
+  readonly counts: Readonly<Record<'original' | 'revised' | 'added' | 'removed' | 'changed' |
+    'unchanged' | 'changedFields' | 'reviewRows', number>>
+}
+
 export interface ActionResult {
+  readonly exportReceipt?: ExportReceipt
   readonly ok: boolean
   readonly name: string
   readonly note: string
@@ -183,6 +194,8 @@ export interface DesktopHost {
   listWindows(): Promise<readonly WindowInfo[]>
   windowFromPoint(point: Point): Promise<WindowInfo | null>
   findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]>
+  /** Discovery only. Never include field contents or handles that could perform an action. */
+  inspectControls?(query: string, expectedHwnd: number): Promise<readonly { name: string; role: string; enabled: boolean }[]>
   fillField?(elementId: string, text: string, expectedHwnd: number): Promise<boolean>
   invokeElement(elementId: string): Promise<{ ok: boolean; note: string }>
   focusWindow(titleSubstring: string, expected?: Pick<WindowInfo, 'hwnd' | 'pid'>): Promise<{ ok: boolean; note: string }>
@@ -192,7 +205,7 @@ export interface DesktopHost {
   leftClick(point: Point, double?: boolean): Promise<void>
   rightClick(point: Point): Promise<void>
   middleClick(point: Point): Promise<void>
-  drag(from: Point, to: Point, durationMs: number): Promise<void>
+  drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void>
   scroll(point: Point, amount: number): Promise<void>
   typeText(text: string, expectedHwnd?: number): Promise<void>
   key(combo: string, expectedHwnd?: number): Promise<void>

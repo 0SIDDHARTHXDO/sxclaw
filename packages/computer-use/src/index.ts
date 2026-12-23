@@ -1,5 +1,6 @@
+export { desktopDiagnostics, healthReceipt } from './desktop-diagnostics'
 export { AdapterRegistry, type AdapterCapability, type AdapterKind, type AdapterResult } from './adapters'
-export { AppAccessControl, defaultTierForExe, INPUT_ACTIONS, isUacWindow, normalizeExe, TYPING_ACTIONS, type AppGrant } from './acl'
+export { AppAccessControl, defaultTierForExe, eligibleDesktopApp, INPUT_ACTIONS, isUacWindow, normalizeExe, TYPING_ACTIONS, type AppGrant } from './acl'
 export { AuditChain, type AuditEvent } from './audit'
 export {
   blenderCapabilities,
@@ -496,6 +497,7 @@ export {
 export { defaultExpectedState, VerificationEngine } from './verification'
 export { PowerShellDesktopHost } from './windows-host'
 export { stampFrame, WorldModel } from './world-model'
+export { indexMaskedFrame } from './pixel-diff'
 export {
   CalibrationCorpus,
   formatCalibration,

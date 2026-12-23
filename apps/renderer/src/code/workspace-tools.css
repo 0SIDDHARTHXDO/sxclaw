@@ -16,6 +16,14 @@
 .sx-workspace-actions button span:last-child { color:var(--text-secondary); }
 .sx-workspace-actions button:hover,.sx-runtime-tools button:hover:not(:disabled) { background:var(--studio-tint); }
 .sx-runtime-tools { border:1px solid var(--border); border-radius:8px; background:var(--surface-stage); overflow:auto; max-height:100%; }
+/* Let the installed panel scroll as a single column. A nested scroll box
+   with flex-shrink could collapse to its two borders as the list grew. */
+.code-extensions > .sx-runtime-tools { flex:none; max-height:none; overflow:visible; }
+.code-extensions > .sx-runtime-tools .sx-runtime-toggle { min-height:38px; border-radius:7px; }
+.code-extensions .sx-runtime-actions button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.code-extensions .code-ext-card-head { flex-wrap:wrap; }
+.code-extensions .code-ext-card-head strong { min-width:min(9ch,100%); white-space:normal; overflow-wrap:anywhere; }
+.code-extensions .code-ext-source { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .sx-runtime-rail { display:flex; flex-direction:column; align-items:center; width:100%; min-height:36px; gap:6px; overflow-y:auto; scrollbar-width:thin; }
 .sx-runtime-rail .code-activity-button { flex-shrink:0; }
 .sx-runtime-toggle,.sx-runtime-actions button,.sx-runtime-content li button { display:flex; align-items:center; gap:7px; text-align:left; background:transparent; border:0; }
@@ -59,8 +67,8 @@
 .sx-web-preview header { flex-wrap:wrap; gap:5px; padding:6px 9px; background:var(--surface-raised); }
 .sx-web-preview header strong { margin-right:auto; }
 .sx-web-preview header output { color:var(--text-secondary); font:11px ui-monospace,monospace; font-variant-numeric:tabular-nums; }
-.sx-web-preview select,.sx-web-preview input { color:var(--text-primary); background:var(--surface-stage); border:1px solid var(--border); border-radius:5px; font:inherit; }
-.sx-web-preview select { max-width:145px; padding:4px; }
+.sx-web-preview input { color:var(--text-primary); background:var(--surface-stage); border:1px solid var(--border); border-radius:5px; font:inherit; }
+.sx-web-preview .ap-select { max-width:145px; }
 .sx-web-preview button { display:inline-grid; place-items:center; min-width:28px; min-height:28px; transition:background-color 150ms ease, transform 150ms ease; }
 .sx-web-preview button:hover,.sx-web-preview button:focus-visible { background:var(--surface-stage); outline:1px solid currentColor; }
 .sx-web-preview button:active { transform:scale(.94); }

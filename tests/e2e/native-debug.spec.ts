@@ -1,10 +1,8 @@
 /**
  * C/C++ native debugging UI (CPP-005).
  *
- * Test 1 exercises the refusal state this machine genuinely has: no C/C++
- * compiler, no CMake and no lldb-dap/GDB 14+. It asserts the panel names all
- * three, shows the adapter requirements, discovers the CMake project and keeps
- * the action disabled. No session is invented.
+ * Test 1 checks refusal when a native debugger is unavailable. The compiler
+ * and build system are independent of the adapter and can already be installed.
  *
  * Test 2 is the real native UI acceptance journey and only runs with a compiler,
  * CMake and a DAP-capable native debugger. Otherwise it SKIPS with the blockers.
@@ -64,7 +62,7 @@ const openDebug = async (page: import('playwright/test').Page): Promise<void> =>
 }
 
 test('the Native panel names the missing compiler, build system and adapter instead of faking a session', async () => {
-  test.skip(compilerReady && cmakeReady && (lldbReady || gdbReady), 'native prerequisites are installed; the refusal path cannot be exercised')
+  test.skip(lldbReady || gdbReady, 'a native adapter is installed; the no-adapter path cannot be exercised')
   test.setTimeout(180_000)
   const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-native-refusal-'))
   await writeProject(workspace)
@@ -87,12 +85,15 @@ test('the Native panel names the missing compiler, build system and adapter inst
 
     const status = page.locator('.code-debug-native-status')
     await expect(status).toContainText('No native DAP adapter', { timeout: 30_000 })
-    await expect(status).toHaveAttribute('data-compiler', 'false')
-    await expect(status).toHaveAttribute('data-build', 'false')
+    const detected = await page.evaluate(() => window.desktopApi.dap.nativeStatus())
+    if (!detected.ok) throw new Error(detected.error.message)
+    const { compilers, buildSystems } = detected.data
+    await expect(status).toHaveAttribute('data-compiler', String(compilers.length > 0))
+    await expect(status).toHaveAttribute('data-build', String(buildSystems.length > 0))
     await expect(status).toHaveAttribute('data-adapter', 'false')
     const text = await status.innerText()
-    expect(text).toContain('No compiler')
-    expect(text).toContain('No build system')
+    expect(text).toContain(compilers[0]?.id ?? 'No compiler')
+    expect(text).toContain(buildSystems[0]?.id ?? 'No build system')
     // The requirements are named, and the official options are visible.
     await expect(page.locator('.code-debug-panel')).toContainText('lldb-dap')
     await expect(page.locator('.code-debug-panel')).toContainText('GDB 14')

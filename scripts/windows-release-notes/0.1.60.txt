@@ -1,0 +1,7 @@
+SXCLAW 0.1.60 for Windows
+
+- Extension tools stay clickable as more packages appear in the sidebar.
+- Workspace extensions can now register standalone keymaps, menus and settings without a JavaScript entry point.
+- Package review shows the features declared by a workspace extension separately from its API requirements.
+- Large extension manifests up to 4 MiB are accepted. A mismatch with the current PC is reported before installation.
+- Large language collections keep their installed list available when editor limits are reached.

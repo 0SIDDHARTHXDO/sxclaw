@@ -1,0 +1,6 @@
+SXCLAW 0.1.59 for Windows
+
+- Find runtime VSIX packages in the Installed list and open supported panels directly from the extension card.
+- See sidebar views even when an extension contributes no commands.
+- If a model provider returns HTTP 402, SXCLAW now explains how to check account credits or choose another provider.
+- Check for updates from About and review the download size and release notes before installing.

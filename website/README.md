@@ -7,14 +7,16 @@ Use `node website/server.mjs --live` to preview the local design with public rel
 From the repository root, run the following with Node 22 or later. Open the address printed by the server. This serves the real local installer and its version without GitHub access.
 
 ```sh
-node website/server.mjs release/windows-0.1.28/SXCLAW-Setup-0.1.28-x64.exe
+node website/server.mjs release/windows-0.1.65/SXCLAW-Setup-0.1.65-x64.exe scripts/windows-release-notes/0.1.65.txt
 ```
 
 ## Homepage and patch notes
 
 The 3D mark uses a local WebGL mesh and an image fallback for reduced motion or unsupported devices. The download and update links work independently of the 3D renderer. The main release section checks the version and installer path against the desktop feed before displaying release notes. If the catalog includes a SHA-256 digest, the download section offers it for copying.
 
-Use one English release note per line. A bullet formatted as `- Android builds — Description` is displayed with a separate heading. The included archive is editorial. Add a short summary of the outgoing version to the Releases section when publishing a new site design.
+Use one English release note per line. A bullet formatted as `- Android builds — Description` is displayed with a separate heading. The local server accepts a matching notes file as its second argument. The published page reads the latest notes from the updater feed. Add a summary to `public/build-journal.js` for each build and retain tagged versions in its release set. The journal never selects a download.
+
+The workspace tour uses screenshots from the packaged app. Recreate them with the Playwright tests in `tests/e2e/site-captures.spec.ts`, `privacy-notice.spec.ts` and `project-refactor.spec.ts` using a clean test profile. Check the captures for personal data before adding them to `public/assets`.
 
 ## One-time setup for sxclawai.com
 

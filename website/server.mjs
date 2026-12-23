@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { basename, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
@@ -17,11 +17,20 @@ if (installer) {
   const match = installerPattern.exec(filename);
   if (!match) throw new Error("Use a versioned SXCLAW Windows installer");
   const hash = createHash("sha512");
-  for await (const chunk of createReadStream(installer)) hash.update(chunk);
+  const digest = createHash("sha256");
+  for await (const chunk of createReadStream(installer)) {
+    hash.update(chunk);
+    digest.update(chunk);
+  }
+  const releaseNotes = process.argv[3] ? await readFile(process.argv[3], "utf8") : undefined;
+  if (releaseNotes && !releaseNotes.startsWith("SXCLAW " + match[1] + " "))
+    throw new Error("The selected release notes do not match the installer version");
   release = {
     version: match[1],
     size: (await stat(installer)).size,
     sha512: hash.digest("base64"),
+    sha256: digest.digest("hex"),
+    releaseNotes,
     filename,
     assetId: 1,
   };
@@ -90,6 +99,7 @@ const server = createServer(async (req, res) => {
       return res.end(JSON.stringify(await response.json()));
     }
     if (kind && !isInstaller) {
+      if (installer) res.setHeader("X-SXCLAW-Preview", "local");
       req.query = { kind, file };
       return await handle(req, res);
     }

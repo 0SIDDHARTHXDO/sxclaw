@@ -22,12 +22,20 @@
  * the service owns the marker array and the clock.
  */
 
+// A compiler daemon can log a startup failure and recover in the same build.
+// Match only its generated markers and numeric diagnostic names. Other files
+// under .kotlin (including configuration) must still invalidate a build.
+export function kotlinCompilerOutput(path: string): boolean {
+  return /^\.kotlin\/(?:sessions\/[^/]+\.salive|errors\/errors-\d+\.log)$/u.test(path)
+}
+
 // A new output directory is reported against its parent (often the project
 // root). Keep the real event for Explorer and other consumers. Only Android
 // readiness needs this hint, and a single unrelated change defeats it.
 export function gradleGeneratedOnly(paths: readonly string[]): boolean {
   return paths.length > 0 && paths.every(path =>
-    /(?:^|\/)(?:(?:build|\.gradle)(?:\/.*)?|\.kotlin(?:\/sessions(?:\/[^/]+\.salive)?)?)$/u.test(path))
+    /(?:^|\/)(?:(?:build|\.gradle)(?:\/.*)?|\.kotlin(?:\/(?:sessions|errors))?)$/u.test(path) ||
+    kotlinCompilerOutput(path.split('/').slice(-3).join('/')))
 }
 
 export type WatchOrigin = 'self' | 'external'

@@ -1,0 +1,6 @@
+SXCLAW 0.1.58 for Windows
+
+- Check for updates from About. SXCLAW now explains when an installation is missing its Windows update settings.
+- Reach sign-in sooner with a shorter opening animation. First-time tool setup continues in the background.
+- Use consistent keyboard controls in the editor, preview, theme picker and Computer Use settings.
+- Read the list of changes without seeing the Windows release title twice.

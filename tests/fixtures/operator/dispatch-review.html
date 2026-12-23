@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SXCLAW · Dispatch review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f4f3f7;font:15px/1.5 'Segoe UI',system-ui,sans-serif;background:radial-gradient(ellipse at 52% 0%,#272330,transparent 58%),#121214;min-height:100vh}
+main{width:min(90%,810px);margin:auto;padding:clamp(22px,7vh,78px) 0}
+header,footer,article,.title{display:flex;align-items:center;gap:14px}
+header,footer,.title{justify-content:space-between}
+header,footer{font-size:13px;color:#b9b8bf}
+strong{color:white;letter-spacing:.1em}
+b{margin-right:9px;color:#c9afff}
+h1{margin:30px 0 6px;font-size:clamp(28px,4vw,39px);letter-spacing:-.04em;line-height:1.15}
+p{margin:0;color:#bcbac3}
+section{background:#1d1d21;border:1px solid #38373e;border-radius:17px;box-shadow:0 24px 50px #0003;margin:24px 0 16px;overflow:hidden}
+.title,article{padding:16px 22px}
+.title{background:#232329;font-weight:600}
+article{border-top:1px solid #34343a}
+article>div{flex:1}
+small{font-size:13px;color:#aeadb8}
+code{color:#ccc0f2;padding:5px 9px;background:#302b3d;font-size:13px;border-radius:6px}
+button{font:600 14px 'Segoe UI',sans-serif;transition:background .15s,transform .15s;color:#eeeaf9;border:1px solid #55535f;background:#323139;border-radius:9px;padding:9px 16px;cursor:pointer}
+button:hover:enabled{background:#494653}
+button:focus-visible{outline:3px solid #cbafff;outline-offset:3px}
+button:disabled{cursor:default;opacity:.48}
+button:active:enabled{transform:translateY(1px)}
+#next{background:#c7afff;color:#21182f}
+#next:hover:enabled{background:#dac8ff}
+output{font-weight:600;font-size:14px;color:#c9b5fc;min-width:120px;text-align:right}
+[data-state="done"],#result{color:#86dfb5}
+[data-state="error"]{color:#ffa8a6}
+footer{flex-wrap:wrap}
+#result{font-size:16px;min-height:26px;margin-top:16px}
+@media(max-width:620px){article{flex-wrap:wrap;gap:10px}article>div{min-width:55%}output{flex:1;text-align:left}article,.title{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><b>◈</b>SXCLAW</strong><span>Computer Use &nbsp; / &nbsp; Offline practice</span></header>
+<h1>Dispatch review</h1>
+<p>Run each check once. Set aside failed batches before creating the summary.</p>
+<section>
+<div class="title"><span>Today's batches</span><small id="counter">0 of 3 checked</small></div>
+<article><code>A01</code><div>Inventory<br><small>120 items</small></div><output>Pending</output><button>Check A01</button></article>
+<article><code>B02</code><div>Returns<br><small>7 items</small></div><output>Pending</output><button>Check B02</button></article>
+<article><code>C03</code><div>Store orders<br><small>80 items</small></div><output>Pending</output><button>Check C03</button></article>
+</section>
+<footer><span>Sample data only. No orders will be sent.</span><button id="next" disabled>Create summary</button></footer>
+<p id="result" role="status"></p>
+</main>
+<script>
+const rows = Array.from(document.querySelectorAll('article'))
+const next = document.getElementById('next')
+let checked = 0
+function refresh() {
+  document.getElementById('counter').textContent = checked + ' of 3 checked'
+  next.disabled = !rows.every(row => row.dataset.ready === 'yes')
+}
+rows.forEach((row,index) => {
+  const button = row.querySelector('button')
+  const output = row.querySelector('output')
+  button.onclick = () => {
+    button.disabled = true
+    output.textContent = 'Checking…'
+    setTimeout(() => {
+      checked++
+      output.dataset.state = index === 1 ? 'error' : 'done'
+      output.textContent = ['Stock confirmed','Return mismatch','Orders verified'][index]
+      if (index === 1) {
+        button.textContent = 'Set aside B02'
+        button.disabled = false
+        button.onclick = () => {
+          output.textContent = 'Held for review'
+          button.disabled = true
+          row.dataset.ready = 'yes'
+          refresh()
+        }
+      } else {
+        row.dataset.ready = 'yes'
+      }
+      refresh()
+    }, [1450,2100,1800][index])
+  }
+})
+next.onclick = () => {
+  if (next.disabled) return
+  next.disabled = true
+  document.getElementById('result').textContent = '200 items cleared. 7 held for review. Reference DR-207.'
+}
+</script>
+</body>
+</html>

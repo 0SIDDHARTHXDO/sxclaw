@@ -139,6 +139,29 @@ export async function mediaWorker(
   const { source, task, signal, output } = input
   if (!source) throw Error('Select the source media first.')
   const metadata = await probe(source, run, signal)
+  if (task.kind === 'subtitles') {
+    const stamp=(s:number)=>new Date(Math.round(s*1000)).toISOString().slice(11,23).replace('.',',')
+    if (!task.cues?.length || !metadata.duration) throw Error('Choose timed captions and a source with a duration.')
+    const body = task.cues.map(({start,end,text},i)=>{
+      if (end>metadata.duration || end>=86400 || Math.round(start*1000)>=Math.round(end*1000) ||
+          /[\x00-\x1F]|-->/.test(text)) throw Error('Check caption '+(i+1)+' timing and use a single line of plain text.')
+      return [String(i+1),stamp(start)+' --> '+stamp(end),text].join('\r\n')
+    }).join('\r\n\r\n')+'\r\n'
+    signal.throwIfAborted()
+    await writeFile(output,body,{flag:'wx'})
+    if(await readFile(output,'utf8')!==body) throw Error('Subtitle verification failed.')
+    return 'Verified '+task.cues.length+' editable SRT captions against the original duration.'
+  }
+  if (task.kind === 'storyboard') {
+    if (!metadata.width || metadata.duration < 1 || metadata.duration>7200)
+      throw Error('Select a video between one second and two hours for a storyboard.')
+    const filters=['fps=12/'+metadata.duration,'scale=320:180:force_original_aspect_ratio=decrease',
+      'pad=320:180:(ow-iw)/2:(oh-ih)/2','setsar=1','tile=4x3:nb_frames=12:padding=4:margin=4:color=0x202023']
+    await run('ffmpeg',['-nostdin','-v','error','-n',...inputArgs(source),'-an','-vf',filters.join(','),'-frames:v','1',output],signal)
+    const result=await probe(output,run,signal)
+    if (result.width!==1300 || result.height!==556) throw Error('Storyboard dimensions could not be verified.')
+    return 'Verified 1300×556 storyboard. Read across rows. Frame interval ≈ '+(metadata.duration/12).toFixed(3)+' seconds.'
+  }
   if (task.kind === 'inspect') {
     const notes = [JSON.stringify(metadata)]
     const sampleSeconds = Math.min(metadata.duration, 600)

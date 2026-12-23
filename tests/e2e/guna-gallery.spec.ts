@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import {test,expect} from 'playwright/test'
 import {launchApp,closeApp,enterApp,enterCode,openFolder} from './harness'
 import {mkdtemp,writeFile,readFile,readdir} from 'node:fs/promises'
@@ -71,7 +72,7 @@ public class Entry: Form {
     const ui=page.getByRole('region',{name:'Windows Forms layout'})
     await ui.getByText('Add control',{exact:true}).click()
     for(const kind of ['Guna2TextBox','Guna2Button','Guna2ToggleSwitch']){
-      await ui.getByLabel('Control',{exact:true}).selectOption(kind)
+      await pickDropdown(ui.getByLabel('Control',{exact:true}), kind)
       await ui.getByRole('button',{name:'Insert '+kind}).click()
       await expect(ui.getByTitle(kind+' · '+kind[0]!.toLowerCase()+kind.slice(1)+'1')).toBeVisible()
     }
@@ -113,10 +114,10 @@ public class Entry: Form {
     await page.locator('.code-tree').getByText(fileName,{exact:true}).click()
     await page.getByRole('button',{name:'Compiled preview'}).click()
     const panel=page.getByRole('region',{name:'Compiled controls'})
-    await panel.getByLabel('Control class').selectOption({label:'Entry'})
+    await pickDropdown(panel.getByLabel('Control class'), {label:'Entry'})
     await panel.getByRole('button',{name:'Start live designer'}).click()
     const live=panel.getByRole('region',{name:'Interactive designer'})
-    await live.getByLabel('Inspect control').selectOption('guna2Button1')
+    await pickDropdown(live.getByLabel('Inspect control'), 'guna2Button1')
     const img=live.getByRole('img')
     const initial=await img.getAttribute('src')
     const field=live.getByLabel('Text',{exact:true})
@@ -125,7 +126,7 @@ public class Entry: Form {
     await field.press('Enter')
     await expect.poll(()=>img.getAttribute('src')).not.toBe(initial)
     await live.getByText('Export edited properties').click()
-    await live.getByLabel('Export format').selectOption('cs')
+    await pickDropdown(live.getByLabel('Export format'), 'cs')
     await expect(live.getByLabel('Edited properties')).toHaveValue(/this\.guna2Button1[\s\S]*Create order/)
     const frame=await img.getAttribute('src')
     expect(frame).toMatch(/^data:image\/png;base64,iVBOR/u)
@@ -147,7 +148,7 @@ public class Entry: Form {
     await expect(live.getByRole('button',{name:'Focus designer'})).toBeVisible()
     await live.getByRole('button',{name:'Undo property'}).click()
     await expect(radius).toHaveValue('6')
-    await live.getByLabel('Property group',{exact:true}).selectOption('HoverState')
+    await pickDropdown(live.getByLabel('Property group',{exact:true}), 'HoverState')
     const fill=live.getByLabel('FillColor',{exact:true})
     await fill.fill('RoyalBlue')
     await fill.press('Enter')

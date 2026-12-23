@@ -9,13 +9,15 @@
  * through the app's own provider API (`kind: 'local'`, which the contract allows to
  * point at 127.0.0.1).
  */
-import { createServer, type Server } from 'node:http'
+import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from 'playwright/test'
 import { closeApp, enterApp, enterCode, openFolder, launchApp } from './harness'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { chooseCustomOption } from './custom-select'
 
 /** A reply that exercises headings, a list, a fenced block and a table. */
@@ -44,7 +46,7 @@ const sseChunk = (content: string): string =>
  * `fixture-ok` streams RICH_REPLY, `fixture-slow` drips a long reply so Stop can be
  * pressed mid-flight, `fixture-error` answers 500.
  */
-async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string }> {
+async function startFixtureProvider(streamReadingTest?: (response: ServerResponse) => void): Promise<{ server: Server; baseUrl: string }> {
   const server = createServer((request, response) => {
     // Model verification reads GET /v1/models; answer it for every fixture model.
     if ((request.method ?? 'GET') === 'GET' && (request.url ?? '').includes('/models')) {
@@ -112,6 +114,10 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
         } else response.end(sseChunk('Website changes ready for review.') + 'data: [DONE]\n\n')
         return
       }
+      if (streamReadingTest && lastMessage.includes('Stream the reading test')) {
+        streamReadingTest(response)
+        return
+      }
       if (model === 'fixture-slow' && lastMessage.includes('Stream something long')) {
         const separator = lastMessage.includes('calculator') ? '\n\n' : ' '
         const words = Array.from({ length: 40 }, (_, index) => `part${index}${separator}`)
@@ -147,13 +153,14 @@ async function startFixtureProvider(): Promise<{ server: Server; baseUrl: string
  * provider registry when it mounts, exactly as it does when the user adds one in
  * Settings and comes back. The provider itself is persisted by the app.
  */
-async function configureProvider(page: import('playwright/test').Page, baseUrl: string, model: string): Promise<void> {
+async function configureProvider(page: import('playwright/test').Page, baseUrl: string, model: string, testKey?: string): Promise<void> {
   await enterApp(page)
-  const created = await page.evaluate(async ({ url, selectedModel }) => {
+  const created = await page.evaluate(async ({ url, selectedModel, key }) => {
     const api = window.desktopApi.providers
     const result = await api.create({
       kind: 'local',
       label: 'Deterministic fixture',
+      ...(key ? {apiKey: key} : {}),
       baseUrl: url,
       defaultModel: selectedModel
     })
@@ -165,7 +172,7 @@ async function configureProvider(page: import('playwright/test').Page, baseUrl: 
     if (!verified.ok) return { ok: false, error: verified.error }
     await api.setDefaultModel({ id: result.data.id, model: selectedModel })
     return { ok: true, id: result.data.id }
-  }, { url: baseUrl, selectedModel: model })
+  }, { url: baseUrl, selectedModel: model, key: testKey })
   if (!created.ok) throw new Error(`provider create failed: ${JSON.stringify(created.error)}`)
   await page.reload()
   await enterApp(page)
@@ -173,6 +180,82 @@ async function configureProvider(page: import('playwright/test').Page, baseUrl: 
   await expect(page.locator('.composer textarea')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.composer-toolbar')).not.toContainText('Set up a model', { timeout: 30_000 })
 }
+
+test('packaged upgrade and rollback retain profile, chat, encrypted provider and Git project', async () => {
+  test.skip(!process.env.SXCLAW_PREVIOUS_EXECUTABLE || !process.env.SXCLAW_PACKAGED_EXECUTABLE, 'Requires both Windows builds')
+  test.setTimeout(1_200_000)
+  const {server, baseUrl} = await startFixtureProvider()
+  const key = randomUUID()
+  let authenticated = 0
+  server.on('request', request => {
+    if (request.method === 'POST' && request.headers.authorization === 'Bearer ' + key) authenticated++
+  })
+  const project = await mkdtemp(join(tmpdir(), 'SXCLAW migration project '))
+  const profile = await mkdtemp(join(tmpdir(), 'SXCLAW migration profile '))
+  const git = (...args: string[]) => execFileSync('git', ['-C', project, ...args], { encoding: 'utf8', windowsHide: true }).trim()
+  const prompts = ['Before upgrade', 'After upgrade', 'After rollback']
+  try {
+    git('init', '-q')
+    await writeFile(join(project, 'orders.js'), 'module.exports = 207 * 2\n')
+    git('add', 'orders.js')
+    git('-c','user.name=SXCLAW QA','-c','user.email=qa@example.invalid','-c','commit.gpgsign=false','commit','-qm','Initial fixture')
+    const revision = git('rev-parse','HEAD')
+    await writeFile(join(project, 'orders.js'), 'module.exports = 414\n')
+    const diff = git('diff', '--', 'orders.js')
+    expect(diff).toContain('+module.exports = 414')
+    let baseline = ''
+    for (const [index,prompt] of prompts.entries()) {
+      const running = await launchApp({ profile, previousRelease: index !== 1 })
+      const {page} = running
+      try {
+        const version = await running.app.evaluate(({app}) => app.getVersion())
+        if (!index) baseline = version
+        else if (index === 1) expect(version.localeCompare(baseline, 'en', {numeric:true})).toBeGreaterThan(0)
+        else expect(version).toBe(baseline)
+        console.log('Migration check', prompt, version)
+        if (!index) await configureProvider(page, baseUrl, 'fixture-ok', key)
+        else {
+          await enterApp(page)
+          // Restored projects can start directly in Code, under a trust prompt.
+          await enterCode(page)
+          await expect(page.locator('.code-workspace-path')).toHaveText(project,{timeout:30_000})
+          await page.locator('.icon-rail').getByRole('button',{name:/^(Chat|AI Agent)$/i}).first().click()
+          await expect(page.locator('.composer textarea')).toBeVisible({timeout:30_000})
+        }
+        const side = page.locator('.right-panel')
+        if (!await side.getByRole('tab',{name:'Profile',exact:true}).isVisible()) await side.locator('button').first().click()
+        await side.getByRole('tab',{name:'Profile',exact:true}).click()
+        const panel = side.getByRole('tabpanel',{name:'Profile'})
+        if (!index) {
+          await panel.getByRole('button',{name:'Edit profile'}).click()
+          await panel.getByLabel('Display name',{exact:true}).fill('Migration QA')
+          await panel.getByRole('button',{name:'Save changes'}).click()
+        }
+        await expect(panel.locator('.profile-identity-copy strong')).toHaveText('Migration QA')
+        if (index) {
+          await page.locator('.agent-rail-item').filter({hasText:prompts[0]}).first().click()
+          for (const prior of prompts.slice(0,index)) await expect(page.locator('.message-row[data-role="user"]').filter({hasText:prior})).toBeVisible()
+        }
+        const before = authenticated
+        const box = page.locator('.composer textarea')
+        await box.fill(prompt)
+        await box.press('Enter')
+        await expect(page.locator('.message-row[data-role="assistant"] .message-bubble h4').filter({hasText:'Done'})).toHaveCount(index+1,{timeout:45_000})
+        expect(authenticated).toBeGreaterThan(before)
+        await enterCode(page)
+        if (!index) await openFolder(page,project)
+        else await expect(page.locator('.code-workspace-path')).toHaveText(project,{timeout:30_000})
+        expect(git('rev-parse','HEAD')).toBe(revision)
+        expect(git('diff','--','orders.js')).toBe(diff)
+        console.log(version, 'profile, chat, loopback authorization, workspace and uncommitted Git edit passed')
+      } finally { await closeApp(running,false) }
+    }
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    for (const path of [project,profile]) await rm(path,{force:true,recursive:true,maxRetries:20,retryDelay:100})
+  }
+})
 
 test('Talk answers a browser request in chat and Web Search keeps its own provider setup', async () => {
   const {server, baseUrl} = await startFixtureProvider()
@@ -185,7 +268,7 @@ test('Talk answers a browser request in chat and Web Search keeps its own provid
     await draft.fill('Open YouTube in my browser')
     await draft.press('Enter')
     await expect(page.locator('.message-row[data-role="assistant"] .message-bubble h4')).toHaveText('Done')
-    await expect(computer).toHaveAttribute('aria-pressed','false')
+    await expect(computer).not.toHaveAttribute('aria-current','page')
     const mode = page.locator('.composer-preferences .mode-chip').first().getByRole('button')
     await mode.click()
     await page.getByRole('option',{name:'Web Search',exact:true}).click()
@@ -193,7 +276,7 @@ test('Talk answers a browser request in chat and Web Search keeps its own provid
     await draft.press('Enter')
     await expect(page.getByText(/connect a search provider in Settings/i).first()).toBeVisible()
     await expect(draft).toHaveValue('Find the documentation')
-    await expect(computer).toHaveAttribute('aria-pressed','false')
+    await expect(computer).not.toHaveAttribute('aria-current','page')
   } finally { await closeApp(running); server.close() }
 })
 
@@ -257,6 +340,89 @@ test('a task streams a real reply through the local provider and renders it full
   } finally {
     await closeApp(running)
     server.close()
+  }
+})
+
+test('Talk keeps the reading position during streaming and returns to the latest reply', async () => {
+  test.setTimeout(180_000)
+  // The test releases each SSE chunk only after observing the previous one in
+  // Electron. There is no race against a scripted delay or the machine's speed.
+  const paragraphs = (label: string, count: number): string =>
+    Array.from({ length: count }, (_, i) => `${label} ${i + 1}\n\n`).join('')
+  let stream: ServerResponse | undefined
+  const { server, baseUrl } = await startFixtureProvider(response => {
+    stream = response
+    response.write(sseChunk(paragraphs('Opening paragraph', 120)))
+  })
+  const running = await launchApp()
+  try {
+    const { page } = running
+    await configureProvider(page, baseUrl, 'fixture-slow')
+    const draft = page.locator('.composer textarea')
+    const transcript = page.locator('.chat-pane .transcript')
+    const assistant = transcript.locator('.message-row[data-role="assistant"]')
+    const follow = page.locator('.chat-pane .follow-toggle')
+    const jump = page.getByRole('button', { name: 'Jump to latest', exact: true })
+    const gap = () => transcript.evaluate(node => node.scrollHeight - node.clientHeight - node.scrollTop)
+    const top = () => transcript.evaluate(node => node.scrollTop)
+    await draft.fill('Stream the reading test')
+    await draft.press('Enter')
+    await expect(assistant).toContainText('Opening paragraph 120', { timeout: 45_000 })
+    if (!stream) throw new Error('The fixture did not receive the reading test request')
+    await expect.poll(top).toBeGreaterThan(300)
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    await expect(follow).toHaveAttribute('aria-pressed', 'true')
+
+    // A small wheel gesture must pause immediately, even within the last 48px.
+    await transcript.hover()
+    await page.mouse.wheel(0, -24)
+    await expect(follow).toHaveAttribute('aria-pressed', 'false')
+    await transcript.press('Home')
+    await expect.poll(top).toBe(0)
+    const previousHeight = await transcript.evaluate(node => node.scrollHeight)
+    stream.write(sseChunk(paragraphs('Middle paragraph', 20)))
+    await expect(assistant).toContainText('Middle paragraph 20')
+    await expect.poll(() => transcript.evaluate(node => node.scrollHeight)).toBeGreaterThan(previousHeight)
+    await expect(transcript.locator('.message-row[data-role="user"]')).toBeInViewport()
+    expect(await top()).toBe(0)
+
+    await follow.click()
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    stream.write(sseChunk(paragraphs('Later paragraph', 20)))
+    await expect(assistant).toContainText('Later paragraph 20')
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    const initialHeight = await transcript.evaluate(node => node.clientHeight)
+    await draft.fill('Draft line\n'.repeat(10))
+    await expect.poll(() => transcript.evaluate(node => node.clientHeight)).toBeLessThan(initialHeight)
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    await expect(draft).toBeInViewport()
+
+    await follow.click()
+    await expect(follow).toHaveAttribute('aria-pressed', 'false')
+    const pausedTop = await top()
+    stream.end(sseChunk(paragraphs('Final paragraph', 20)) + 'data: [DONE]\n\n')
+    await expect(assistant).toContainText('Final paragraph 20')
+    await expect(jump).toBeInViewport()
+    expect(Math.abs(await top() - pausedTop)).toBeLessThanOrEqual(1)
+    expect(await gap()).toBeGreaterThan(200)
+    await jump.click()
+    await expect(jump).toBeHidden()
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    await expect(assistant.getByText('Final paragraph 20', { exact: true })).toBeInViewport()
+
+    // Returning from a fresh task opens the saved conversation at the latest reply.
+    await transcript.press('Home')
+    await expect.poll(top).toBe(0)
+    await page.locator('.agent-rail-new').click()
+    await expect(page.locator('.empty-chat')).toBeVisible()
+    await page.locator('.agent-rail-item').first().click()
+    await expect(assistant).toContainText('Final paragraph 20')
+    await expect.poll(gap).toBeLessThanOrEqual(1)
+    await expect(jump).toBeHidden()
+  } finally {
+    server.closeAllConnections()
+    server.close()
+    await closeApp(running)
   }
 })
 

@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -117,7 +118,7 @@ for (const published of [false,true]) test(published ? 'published Cline opens on
     await page.locator('.sx-panel-tabs').getByRole('button',{name:'SXCLAW',exact:true}).click()
     await expect.poll(inspect).toBeNull()
     await expect(page.locator('.code-ai-dock')).toBeVisible()
-    await page.getByLabel('Open extension panel',{exact:true}).selectOption({index:1})
+    await pickDropdown(page.getByRole('button',{name:'Open extension panel',exact:true}), {index:0})
     await expect.poll(async()=>(await inspect())?.id).toBe(first!.id)
     await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0]!;w.unmaximize();w.setSize(1200,770)})
     await expect.poll(async()=>Math.abs(((await inspect())?.bounds.x??0)-(await slot.boundingBox())!.x)).toBeLessThan(3)

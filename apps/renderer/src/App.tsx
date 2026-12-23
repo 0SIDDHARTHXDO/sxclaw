@@ -10,6 +10,7 @@ import { FirstRunChecklist } from './environment/FirstRunChecklist'
 import { useApprovalStore } from './approvals/approvalStore'
 import { CommandMenu } from './components/CommandMenu'
 import { useCommandMenu } from './components/command-menu-store'
+import { OperatorWorkspace } from './components/ComputerChatTask'
 import { ComputerWorkspaceView } from './components/ComputerWorkspaceView'
 import { IconRail } from './components/IconRail'
 // PERF: the CODE section (xterm, language tooling, every IDE panel) is the heaviest
@@ -528,6 +529,7 @@ export function App(): React.JSX.Element {
       {/* E6: the machine-tools checklist; only opens when a probed check is not green. */}
       <FirstRunChecklist text={text} />
       {primarySection === 'agent' && <ChatPane text={text} />}
+      <OperatorWorkspace visible={primarySection === 'operator'} />
       {primarySection === 'computer' && (
         <ComputerWorkspaceView text={text} active={computerTab} onSelect={setComputerTab} />
       )}

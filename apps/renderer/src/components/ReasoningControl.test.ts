@@ -28,8 +28,8 @@ describe('custom composer selectors', () => {
     expect(markup).not.toMatch(/<select\b|<option\b/)
   })
   it('model picker identifies the selected cached model instead of provider default', () => {
-    const markup = renderToStaticMarkup(createElement(ModelMenu, { groups: [['Vendor', [{ id: 'p/default', providerId: 'p', label: 'Vendor', model: 'default' }, { id: 'p/second', providerId: 'p', label: 'Vendor', model: 'second' }]]], selectedId: 'p/second', onSelect: () => undefined, labels: { select: 'Choose model' } }))
-    expect(markup).toContain('Vendor · second')
+    const markup = renderToStaticMarkup(createElement(ModelMenu, { models: [{ id: 'p/default', providerId: 'p', label: 'Vendor', model: 'default' }, { id: 'p/second', providerId: 'p', label: 'Vendor', model: 'second' }], selectedId: 'p/second', onSelect: () => undefined, label: 'Choose model' }))
+    expect(markup).toContain('second · Vendor')
     expect(markup).not.toMatch(/<select\b|<option\b/)
   })
 })

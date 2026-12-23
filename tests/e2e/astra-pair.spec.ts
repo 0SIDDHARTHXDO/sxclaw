@@ -78,6 +78,25 @@ test('compare language services on a copy with 320 importing files',async()=>{
         expect(row.renamedFiles).toBe(322)
         expect(row.edits).toBe(643)
       }
+      if (process.env.SXCLAW_PANEL_CHECK === '1' && index === 1) {
+        // Measure navigation first. Switching optional tools must keep the same
+        // document and language session alive even on a cold chunk load.
+        for (const [label, selector] of [
+          ['Source Control', '.code-git-panel'],
+          ['Run and Debug', '.code-debug-panel'],
+          ['Languages', '.code-languages'],
+          ['Extensions', '.code-extensions'],
+          ['Explorer', '.code-tree']
+        ] as const) {
+          await page.locator('.code-activity-bar').getByRole('button',{name:label, exact:true}).click()
+          await expect(page.locator('.code-sidebar ' + selector)).toBeVisible()
+          expect(await page.evaluate(async id => {
+            const current = await window.desktopApi.ide.listSessions()
+            return current.ok && current.data.sessions.some(s => s.id === id && s.state === 'ready')
+          },probe)).toBe(true)
+          console.log('Panel retained the TypeScript session',label)
+        }
+      }
     }finally{
       await closeApp(running)
       await rm(root,{recursive:true,force:true,maxRetries:22,retryDelay:175})

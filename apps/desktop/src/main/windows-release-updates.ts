@@ -80,6 +80,13 @@ export class WindowsReleaseUpdates {
           : 'EXE updates are disabled in this local MSIX validation build.'
       } }
     }
+    if (action === 'check' && !existsSync(join(process.resourcesPath, 'app-update.yml'))) {
+      this.state = {
+        phase: 'failed', version: app.getVersion(), upToDate: false,
+        message: 'This installation is missing its update settings. Save your work and reinstall SXCLAW from https://www.sxclawai.com/.'
+      }
+      return { ok: true, data: { ...this.state } }
+    }
     if (action === 'check') {
       this.checking ??= this.check().finally(() => { this.checking = undefined })
       await this.checking

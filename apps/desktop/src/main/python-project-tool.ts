@@ -34,7 +34,10 @@ export async function installPythonProjectTool(input: {
   }
   await input.assertApproved(); input.signal.throwIfAborted()
   await mkdir(dirname(input.destination), { recursive: true })
-  const installed = await spawnTool(input.archive, ['/quiet', 'InstallAllUsers=0', `TargetDir=${input.destination}`, 'PrependPath=0', 'AppendPath=0', 'Include_launcher=0', 'InstallLauncherAllUsers=0', 'AssociateFiles=0', 'Shortcuts=0', 'Include_test=0', 'Include_doc=0', 'Include_pip=1', 'Include_dev=1', 'Include_tcltk=1'], 180_000, { ...sanitiseEnv(process.env), ...env }, input.signal, input.scratch)
+  const installed = await spawnTool(input.archive, ['/quiet', 'InstallAllUsers=0', `TargetDir=${input.destination}`, 'PrependPath=0', 'AppendPath=0', 'Include_launcher=0', 'InstallLauncherAllUsers=0', 'AssociateFiles=0', 'Shortcuts=0', 'Include_test=0', 'Include_doc=0', 'Include_pip=1', 'Include_dev=1', 'Include_tcltk=1'], 900_000, { ...sanitiseEnv(process.env), ...env }, input.signal, input.scratch)
+  input.signal.throwIfAborted()
+  if (installed.exitCode === null) throw new Error('The Python installer could not start or did not finish within 15 minutes. Check Windows Installer and free disk space, then review setup again.')
+  if (installed.exitCode === 3010) throw new Error('Python installation needs a Windows restart. Restart Windows and reopen Project setup to verify Python, pip and venv.')
   if (installed.exitCode !== 0) throw new Error(`Python installer did not complete (exit ${installed.exitCode ?? 'cancelled'}). Existing runtimes were not removed; review the installer state before retrying.`)
   await input.assertApproved(); input.signal.throwIfAborted()
   return probe()

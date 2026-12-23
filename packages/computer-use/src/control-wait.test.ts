@@ -4,6 +4,7 @@ import { AppAccessControl } from './acl'
 import { AuditChain } from './audit'
 import { FixtureDesktopHost } from './bench-fixture'
 import { waitForDesktop } from './control-wait'
+import { CompositeDesktopHost } from './composite-host'
 import { ActuationLease } from './lease'
 import { OperatorLoop } from './orchestrator'
 import type { UiElement } from './types'
@@ -145,6 +146,82 @@ it.each(['json', 'native', 'denied', 'stale', 'interrupted', 'invented', 'readba
       expect(askUser).toHaveBeenCalledTimes(1)
       expect(fillField).toHaveBeenCalledWith('field', 'Aurora', 5)
       expect(result.evidenceTiers).toContain('A')
+    }
+  }
+)
+
+it('waits for stable success and reports which of multiple outcomes appeared', async()=>{
+  const {host,wait}=await setup()
+  vi.spyOn(host,'readText').mockImplementation(async()=>Date.now()<250?'Completed':Date.now()<500?'Processing':'Export ready')
+  const result=await wait({until_any:['Completed','Export ready'],fail_on_text:['Export failed'],stable_ms:500})
+  expect(result.note).toContain('option 2')
+  expect(Date.now()).toBeGreaterThanOrEqual(1000)
+})
+it('rejects an error shown beside a success banner and never accepts ambiguous outcome settings',async()=>{
+  const {host,wait}=await setup()
+  vi.spyOn(host,'readText').mockResolvedValue('Completed yesterday. Export failed')
+  const result=await wait({until_any:['Completed','Export ready'],fail_on_text:['Disk full','Export failed']})
+  expect(result.ok).toBe(false)
+  expect(result.note).toContain('Error condition 2')
+  expect((await wait({until_any:['Ready','ready']})).ok).toBe(false)
+  expect((await wait({until_time:'2029-01-01',fail_on_text:['error']})).ok).toBe(false)
+})
+it('discards text captured during a switch to another window',async()=>{
+  const {host,wait,front}=await setup()
+  vi.spyOn(host,'readText').mockResolvedValue('Done')
+  vi.spyOn(host,'listWindows').mockResolvedValueOnce([front]).mockResolvedValue([{...front,hwnd:240}])
+  expect((await wait({until_text:'Done'})).ok).toBe(false)
+})
+
+it.each(['native', 'json', 'interrupted', 'switched', 'secure'] as const)(
+  'inspects labels only in a stable, allowed window (%s)', async mode => {
+    const {input, host, front, sleep} = await setup()
+    let revision = 0
+    const inspectControls = vi.fn(async () => {
+      if (mode === 'interrupted') revision++
+      if (mode === 'switched') vi.spyOn(host, 'listWindows').mockResolvedValue([{...front, title:'Another tab'}])
+      return [
+        {name:'Print report', role:'Button', enabled:false, value:'never-include-value', id:'never-include-id'},
+        {name:'Export report', role:'Button', enabled:true}
+      ]
+    })
+    const focusedElement = vi.fn(async () => ({...field, isPassword: mode === 'secure'}))
+    const calls:string[] = []
+    const adapter:ModelAdapter = {
+      id:'local',label:'fixture',baseUrl:'local',listModels:async()=>[],
+      async *streamChat(req) {
+        calls.push(JSON.stringify(req.messages))
+        const name = calls.length===1 ? 'read_text' : 'task_failed'
+        const args = calls.length===1
+          ? {mode:'controls',query:'report',reasoning:'List controls',expected_state:{summary:'Buttons',predicates:[]}}
+          : {reason:'End of fixture'}
+        if (mode === 'json') {
+          yield {type:'text_delta',text:JSON.stringify({name,arguments:args})}
+          yield {type:'finish',reason:'stop'}
+        } else {
+          yield {type:'tool_call_delta',index:0,id:'test'+calls.length,name,argumentsDelta:JSON.stringify(args)}
+          yield {type:'finish',reason:'tool_calls'}
+        }
+      }
+    }
+    await new OperatorLoop().run({
+      ...input, host:new CompositeDesktopHost(Object.assign(host,{inspectControls,focusedElement}),
+        () => host.capturePrimary()),adapter,model:'local',
+      task:'List visible buttons', operatorCapabilities:{vision:false,actions:mode==='json'?'json':'native'},
+      audit:new AuditChain(),autonomyLevel:3,maxSteps:3,physical:{width:100,height:100},
+      sleep,onStatus:()=>{},pauseRevision:()=>revision
+    })
+    expect(inspectControls).toHaveBeenCalledTimes(mode === 'secure'?0:1)
+    expect(calls[1]).toBeDefined()
+    expect(calls.join('')).not.toContain('never-include')
+    if (mode === 'native' || mode === 'json') {
+      expect(inspectControls).toHaveBeenCalledWith('report',front.hwnd)
+      expect(calls[1]).toContain('Export report')
+      expect(calls[1]).toContain('Print report')
+      expect(calls[1]).toContain('disabled')
+    } else {
+      expect(calls.join('')).not.toContain('Export report')
+      expect(calls.join('')).not.toContain('Print report')
     }
   }
 )

@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import {handleOperatorProbe} from './operator-probe-fixture'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -17,9 +18,12 @@ test('desktop operator receives frames, asks a question and focuses a test brows
   let focusRetries = 0
   let sawFrame = false
   let actedFrame = ''
+  let observedFocus = ''
   let sawSessionTools = false
   let sawCollectedSource = false
   let sawRecalledSource = false
+  let sawControlMap = false
+  let controlStatus = 'No response to discovery'
   let sawAnswer = false
   let exerciseTyping = false
   const typedText = 'SXCLAW browser input verified'
@@ -85,6 +89,7 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     else turns++
     if (turns === 3) {
       const observation = request.messages.filter((entry: {content: unknown}) => Array.isArray(entry.content)).at(-1)
+      observedFocus = await browserPage.evaluate(() => document.hasFocus() ? 'Fixture focused.' : 'No fixture focus.')
       actedFrame = observation?.content.find((part: {type:string}) => part.type === 'image_url')?.image_url?.url ?? ''
     }
     let name = 'task_complete'
@@ -105,6 +110,15 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       args = { source_id: 1, reasoning: 'Retrieve the collected source.', expected_state: { summary: 'Review original', predicates: [] } }
     } else if (!exerciseTyping && turns === 5) {
       sawRecalledSource = String(previousTool?.content).includes('Source [1]') && String(previousTool?.content).includes('Send message to Demo Contact')
+      name = 'wait'
+      args = { ms:12000, until_control:'Send message to Demo Contact', stable_ms:400, reasoning:'Wait for Chrome accessibility after restoring a minimized window.',expected_state:{summary:'Send control is ready', predicates:[]} }
+    } else if (!exerciseTyping && turns === 6) {
+      name = 'read_text'
+      args = { mode: 'controls', query: 'Demo Contact', reasoning: 'Discover a visible action by label.', expected_state: { summary: 'Controls listed', predicates: [{kind:'window_title',target:title}] } }
+    } else if (!exerciseTyping && turns === 7) {
+      const labels = String(previousTool?.content)
+      controlStatus = 'button=' + labels.includes('Button') + ', match=' + labels.includes('Send message to Demo Contact') + ', enabled=' + labels.includes('enabled') + ', unavailable=' + labels.includes('unavailable') + ', empty=' + labels.includes('No matching visible')
+      sawControlMap = labels.includes('Button') && labels.includes('Send message to Demo Contact') && labels.includes('enabled')
     } else if (exerciseTyping && turns === 4) {
       args = { summary: 'Premature completion', reasoning: 'Tests rejection after a failed action.' }
     } else if (exerciseTyping && turns === 5 && await browserPage.evaluate(() => document.hasFocus() && document.activeElement?.tagName === 'INPUT')) {
@@ -112,25 +126,30 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       args = { text: typedText, reasoning: 'Fill the local test input.', expected_state: { summary: 'Form updated', predicates: [{ kind: 'window_title', target: typedText }] } }
     }
     if (exerciseTyping && (turns === 6 || turns === 10)) {
-      name = 'find_element'
-      args = {description:'Send message to Demo Contact',reasoning:'Check the recipient on the Send control.',expected_state:{summary:'Find send control',predicates:[]}}
+      name = 'wait'
+      args = {until_control:'Send message to Demo Contact',ms:10000,stable_ms:350,reasoning:'Check the recipient on the stable Send control.',expected_state:{summary:'Find send control',predicates:[]}}
     } else if (exerciseTyping && (turns === 7 || turns === 11)) {
       const result = request.messages.filter((m:{role:string})=>m.role==='tool').at(-1)
-      const id = /Found \[(\d+)\]/u.exec(String(result?.content))?.[1]
+      const id = /Use element_id "(\d+)"/u.exec(String(result?.content))?.[1]
       name = 'element_click'
       args = {element_id:id ?? '',reasoning:'Send the authorized text once.',expected_state:{summary:'Message delivered',predicates:[{kind:'window_title',target:turns===7?'Sent 1':'Sent 3'}]}}
     } else if (exerciseTyping && turns === 8) {
       name = 'wait'
       waitStartedAt = Date.now()
       notifyWaitStarted()
-      args = {ms:12000,until_text:'confirms Tuesday',reasoning:'Wait for the local contact.',expected_state:{summary:'Read the reply',predicates:[]}}
+      args = {ms:12000,until_any:['reschedule for Friday','confirms Tuesday'],stable_ms:400,fail_on_text:['Delivery failed'],reasoning:'Wait for the local contact.',expected_state:{summary:'Read the reply',predicates:[]}}
     } else if (exerciseTyping && turns === 9) {
       const tool = request.messages.filter((m:{role:string})=>m.role==='tool').at(-1)
-      sawReply = String(tool?.content).includes(receivedReply)
+      sawReply = String(tool?.content).includes(receivedReply) && String(tool?.content).includes('Matched until_any option 2')
       if (sawReply) {
         name = 'type'
         args = {text:followUp,reasoning:'Answer the observed reply.',expected_state:{summary:'Draft reply',predicates:[{kind:'focus_is',target:'chrome'}]}}
       }
+    }
+    if (!exerciseTyping && turns > 7 || exerciseTyping && turns > 12) {
+      const previous = String(previousTool?.content)
+      name = 'task_failed'
+      args = { reason: 'Test steps exhausted. ' + controlStatus + ' focus=' + observedFocus + ' verification=' + /Tier|evidence/i.test(previous) }
     }
     if (exerciseTyping && turns === 12 && sawReply) args = {summary:'The contact replied: ' + receivedReply + '. I sent: ' + followUp,reasoning:'The received message and the sent follow-up were verified.'}
     res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', tool_calls: [{ type: 'function', id: 'step' + turns, function: { name, arguments: JSON.stringify(args) } }] }, finish_reason: 'tool_calls' }] }))
@@ -165,24 +184,27 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     })
     expect(provider).toBeTruthy()
     await library.getByRole('button', { name: 'Close model setup' }).click()
-    const draft = page.locator('.chat-pane textarea').last()
+    const draft = page.locator('.op-composer textarea')
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
-    await page.getByRole('button',{name:'Operator settings'}).click()
     const panel = page.getByRole('region', { name: 'Desktop task' })
-    await panel.getByLabel('Session time limit').selectOption('90')
-    await panel.getByLabel('Screen operator').selectOption(provider + '/fixture-vision')
+    await panel.getByText('Limits & instructions',{exact:true}).click()
+    await pickDropdown(panel.getByLabel('Session time limit'), '90')
+    await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
+    await page.getByRole('option').filter({hasText:'fixture-vision'}).first().click()
+    await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-vision')
     await panel.getByRole('checkbox', { name: 'Chrome', exact: true }).check()
     await draft.fill('Use my browser and focus the local test page')
     await draft.press('Enter')
     await page.locator('.approval-actions .primary-button').click()
-    await expect(panel.getByText(/min elapsed.*min left/)).toBeVisible()
+    await expect(page.locator('.op-live').getByText(/min left/)).toBeVisible()
     await expect(page.locator('.computer-chat-status')).toContainText('Which test browser', { timeout: 45000 })
-    await expect(panel.getByRole('img')).toBeVisible()
+    await page.getByRole('button',{name:'Show screen'}).click()
+    await expect(page.locator('.op-live img')).toBeVisible()
     await expect.poll(async()=>{
-      const overlay = running.app.windows().find(window => window.url().startsWith('data:text/html'))
-      return overlay ? await overlay.locator('strong').textContent() : null
+      const overlay = running.app.windows().find(window => window.url().startsWith('data:text/html') && window.url().includes('SXCLAW'))
+      return overlay ? await overlay.locator('svg').getAttribute('aria-label') : null
     }).toBe('SXCLAW')
-    await panel.getByRole('button', { name: 'Use the local test browser', exact: true }).click()
+    await page.getByRole('button', { name: 'Use the local test browser', exact: true }).click()
     await expect(draft).toHaveValue('Use the local test browser')
     // Minimize the exact fixture window using Win32. Chromium's reported windowState
     // can lag the native window placement while another app owns keyboard focus.
@@ -201,7 +223,9 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     await page.addLocatorHandler(retryApproval, async modal => {
       await modal.locator('.approval-actions .primary-button').click()
     }, {times:2})
-    await expect(page.locator('.computer-chat-status')).toContainText('Verified the test browser.', { timeout: 120000 })
+    const initialStatus = page.locator('.computer-chat-status')
+    await expect(initialStatus).toContainText(/Verified the test browser\.|Task incomplete|Task stopped/, { timeout: 120000 })
+    await expect(initialStatus, controlStatus).toContainText('Verified the test browser.')
     expect(sawFrame && sawAnswer && sawSessionTools).toBe(true)
     const colored = await page.evaluate(async url => {
       const image = new Image()
@@ -216,22 +240,41 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       for (let i=0; i<data.length; i+=4) if (Math.abs(data[i]! - 25)<7 && Math.abs(data[i+1]! - 133)<7 && Math.abs(data[i+2]! - 207)<7) count++
       return count
     }, actedFrame)
-    expect(colored).toBeGreaterThan(50)
+    expect(colored, 'Fixture blue pixels after focus. ' + observedFocus + ' Collected=' + sawCollectedSource + ' Recalled=' + sawRecalledSource).toBeGreaterThan(50)
     expect(sawCollectedSource && sawRecalledSource).toBe(true)
-    expect(turns).toBe(5)
+    expect(sawControlMap,controlStatus).toBe(true)
+    expect(turns).toBe(7)
     turns = 0
     focusRetries = 0
     exerciseTyping = true
     await draft.fill('Use my browser to send the message to the local test contact, read the response and reply once.')
-    await page.getByRole('button',{name:'Operator settings'}).click()
-    await panel.getByLabel('Approvals').selectOption('1')
+    await panel.getByText('Limits & instructions', {exact:true}).click()
+    await pickDropdown(panel.getByLabel('Approvals'), '1')
     await draft.press('Enter')
     await page.locator('.approval-actions .primary-button').click()
-    await expect(panel.getByText(/min elapsed.*min left/)).toBeVisible()
+    await expect(page.locator('.op-live').getByText(/min left/)).toBeVisible()
     await expect(page.locator('.computer-chat-status')).toContainText('Which test browser', { timeout: 45000 })
     await draft.fill('Use the local test browser again')
     await draft.press('Enter')
-    await expect(page.locator('.computer-chat-status')).toContainText('The contact replied: ' + receivedReply + '. I sent: ' + followUp, { timeout: 120000 })
+    const finalText = 'The contact replied: ' + receivedReply + '. I sent: ' + followUp
+    const status = page.locator('.computer-chat-status')
+    // This fixture models the user replying to a request for help. Never
+    // approve an unexpected review or retry an uncertain send automatically.
+    await expect.poll(async () => {
+      const state = await status.innerText()
+      if (/The contact replied:|Task incomplete|Task stopped/.test(state)) return 'finished'
+      const review = page.locator('.approval-description:visible').first()
+      if (await review.isVisible()) {
+        const description = await review.innerText()
+        if (description.includes('Approve focus_window for this step?') && description.includes(title)) {
+          await retryApproval.locator('.approval-actions .primary-button').click()
+          return 'refocusing'
+        }
+        throw new Error('Unexpected review at local turn ' + turns + ': ' + description.split('\n')[0]?.slice(0, 110))
+      }
+      return 'Turn ' + turns + ', fixture messages ' + await browserPage.locator('li').count() + ', ' + state.slice(0,40)
+    }, {timeout: 55000, intervals: [500,1000]}).toBe('finished')
+    expect(await status.innerText()).toContain(finalText)
     expect(sawReply).toBe(true)
     expect(waitStartedAt).toBeGreaterThan(0)
     expect(replyDeliveredAt - waitStartedAt).toBeGreaterThanOrEqual(1500)
@@ -287,9 +330,14 @@ test('selects one of two same-title Chrome windows and draws a stroke in its edi
     const rect = focused.captureRect ?? focused.rect
     const start = {x: Math.round(rect.x + rect.width * .4), y: Math.round(rect.y + rect.height * .55)}
     const end = {...start, x: start.x + 120}
-    expect((await host.windowFromPoint(start))?.pid).toBe(target.pid)
-    expect((await host.windowFromPoint(end))?.pid).toBe(target.pid)
-    await host.drag(start, end, 450)
+    await expect.poll(async () => {
+      const top = (await host.listWindows())[0]
+      const from = await host.windowFromPoint(start)
+      const to = await host.windowFromPoint(end)
+      return [top, from, to].every(hit => hit?.hwnd === target.hwnd && hit.pid === target.pid)
+    }, {timeout:5000}).toBe(true)
+    await expect(host.drag(start, end, 450, {from:target, to:windows[0]!})).rejects.toThrow(/drag target/)
+    await host.drag(start, end, 450, {from:target, to:target})
     const pixelCounts = await Promise.all(editors.map(browser => browser.contexts()[0]!.pages()[0]!.evaluate(() => {
       const canvas = document.querySelector('canvas')!
       return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.filter((v,i) => i % 4 === 3 && v > 0).length
@@ -334,8 +382,107 @@ test('collects and recalls two real Chrome tabs using Windows keyboard navigatio
     expect(sources.review(2)).toContain(values[1]!)
     expect(sources.review(1)).toContain(values[0]!)
     expect(sources.report()).toContain(titles[1]!)
+    const goal = 'Compare both tabs and cite your sources'
+    expect(sources.citationProblem(goal, 'Complete [1]')).toContain('1 of 2')
+    expect(sources.citationProblem(goal, 'Complete [1] [9]')).toContain('Unknown')
+    expect(sources.citationProblem(goal, values[0] + ' [1] ' + values[1] + ' [2]')).toBeNull()
   } finally {
     await browser.close()
     await host.dispose()
+  }
+})
+
+test('Windows control discovery separates disabled buttons and excludes edit values', async () => {
+  test.skip(process.platform !== 'win32')
+  test.setTimeout(60000)
+  const title = 'SXCLAW discovery ' + process.pid
+  const host = new PowerShellDesktopHost()
+  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--force-renderer-accessibility'] })
+  try {
+    const page = await browser.newPage()
+    await page.setContent(`<title>${title}</title>
+      <input type="password" aria-label="Sample protected" value="fake-private">
+      <input aria-label="Sample note" value="local-only">
+      <button>Sample report</button><button disabled>Sample publish</button>
+      <button hidden>Sample hidden</button>`)
+    const window = (await host.listWindows()).find(w => w.title.includes(title))
+    expect(window).toBeDefined()
+    expect((await host.focusWindow(title, window!)).ok).toBe(true)
+    await expect.poll(async () => {
+      const found = await host.inspectControls('Sample', window!.hwnd)
+      return found
+    }, {timeout: 12000}).toEqual([
+      {name:'Sample report',role:'Button',enabled:true},
+      {name:'Sample publish',role:'Button',enabled:false}
+    ])
+    expect(await host.inspectControls('Sample report',window!.hwnd)).toEqual([
+      {name:'Sample report',role:'Button',enabled:true}
+    ])
+    await expect(host.inspectControls('Sample', -1)).rejects.toThrow(/active window changed/i)
+  } finally {
+    await host.dispose()
+    await browser.close()
+  }
+})
+
+test('dispatch review waits for three live outcomes and holds an exception before summary', async () => {
+  test.skip(process.platform !== 'win32')
+  test.setTimeout(90000)
+  const { pathToFileURL } = await import('node:url')
+  const { AppAccessControl } = await import('../../packages/computer-use/src/acl')
+  const { ActuationLease } = await import('../../packages/computer-use/src/lease')
+  const { waitForDesktop } = await import('../../packages/computer-use/src/control-wait')
+  const host = new PowerShellDesktopHost()
+  const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--force-renderer-accessibility'] })
+  try {
+    const page = await browser.newPage({viewport:null})
+    await page.goto(pathToFileURL(join(process.cwd(), 'tests/fixtures/operator/dispatch-review.html')).href)
+    const title = 'SXCLAW dispatch test ' + process.pid
+    await page.evaluate(name => {document.title = name}, title)
+    await page.bringToFront()
+    const matches = (await host.listWindows()).filter(w => w.title.includes(title))
+    expect(matches).toHaveLength(1)
+    const target = matches[0]!
+    expect((await host.focusWindow(title, target)).ok).toBe(true)
+    const acl = new AppAccessControl([],['chrome.exe'])
+    acl.grant('chrome.exe','full',false)
+    const lease = new ActuationLease()
+    const sessionId = 'local-dispatch'
+    lease.acquire(sessionId)
+    const session = {host, acl, lease, sessionId, maxDurationMs:75000,
+      isPaused:()=>false, signal:AbortSignal.timeout(75000)}
+    const wait = (args: Record<string, unknown>) => waitForDesktop(session,acl.applyToWindow(target),
+      {ms:12000, stable_ms:350, ...args}, ms=>new Promise(resolve=>setTimeout(resolve,ms)),()=>{})
+    const click = async (label: string) => {
+      // UI Automation may publish a new accessible name before its enabled state.
+      // Wait only for discovery. Each command below is invoked exactly once.
+      await expect.poll(() => host.inspectControls(label,target.hwnd), { timeout: 5000 })
+        .toEqual([{name:label,role:'Button',enabled:true}])
+      const found = await wait({until_control:label})
+      expect(found.control?.name,found.note).toBe(label)
+      expect((await host.invokeElement(found.control!.id)).ok).toBe(true)
+    }
+    await click('Check A01')
+    const stock = await wait({until_any:['Stock confirmed','Stock pending'],fail_on_text:['Stock missing']})
+    expect(stock.ok,stock.ok ? '' : stock.note).toBe(true)
+    expect(stock.note).toContain('Matched until_any option 1')
+    await click('Check B02')
+    const blocked = await wait({until_any:['Returns verified','Returns skipped'],fail_on_text:['Return mismatch']})
+    expect(blocked.ok).toBe(false)
+    expect(blocked.note).toContain('Error condition 1')
+    await expect(page.getByRole('button',{name:'Create summary'})).toBeDisabled()
+    await click('Set aside B02')
+    const held = await wait({until_text:'Held for review',stable_ms:350})
+    expect(held.ok,held.ok ? '' : held.note).toBe(true)
+    await expect(page.getByRole('button',{name:'Check C03'})).toBeEnabled()
+    await click('Check C03')
+    const final = await wait({until_any:['Orders deferred','Orders verified'],fail_on_text:['Orders failed']})
+    expect(final.note).toContain('Matched until_any option 2')
+    await click('Create summary')
+    await expect(page.locator('#result')).toHaveText('200 items cleared. 7 held for review. Reference DR-207.')
+    await page.screenshot({path:test.info().outputPath('dispatch-review.png')})
+  } finally {
+    await host.dispose()
+    await browser.close()
   }
 })

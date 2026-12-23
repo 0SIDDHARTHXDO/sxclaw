@@ -204,6 +204,31 @@ describe('downloadArtifact', () => {
     }
   })
 
+  it('rejects a download larger than the volume before writing and allows a smaller retry', async () => {
+    const root = createDir()
+    const destinationFile = join(root,'runtime.zip')
+    const payload = Buffer.from('verified replacement')
+    // Trigger the real statfs guard without allocating space or exhausting a test machine.
+    const advertised = Number.MAX_SAFE_INTEGER
+    let attempts = 0
+    const server = await startServer((_req,res) => {
+      if (++attempts === 1) {
+        res.writeHead(200, {'content-length':String(advertised)})
+        res.flushHeaders()
+      } else res.end(payload)
+    })
+    try {
+      const url = server.url('/runtime.zip')
+      const options = {url, destinationFile, maxBytes:advertised, trustedHosts:[new URL(url).host]}
+      await expect(downloadArtifact(options)).rejects.toThrow(/not enough free disk space/i)
+      expect(readdirSync(root)).toEqual([])
+      const retry = await downloadArtifact({...options,maxBytes:1024})
+      expect(retry.resumed).toBe(false)
+      expect(readFileSync(destinationFile)).toEqual(payload)
+      expect(attempts).toBe(2)
+    } finally { await server.close() }
+  })
+
   it('resumes a partial download with a Range request instead of restarting', async () => {
     const root = createDir()
     const payload = Buffer.from('0123456789'.repeat(500))
@@ -378,6 +403,28 @@ describe('artifact verification', () => {
 // ---------------------------------------------------------------------------
 
 describe('extractTarGz', () => {
+  it('skips optional payloads without skipping path validation, and cancels atomically', async () => {
+    const root = createDir()
+    const { archive } = writeArchive(root, [
+      { path: 'sdk/docs/page', type: 'file', data: Buffer.from('docs') },
+      { path: 'sdk/bin/tool', type: 'file', data: Buffer.from('ok') }
+    ])
+    const destination = join(root, 'sdk-out')
+    const result = await extractTarGz(archive, destination, { include: path => !path.startsWith('sdk/docs/') })
+    expect(result.files).toBe(1)
+    expect(existsSync(join(destination, 'sdk', 'docs'))).toBe(false)
+    expect(readFileSync(join(destination, 'sdk', 'bin', 'tool'), 'utf8')).toBe('ok')
+    const controller = new AbortController()
+    const cancelled = join(root, 'cancelled')
+    await expect(extractTarGz(archive, cancelled, {
+      signal: controller.signal,
+      include: () => { controller.abort(); return true }
+    })).rejects.toMatchObject({ name: 'AbortError' })
+    expect(existsSync(cancelled)).toBe(false)
+    const bad = writeArchive(root, [{ path: '../outside', type: 'file', data: Buffer.from('x') }])
+    await expect(extractTarGz(bad.archive, cancelled, { include: () => false })).rejects.toMatchObject({ code: 'extract' })
+  })
+
   it('extracts nested files and directories with their modes, atomically', async () => {
     const root = createDir()
     const { archive } = writeArchive(root, [

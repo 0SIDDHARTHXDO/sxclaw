@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { execFile } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -63,7 +64,7 @@ partial class Orders {
     await page.getByRole('button',{name:'Form layout',exact:true}).click()
     const ui=page.getByRole('region',{name:'Windows Forms layout'})
     await ui.getByTitle('Panel · toolbar').click()
-    await ui.getByLabel('Dock side').selectOption('Bottom')
+    await pickDropdown(ui.getByLabel('Dock side'), 'Bottom')
     await ui.getByRole('button',{name:'Test resize'}).click()
     await ui.getByLabel('Preview width').fill('450')
     await ui.getByLabel('Preview height').fill('240')
@@ -81,7 +82,7 @@ partial class Orders {
     await expect.poll(async()=> (await readFile(path,'utf8')).replaceAll('\r\n','\n')).toBe(source.replace('DockStyle.Top','DockStyle.Bottom'))
     const tools=ui.locator('.sx-design-tools')
     await tools.getByText('Add control', {exact:true}).click()
-    await tools.getByLabel('Container',{exact:true}).selectOption({label:'body'})
+    await pickDropdown(tools.getByLabel('Container',{exact:true}), {label:'body'})
     await tools.getByRole('button',{name:'Insert Button'}).click()
     await expect(ui.getByTitle('Button · button1')).toBeVisible()
     await page.locator('.code-save-button').click()

@@ -11,6 +11,8 @@ const MAX_OUTPUT = 2 * 1024 * 1024
 export async function runAndroidLicenseReview(input: {
   file: string; environment: NodeJS.ProcessEnv; cwd: string; signal: AbortSignal
   accepted?: readonly AndroidLicenseText[]
+  /** Other pending agreements seen in the same review. Replay an explicit no. */
+  declined?: readonly AndroidLicenseText[]
   assertCurrent(): void
 }): Promise<AndroidLicenseText[]> {
   input.signal.throwIfAborted(); input.assertCurrent()
@@ -60,12 +62,16 @@ export async function runAndroidLicenseReview(input: {
         const license = { id, name, text: terms }
         licenses.push(license)
         pending = pending.slice(prompt.index + prompt[0].length)
-        if (input.accepted !== undefined && !input.accepted.some(approved => approved.id === id && approved.name === name && approved.text === terms)) {
+        const matches = (reviewed: AndroidLicenseText): boolean => reviewed.id === id && reviewed.name === name && reviewed.text === terms
+        input.assertCurrent(); input.signal.throwIfAborted()
+        if (input.accepted === undefined || input.declined?.some(matches)) {
+          child.stdin.write('n\n')
+        } else if (input.accepted.some(matches)) {
+          child.stdin.write('y\n')
+        } else {
           child.stdin.write('n\n')
           throw new AndroidToolError('E-ANDROID-LICENSE-CHANGED', 'A new or changed licence was not in the approved review. Review the terms again.')
         }
-        input.assertCurrent(); input.signal.throwIfAborted()
-        child.stdin.write(input.accepted === undefined ? 'n\n' : 'y\n')
       } catch (error) { fail(error instanceof Error ? error : new Error('Licence review failed.')) }
     }
     child.stdout.on('data', chunk => consume(chunk, stdoutDecoder))

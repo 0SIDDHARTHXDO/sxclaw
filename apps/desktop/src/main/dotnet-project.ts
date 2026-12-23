@@ -34,8 +34,9 @@ const decode = (value: string): string =>
 
 const attrs = (text: string): Map<string, string> => {
   const attributes = new Map<string, string>()
-  for (const match of text.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*"([^"]*)"/gu)) {
-    if (match[1] !== undefined && match[2] !== undefined && match[2].length <= MAX_ATTRIBUTE) attributes.set(match[1], decode(match[2]))
+  for (const match of text.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu)) {
+    const value = match[2] ?? match[3]
+    if (match[1] !== undefined && value !== undefined && value.length <= MAX_ATTRIBUTE) attributes.set(match[1], decode(value))
   }
   return attributes
 }
@@ -91,7 +92,9 @@ export function parseDotnetProjectMetadata(xml: string): DotnetProjectMetadataRe
   for (const match of withoutComments.matchAll(/<ProjectReference\b([^>]*)>/giu)) {
     if (projectReferences.length >= MAX_ITEMS) { notes.push('ProjectReference limit reached; reference list is partial.'); break }
     const include = literal(attrs(match[1] ?? '').get('Include'))
-    if (include !== null && !projectReferences.includes(include)) projectReferences.push(include)
+    if (include === null) {
+      notes.push('A nonliteral or invalid ProjectReference was omitted.')
+    } else if (!projectReferences.includes(include)) projectReferences.push(include)
   }
 
   const frameworkReferences: string[] = []

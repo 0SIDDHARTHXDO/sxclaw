@@ -17,6 +17,7 @@
 import { spawn } from 'node:child_process'
 import { commandSpec, AndroidToolError, type EnvToolRunner } from './android-process'
 import { windowsTaskJobPath } from './windows-task-job'
+import { flutterInvocation } from './flutter-launch'
 
 export interface FlutterDevice {
   readonly id: string
@@ -121,10 +122,15 @@ export class FlutterDiscoveryService {
         available: false,
         version: null,
         devices: [],
-        message: 'Flutter is not installed or is not on the composed PATH. Install the official Flutter SDK; SXCLAW never downloads it.'
+        message: 'Flutter is not installed or is missing from this project’s PATH. Open Project setup to check your SDK or review a supported download.'
       }
     }
-    const version = await this.#options.run(this.#options.flutterPath, ['--version'], 60_000, this.#options.environment)
+    const flutter = this.#options.flutterPath
+    const run = (args: string[]) => {
+      const invocation = flutterInvocation(flutter, args, this.#options.environment)
+      return this.#options.run(invocation.file, invocation.args, 120_000, this.#options.environment)
+    }
+    const version = await run(['--version'])
     if (version.exitCode !== 0) {
       return {
         available: false,
@@ -133,7 +139,7 @@ export class FlutterDiscoveryService {
         message: `flutter --version failed (${version.exitCode ?? 'no exit'}): ${(version.stderr || version.stdout).trim().slice(-1_200)}`
       }
     }
-    const devices = await this.#options.run(this.#options.flutterPath, ['devices', '--machine'], 60_000, this.#options.environment)
+    const devices = await run(['devices', '--machine'])
     if (devices.exitCode !== 0) {
       return {
         available: true,
@@ -208,7 +214,8 @@ const MAX_EVENTS = 120
 const MAX_MESSAGE = 1_000
 
 const defaultSpawner: FlutterSpawner = ({ flutterPath, args, cwd, environment }) => {
-  const spec = commandSpec(flutterPath, args)
+  const invocation = flutterInvocation(flutterPath, args, environment)
+  const spec = commandSpec(invocation.file, invocation.args)
   const job = process.platform === 'win32' ? windowsTaskJobPath() : null
   if (process.platform === 'win32' && job === null) throw new AndroidToolError('E-FLUTTER-PROCESS-OWNER', 'The Windows process owner is missing. Repair SXCLAW before running Flutter.')
   const child = spawn(job ?? spec.command, job === null ? [...spec.args] : [spec.verbatim ? '--stdio-verbatim' : '--stdio-argv', spec.command, ...spec.args], {

@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { expect, test } from 'playwright/test'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -134,7 +135,7 @@ test('opens an SSH PTY from the IDE and reconnects to the same target', async ({
       const payload = Buffer.from('SXCLAW\n' + 'ü\0🧪'.repeat(18000))
       await writeFile(join(workspace, 'upload.bin'), payload)
       await page.getByRole('button', {name:'Remote',exact:true}).click()
-      await form.getByLabel('Connection type').selectOption('sftp')
+      await pickDropdown(form.getByLabel('Connection type'), 'sftp')
       await target.fill('tester@127.0.0.1')
       await form.getByLabel('Port',{exact:true}).fill(port!)
       await form.getByRole('button',{name:'Connect'}).click()

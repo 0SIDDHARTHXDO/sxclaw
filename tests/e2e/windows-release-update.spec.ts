@@ -49,7 +49,12 @@ test('Windows release feed, green sidebar, checksum rejection, download retry an
     if (req.url?.includes('latest.yml')) {
       requests++
       const filename = version === nextVersion && artifact ? artifact.url : 'SXCLAW-Setup-' + version + '-x64.exe'
-      res.end(JSON.stringify({ version, releaseNotes: actualNotes ?? ['SXCLAW '+version+' for Windows','• Open large files in the editor.',...Array.from({length:24},(_,i)=>'• Change '+(i+1)+' improves the workspace and project editing experience.')].join('\n'), path: filename, sha512, files: [{ url: filename, sha512, size }] }))
+      const releaseNotes = actualNotes ?? [
+        'SXCLAW ' + version + ' for Windows x64',
+        '• Open large files in the editor.',
+        ...Array.from({ length: 24 }, (_, i) => '• Change ' + (i + 1) + ' improves the workspace and project editing experience.')
+      ].join('\n')
+      res.end(JSON.stringify({ version, releaseNotes, path: filename, sha512, files: [{ url: filename, sha512, size }] }))
     } else if (req.url?.includes('.exe')) {
       res.writeHead(200, { 'content-length': corrupt ? payload.length : size, 'content-type': 'application/octet-stream' })
       if (!corrupt && artifact) {

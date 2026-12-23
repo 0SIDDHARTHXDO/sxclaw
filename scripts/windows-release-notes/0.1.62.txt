@@ -1,0 +1,10 @@
+SXCLAW 0.1.62 for Windows
+
+- First-time setup extracts multiple runtime files in parallel and verifies their contents.
+- Restored TypeScript and JavaScript tabs share language server startup. Unchanged tabs keep their diagnostics.
+- Cross-file rename keeps file reads moving while checking for conflicts.
+- Managed builds in the same workspace queue across windows to prevent competing writes to shared project outputs.
+- Android builds reuse the verified Gradle file index and still check installed files on every build.
+- Repackage APK lets you retry packaging after an up-to-date Android build without cleaning the project.
+- Kotlin compiler restart logs no longer hide a successful Android build. Changes to project inputs still invalidate the APK.
+- The IDE loads Android, Debug, Git, Languages and Extensions panels on demand.

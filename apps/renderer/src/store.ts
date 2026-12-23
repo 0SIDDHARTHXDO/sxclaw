@@ -17,11 +17,14 @@ let persistenceTimer: number | undefined
 function persistShellPreferences(patch: ShellPreferencesPatch): void {
   pendingPatch = { ...pendingPatch, ...patch }
   window.clearTimeout(persistenceTimer)
-  persistenceTimer = window.setTimeout(() => {
+  const flush = (): void => {
     const update = pendingPatch
     pendingPatch = undefined
     if (update) void window.desktopApi.preferences.updateShell(update).catch(() => undefined)
-  }, 150)
+  }
+  // A section switch can be followed immediately by reload. Only debounce layout edits.
+  if (patch.primarySection) flush()
+  else persistenceTimer = window.setTimeout(flush, 150)
 }
 
 export type ComputerTab = 'home' | 'skills' | 'schedules' | 'adapters' | 'channels' | 'cloud'
@@ -42,6 +45,7 @@ interface ShellState {
   rightTab: RightTab
   rightPanelWidth: number
   rightPanelCollapsed: boolean
+  operatorSettingsCollapsed: boolean
   navigatorCollapsed: boolean
   runsStatusFilter: RunsStatusFilter
   runsEventFilter: RunsEventFilter
@@ -103,6 +107,7 @@ export const useShellStore = create<ShellState>((set) => ({
   rightTab: 'home',
   rightPanelWidth: 380,
   rightPanelCollapsed: false,
+  operatorSettingsCollapsed: false,
   navigatorCollapsed: false,
   runsStatusFilter: 'all',
   runsEventFilter: 'all',
@@ -165,6 +170,7 @@ export const useShellStore = create<ShellState>((set) => ({
     return { rightPanelCollapsed }
   }),
   toggleNavigator: () => set((state) => {
+    if (state.primarySection === 'operator') return { operatorSettingsCollapsed: !state.operatorSettingsCollapsed }
     const navigatorCollapsed = !state.navigatorCollapsed
     persistShellPreferences({ navigatorCollapsed })
     return { navigatorCollapsed }

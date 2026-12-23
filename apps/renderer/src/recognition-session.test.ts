@@ -8,6 +8,21 @@ const recognizer = (): SpeechRecognitionLike => ({
 const result = (text: string, isFinal = true) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] })
 
 describe('speech recognition session ownership', () => {
+  it('previews Hinglish corrections without committing interim guesses or stale input', () => {
+    const session = new RecognitionSession(vi.fn(), vi.fn())
+    const rec = recognizer(), preview = vi.fn(), final = vi.fn()
+    session.start(rec,'hi-IN',true,final,preview)
+    const late = rec.onresult!
+    late(result('नया tab',false))
+    expect(rec.interimResults).toBe(true)
+    expect(preview).toHaveBeenCalledWith('नया tab')
+    expect(final).not.toHaveBeenCalled()
+    late(result('नया tab खोलो'))
+    session.stop()
+    late(result('ignore this',false))
+    expect(preview).toHaveBeenLastCalledWith('')
+    expect(final.mock.calls).toEqual([['नया tab खोलो']])
+  })
   it('reports listening only after the runtime starts capture', () => {
     const state = vi.fn()
     const session = new RecognitionSession(state, vi.fn())

@@ -124,6 +124,7 @@ describe('projectTemplateFiles', () => {
       'CMakeLists.txt', 'src/main.cpp', 'src/sxclaw_windows.hpp', 'src/sxclaw_trace.hpp', 'README.md', '.gitignore', ...STANDARD_FILES
     ])
     expect(contentAt(projectTemplateFiles('cpp-cmake', 'Demo'), 'CMakeLists.txt')).toContain('project(demo LANGUAGES CXX)')
+    expect(contentAt(projectTemplateFiles('java-maven', 'Demo'), 'pom.xml')).toContain('<mainClass>com.example.App</mainClass>')
     expect(projectTemplateFiles('java-maven', 'Demo').map((f) => f.path)).toEqual([
       'pom.xml', 'src/main/java/com/example/App.java', 'README.md', '.gitignore', ...STANDARD_FILES
     ])
@@ -210,6 +211,8 @@ describe('projectTemplateFiles', () => {
     const pubspec = contentAt(files, 'pubspec.yaml')
     expect(pubspec).toContain('name: demo')
     expect(pubspec).toContain('sdk: flutter')
+    const description = pubspec.split('\n').find(line => line.startsWith('description: '))!
+    expect(JSON.parse(description.slice('description: '.length))).toBe('Demo — a Flutter app scaffolded by SXCLAW.')
     const main = contentAt(files, 'lib/main.dart')
     expect(main).toContain("import 'package:flutter/material.dart';")
     expect(main).toContain('class SxclawApp extends StatelessWidget')

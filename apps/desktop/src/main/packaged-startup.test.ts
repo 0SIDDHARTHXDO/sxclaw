@@ -1,6 +1,55 @@
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadPackagedRenderer, rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
+
+describe('packaged document startup', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('recovers from the first local document read failure without reopening the app', async () => {
+    vi.useFakeTimers()
+    const load = vi.fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("ERR_FAILED (-2) loading 'file:///index.html'"))
+      .mockResolvedValue(undefined)
+    const retry = vi.fn()
+    const done = loadPackagedRenderer(load, () => true, retry)
+    await vi.advanceTimersByTimeAsync(299)
+    expect(load).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await done
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(retry).toHaveBeenCalledWith(1)
+  })
+
+  it('passes a persistent failure to the recovery page after two retries', async () => {
+    vi.useFakeTimers()
+    const error = Object.assign(new Error(), { code: 'ERR_FAILED', errno: -2 })
+    const load = vi.fn().mockRejectedValue(error)
+    const retry = vi.fn()
+    const result = expect(loadPackagedRenderer(load, () => true, retry)).rejects.toBe(error)
+    await vi.runAllTimersAsync()
+    await result
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(retry.mock.calls).toEqual([[1], [2]])
+  })
+
+  it.each(['ERR_ABORTED', 'ERR_FILE_NOT_FOUND', 'ERR_ACCESS_DENIED'])('does not retry %s', async (code) => {
+    const error = Object.assign(new Error(), { code })
+    const load = vi.fn().mockRejectedValue(error)
+    await expect(loadPackagedRenderer(load, () => true, vi.fn())).rejects.toBe(error)
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets shutdown or crash recovery take over during the backoff', async () => {
+    vi.useFakeTimers()
+    const load = vi.fn().mockRejectedValue({ errno: -2 })
+    const retry = vi.fn()
+    const done = loadPackagedRenderer(load, vi.fn().mockReturnValueOnce(true).mockReturnValue(false), retry)
+    await vi.runAllTimersAsync()
+    await done
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(retry).not.toHaveBeenCalled()
+  })
+})
 
 describe('packaged startup boundaries', () => {
   it('loads packaged assets despite inherited development and test renderer overrides', () => {

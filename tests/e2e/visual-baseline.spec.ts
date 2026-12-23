@@ -240,7 +240,7 @@ test('capture the deterministic dark/light workbench, tools, AI and debugger bas
 
     // Light theme across the same workbench. The theme control lives in the
     // app Settings surface, so switch to the Agent workspace like a user would.
-    await page.getByRole('button', { name: 'AI Agent', exact: true }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: 'Chat', exact: true }).click()
     await page.keyboard.press('Control+,')
     const themeSelect = page.getByRole('button', { name: 'Theme', exact: true })
     await expect(themeSelect).toBeVisible({ timeout: 20_000 })

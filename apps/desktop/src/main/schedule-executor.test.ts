@@ -90,6 +90,15 @@ afterEach(() => {
 })
 
 describe('resolveScheduleProvider', () => {
+  it('routes a scheduled brief to its exact enabled non-default model and rejects stale selections',()=>{
+    const db=openTestDatabase()
+    const id=createProvider(db)
+    db.providers.update(id,{modelsCache:[{id:'vendor/fast'}]})
+    expect(resolveScheduleProvider(db,id+'/vendor/fast').model).toBe('vendor/fast')
+    expect(()=>resolveScheduleProvider(db,'vendor/fast')).toThrow()
+    db.providers.update(id,{modelsCache:[]})
+    expect(()=>resolveScheduleProvider(db,id+'/vendor/fast')).toThrow()
+  })
   it('uses the enabled configured provider whose default matches an explicit model', () => {
     const database = openTestDatabase()
     createProvider(database, { model: 'first-model' })

@@ -80,7 +80,8 @@ const writePrefs = (prefs: VoicePrefs): void => {
 
 type RecognitionCtor = new () => SpeechRecognitionLike
 
-const recognitionCtor = (): RecognitionCtor | null => {
+export const recognitionCtor = (): RecognitionCtor | null => {
+  if (typeof window === 'undefined') return null
   const globalWindow = window as unknown as {
     SpeechRecognition?: RecognitionCtor
     webkitSpeechRecognition?: RecognitionCtor
@@ -119,7 +120,7 @@ export interface VoiceController {
    * With `{ continuous: true }` recognition keeps listening across pauses and
    * `onFinal` fires once per finalized phrase — for long-form note dictation.
    */
-  startListening: (onFinal: (text: string) => void, options?: { readonly continuous?: boolean }) => void
+  startListening: (onFinal: (text: string) => void, options?: DictationOptions) => void
   stopListening: () => void
 }
 
@@ -131,6 +132,12 @@ export interface VoiceController {
  * (i18n deferred) compiling and unchanged when they pass nothing. Strings with a
  * {error} token are interpolated via `fill`.
  */
+interface DictationOptions {
+  readonly continuous?: boolean
+  readonly language?: string
+  readonly onPartial?: (text: string) => void
+}
+
 export interface VoiceLabels {
   readonly sttUnavailable: string
   readonly sttStartFailed: string
@@ -333,7 +340,7 @@ export function useVoice(labels: VoiceLabels = DEFAULT_VOICE_LABELS): VoiceContr
   }, [])
 
   const startListening = useCallback(
-    (onFinal: (text: string) => void, options?: { readonly continuous?: boolean }): void => {
+    (onFinal: (text: string) => void, options?: DictationOptions): void => {
       const Ctor = recognitionCtor()
       if (Ctor === null) {
         setError(labelsRef.current.sttUnavailable)
@@ -342,7 +349,7 @@ export function useVoice(labels: VoiceLabels = DEFAULT_VOICE_LABELS): VoiceContr
       setError(null)
       stopSpeaking()
       try {
-        recognitionRef.current?.start(new Ctor(), prefs.sttLang ?? (navigator.language || 'en-US'), options?.continuous ?? false, onFinal)
+        recognitionRef.current?.start(new Ctor(), options?.language ?? prefs.sttLang ?? (navigator.language || 'en-US'), options?.continuous ?? false, onFinal, options?.onPartial)
       } catch {
         setError(labelsRef.current.sttStartFailed)
       }

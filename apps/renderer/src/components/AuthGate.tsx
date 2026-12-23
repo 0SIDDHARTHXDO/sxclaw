@@ -57,7 +57,9 @@ export function AuthGate({ children }: { children: React.ReactNode }): React.JSX
     void window.desktopApi.app.getSettings().then(result => {
       if (active && result.ok) setMotionPreference(result.data.motionPreference)
     }).catch(() => undefined).finally(() => { if (active) setMotionLoaded(true) })
-    const timer = window.setTimeout(() => setIntroFinished(true), 1750)
+    // Count time already spent loading the renderer. A slow startup shouldn't
+    // incur another fixed delay once auth is ready. Reduced motion skips it.
+    const timer = window.setTimeout(() => setIntroFinished(true), Math.max(0, 750 - performance.now()))
     return () => { active = false; window.clearTimeout(timer) }
   }, [])
 

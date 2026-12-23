@@ -9,6 +9,7 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
+import { isAbsolute, join } from 'node:path'
 import { terminateProcessTree } from './process-utils'
 import { windowsTaskJobPath } from './windows-task-job'
 
@@ -35,6 +36,28 @@ export class AndroidToolError extends Error {
     super(message)
     this.name = 'AndroidToolError'
     this.code = code
+  }
+}
+
+/** sdkmanager and avdmanager use findstr in their Windows Java version check.
+ * Never restore the host or workspace PATH to make those batch files work. */
+export function androidCommandLineEnvironment(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (process.platform !== 'win32') return environment
+  const root = process.env.SystemRoot || 'C:\\Windows'
+  const java = environment.JAVA_HOME
+  if ([root, java].some(path => path && (!isAbsolute(path) || path.includes(';')))) {
+    throw new AndroidToolError('E-ANDROID-ENVIRONMENT', 'The Windows and JDK directories must be absolute, single paths.')
+  }
+  const system32 = join(root, 'System32')
+  const env = { ...environment }
+  // Windows treats environment names case-insensitively, including Path/PATH.
+  for (const key of Object.keys(env)) {
+    if (/^(?:PATH|PATHEXT|SystemRoot|WINDIR|ComSpec|SKIP_JDK_VERSION_CHECK|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|CLASSPATH|JAVA_OPTS|SDKMANAGER_OPTS|AVDMANAGER_OPTS)$/iu.test(key)) delete env[key]
+  }
+  return {
+    ...env, SystemRoot: root, WINDIR: root, ComSpec: join(system32, 'cmd.exe'),
+    NoDefaultCurrentDirectoryInExePath: '1',
+    PATH: java ? [system32, join(java, 'bin')].join(';') : system32
   }
 }
 

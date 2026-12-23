@@ -8,7 +8,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { AndroidToolError, outputTail, spawnTool } from './android-process'
+import { androidCommandLineEnvironment, AndroidToolError, outputTail, spawnTool } from './android-process'
 
 const roots: string[] = []
 
@@ -23,6 +23,26 @@ afterEach(() => {
 })
 
 describe('spawnTool', () => {
+  it.runIf(process.platform === 'win32')('keeps composed paths and Java overrides out of SDK manager commands', async () => {
+    const root = temp()
+    const script = join(root, 'sdkmanager.bat')
+    const input = {
+      Path: 'workspace', PATH: 'ambient', SystemRoot: root, JAVA_HOME: join(root, 'JDK 21'), ANDROID_HOME: root,
+      Java_Tool_Options: 'unexpected', sdkmanager_opts: 'unexpected', Skip_Jdk_Version_Check: '1'
+    }
+    const env = androidCommandLineEnvironment(input)
+    const system32 = join(process.env.SystemRoot!, 'System32')
+    expect(env.PATH).toBe([system32, join(input.JAVA_HOME, 'bin')].join(';'))
+    expect(env.ANDROID_HOME).toBe(root)
+    expect(input.Path).toBe('workspace')
+    for (const key of ['Path', 'Java_Tool_Options', 'sdkmanager_opts', 'Skip_Jdk_Version_Check']) expect(env[key]).toBeUndefined()
+    expect(() => androidCommandLineEnvironment({ JAVA_HOME: input.JAVA_HOME + ';extra' })).toThrow(AndroidToolError)
+    writeFileSync(script, '@echo off\r\necho %~1 | findstr /C:"--list_installed"\r\n')
+    const result = await spawnTool(script, ['--list_installed'], 10_000, env, undefined, root)
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout.trim()).toBe('--list_installed')
+  })
+
   it.runIf(process.platform === 'win32')('contains compiler descendants even after the compiler parent exits', async () => {
     const result = await spawnTool(process.execPath, ['-e', 'const {spawn}=require("node:child_process"); const child=spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{stdio:"ignore",detached:true}); console.log(child.pid); child.unref();'], 10_000, process.env, undefined, undefined, undefined, { windowsJob: true })
     expect(result.exitCode).toBe(0)

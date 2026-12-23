@@ -1,6 +1,6 @@
 {
   "name": "openassist-desktop",
-  "version": "0.1.41",
+  "version": "0.1.65",
   "private": true,
   "description": "SXCLAW — local-first BYOK desktop AI agent",
   "author": "Siddharth",
@@ -32,9 +32,9 @@
     "bench": "node scripts/run-benchmarks.mjs",
     "auth-site:build": "node auth-site/build.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run redaction-gate && npm run calibration",
-    "package": "npm run build && electron-builder --config electron-builder.yml",
-    "package:dir": "npm run build && electron-builder --config electron-builder.yml --dir",
-    "package:rc": "npm run build && node scripts/prepare-electron-package-runtime.mjs && electron-builder --config electron-builder.rc.yml --win nsis --x64 --publish never"
+    "package": "npm run build && electron-builder --config electron-builder.yml --publish never",
+    "package:dir": "npm run build && electron-builder --config electron-builder.yml --dir --publish never",
+    "package:rc": "node scripts/build-windows-candidate.mjs"
   },
   "dependencies": {
     "@openassist/agent-runtime": "*",

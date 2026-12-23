@@ -11,7 +11,7 @@ import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 
 const roots: string[] = []
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
-async function fixture(languages: ('java' | 'node' | 'python')[] = ['java']) {
+async function fixture(languages: ('java' | 'node' | 'python' | 'ruby' | 'rust')[] = ['java']) {
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-setup-test-')); roots.push(root)
   let scope: ProjectSetupScope = { workspacePath: root, ownerId: 'window-a', userId: 'user-a', trusted: true }
   const recordDecision = vi.fn(async () => 'decision-1')
@@ -27,16 +27,111 @@ async function fixture(languages: ('java' | 'node' | 'python')[] = ['java']) {
   const service = new ProjectSetupService(options)
   return { root, service, options, installProjectTool, recordDecision, scope: () => scope, setScope: (value: ProjectSetupScope) => { scope = value } }
 }
-async function settle(service: ProjectSetupService, scope: ProjectSetupScope, plan: ProjectSetupPlan): Promise<ProjectSetupPlan> {
+async function settle(service: ProjectSetupService, scope: ProjectSetupScope, plan: ProjectSetupPlan, timeoutMs = 2000): Promise<ProjectSetupPlan> {
   let result = plan
-  for (let count = 0; count < 100; count++) {
+  const deadline = Date.now() + timeoutMs
+  do {
     result = await service.status(scope, { planId: plan.id })
     if (result.state !== 'running') return result
-    await new Promise((resolve) => setTimeout(resolve, 5))
-  }
-  throw new Error('Setup did not settle')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  } while (Date.now() < deadline)
+  throw new Error(`Setup did not settle within ${timeoutMs} ms (${result.entries.map(e => e.language + '=' + e.state).join(', ')})`)
 }
 const approval = (plan: ProjectSetupPlan, entryIds = plan.entries.filter((entry) => entry.action !== 'manual').map((entry) => entry.id)) => ({ planId: plan.id, approved: true, entryIds, acceptedLicenseIds: [] })
+
+describe.runIf(process.platform === 'win32')('native compiler reuse', () => {
+  it('offers a new approved probe of managed per-user Python in the next project without reinstalling', async () => {
+    const f = await fixture(['python'])
+    const storeRoot = join(f.root, 'managed')
+    const service = new ProjectSetupService({ ...f.options, storeRoot })
+    const first = join(f.root, 'first')
+    const second = join(f.root, 'second')
+    await Promise.all([mkdir(first), mkdir(second)])
+    f.setScope({ ...f.scope(), workspacePath: first })
+    const initial = await service.plan(f.scope(), { workspacePath: first })
+    const row = initial.entries.find(e => e.language === 'python')!
+    expect(row.action).toBe('download')
+    const home = row.destination!
+    await mkdir(home, { recursive: true })
+    const executable = join(home, 'python.exe')
+    await writeFile(executable, 'test fixture, never executed')
+    f.setScope({ ...f.scope(), workspacePath: second })
+    const next = () => service.plan(f.scope(), { workspacePath: second })
+    expect((await next()).entries[0]).toMatchObject({ action: 'download', destination: home })
+    await writeFile(join(home, 'python' + row.version!.split('.').slice(0, 2).join('') + '.dll'), 'runtime')
+    expect((await next()).entries[0]).toMatchObject({ action: 'probe', destination: executable, state: 'planned' })
+    expect(f.recordDecision).not.toHaveBeenCalled()
+    expect(f.installProjectTool).not.toHaveBeenCalled()
+    f.setScope({ ...f.scope(), workspacePath: f.root })
+    expect((await service.plan(f.scope(), { workspacePath: f.root })).entries[0]?.action).not.toBe('probe')
+  })
+
+  it('requires the reviewed Ruby extractor and explains the Rust linker prerequisite', async () => {
+    const f = await fixture(['ruby', 'rust'])
+    const plan = await f.service.plan(f.scope(), { workspacePath: f.root })
+    const ruby = plan.entries.find(e => e.tool === 'ruby')!
+    const helper = plan.entries.find(e => e.tool === '7zr')!
+    expect(ruby.dependencies).toEqual([helper.id])
+    expect(plan.entries.indexOf(helper)).toBeLessThan(plan.entries.indexOf(ruby))
+    expect(plan.entries.find(e => e.tool === 'rust')?.message).toContain('Windows SDK')
+    await expect(f.service.approve(f.scope(), approval(plan, [ruby.id]))).rejects.toMatchObject({ code: 'E-SETUP-DEPENDENCY' })
+    expect(f.installProjectTool).not.toHaveBeenCalled()
+  })
+
+  it('offers Maven only for pom.xml projects and requires the Java prerequisite', async () => {
+    const f = await fixture([])
+    const { detect: _mockDetector, ...options } = f.options
+    const service = new ProjectSetupService(options)
+    const input = { workspacePath: f.root }
+    await writeFile(join(f.root, 'Main.java'), 'class Main {}')
+    expect((await service.plan(f.scope(), input)).entries.some(e => e.tool === 'maven')).toBe(false)
+    await writeFile(join(f.root, 'pom.xml'), '<project/>')
+    const plan = await service.plan(f.scope(), input)
+    const jdk = plan.entries.find(e => e.tool === 'jdk')!
+    const maven = plan.entries.find(e => e.tool === 'maven')!
+    expect(maven).toMatchObject({ action: 'download', dependencies: [jdk.id], state: 'planned' })
+    expect(maven.source).toMatch(/^https:\/\/repo\.maven\.apache\.org\//u)
+    expect(maven.checksum).toMatch(/^sha512:[a-f0-9]{128}$/u)
+    expect(f.installProjectTool).not.toHaveBeenCalled()
+  })
+
+  it('discovers complete MinGW and Go installs outside the project without executing them, then offers portable alternatives after probe failure', async () => {
+    const f = await fixture([])
+    const sdk = await mkdtemp(join(tmpdir(), 'sxclaw-local-sdk-'))
+    roots.push(sdk)
+    const bin = join(sdk, 'bin')
+    await mkdir(bin)
+    await mkdir(join(sdk, 'src/runtime'), { recursive: true })
+    await writeFile(join(sdk, 'src/runtime/runtime.go'), '')
+    for (const exe of ['go.exe', 'g++.exe', 'gcc.exe']) await writeFile(join(bin, exe), 'fixture only')
+    const inside = join(f.root, 'bin')
+    await mkdir(inside)
+    for (const exe of ['g++.exe', 'gcc.exe']) await writeFile(join(inside, exe), 'project file')
+    const { discoverExisting: _mockDiscovery, ...options } = f.options
+    const probeExisting = vi.fn(async () => { throw Error('Compiler cannot link') })
+    const service = new ProjectSetupService({ ...options, detect: () => ['cpp', 'go'], probeExisting })
+    const original = process.env.PATH
+    try {
+      process.env.PATH = [inside, bin].join(';')
+      const plan = await service.plan(f.scope(), { workspacePath: f.root })
+      expect(plan.entries).toMatchObject([
+        { tool: 'cpp', action: 'probe', destination: join(bin, 'g++.exe') },
+        { tool: 'go', action: 'probe', destination: join(bin, 'go.exe') }
+      ])
+      expect(probeExisting).not.toHaveBeenCalled()
+      expect(f.installProjectTool).not.toHaveBeenCalled()
+      const started = await service.approve(f.scope(), approval(plan))
+      expect((await settle(service, f.scope(), started)).state).toBe('failed')
+      const retry = await service.plan(f.scope(), { workspacePath: f.root })
+      expect(retry.entries.map(row => row.action)).toEqual(['download', 'download'])
+      expect(probeExisting).toHaveBeenCalledTimes(2)
+      expect(f.installProjectTool).not.toHaveBeenCalled()
+    } finally {
+      if (original === undefined) delete process.env.PATH
+      else process.env.PATH = original
+    }
+  })
+})
 
 describe('project setup consent and isolation', () => {
   it('distinguishes a runtime-only host from a .NET SDK installation', async () => {
@@ -275,10 +370,11 @@ it.runIf(process.env.SXCLAW_VERIFY_PYTHON === '1')('discovers the actual system 
   const python=plan.entries.find(entry=>entry.language==='python')
   expect(python?.action).toBe('probe')
   await service.approve(f.scope(),approval(plan))
-  const result=await settle(service,f.scope(),plan)
+  // This integration test launches the actual installed interpreter, including on busy CI hosts.
+  const result=await settle(service,f.scope(),plan,10_000)
   expect(result.entries.find(entry=>entry.language==='python')).toMatchObject({state:'ready'})
   expect((await service.environment(f.scope())).PATH).toContain('Python')
-})
+}, 15_000)
 
 it('offers a Windows compiler for the C++20 language dialect of a calculator project', async () => {
   const f = await fixture([])

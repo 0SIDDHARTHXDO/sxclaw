@@ -10,7 +10,7 @@ import { discoverAndroidProjects, parseBuildToolsPin, readAndroidProject } from 
 import { findAndroidSdkRoot, parseLocalPropertiesSdkDir, readJdkRelease } from './android-toolchain'
 import { sanitiseEnv } from './process-utils'
 
-export type AndroidGradleAction = 'build' | 'assemble' | 'test' | 'clean' | 'rebuild' | 'lint' | 'bundle' | 'compose-preview'
+export type AndroidGradleAction = 'build' | 'assemble' | 'test' | 'clean' | 'rebuild' | 'repackage' | 'lint' | 'bundle' | 'compose-preview'
 export interface AndroidGradleBlocker { readonly code: string; readonly message: string }
 export interface AndroidGradleIdentity {
   readonly projectId: string; readonly projectPath: string; readonly moduleId: string
@@ -233,12 +233,14 @@ async function digestFile(path: string, limit = ARCHIVE_LIMIT): Promise<string> 
   }
   return hash.digest('hex')
 }
-/** Verifies retained archive SHA and every extracted byte; .zip.ok is NOT provenance. No extraction/writes. */
-export async function verifyAndroidGradleDistribution(home: string, archive: string, wrapper: AndroidGradleWrapper): Promise<{ home: string; launcher: string }> {
-  const safeHome = canonicalAndroidPath(home, 'directory')
-  const safeArchive = canonicalAndroidPath(archive, 'file')
-  if (safeHome === null || safeArchive === null) throw new Error('Distribution contains a link, junction, missing or noncanonical path.')
-  if (statSync(safeArchive).size > ARCHIVE_LIMIT || await digestFile(safeArchive) !== wrapper.sha256) throw new Error('Retained Gradle distribution SHA-256 does not match the trusted wrapper checksum.')
+type GradleFiles = ReadonlyMap<string, { readonly digest: string; readonly size: number }>
+// Cache only immutable expected digests derived from a verified ZIP. Never
+// cache a path, directory listing, trust decision or installation verdict.
+const distributionIndexes = new Map<string, GradleFiles>()
+async function distributionIndex(safeArchive: string, wrapper: AndroidGradleWrapper): Promise<GradleFiles> {
+  const key = JSON.stringify([wrapper.version, wrapper.sha256])
+  const cached = distributionIndexes.get(key)
+  if (cached) return cached
   const expected = new Map<string, { digest: string; size: number }>()
   const seen = new Set<string>()
   let total = 0
@@ -277,6 +279,18 @@ export async function verifyAndroidGradleDistribution(home: string, archive: str
     if (!expected.get(required)?.size) throw new Error(`Incomplete Gradle distribution: ${required}.`)
   }
   if (![...expected.keys()].some((name) => name.startsWith('lib/plugins/') && name.endsWith('.jar'))) throw new Error('Incomplete Gradle distribution: lib/plugins.')
+  if (distributionIndexes.size >= 3) distributionIndexes.delete(distributionIndexes.keys().next().value!)
+  distributionIndexes.set(key, expected)
+  return expected
+}
+
+/** Rehash the retained archive and every extracted file even on a warm build. */
+export async function verifyAndroidGradleDistribution(home: string, archive: string, wrapper: AndroidGradleWrapper): Promise<{ home: string; launcher: string }> {
+  const safeHome = canonicalAndroidPath(home, 'directory')
+  const safeArchive = canonicalAndroidPath(archive, 'file')
+  if (safeHome === null || safeArchive === null) throw new Error('Distribution contains a link, junction, missing or noncanonical path.')
+  if (statSync(safeArchive).size > ARCHIVE_LIMIT || await digestFile(safeArchive) !== wrapper.sha256) throw new Error('Retained Gradle distribution SHA-256 does not match the trusted wrapper checksum.')
+  const expected = await distributionIndex(safeArchive, wrapper)
   // An extra jar or init script is as unsafe as an altered one.
   const actual = new Set<string>()
   let walkedEntries = 0
@@ -285,8 +299,9 @@ export async function verifyAndroidGradleDistribution(home: string, archive: str
     for (const name of directoryEntries(directory, 30_000)) {
       if (++walkedEntries > 30_000) throw new Error('Distribution entry limit exceeded.')
       const path = join(directory, name)
-      if (lstatSync(path).isSymbolicLink()) throw new Error('Distribution links and junctions are refused.')
-      if (lstatSync(path).isDirectory()) walk(path, depth + 1)
+      const info = lstatSync(path)
+      if (info.isSymbolicLink()) throw new Error('Distribution links and junctions are refused.')
+      if (info.isDirectory()) walk(path, depth + 1)
       else {
         const rel = relative(safeHome, path).split(sep).join('/')
         if (!expected.has(rel) || canonicalAndroidPath(path, 'file', safeHome) === null) throw new Error('Distribution contains unverified extra files.')
@@ -297,9 +312,12 @@ export async function verifyAndroidGradleDistribution(home: string, archive: str
   }
   walk(safeHome, 0)
   if (actual.size !== expected.size) throw new Error('Extracted Gradle distribution is incomplete.')
-  for (const [name, entry] of expected) {
-    const path = join(safeHome, ...name.split('/'))
-    if (statSync(path).size !== entry.size || await digestFile(path, 128 * 1024 * 1024) !== entry.digest) throw new Error('Extracted Gradle distribution bytes do not match the retained verified archive.')
+  const files = [...expected]
+  for (let i = 0; i < files.length; i += 4) {
+    await Promise.all(files.slice(i, i + 4).map(async ([name, entry]) => {
+      const path = join(safeHome, ...name.split('/'))
+      if (statSync(path).size !== entry.size || await digestFile(path, 128 * 1024 * 1024) !== entry.digest) throw new Error('Extracted Gradle distribution bytes do not match the retained verified archive.')
+    }))
   }
   return { home: safeHome, launcher: join(safeHome, 'lib', `gradle-launcher-${wrapper.version}.jar`) }
 }
@@ -345,7 +363,8 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   if (safeCwd === null || canonicalAndroidPath(join(root, project.path, module.path), 'directory', safeCwd) === null) { block('E-ANDROID-PATH', 'Project/module directory escapes its canonical workspace or contains a link/junction.'); return result() }
   cwd = safeCwd
   identity = { projectId: project.id, projectPath: project.path, moduleId: module.id, modulePath: module.path, gradlePath: module.gradlePath, variant: input.variant, action: input.action }
-  const validAction = ['build', 'assemble', 'test', 'clean', 'rebuild', 'lint', 'bundle', 'compose-preview'].includes(input.action)
+  const validAction = ['build', 'assemble', 'test', 'clean', 'rebuild', 'repackage', 'lint', 'bundle', 'compose-preview'].includes(input.action)
+  if (input.action === 'repackage' && module.type !== 'application') block('E-ANDROID-TASK', 'Select an application module to package an APK.')
   if (input.action === 'bundle' && module.type !== 'application') block('E-ANDROID-TASK', 'Select an Android application module to build an App Bundle.')
   if (!validAction || module.type === 'unknown' || !/^(?::[A-Za-z][A-Za-z0-9_-]*)*$|^:$/u.test(module.gradlePath)) block('E-ANDROID-TASK', 'Unsupported Android module or action; install/deploy and arbitrary tasks are not build actions.')
   if (!/^[A-Za-z][A-Za-z0-9]{0,40}$/u.test(input.variant) || module.model.variantState !== 'static' || !module.model.variants.includes(input.variant)) block('E-ANDROID-VARIANT', 'Variant is unresolved or not a supported static target of the selected module. Check the module and flavor declarations. Dynamic variants require evaluated AGP metadata.')
@@ -354,7 +373,10 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   if (input.action === 'compose-preview' && !canonicalAndroidPath(join(cwd, module.path, 'src/screenshotTest'), 'directory', cwd)) {
     block('E-ANDROID-COMPOSE', 'Set up Compose screenshot tests and add @PreviewTest functions to this module’s src/screenshotTest directory first.')
   }
-  const tasks = input.action === 'compose-preview' ? [prefix + 'validate' + suffix + 'ScreenshotTest']
+  // Target only the application packaging task. Gradle still resolves the
+  // variant's dependencies and runs all required compilation steps.
+  const tasks = input.action === 'repackage' ? [prefix + 'package' + suffix, '--rerun', prefix + 'assemble' + suffix]
+    : input.action === 'compose-preview' ? [prefix + 'validate' + suffix + 'ScreenshotTest']
     : (input.action === 'lint' || input.action === 'bundle') ? [prefix + input.action + suffix] : input.action === 'clean' ? [`${prefix}clean`] : input.action === 'test' ? [`${prefix}test${suffix}UnitTest`] : input.action === 'rebuild' ? [`${prefix}clean`, `${prefix}assemble${suffix}`] : [`${prefix}assemble${suffix}`]
   taskPreview = tasks.join(' ')
   const metadata = [...new Set([...project.gradleFiles, ...project.modules.flatMap((entry) => entry.gradleFiles), ...['local.properties', 'gradle/gradle-daemon-jvm.properties'].map((file) => join(project.path, file))])].sort()
@@ -368,6 +390,9 @@ export async function planAndroidGradleExecution(input: AndroidGradleInput): Pro
   blockers.push(...validation.blockers)
   const wrapper = validation.wrapper
   gradleVersion = wrapper?.version ?? null
+  if (input.action === 'repackage' && !/^[89]\./u.test(gradleVersion ?? '')) {
+    block('E-ANDROID-TASK', 'Use Rebuild for this Gradle version. Repackage requires a supported Gradle 8 or 9 distribution.')
+  }
   agpVersion = module.model.agpVersion
   const javaHome = env.JAVA_HOME
   const jdk = javaHome ? readJdkRelease(javaHome) : null

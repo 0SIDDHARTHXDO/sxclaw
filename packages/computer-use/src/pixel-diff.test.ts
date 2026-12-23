@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimateFrameChange } from './pixel-diff'
+import { estimateFrameChange, indexMaskedFrame, targetChangedSince } from './pixel-diff'
 import type { ScreenFrame } from './types'
 
 /** Build a ScreenFrame around a png buffer; dims default to 40x30 so both
@@ -20,6 +20,23 @@ function frame(png: Buffer, opts: Partial<Omit<ScreenFrame, 'png'>> = {}): Scree
 const bytes = (...values: number[]): Buffer => Buffer.from(values)
 
 describe('estimateFrameChange — short-circuit branches', () => {
+  it('locates a tiny change near the bottom right and ignores unrelated tile movement for target checks', () => {
+    const a = frame(bytes(1), { width: 83, height: 55 })
+    const b = frame(bytes(2), { width: 83, height: 55 })
+    const pixels = Buffer.alloc(83 * 55 * 4)
+    indexMaskedFrame(a, pixels)
+    pixels[pixels.length - 1] = 1
+    indexMaskedFrame(b, pixels)
+    const diff = estimateFrameChange(a, b)
+    expect(diff.dirtyRect).toEqual({ x: 80, y: 48, width: 3, height: 7 })
+    expect(diff.changedPercent).toBeCloseTo(21 * 100 / (83 * 55), 2)
+    expect(targetChangedSince(a, b, { x: 8, y: 8 })).toBe(false)
+    expect(targetChangedSince(a, b, { x: 79, y: 50 })).toBe(true)
+    const c = { ...b, displayId: 123 }
+    expect(estimateFrameChange(b, c).changedPercent).toBe(0)
+    expect(targetChangedSince(b, c, { x: 8, y: 8 })).toBe(true)
+    expect(() => indexMaskedFrame(b, Buffer.alloc(0))).toThrow()
+  })
   it('reports 100% with no dirty rect for the first frame (previous === null)', () => {
     const diff = estimateFrameChange(null, frame(bytes(1, 2, 3)))
     expect(diff.changedPercent).toBe(100)

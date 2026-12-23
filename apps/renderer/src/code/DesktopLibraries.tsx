@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import {useEffect,useRef,useState} from 'react'
 import {Search,Package,ArrowUpRight,X} from 'lucide-react'
 import type {CodeTask} from '@openassist/shared-contracts'
@@ -92,8 +93,8 @@ export function DesktopLibraries({review,disabled}:{review:(t:CodeTask)=>void;di
             <article key={v.id+'|'+v.version}><strong>{v.title}</strong> <small>{v.version}</small><div>{v.publisher}</div></article>)}
         </>}
       </section></>:<>
-        {!!data.projects?.length&&<label>Target project<select aria-label="Target project" disabled={busy} value={project} onChange={e=>select(e.target.value)}>
-          {data.projects.map(p=><option key={p}>{p}</option>)}</select></label>}
+        {!!data.projects?.length&&<label>Target project<NativeSelect aria-label="Target project" disabled={busy} value={project} onChange={e=>select(e.target.value)}>
+          {data.projects.map(p=><option key={p}>{p}</option>)}</NativeSelect></label>}
         <section>
           {!data.items&&<p>Search for a control or library. Review the selected stable version and destination before installing.</p>}
           {data.items?.map(item=><article key={item.token}>

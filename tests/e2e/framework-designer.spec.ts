@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import {test,expect} from 'playwright/test'
 import {launchApp,closeApp,enterApp,enterCode,openFolder} from './harness'
 import {cp,mkdtemp,writeFile,readdir,copyFile,mkdir} from 'node:fs/promises'
@@ -49,10 +50,10 @@ test('classic Framework WinForms uses a local designer without CoreCLR sidecar f
     await page.locator('.code-tree').getByText(preview,{exact:true}).click()
     await page.getByRole('button',{name:'Compiled preview'}).click()
     const panel=page.getByRole('region',{name:'Compiled controls'})
-    await panel.getByLabel('Control class').selectOption({label:'Inventory'})
+    await pickDropdown(panel.getByLabel('Control class'), {label:'Inventory'})
     await panel.getByRole('button',{name:'Start live designer'}).click()
     const live=panel.getByRole('region',{name:'Interactive designer'})
-    await live.getByLabel('Inspect control').selectOption('confirm')
+    await pickDropdown(live.getByLabel('Inspect control'), 'confirm')
     const field=live.getByLabel('Text',{exact:true})
     await expect(field).toHaveValue('Add item')
     const old=await live.getByRole('img').getAttribute('src')
@@ -111,7 +112,7 @@ test('classic Krypton .NET Framework designers resolve short assembly names and 
     await page.locator('.code-tree').getByText(preview,{exact:true}).click()
     await page.getByRole('button',{name:'Compiled preview'}).click()
     const panel=page.getByRole('region',{name:'Compiled controls'})
-    await panel.getByLabel('Control class').selectOption({label:'Orders'})
+    await pickDropdown(panel.getByLabel('Control class'), {label:'Orders'})
     await panel.getByRole('button',{name:'Start live designer'}).click()
     const live=panel.getByRole('region',{name:'Interactive designer'})
     await live.getByRole('button',{name:'Focus designer'}).click()
@@ -121,17 +122,20 @@ test('classic Krypton .NET Framework designers resolve short assembly names and 
       ['heading','Text','Order reference','Customer reference'],
       ['pickup','Checked','False','True']
     ] as const){
-      await live.getByLabel('Inspect control').selectOption(control)
+      await pickDropdown(live.getByLabel('Inspect control'), control)
       await live.getByRole('button',{name:'Load project designer'}).click()
       const field=live.getByLabel('Designer / '+property,{exact:true})
-      await expect(field).toHaveValue(original)
+      if (property === 'Text') await expect(field).toHaveValue(original)
+      else await expect(field).toHaveAttribute('data-value', original)
       if(property==='Text'){await field.fill(value);await field.press('Enter')}
-      else await field.selectOption(value)
-      await expect(field).toHaveValue(value)
+      else await pickDropdown(field, value)
+      if (property === 'Text') await expect(field).toHaveValue(value)
+      else await expect(field).toHaveAttribute('data-value', value)
       await expect(live.getByRole('button',{name:'Undo property'})).toBeEnabled()
       if(control==='pickup')await live.screenshot({path:info.outputPath('krypton48-actions.png')})
       await live.getByRole('button',{name:'Undo property'}).click()
-      await expect(field).toHaveValue(original)
+      if (property === 'Text') await expect(field).toHaveValue(original)
+      else await expect(field).toHaveAttribute('data-value', original)
     }
     await live.getByRole('button',{name:'Stop designer'}).click()
   }finally{await closeApp(app)}

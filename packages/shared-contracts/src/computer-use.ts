@@ -1,5 +1,38 @@
 import { z } from 'zod'
 
+export const MAX_OPERATOR_GOALS = 32
+
+export function operatorGoals(task: string): string[] {
+  // Split only explicit ordering, never comma-separated data, URLs or quoted instructions.
+  const parts: string[] = []
+  let start = 0,
+    quote = ''
+  const split =
+    /(?:[,;.]?\s+(?:and\s+then|then|uske\s+baad|aur\s+phir|aur\s+fir|phir)\s+|\r?\n+\s*\d+[.)]\s+)/iy
+  for (let i = 0; i < task.length && parts.length < MAX_OPERATOR_GOALS; i++) {
+    const c = task[i]!
+    if (quote) {
+      if (c === quote && task[i - 1] !== '\\') quote = ''
+      continue
+    }
+    if (c === '"' || c === '\x60' || (c === "'" && !/\w/.test(task[i - 1] ?? ''))) {
+      quote = c
+      continue
+    }
+    split.lastIndex = i
+    const separator = split.exec(task)
+    if (!separator) continue
+    const part = task.slice(start, i).trim()
+    if (part && task.slice(split.lastIndex).trim()) {
+      parts.push(part)
+      start = split.lastIndex
+      i = start - 1
+    }
+  }
+  parts.push(task.slice(start).trim())
+  return parts
+}
+
 export const MAX_DESKTOP_SESSION_MINUTES = 120
 export const MAX_DESKTOP_SESSION_MS = MAX_DESKTOP_SESSION_MINUTES * 60_000
 
@@ -74,7 +107,19 @@ export const computerUseSettingsPatchSchema = computerUseSettingsFields.partial(
   { message: 'At least one Computer Use setting must be provided' }
 )
 
+export const COMPARE_EXPORTS_TASK = 'Compare two CSV or TSV exports locally using the original first column as the ID. Save a new Excel report.'
+export const PC_HEALTH_TASK = 'Run a PC health check. Explain any issues and skipped checks. Do not change anything.'
+
 export const computerUseTaskSchema = z.object({
+  /** Bound to an explicit, in-memory live session. No permissions carry over. */
+  liveMode: z.boolean().optional(),
+  liveId: z.uuid().optional(),
+  followDisplays: z.boolean().optional(),
+  // A fresh, interactive grant. Never inferred from saved launch preferences.
+  allApps: z.boolean().optional(),
+  appAccessMode: computerUseAppAccessModeSchema.optional(),
+  learnWorkflow: z.boolean().optional(),
+  agentTeam: z.boolean().optional(),
   keepProgress: z.boolean().optional(),
   backgroundOnly: z.boolean().optional(),
   task: z.string().trim().min(1).max(4_000),
@@ -83,10 +128,17 @@ export const computerUseTaskSchema = z.object({
   allowedApps: z.array(z.string().trim().max(100).regex(/^[a-z0-9][a-z0-9 _.()-]*\.exe$/iu)).max(16).optional(),
   maxDurationMs: z.number().int().min(10_000).max(MAX_DESKTOP_SESSION_MS).optional(),
   maxSteps: z.number().int().min(1).max(200).optional()
-}).strict()
+}).strict().refine(task => (task.liveMode === true) === (task.liveId !== undefined), {
+  message: 'A live task requires its current session identifier.'
+}).refine(task => !task.followDisplays || !task.backgroundOnly, {
+  message: 'Background work cannot capture displays.'
+}).refine(task => !task.allApps || (!task.backgroundOnly && task.allowedApps === undefined &&
+  !/^(?:teach|forget) workflow$/i.test(task.task)), {
+  message: 'All apps requires an interactive desktop task without a selected app list.'
+})
 
 export const computerUseControlSchema = z.object({
-  action: z.enum(['pause', 'resume', 'stop'])
+  action: z.enum(['pause', 'resume', 'stop', 'start_live'])
 }).strict()
 
 /**
@@ -95,6 +147,7 @@ export const computerUseControlSchema = z.object({
  * guidance, never a permission grant: nothing here bypasses the risk gates.
  */
 export const computerUseGuideSchema = z.object({
+  sessionId: z.uuid().optional(),
   text: z.string().trim().min(1).max(2_000)
 }).strict()
 
@@ -120,8 +173,25 @@ export const computerUseAppGrantSchema = z.object({
   remembered: z.boolean()
 }).strict()
 
+const assistantSchema = z.object({
+  role: z.enum(['Planner', 'Reviewer']),
+  status: z.enum(['working', 'ready', 'unavailable']),
+  notes: z.array(z.string().max(180)).max(3)
+}).strict()
+export type DesktopAssistant = z.infer<typeof assistantSchema>
+
 export const computerUseSnapshotSchema = z.object({
-  goal: z.object({completed:z.number().int().min(0).max(12),total:z.number().int().min(1).max(12)}).optional(),
+  liveMode: z.boolean().optional(),
+  liveId: z.uuid().optional(),
+  liveTasks: z.number().int().nonnegative().optional(),
+  returnShortcut: z.string().max(50).optional(),
+  followDisplays: z.boolean().optional(),
+  allApps: z.boolean().optional(),
+  learningStatus: z.string().max(200).optional(),
+  assistants: z.array(assistantSchema).max(2).optional(),
+  activeModel: z.string().max(400).nullable().optional(),
+  pauseRequested: z.boolean().optional(),
+  goal: z.object({completed:z.number().int().min(0).max(MAX_OPERATOR_GOALS),total:z.number().int().min(1).max(MAX_OPERATOR_GOALS)}).optional(),
   backgroundOnly: z.boolean().optional(),
   deadlineAt: z.number().nullable().optional(),
   lastVerifiedAction: z.string().nullable().optional(),
@@ -159,6 +229,7 @@ export const computerUseViewSchema = z.object({
 }).strict()
 
 export const computerUseEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('focus_live') }).strict(),
   z.object({ type: z.literal('status'), snapshot: computerUseSnapshotSchema }).strict(),
   z.object({ type: z.literal('need_user'), question: z.string().min(1).max(1_000) }).strict()
 ])

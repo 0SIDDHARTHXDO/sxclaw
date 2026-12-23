@@ -3,14 +3,17 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, statfsSync, wri
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { finalizeWindowsFeed } from './finalize-windows-feed.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const evidence = resolve(process.argv[2] ?? join(root, 'docs/implementation/session-ab-evidence/local-build'))
 const configPath = join(root, 'electron-builder.rc.yml')
 const configSource = readFileSync(configPath, 'utf8')
 const config = parse(configSource)
-const output = resolve(root, config.directories.output)
-if (existsSync(output)) throw new Error(`Candidate output already exists; choose a new output in electron-builder.rc.yml: ${output}`)
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric Windows release version')
+const output = resolve(root, config.directories.output.replace('${version}', version))
+if (existsSync(output)) throw new Error(`Candidate output already exists. Preserve the previous build and use a new package version: ${output}`)
 const disk = statfsSync(root)
 if (disk.bavail * disk.bsize < 6 * 1024 ** 3) throw new Error('At least 6 GiB free is required for a candidate build; no cleanup was performed.')
 mkdirSync(evidence, { recursive: true })
@@ -89,10 +92,10 @@ if (!mainBundle.includes(supabaseHost) || !mainBundle.includes(new URL(env.MAIN_
 }
 
 await run('prepare-electron-runtime', ['scripts/prepare-electron-package-runtime.mjs'])
-if (readFileSync(configPath, 'utf8') !== configSource) {
+if (readFileSync(configPath, 'utf8') !== configSource || JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version !== version) {
   throw new Error('Candidate configuration changed during compilation. Restart this build before packaging.')
 }
 await run('package-win', ['node_modules/electron-builder/cli.js', '--config', 'electron-builder.rc.yml',
-  `-c.directories.output=${output}`, `-c.extraMetadata.version=${config.extraMetadata.version}`,
-  '--win', '--x64', '--publish', 'never'])
+  `-c.directories.output=${output}`, '--win', 'nsis', '--x64', '--publish', 'never'])
+await finalizeWindowsFeed(output, version)
 console.log(`Unsigned local candidate (installer + win-unpacked): ${output}`)

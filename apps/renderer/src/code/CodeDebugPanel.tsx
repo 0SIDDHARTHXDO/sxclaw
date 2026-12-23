@@ -599,7 +599,7 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             <span>Mixed C# + C++ debugging</span>
           </label>}
           {mixed && <label className="section-label">Mixed debugger
-            <select aria-label="Mixed debugger" value={mixedEngine} disabled={nativeLaunching||dotnetLaunching}
+            <NativeSelect aria-label="Mixed debugger" value={mixedEngine} disabled={nativeLaunching||dotnetLaunching}
               onChange={e=>{
                 chooseMixed(e.target.value)
                 if(e.target.value!=='jit')setDotnetConfiguration('Debug')
@@ -607,7 +607,7 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
               <option value="jit">.NET JIT + C++ · LLDB</option>
               <option value="desktop">.NET + native · Visual Studio</option>
               <option value="aot">NativeAOT + C++ · LLDB</option>
-            </select>
+            </NativeSelect>
           </label>}
           {useAot ? <>
             <p className="panel-description">Run Publish NativeAOT Debug in Tasks for a compatible console project. Keep the native DLL and PDBs beside the published EXE. Requires x64 build tools and lldb-dap. Republish after source changes.</p>

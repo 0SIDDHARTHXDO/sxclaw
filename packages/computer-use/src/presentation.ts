@@ -41,7 +41,7 @@ export interface DeckTheme {
 
 /** A sober default theme. Readable, low-contrast-risk, safe on any projector. */
 export const DEFAULT_THEME: DeckTheme = Object.freeze({
-  name: 'OpenAssist',
+  name: 'SXCLAW',
   background: 'FFFFFF',
   titleColor: '111827',
   bodyColor: '374151',
@@ -66,6 +66,7 @@ export interface ValueProvenance {
 }
 
 export interface SlideSpec {
+  readonly cover?: boolean
   readonly title: string
   readonly subtitle?: string
   readonly bullets?: readonly string[]
@@ -289,6 +290,32 @@ function renderSlideBody(
 ): string {
   const shapes: string[] = []
   let nextShapeId = 2
+
+  if (slide.cover && !slide.metrics && !slide.table && !slide.image) {
+    // Editable native vector shapes. Avoid bitmap backgrounds and external fonts.
+    function block(x:number,y:number,w:number,h:number,color:string) {
+      const id=nextShapeId++
+      shapes.push('<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="Panel '+id+'"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'+
+        '<p:spPr><a:xfrm><a:off x="'+inchesToEmu(x)+'" y="'+inchesToEmu(y)+'"/><a:ext cx="'+inchesToEmu(w)+'" cy="'+inchesToEmu(h)+'"/></a:xfrm>'+
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="'+color+'"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>')
+    }
+    block(0,0,13.3333,7.5,'1B1B20')
+    block(.85,1.03,.62,.065,'BEA5FF')
+    // A stepped ribbon against the right margin keeps the title area clear.
+    for(let i=0;i<11;i++) {
+      const y=1.6+Math.sin(i*.58)*.75
+      block(9.49+i*.31,y,.22,3.8,['43395B','554475','66518C','755AA6','8366BC','9379CE','A389E2','B29BF3','C8B2FF','D5C4FF','E3D9FF'][i]!)
+    }
+    const addText=(name:string,text:string,y:number,h:number,size:number,color:string,bold=false)=>{
+      shapes.push(textBox({id:nextShapeId++,name,x:inchesToEmu(.76),y:inchesToEmu(y),width:inchesToEmu(8.35),
+        height:inchesToEmu(h),paragraphs:[{runs:[{text,size,color,bold}],align:'l'}]}))
+    }
+    addText('Title',slide.title,2.0,2.18,slide.title.length>50?3100:4100,'F6F4FF',true)
+    if(slide.subtitle) addText('Subtitle',slide.subtitle,4.32,.95,1700,'CEC5E2')
+    block(.85,5.61,7.85,.016,'514B5B')
+    slide.bullets?.slice(0,2).forEach((text,i)=>addText('Body',text,5.85+i*.42,.42,1450,'F0EDF8'))
+    return shapes.join('')
+  }
 
   // Title
   shapes.push(

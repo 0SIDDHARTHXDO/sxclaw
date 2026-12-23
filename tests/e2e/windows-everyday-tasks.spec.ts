@@ -39,7 +39,10 @@ test('Windows operator follows second subscription, downloads in the signed-in b
     const page = await browser.newPage()
     const cdp = await page.context().newCDPSession(page)
     const target = await cdp.send('Target.getTargetInfo')
-    await cdp.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:dir,browserContextId:target.targetInfo.browserContextId})
+    const { browserContextId } = target.targetInfo
+    await cdp.send('Browser.setDownloadBehavior', {
+      behavior: 'allow', downloadPath: dir, ...(browserContextId ? { browserContextId } : {})
+    })
     await page.goto('http://127.0.0.1:'+address.port+'/signed-in')
     await page.bringToFront()
     await page.locator('body').click({position:{x:5,y:40}})

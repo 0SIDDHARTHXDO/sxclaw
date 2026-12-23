@@ -417,8 +417,8 @@ export function columnStats(sheet: Sheet, headerRow: number, column: number, nam
     column,
     numericCount: values.length,
     sum: Number(sum.toFixed(6)),
-    min: Math.min(...values),
-    max: Math.max(...values),
+    min: values.reduce((minimum,v)=>Math.min(minimum,v),Infinity),
+    max: values.reduce((maximum,v)=>Math.max(maximum,v),-Infinity),
     mean: Number((sum / values.length).toFixed(6)),
     changePercent
   }
@@ -455,10 +455,21 @@ export interface SheetInput {
  * numbers are written as numbers so Excel treats them as numeric rather than
  * text — the difference between a usable workbook and a decorative one.
  */
-export function writeWorkbook(sheets: readonly SheetInput[]): Buffer {
+export function writeWorkbook(sheets: readonly SheetInput[], dashboard = false): Buffer {
   if (sheets.length === 0) {
     throw new Error('Refusing to write a workbook with no sheets.')
   }
+  const names = new Set<string>()
+  for (const {name, rows} of sheets) {
+    if (typeof name !== 'string' || !name.trim() || name.length > 31 ||
+        /[\x00-\x1f\\/:*?\[\]]|^'|'$/.test(name) || names.has(name.toLowerCase()))
+      throw Error('Use unique, valid worksheet names of 1–31 characters.')
+    names.add(name.toLowerCase())
+    if (!Array.isArray(rows) || rows.length > 1048576 || rows.some(row => !Array.isArray(row) || row.length > 16384))
+      throw Error('Check the sheet grid and Excel row and column limits.')
+  }
+  const summary = dashboard ? makeDashboard(sheets, names) : undefined
+  if (summary) sheets = [summary.sheet, ...sheets]
   const packageInstance = new OpcPackage()
   const sharedStrings: string[] = []
   const sharedIndex = new Map<string, number>()
@@ -475,7 +486,7 @@ export function writeWorkbook(sheets: readonly SheetInput[]): Buffer {
   for (const [index, sheet] of sheets.entries()) {
     const sheetNumber = index + 1
     const path = `xl/worksheets/sheet${sheetNumber}.xml`
-    packageInstance.addText(path, buildSheetXml(sheet, internString), CONTENT_TYPES.worksheet)
+    packageInstance.addText(path, buildSheetXml(sheet, internString, index === 0 ? summary?.formulas : undefined), CONTENT_TYPES.worksheet)
     sheetOverrides.push(`<Override PartName="/${path}" ContentType="${CONTENT_TYPES.worksheet}"/>`)
   }
 
@@ -514,7 +525,42 @@ export function writeWorkbook(sheets: readonly SheetInput[]): Buffer {
   return packageInstance.serialize()
 }
 
-function buildSheetXml(sheet: SheetInput, internString: (value: string) => number): string {
+// Only this builder can create formulas. All model-supplied strings, including
+// headers and values starting with '=', stay literal shared strings.
+function makeDashboard(sheets: readonly SheetInput[], names: ReadonlySet<string>) {
+  let name = 'Dashboard'
+  for (let n=2; names.has(name.toLowerCase()); n++) name = 'Dashboard ' + n
+  const rows: (string|number)[][] = [['Source', 'Measure', 'Count', 'Total', 'Average', 'Minimum', 'Maximum']]
+  const formulas = new Map<string,string>()
+  for (const sheet of sheets) {
+    const start = sheet.headerRow ? 1 : 0
+    const stats = new Map<number, {count:number;sum:number;min:number;max:number}>()
+    for (let i=start; i<sheet.rows.length; i++) {
+      sheet.rows[i]!.forEach((v,j) => {
+        if (typeof v !== 'number' || !Number.isFinite(v)) return
+        const s = stats.get(j) ?? {count:0,sum:0,min:v,max:v}
+        s.count++
+        s.sum += v
+        s.min = Math.min(s.min,v)
+        s.max = Math.max(s.max,v)
+        stats.set(j,s)
+      })
+    }
+    for (const [j,s] of [...stats].sort(([a],[b])=>a-b)) {
+      if (!Number.isFinite(s.sum) || rows.length >= 1048576) throw Error('The dashboard exceeds Excel numeric or row limits.')
+      const col = columnLetter(j+1)
+      const source = "'" + sheet.name.replaceAll("'", "''") + "'!" + col + (start+1) + ':' + col + sheet.rows.length
+      const label = start ? String(sheet.rows[0]?.[j] ?? '') : ''
+      rows.push([sheet.name, label || col, s.count, s.sum, s.sum/s.count, s.min, s.max])
+      for (const [k,fn] of ['COUNT','SUM','AVERAGE','MIN','MAX'].entries())
+        formulas.set(columnLetter(k+3) + rows.length, fn+'('+source+')')
+    }
+  }
+  if (!formulas.size) throw Error('A dashboard requires at least one numeric data cell.')
+  return {sheet:{name, rows, headerRow:true}, formulas}
+}
+
+function buildSheetXml(sheet: SheetInput, internString: (value: string) => number, formulas?: ReadonlyMap<string,string>): string {
   const rows = sheet.rows
     .map((row, rowIndex) => {
       const cells = row
@@ -523,7 +569,9 @@ function buildSheetXml(sheet: SheetInput, internString: (value: string) => numbe
           const styleAttr = sheet.headerRow === true && rowIndex === 0 ? ' s="1"' : ''
           if (value === null) return ''
           if (typeof value === 'number' && Number.isFinite(value)) {
-            return `<c r="${address}"${styleAttr}><v>${value}</v></c>`
+            const formula = formulas?.get(address)
+            const expression = formula ? '<f>'+escapeXmlText(formula)+'</f>' : ''
+            return `<c r="${address}"${styleAttr}>${expression}<v>${value}</v></c>`
           }
           if (typeof value === 'boolean') {
             return `<c r="${address}"${styleAttr} t="b"><v>${value ? 1 : 0}</v></c>`
@@ -536,7 +584,9 @@ function buildSheetXml(sheet: SheetInput, internString: (value: string) => numbe
       return cells.length === 0 ? '' : `<row r="${rowIndex + 1}">${cells}</row>`
     })
     .join('')
-  return `${XML_DECLARATION}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`
+  const columns = formulas ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="2" width="30" customWidth="1"/><col min="3" max="7" width="18" customWidth="1"/></cols>' : ''
+  const filter = formulas ? '<autoFilter ref="A1:G'+sheet.rows.length+'"/>' : ''
+  return `${XML_DECLARATION}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${columns}<sheetData>${rows}</sheetData>${filter}</worksheet>`
 }
 
 function buildStyles(): string {

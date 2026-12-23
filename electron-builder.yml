@@ -93,6 +93,12 @@ win:
         - "*.dll"
   target:
     - nsis
+  # Include the Windows reader configuration even for local NSIS builds.
+  # Publishing the installer is a separate, explicit operation.
+  publish:
+    provider: generic
+    url: https://sxclawai.com/updates/windows/
+    channel: latest
   # Signing: set WIN_CSC_LINK (path/base64 of your .pfx) and WIN_CSC_KEY_PASSWORD
   # in the environment. Left unset here on purpose — no certificate is bundled.
   icon: build/icon.ico
@@ -140,7 +146,5 @@ linux:
   category: Utility
   icon: build/icon.png
 
-# Auto-update: wire an update feed (e.g. generic/S3/GitHub) here when a release
-# channel exists. Deliberately omitted until there is a signed release to serve,
-# because an unsigned or unverified update channel is a security regression.
+# Other platforms have no release channel.
 publish: null

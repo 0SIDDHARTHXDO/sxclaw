@@ -6,8 +6,8 @@ import { contrastRatio, parseCssColor } from '../../apps/renderer/src/contrast/c
 import { closeApp, enterApp, enterCode, launchApp, openFolder } from './harness'
 
 const palettes = {
-  dark: { canvas: 'rgb(23, 25, 28)', workspace: 'rgb(28, 31, 35)', elevated: 'rgb(43, 48, 55)', input: 'rgb(28, 31, 35)', text: 'rgb(232, 234, 237)', primary: 'rgb(62, 62, 66)', panel: 'rgb(34, 38, 43)' },
-  light: { canvas: 'rgb(244, 245, 247)', workspace: 'rgb(255, 255, 255)', panel: 'rgb(244, 245, 247)', elevated: 'rgb(255, 255, 255)', input: 'rgb(255, 255, 255)', text: 'rgb(36, 36, 36)', primary: 'rgb(58, 58, 58)' }
+  dark: { canvas: 'rgb(33, 33, 35)', workspace: 'rgb(33, 33, 35)', editor: 'rgb(36, 36, 36)', elevated: 'rgb(37, 37, 40)', input: 'rgb(41, 41, 44)', text: 'rgb(241, 241, 243)', primary: 'rgb(62, 62, 66)', panel: 'rgb(28, 28, 30)' },
+  light: { canvas: 'rgb(232, 237, 236)', workspace: 'rgb(250, 251, 249)', editor:'rgb(255, 255, 255)', panel: 'rgb(241, 244, 242)', elevated: 'rgb(255, 255, 255)', input: 'rgb(232, 238, 235)', text: 'rgb(36, 36, 36)', primary: 'rgb(58, 58, 58)' }
 } as const
 
 async function readable(locator: Locator, minimum = 4.5): Promise<void> {
@@ -38,7 +38,7 @@ async function readable(locator: Locator, minimum = 4.5): Promise<void> {
   expect(contrastRatio(foreground!, background!), JSON.stringify(sample)).toBeGreaterThanOrEqual(minimum)
 }
 
-test('Cursor-neutral IDE colours reach the real shell, dialogs, portals and editor in both themes', async ({}, testInfo) => {
+test('SXCLAW charcoal colours reach the real shell, dialogs, portals and editor in both themes', async ({}, testInfo) => {
   test.setTimeout(240_000)
   const workspace = await mkdtemp(join(tmpdir(), 'sxclaw-obsidian-'))
   await writeFile(join(workspace, 'index.js'), 'export const answer = 42\n', 'utf8')
@@ -52,7 +52,7 @@ test('Cursor-neutral IDE colours reach the real shell, dialogs, portals and edit
         await page.getByRole('button', { name: 'Toggle theme', exact: true }).click()
       }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-      const panel = 'panel' in palette ? palette.panel : palette.workspace
+      const panel = palette.panel
       await expect(page.locator('.app-shell')).toHaveCSS('background-color', palette.canvas)
       await expect(page.locator('.app-shell')).toHaveCSS('color', palette.text)
       await expect(page.locator('.chat-pane')).toHaveCSS('background-color', palette.workspace)
@@ -62,6 +62,7 @@ test('Cursor-neutral IDE colours reach the real shell, dialogs, portals and edit
       await expect(page.locator('.agent-rail-new')).toHaveCSS('background-color', palette.primary)
       await readable(page.locator('.agent-rail-new'))
       await readable(page.locator('.empty-chat h1'))
+      await page.screenshot({path:testInfo.outputPath(`chat-${theme}.png`)})
 
       // Exercise a portal opened by the actual composer, not only a mounted fixture.
       await page.getByRole('button', { name: 'Execution mode', exact: true }).click()
@@ -100,7 +101,7 @@ test('Cursor-neutral IDE colours reach the real shell, dialogs, portals and edit
       if (await page.locator('html').getAttribute('data-theme') !== theme) {
         await page.getByRole('button', { name: 'Toggle theme', exact: true }).click()
       }
-      await expect(page.locator('.code-monaco-host .monaco-editor').first()).toHaveCSS('background-color', palette.workspace)
+      await expect(page.locator('.code-monaco-host .monaco-editor').first()).toHaveCSS('background-color', palette.editor)
       await page.keyboard.press('Control+Shift+P')
       const command = page.locator('.code-palette')
       await expect(command).toBeVisible()

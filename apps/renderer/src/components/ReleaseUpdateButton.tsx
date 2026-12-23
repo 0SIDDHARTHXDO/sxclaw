@@ -2,6 +2,7 @@ import { ArrowDownToLine, ArrowUpCircle, CheckCheck, LoaderCircle, X } from 'luc
 import { useEffect, useRef, useState } from 'react'
 import type { UpdateCheckResult } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
+import { releaseNoteItems } from './release-notes'
 
 type State = Extract<UpdateCheckResult, { ok: true }>['data']
 
@@ -62,9 +63,7 @@ export function ReleaseUpdateButton({ text }: { text: Record<keyof typeof en, st
   if (!state?.phase || !['available','downloading','ready'].includes(state.phase)) return null
   const downloading = state.phase === 'downloading'
   const ready = state.phase === 'ready'
-  const notes = (state.releaseNotes ?? '').split(/\r?\n/).map(line => line.trim())
-    .filter(line => line && !/^SXCLAW\s+v?\d+(?:\.\d+)+(?:\s+for Windows)?$/i.test(line))
-    .map(line => line.replace(/^[•*-]\s+/, ''))
+  const notes = releaseNoteItems(state.releaseNotes)
   const retry = actionError || state.percent === 0 || state.message.includes('could not')
   const request = async () => {
     if (busy || downloading) return

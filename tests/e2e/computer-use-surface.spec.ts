@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { expect, test } from 'playwright/test'
 import { closeApp, enterApp, launchApp } from './harness'
 
@@ -45,17 +46,17 @@ test('AH-CU-01: preview, guidance and refusal paths through real IPC', async () 
   }
 })
 
-test('chat requests desktop consent and verifies a real Notepad window', async () => {
+test('dedicated workspace requests desktop consent and verifies a real Notepad window', async () => {
   test.setTimeout(300_000)
   const running = await launchApp()
   try {
     const { page } = running
     await enterApp(page)
-    const draft = page.locator('.chat-pane textarea').last()
+    const draft = page.locator('.op-composer textarea')
     await page.getByRole('button', {name:'Computer Use',exact:true}).click()
     await draft.fill('Open Notepad')
     await draft.press('Enter')
-    await expect(page.getByRole('region', { name: 'Desktop task' })).toHaveCount(0)
+    await expect(page.locator('.chat-pane')).toHaveCount(0)
     await page.locator('.approval-actions .secondary-button').click()
     await expect(page.locator('.computer-chat-status')).toContainText('did not approve')
     await expect(draft).toHaveValue('Open Notepad')
@@ -75,9 +76,8 @@ test('opens installed PowerPoint through the approved native application path', 
   try {
     const { page } = running
     await enterApp(page)
-    const draft = page.locator('.chat-pane textarea').last()
+    const draft = page.locator('.op-composer textarea')
     await page.getByRole('button', {name:'Computer Use',exact:true}).click()
-    await page.getByRole('button', {name:'Operator settings'}).click()
     const panel = page.getByRole('region', { name: 'Desktop task' })
     await panel.getByRole('checkbox', { name: 'PowerPoint', exact: true }).check()
     await panel.getByRole('button', {name:'Close',exact:true}).click()
@@ -93,47 +93,51 @@ test('desktop words keep Talk selected until the user clicks Computer Use', asyn
   try {
     const {page} = running
     await enterApp(page)
-    const draft = page.locator('.chat-pane textarea').last()
+    const talk = page.locator('.chat-pane textarea').last()
+    const draft = page.locator('.op-composer textarea')
     const task = 'open youtube in my browser in a new tab'
-    await draft.fill(task)
-    await draft.press('Enter')
+    await talk.fill(task)
+    await talk.press('Enter')
     const toggle = page.getByRole('button',{name:'Computer Use',exact:true})
-    await expect(toggle).toHaveAttribute('aria-pressed','false')
+    await expect(toggle).not.toHaveAttribute('aria-current','page')
     await expect(page.getByRole('region', {name:'Desktop task'})).toHaveCount(0)
     const mode = page.locator('.composer-preferences .mode-chip').first().getByRole('button')
     await mode.click()
     await page.getByRole('option',{name:'Web Search',exact:true}).click()
     await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-pressed','true')
+    await expect(toggle).toHaveAttribute('aria-current','page')
+    await expect(draft).toHaveValue('')
+    await draft.fill(task)
     await draft.press('Enter')
     await expect(page.locator('.computer-chat-status')).toContainText(/operator model/i)
     await expect(page.locator('.computer-chat-status')).toContainText('allow your browser')
     await expect(page.locator('.composer-recent')).toHaveCount(0)
-    await page.getByRole('button',{name:'Operator settings'}).click()
     const panel = page.getByRole('region', {name:'Desktop task'})
     await expect(panel).toBeVisible()
     await panel.getByRole('checkbox',{name:'Chrome',exact:true}).check()
     await panel.getByRole('checkbox',{name:/Save progress on this PC/}).check()
     const background = panel.getByRole('checkbox',{name:/Work in the background/})
     await background.check()
-    await expect(panel.getByLabel('Worker model')).toBeVisible()
+    await expect(page.locator('.op-toolbar .op-setup')).toBeVisible()
+    await expect(page.locator('.op-welcome')).toContainText('background')
     await expect(panel.getByRole('checkbox',{name:'Chrome',exact:true})).toHaveCount(0)
     await background.uncheck()
     await expect(panel.getByRole('checkbox',{name:'Chrome',exact:true})).toBeChecked()
     await panel.locator('summary').filter({hasText:'Teach a workflow'}).click()
     await expect(panel.getByRole('button',{name:'Teach workflow'})).toBeVisible()
     await expect(panel.getByRole('checkbox',{name:/Save progress on this PC/})).toBeChecked()
-    await panel.getByLabel('Action limit').selectOption('80')
+    await panel.getByText('Limits & instructions',{exact:true}).click()
+    await pickDropdown(panel.getByLabel('Action limit'), '80')
+    await expect(panel.getByLabel('Action limit')).toHaveAttribute('data-value', '80')
     await expect(draft).toHaveValue(task)
-    await expect(panel.getByLabel('Screen operator')).toBeVisible()
-    await expect(page.locator('.composer-wrap')).toBeVisible()
+    await expect(page.locator('.op-toolbar .op-setup')).toBeVisible()
+    await expect(page.locator('.op-composer')).toBeVisible()
     await panel.getByRole('button',{name:'Close',exact:true}).click()
-    await toggle.click()
+    await page.locator('.rail-items button').first().click()
     await expect(mode).toContainText('Web Search')
-    await toggle.click()
     await page.reload()
     await enterApp(page)
-    await expect(toggle).toHaveAttribute('aria-pressed','false')
+    await expect(toggle).not.toHaveAttribute('aria-current','page')
   } finally { await closeApp(running) }
 })
 
@@ -147,11 +151,10 @@ test('teaching shortcuts register only during the approved task and release on S
       [8,6,2].map(n=>[n,n+1].every(k=>globalShortcut.isRegistered('Control+Shift+F'+k))).some(Boolean))
     expect(await registered()).toBe(false)
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
-    await page.getByRole('button',{name:'Operator settings'}).click()
     const panel = page.getByRole('region',{name:'Desktop task'})
     await panel.locator('summary').filter({hasText:'Teach a workflow'}).click()
     await panel.getByRole('button',{name:'Teach workflow'}).click()
-    const draft = page.locator('.chat-pane textarea').last()
+    const draft = page.locator('.op-composer textarea')
     await expect(draft).toHaveValue('Teach workflow')
     await draft.press('Enter')
     await expect(page.locator('.approval-actions .primary-button')).toBeVisible()
@@ -180,11 +183,10 @@ test('teach one Chrome label with Windows hotkeys and forget it after app restar
     const page = running.page
     await enterApp(page)
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
-    await page.getByRole('button',{name:'Operator settings'}).click()
     const panel = page.getByRole('region',{name:'Desktop task'})
     await panel.getByRole('checkbox',{name:'Chrome',exact:true}).check()
     await panel.getByRole('button',{name:'Close',exact:true}).click()
-    const box = page.locator('.chat-pane textarea').last()
+    const box = page.locator('.op-composer textarea')
     await box.fill('Teach workflow')
     await box.press('Enter')
     await page.locator('.approval-actions .primary-button').click()
@@ -205,8 +207,14 @@ test('teach one Chrome label with Windows hotkeys and forget it after app restar
     const press = async (n:number) => {
       expect(await pair()).toBe(first)
       const target=await host.focusedElement()
-      expect(target?.name).toBe('Preview report')
+      expect(target?.name === "Preview report", "Expected the local fixture button to have focus").toBe(true)
       expect(target?.pid).toBe(chromeWindow.pid)
+      expect(chromeWindow.elevated, 'The test requires non-elevated Chrome').toBe(false)
+      expect(target).toMatchObject({exe:'chrome.exe', enabled:true, isPassword:false, offscreen:false})
+      expect(await host.isWorkstationLocked()).toBe(false)
+      const { markedControl } = await import('../../apps/desktop/src/main/operator-demonstration')
+      const markResult=await markedControl(host,["chrome.exe"])
+      expect(markResult).toEqual({exe:"chrome.exe", role:"button", name:"Preview report"})
       const hwnd=Number(chromeWindow.hwnd)
       if (!Number.isSafeInteger(hwnd) || hwnd<=0 || ![2,3,6,7,8,9].includes(n)) throw Error('Unsafe QA target')
       const cmd = "Add-Type -AssemblyName System.Windows.Forms;Add-Type -Name Check -Namespace QA -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"user32.dll\")]public static extern System.IntPtr GetForegroundWindow();';" +
@@ -217,7 +225,8 @@ test('teach one Chrome label with Windows hotkeys and forget it after app restar
     await press(first)
     await expect.poll(()=>page.evaluate(async()=>{
       const r=await window.desktopApi.computerUse.getStatus()
-      return r.ok ? r.data.step : -1
+      if (!r.ok) return { error: r.error.code }
+      return r.data.step === 1 ? 1 : {step:r.data.step, state:r.data.state, action:r.data.currentAction, summary:r.data.summary}
     }),{timeout:12000}).toBe(1)
     await press(first+1)
     await expect(page.getByText(/chrome\.exe · button · Preview report/).first()).toBeVisible()
@@ -230,7 +239,7 @@ test('teach one Chrome label with Windows hotkeys and forget it after app restar
     const next=running.page
     await enterApp(next)
     await next.getByRole('button',{name:'Computer Use',exact:true}).click()
-    const draft=next.locator('.chat-pane textarea').last()
+    const draft=next.locator('.op-composer textarea')
     await draft.fill('Forget workflow')
     await draft.press('Enter')
     await next.locator('.approval-actions .primary-button').click()

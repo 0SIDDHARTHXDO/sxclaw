@@ -7,6 +7,7 @@ import { toolchainSelectionInputSchema, toolchainSelectionResultSchema, type Too
 import { languageToolchainListResultSchema, languageInstallResultSchema, languageInstallInputSchema, languageAutoInstallInputSchema, languageAutoInstallResultSchema, languageToolchainEventSchema, type LanguageId, type LanguageToolchainEvent } from '@openassist/shared-contracts'
 import { androidDebugInputSchema, type AndroidDebugInput } from '@openassist/shared-contracts'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { micInputSchema, micResultSchema, micLanguagesSchema, type MicInput } from '@openassist/shared-contracts'
 import {
   PROJECT_SETUP_CHANNELS, projectSetupPlanInputSchema, projectSetupApproveInputSchema, projectSetupIdInputSchema, projectSetupResultSchema,
   projectPendingResultSchema, projectSetupDeferSchema, projectPendingRemoveSchema,
@@ -1509,6 +1510,12 @@ const desktopApi: DesktopApi = Object.freeze({
         ipcRenderer.removeListener(IPC_CHANNELS.authEvent, handler)
       }
     }
+  }),
+  operatorMic: Object.freeze({
+    languages: async () => micLanguagesSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.operatorMicLanguages)),
+    transcribe: async (input: MicInput) => micResultSchema.parse(
+      await ipcRenderer.invoke(IPC_CHANNELS.operatorMicTranscribe, micInputSchema.parse(input))
+    )
   }),
   computerUse: Object.freeze({
     getStatus: async () => {

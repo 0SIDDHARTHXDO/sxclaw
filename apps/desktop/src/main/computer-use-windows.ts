@@ -1,17 +1,36 @@
 import { Buffer } from 'node:buffer'
-import { stampFrame, type Rect, type ScreenFrame, type WindowInfo } from '@openassist/computer-use'
+import { indexMaskedFrame, stampFrame, type Rect, type ScreenFrame, type WindowInfo } from '@openassist/computer-use'
 import { desktopCapturer, nativeImage, screen } from 'electron'
 
 /** Source ordering is unspecified. Never substitute a different display when the requested ID is absent. */
 export function selectDisplaySource<T extends { display_id: string }>(sources: readonly T[], displayId: number): T {
   const source = sources.find(candidate => candidate.display_id === String(displayId))
-  if (source === undefined) throw new Error('The primary display has no matching capture source. No other display was captured.')
+  if (source === undefined || displayId === -1 || displayId === -10 || sources.some(candidate => candidate !== source && candidate.display_id === String(displayId)))
+    throw new Error('The selected display has no unique matching capture source. No other display was captured.')
   return source
 }
 
+/** Follow only a permitted window, never an arbitrary app on another screen.
+ * Compare the intersection in physical pixels, since UIA coordinates are not DIPs. */
+function selectScreen(followDisplays: boolean, foreground?: WindowInfo): { display: Electron.Display; index: number } {
+  const primary = screen.getPrimaryDisplay()
+  if (!followDisplays || !foreground?.visible || foreground.cloaked || foreground.elevated ||
+      foreground.tier === 'blocked' || foreground.hwnd <= 0) return { display: primary, index: 0 }
+  const rect = foreground.captureRect ?? foreground.rect
+  const ordered = [primary, ...screen.getAllDisplays().filter(d => d.id !== primary.id)]
+  let best = 0, index = 0
+  for (const [i, candidate] of ordered.entries()) {
+    const b = physicalBounds(candidate)
+    const overlap = Math.max(0, Math.min(b.x + b.width, rect.x + rect.width) - Math.max(b.x, rect.x)) *
+      Math.max(0, Math.min(b.y + b.height, rect.y + rect.height) - Math.max(b.y, rect.y))
+    if (overlap > best) { best = overlap; index = i }
+  }
+  return { display: ordered[index]!, index }
+}
+
 /** Electron thumbnails are pixels, UIA/GetWindowRect coordinates are physical virtual-desktop pixels. */
-export async function captureElectronPrimary(blocked: readonly Rect[] = [], foreground?: WindowInfo): Promise<ScreenFrame> {
-  const display = screen.getPrimaryDisplay()
+export async function captureElectronPrimary(blocked: readonly Rect[] = [], foreground?: WindowInfo, followDisplays = false): Promise<ScreenFrame> {
+  const { display, index } = selectScreen(followDisplays, foreground)
   const physical = physicalBounds(display)
   const permittedForeground = blocked.length > 0 && foreground && foreground.tier !== 'blocked' && !foreground.elevated && foreground.hwnd > 0 ? foreground : undefined
   // Windows may serve a stale window thumbnail in a combined screen/window
@@ -24,8 +43,9 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = [], fore
   ])
   const source = selectDisplaySource(screens.filter(item => !item.id || item.id.startsWith('screen:')), display.id)
   // A display/DPI change during capture invalidates all coordinate and masking assumptions.
-  const current = screen.getPrimaryDisplay()
-  if (current.id !== display.id || current.scaleFactor !== display.scaleFactor || JSON.stringify(current.bounds) !== JSON.stringify(display.bounds)) {
+  const current = selectScreen(followDisplays, foreground).display
+  if (current.id !== display.id || current.rotation !== display.rotation || current.scaleFactor !== display.scaleFactor ||
+      JSON.stringify(current.bounds) !== JSON.stringify(display.bounds) || JSON.stringify(physicalBounds(current)) !== JSON.stringify(physical)) {
     throw new Error('Display configuration changed during capture. Recapture before acting.')
   }
   const size = source.thumbnail.getSize()
@@ -34,7 +54,7 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = [], fore
   let foregroundVisible: boolean | undefined
   if (permittedForeground) {
     foregroundVisible = false
-    const isolated = windows.find(candidate => candidate.id.split(':')[0] === 'window' && candidate.id.split(':')[1] === String(permittedForeground.hwnd))
+    const isolated = windows.find(candidate => candidate.id?.split(':')[0] === 'window' && candidate.id.split(':')[1] === String(permittedForeground.hwnd))
     if (isolated && !isolated.thumbnail.isEmpty()) {
       // A blocked window behind the active app can cover the entire display rectangle.
       // Only restore pixels independently present in the permitted window capture at
@@ -94,14 +114,19 @@ export async function captureElectronPrimary(blocked: readonly Rect[] = [], fore
     }
   }
   const png = Buffer.from(masked.toPNG())
-  const frame = stampFrame(png, size.width, size.height, display.scaleFactor)
-  return foregroundVisible === undefined ? frame : { ...frame, foregroundVisible }
+  const frame: ScreenFrame = {
+    ...stampFrame(png, size.width, size.height, display.scaleFactor, index),
+    displayId: display.id,
+    physicalBounds: physical,
+    ...(foregroundVisible === undefined ? {} : { foregroundVisible })
+  }
+  indexMaskedFrame(frame, masked.toBitmap())
+  return frame
 }
 
 function physicalBounds(display: Electron.Display): Rect {
   // The Windows primary monitor's virtual-desktop origin is (0,0). Electron's
-  // conversion is still used explicitly so nonzero/negative fixture origins and
-  // future host implementations cannot silently lose the offset.
+  // conversion is explicit to support negative origins and mixed display scales.
   const origin = screen.dipToScreenPoint({ x: display.bounds.x, y: display.bounds.y })
   return {
     x: origin.x, y: origin.y,

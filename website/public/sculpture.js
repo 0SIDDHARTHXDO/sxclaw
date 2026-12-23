@@ -266,7 +266,8 @@ function measureScene() {
   const rect = scene.getBoundingClientRect();
   distance = Math.max(1, rect.top + window.scrollY + 0.38 * rect.height);
   drift = reduced.matches ? 6 : window.innerWidth <= 730 ? 10 : 15;
-  side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, devicePixelRatio)));
+  // Keep specular edges smooth on standard-density desktop displays.
+  side = Math.min(1220, Math.ceil(canvas.clientWidth * Math.min(2, Math.max(1.5, devicePixelRatio))));
   trackScroll();
   requestDraw();
 }

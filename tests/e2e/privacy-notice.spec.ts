@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test'
 import { launchApp, closeApp, enterApp } from './harness'
 
-test('privacy notice reads offline from sign-in and About with keyboard dismissal', async () => {
+test('privacy notice reads offline from sign-in and About with keyboard dismissal', async ({}, info) => {
   const running = await launchApp()
   const { page } = running
   try {
@@ -27,6 +27,13 @@ test('privacy notice reads offline from sign-in and About with keyboard dismissa
     const about = side.getByRole('tab', { name: 'About', exact: true })
     if (!(await about.isVisible())) await side.locator('button').first().click()
     await about.click()
+    const founder = side.getByRole('region', { name: 'Founder & Developer' })
+    await expect(founder.getByRole('heading', {name: 'Siddharth'})).toBeVisible()
+    await expect(founder.locator('blockquote')).toContainText('your code')
+    await expect(side.getByRole('button',{ name: /Check for updates/i })).toBeEnabled()
+    await expect(side.locator('.sx-about-brand small')).toContainText(/v\d+\.\d+\.\d+/)
+    expect(await founder.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    await page.screenshot({path: info.outputPath('about.png')})
     await open()
   } finally { await closeApp(running) }
 })

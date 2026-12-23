@@ -5,13 +5,14 @@ import { probeJsonActions, type OperatorCapabilities } from '@openassist/compute
 import { makeVisionChallenge } from './vision-challenge'
 import { projectHierarchyResultSchema, nativeReadinessRequestSchema, nativeReadinessResultSchema, cppIntelligenceInputSchema, cppIntelligenceResultSchema } from '@openassist/shared-contracts'
 import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@openassist/shared-contracts'
-import { rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
+import { loadPackagedRenderer, rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
 import { ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
+import { setupDecisionTarget } from './setup-decision-target'
 import { cachedProviderModels, providerModelSettings, providerReasoningCapabilities } from './provider-model-settings'
 import { ProviderAccess } from './provider-access'
 import { ProviderRegistryService, ProviderRegistryError } from './provider-registry-service'
 import { environmentToolRecords } from './environment-tool-records'
-import { runAndroidLicenseReview } from './android-license-review'
+import { runAndroidLicenseReview, type AndroidLicenseText } from './android-license-review'
 import { sanitiseEnv } from './process-utils'
 import { prepareAndroidDebugEndpoint } from './android-debug'
 import { androidDebugInputSchema } from '@openassist/shared-contracts'
@@ -66,6 +67,7 @@ import {
   type MenuItemConstructorOptions,
   MessageChannelMain,
   Notification,
+  powerMonitor,
   safeStorage,
   screen,
   session,
@@ -643,6 +645,7 @@ import { LanguageToolchainService, languageDownloadUrl, detectWorkspaceToolchain
 import { ProfileService } from './profile-service'
 import { ChatService } from './chat-service'
 import { ComputerUseService } from './computer-use-service'
+import { LocalOperatorSpeech } from './operator-mic'
 import { computerProjectTasks } from './computer-project-tasks'
 import { EnvironmentService, analyzeWorkspaceRequirements } from './environment-service'
 import { verifyEnvironmentPlan, type SpawnEnvironmentProviders } from './environment-verification'
@@ -703,8 +706,8 @@ import { readFlutterProject } from './flutter-project'
 import { AndroidBuildSession } from './android-build-session'
 import { androidBuildReadinessInputSchema, androidBuildReadinessResultSchema, androidBuildCancelResultSchema } from '@openassist/shared-contracts'
 import { AndroidDeviceService } from './android-device'
-import { AndroidSdkService, parseSdkmanagerList } from './android-sdk'
-import { AndroidToolError, spawnTool } from './android-process'
+import { getAndroidSdkService, verifyInstalledSdkPackages, type AndroidSdkService } from './android-sdk'
+import { androidCommandLineEnvironment, AndroidToolError, spawnTool } from './android-process'
 import { AndroidVirtualManager } from './android-virtual-manager'
 import { measureFreeBytes } from './android-host'
 import { FLUTTER_ADAPTER_ID } from './flutter-debug'
@@ -771,8 +774,11 @@ const logStartup = (
   details: Readonly<Record<string, unknown>> = {},
   error?: unknown
 ): void => {
-  if (level === 'error') startupLogger?.error(event, error, details)
-  else startupLogger?.[level](event, details)
+  // Process-relative milestones survive guest clock changes and include
+  // the time spent loading Electron and the main bundle before app_ready.
+  const timed = { ...details, sinceStartMs: Math.round(process.uptime() * 1_000) }
+  if (level === 'error') startupLogger?.error(event, error, timed)
+  else startupLogger?.[level](event, timed)
 }
 
 // Runtime diagnostics channel (main.jsonl), separate from startup.jsonl so a
@@ -1350,7 +1356,7 @@ function registerIpcHandlers(
     recordDecision: ({ scope, planId, approved, entryIds, licenseIds }) => database.permissions.recordDecision({
       runId: null,
       category: 'runtime.install',
-      target: JSON.stringify({ workspace: scope.workspacePath, ownerId: scope.ownerId, userId: scope.userId, planId, entryIds, licenseIds }),
+      target: setupDecisionTarget({ workspace: scope.workspacePath, ownerId: scope.ownerId, userId: scope.userId, planId, entryIds, licenseIds }),
       tier: 'medium',
       ruleId: 'project-setup:reviewed-plan',
       outcome: approved ? 'confirmed' : 'denied',
@@ -3760,53 +3766,48 @@ function registerIpcHandlers(
     const scope = currentWindowScope()
     if (scope === undefined || readWorkspaceTrust(database) !== 'trusted') throw new AndroidToolError('E-ANDROID-TRUST', 'SDK operations require a trusted project window and explicit action.')
     const layout = androidLayout()
-    const env = androidComposedEnvironment()
+    const env = androidCommandLineEnvironment(androidComposedEnvironment())
     const cacheKey = `${scope.windowId}:${scope.workspace?.path ?? ''}`
     const sdkmanager = layout?.sdkmanagerPath ?? null
     const key = `${sdkmanager ?? ''}|${JSON.stringify(env)}`
-    const existing = androidSdkCaches.get(cacheKey)
-    if (existing !== undefined && existing.key === key) return existing.manager
-    if (existing !== undefined) throw new AndroidToolError('E-ANDROID-SDK-CONTEXT', 'SDK configuration changed. Reopen this project window before SDK package operations; another installation will not be stopped.')
-    if (androidSdkCaches.size >= 64) throw new AndroidToolError('E-ANDROID-SDK-LIMIT', 'Close an SDK project window before creating another SDK context.')
     const sdkOwnerId = scope.windowId
     const sdkScopeKey = (): string => {
       const current = setupScope(sdkOwnerId)
       if (current === null || !current.trusted) return ''
       return JSON.stringify([current.ownerId, current.userId, current.workspacePath, sdkmanager])
     }
-    const licenseReview = async (signal: AbortSignal, assertCurrent: () => void, accepted?: readonly import('./android-license-review').AndroidLicenseText[]) => {
+    const licenseReview = async (signal: AbortSignal, assertCurrent: () => void, accepted?: readonly AndroidLicenseText[], declined: readonly AndroidLicenseText[] = []) => {
       if (!sdkmanager) throw new AndroidToolError('E-ANDROID-SDKMANAGER-MISSING', 'Install command-line tools first.')
       const { mkdtemp, rm } = await import('node:fs/promises')
       const scratch = await mkdtemp(join(app.getPath('temp'), 'sxclaw-license-'))
       try {
         const clean = sanitiseEnv(env)
         for (const name of ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'CLASSPATH', 'JAVA_OPTS', 'GRADLE_OPTS']) delete clean[name]
-        return await runAndroidLicenseReview({ file: sdkmanager, environment: clean, cwd: scratch, signal, assertCurrent, ...(accepted === undefined ? {} : { accepted }) })
+        return await runAndroidLicenseReview({ file: sdkmanager, environment: clean, cwd: scratch, signal, assertCurrent, ...(accepted === undefined ? {} : { accepted, declined }) })
       } finally { await rm(scratch, { recursive: true, force: true }) }
     }
-    const manager = new AndroidSdkService({
+    return getAndroidSdkService(androidSdkCaches, cacheKey, key, {
       sdkmanagerPath: sdkmanager,
       reviewLicenses: (signal, assertCurrent) => licenseReview(signal, assertCurrent),
-      acceptLicenses: async (licenses, signal, assertCurrent) => { await licenseReview(signal, assertCurrent, licenses) },
+      acceptLicenses: async (licenses, signal, assertCurrent, declined) => { await licenseReview(signal, assertCurrent, licenses, declined) },
       verifyInstalled: async (packages, signal) => {
         if (!sdkmanager) throw new AndroidToolError('E-ANDROID-SDKMANAGER-MISSING', 'The SDK manager is unavailable.')
-        const result = await spawnTool(sdkmanager, ['--list_installed'], 60_000, env, signal)
-        const installed = parseSdkmanagerList(result.stdout).installed
-        if (result.exitCode !== 0 || packages.some(path => !installed.some(row => row.path === path))) throw new AndroidToolError('E-ANDROID-SDK-VERIFY', 'sdkmanager did not report every approved package installed. Recheck SDK state before building.')
+        // The first inventory scan starts a new JVM and reads freshly unpacked packages.
+        const result = await spawnTool(sdkmanager, ['--list_installed'], 180_000, env, signal)
+        verifyInstalledSdkPackages(result, packages)
       },
       scopeKey: sdkScopeKey,
       authorizeInstall: async (plan, acceptedLicenseIds) => {
         const owner = setupScope(sdkOwnerId)
         if (owner === null || !owner.trusted || !sdkScopeKey()) throw new AndroidToolError('E-ANDROID-TRUST', 'Project trust changed before package installation.')
-        return database.permissions.recordDecision({ runId: null, category: 'runtime.install', target: JSON.stringify({ planId: plan.id, packages: plan.packages, acceptedLicenseIds, ownerId: owner.ownerId, userId: owner.userId, workspace: owner.workspacePath }), tier: 'medium', ruleId: 'android-sdk:reviewed-packages', outcome: 'confirmed', decidedBy: 'user', grantScope: null, expiresAt: null, now: Date.now() }).id
+        return database.permissions.recordDecision({ runId: null, category: 'runtime.install', target: setupDecisionTarget({ planId: plan.id, packages: plan.packages, acceptedLicenseIds, ownerId: owner.ownerId, userId: owner.userId, workspace: owner.workspacePath }), tier: 'medium', ruleId: 'android-sdk:reviewed-packages', outcome: 'confirmed', decidedBy: 'user', grantScope: null, expiresAt: null, now: Date.now() }).id
       },
       run: async (file, args, timeoutMs) => await spawnTool(file, args, timeoutMs, env),
-      install: async (file, args, timeoutMs, _environment, signal) => await spawnTool(file, args, timeoutMs, env, signal),
+      installEnvironment: env,
+      ...(layout === null ? {} : { installCwd: layout.root }),
       freeBytes: () => measureFreeBytes(layout?.root ?? homedir()),
       licenseFiles: () => layout?.licenses ?? []
     })
-    androidSdkCaches.set(cacheKey, { key, manager })
-    return manager
   }
   app.on('before-quit', () => { for (const entry of androidSdkCaches.values()) entry.manager.shutdown() })
   const androidDevices = (): AndroidDeviceService => {
@@ -4085,7 +4086,7 @@ function registerIpcHandlers(
         const choice = await dialog.showMessageBox(window, { type: 'warning', title: 'Allow Gradle dependency sync and build?', message: `Resolve dependencies and build ${parsed.module || parsed.project || 'the selected project'}?`, detail: 'This executes project Gradle code and may download dependencies from its configured repositories. SDK licence/install approval does not authorize this action. SDK and JDK auto-download remain disabled.', buttons: ['Cancel', 'Sync and build'], defaultId: 0, cancelId: 0 })
         if (choice.response !== 1) throw new AndroidToolError('E-ANDROID-CONSENT', 'Online Gradle sync was not approved.')
         if (window.isDestroyed() || identity !== JSON.stringify([owner.id, auth.currentUserId(), owner.scope.workspace?.path]) || readWorkspaceTrust(database) !== 'trusted') throw new AndroidToolError('E-ANDROID-WORKSPACE', 'The project changed while approval was pending.')
-        database.permissions.recordDecision({ runId: null, category: 'system_change', target: JSON.stringify({ project: parsed.project, module: parsed.module, variant: parsed.variant, allowNetwork: true, identity }), tier: 'high', ruleId: 'android-gradle:online-build', outcome: 'confirmed', decidedBy: 'user', grantScope: null, expiresAt: null, now: Date.now() })
+        database.permissions.recordDecision({ runId: null, category: 'system_change', target: setupDecisionTarget({ project: parsed.project, module: parsed.module, variant: parsed.variant, action: parsed.action ?? 'assemble', allowNetwork: true, identity }), tier: 'high', ruleId: 'android-gradle:online-build', outcome: 'confirmed', decidedBy: 'user', grantScope: null, expiresAt: null, now: Date.now() })
       }
       return androidBuildResultSchema.parse({ ok: true, data: await androidBuild.build(parsed) })
     } catch (error) { return androidBuildResultSchema.parse({ ok: false, error: androidError(error) }) }
@@ -5655,12 +5656,28 @@ function registerIpcHandlers(
     (_event, input: unknown): TelegramStatusResult => telegram.removeAllowlist(input)
   )
 
-  handle(IPC_CHANNELS.computerUseGetStatus, (): ComputerUseSnapshotResult =>
+  const operatorSpeech = new LocalOperatorSpeech()
+  handle(IPC_CHANNELS.operatorMicLanguages, () => operatorSpeech.languages())
+  handle(IPC_CHANNELS.operatorMicTranscribe, (event, input: unknown) => {
+    if (!event.sender.isFocused()) return {ok:false, code:'unavailable'}
+    return operatorSpeech.transcribe(input)
+  })
+  // Bind a live session to its native origin. A renderer cannot supply a
+  // window id or read, guide or dequeue work from another workspace.
+  const operatorWindow = (event: Electron.IpcMainInvokeEvent) =>
+    managedByWebContents.get(event.sender.id)?.id
+  const foreignOperator = {
+    ok: false,
+    error: { code: 'E-CU-BUSY', message: 'Computer Use is active in another SXCLAW window.' }
+  } as const
+  handle(IPC_CHANNELS.computerUseGetStatus, (event): ComputerUseSnapshotResult =>
+    !computerUse.canUseWindow(operatorWindow(event)) ? foreignOperator :
     computerUseSnapshotResultSchema.parse(computerUse.status())
   )
   handle(
     IPC_CHANNELS.computerUseUpdateSettings,
-    (_event, input: unknown): ComputerUseSnapshotResult => {
+    (event, input: unknown): ComputerUseSnapshotResult => {
+      if (!computerUse.canUseWindow(operatorWindow(event))) return foreignOperator
       const parsed = computerUseSettingsPatchSchema.safeParse(input)
       if (!parsed.success) {
         return {
@@ -5673,7 +5690,9 @@ function registerIpcHandlers(
   )
   handle(
     IPC_CHANNELS.computerUseStart,
-    (_event, input: unknown): Promise<ComputerUseSnapshotResult> => {
+    (event, input: unknown): Promise<ComputerUseSnapshotResult> => {
+      const windowId = operatorWindow(event)
+      if (!windowId || !computerUse.canUseWindow(windowId)) return Promise.resolve(foreignOperator)
       const parsed = computerUseTaskSchema.safeParse(input)
       if (!parsed.success) {
         return Promise.resolve({
@@ -5682,6 +5701,7 @@ function registerIpcHandlers(
         })
       }
       return computerUse.start(parsed.data, {
+        windowId,
         ...(parsed.data.maxDurationMs === undefined ? {} : { maxDurationMs: parsed.data.maxDurationMs }),
         ...(parsed.data.maxSteps === undefined ? {} : { maxSteps: parsed.data.maxSteps })
       }).then((result) => computerUseSnapshotResultSchema.parse(result))
@@ -5689,7 +5709,9 @@ function registerIpcHandlers(
   )
   handle(
     IPC_CHANNELS.computerUseControl,
-    (_event, input: unknown): ComputerUseSnapshotResult => {
+    (event, input: unknown): ComputerUseSnapshotResult => {
+      const windowId = operatorWindow(event)
+      if (!windowId || !computerUse.canUseWindow(windowId)) return foreignOperator
       const parsed = computerUseControlSchema.safeParse(input)
       if (!parsed.success) {
         return {
@@ -5697,12 +5719,15 @@ function registerIpcHandlers(
           error: { code: 'E-CU-INVALID', message: 'The Computer Use control request is invalid.' }
         }
       }
-      return computerUseSnapshotResultSchema.parse(computerUse.control(parsed.data))
+      return computerUseSnapshotResultSchema.parse(computerUse.control(parsed.data, windowId))
     }
   )
-  handle(IPC_CHANNELS.computerUseGetView, () => computerUseViewResultSchema.parse(computerUse.view()))
-  handle(IPC_CHANNELS.computerUsePreview, async () => computerUseViewResultSchema.parse(await computerUse.previewScreen()))
-  handle(IPC_CHANNELS.computerUseGuide, (_event, input: unknown) => computerUseGuideResultSchema.parse(computerUse.guide(input)))
+  handle(IPC_CHANNELS.computerUseGetView, (event) => computerUse.canUseWindow(operatorWindow(event))
+    ? computerUseViewResultSchema.parse(computerUse.view()) : foreignOperator)
+  handle(IPC_CHANNELS.computerUsePreview, async (event) => computerUse.canUseWindow(operatorWindow(event))
+    ? computerUseViewResultSchema.parse(await computerUse.previewScreen()) : foreignOperator)
+  handle(IPC_CHANNELS.computerUseGuide, (event, input: unknown) => computerUse.canUseWindow(operatorWindow(event))
+    ? computerUseGuideResultSchema.parse(computerUse.guide(input)) : foreignOperator)
 
   /**
    * What the engine can reach, what is locked, and what it has learned.
@@ -8835,6 +8860,7 @@ function registerIpcHandlers(
         get workspace() { return currentWorkspace },
         setWorkspace: (next) => {
           if ((next?.path ?? null) === (currentWorkspace?.path ?? null)) return
+          computerUse.endLiveForWindow(id)
           approvals.cancelOwner(id)
           projectSetup.cancelOwner(id)
           closeCodeBrowser(id)
@@ -8895,8 +8921,12 @@ function registerIpcHandlers(
       state.services = createServices(state)
       managedWindows.set(id, state)
       managedByWebContents.set(window.webContents.id, state)
-      window.webContents.on('render-process-gone', () => approvals.cancelOwner(id))
+      window.webContents.on('render-process-gone', () => {
+        computerUse.endLiveForWindow(id)
+        approvals.cancelOwner(id)
+      })
       window.webContents.on('did-start-navigation', (_event, _url, _inPlace, isMainFrame) => {
+        if (isMainFrame && !_inPlace) computerUse.endLiveForWindow(id)
         if (isMainFrame) approvals.cancelOwner(id)
       })
       window.on('focus', () => {
@@ -8907,6 +8937,7 @@ function registerIpcHandlers(
       return state
     },
     detach: (id) => {
+      computerUse.endLiveForWindow(id)
       approvals.cancelOwner(id)
       projectSetup.cancelOwner(id)
       const state = managedWindows.get(id)
@@ -9414,7 +9445,17 @@ async function createMainWindow(options: CreateWindowOptions = {}): Promise<Brow
     if ('url' in renderer) {
       await mainWindow.loadURL(options.openEditor ? renderer.url.split('#')[0] + '#editor' : renderer.url)
     } else {
-      await mainWindow.loadFile(renderer.file, options.openEditor ? { hash: 'editor' } : {})
+      const load = () => mainWindow.loadFile(renderer.file, options.openEditor ? { hash: 'editor' } : {})
+      if (app.isPackaged) {
+        await loadPackagedRenderer(
+          load,
+          () => !state.allowClose && !recoveryMode && rendererCrashes.length === 0 &&
+            !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed(),
+          (attempt) => logStartup('warn', 'renderer_navigation_retry', { attempt })
+        )
+      } else {
+        await load()
+      }
     }
   } catch (error) {
     logStartup('error', 'renderer_navigation_failed', {}, error)
@@ -9829,9 +9870,16 @@ if (!hasSingleInstanceLock) {
         await assertSafeUrl(url)
       }
     })
-    const sendComputerUseEvent = (event: ComputerUseEvent): void => {
+    const sendComputerUseEvent = (event: ComputerUseEvent, ownerWindowId?: string): void => {
       const validated = computerUseEventSchema.safeParse(event)
       if (!validated.success) return
+      if (ownerWindowId) {
+        const owner = managedWindows.get(ownerWindowId)
+        if (!owner || owner.window.isDestroyed() || owner.window.webContents.isDestroyed()) return
+        if (event.type === 'focus_live') activeWorkspaceRuntime?.focus(ownerWindowId)
+        owner.window.webContents.send(IPC_CHANNELS.computerUseEvent, validated.data)
+        return
+      }
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send(IPC_CHANNELS.computerUseEvent, validated.data)
       }
@@ -10324,6 +10372,7 @@ if (!hasSingleInstanceLock) {
       }
       return outcome
     }
+    logStartup('info', 'auth_restore_started')
     await auth.restore()
     logStartup('info', 'auth_restored')
     const profile = new ProfileService(database, () => auth.currentUserId())
@@ -10461,13 +10510,21 @@ if (!hasSingleInstanceLock) {
     const expectedRenderer = rendererDocumentUrl(rendererLocation({
       isPackaged: app.isPackaged, directory: currentDirectory, environment: process.env
     }))
+    // Never leave the desktop operator armed across a Windows lock or sleep.
+    const stopOnLock = (): void => { void computerUse.stop('Windows locked or suspended.') }
+    powerMonitor.on('lock-screen', stopOnLock)
+    powerMonitor.on('suspend', stopOnLock)
+    app.once('will-quit',()=>{
+      powerMonitor.off('lock-screen',stopOnLock)
+      powerMonitor.off('suspend',stopOnLock)
+    })
     const microphoneConsents = new Set<number>()
     const microphonePrompts = new Set<number>()
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
       const state = activeWorkspaceRuntime?.fromSender(webContents)
       const mediaTypes = 'mediaTypes' in details ? details.mediaTypes ?? [] : []
       const eligible = (): boolean => canRequestMicrophone(
-        webContents, state !== undefined && activeWorkspaceRuntime?.fromSender(webContents) === state,
+        webContents, state !== undefined && !webContents.isDestroyed() && webContents.isFocused() && activeWorkspaceRuntime?.fromSender(webContents) === state,
         expectedRenderer, permission, details, mediaTypes
       )
       if (!eligible() || state === undefined || microphonePrompts.has(webContents.id)) {
@@ -10717,6 +10774,7 @@ if (!hasSingleInstanceLock) {
     // OPENASSIST_BUNDLED_DIR seam (the E2E path that exercises the real artifact).
     const bundledOverride = process.env.OPENASSIST_BUNDLED_DIR ?? null
     if (app.isPackaged || bundledOverride !== null) {
+      logStartup('info', 'bundled_runtime_hydration_started')
       void provisioning
         .hydrateBundledRuntimes(bundledSetupDirectory(), new AbortController().signal)
         .then((jobs) => {

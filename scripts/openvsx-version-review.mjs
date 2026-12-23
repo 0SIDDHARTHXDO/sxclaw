@@ -1,5 +1,5 @@
 // Inspect alternatives without installing packages or automatically downgrading users.
-// Usage: node scripts/openvsx-version-review.mjs <qualification-output-dir>
+// Usage: node scripts/openvsx-version-review.mjs <qualification-output-dir> [same-run-prefetch-dir]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -11,6 +11,18 @@ const path = join(dir, 'version-review.json')
 const saved = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null
 const reviews = saved?.snapshot === summary.firstPageAt && saved?.host === summary.version ? saved.reviews : {}
 const candidates = results.filter(row => row.status !== 'metadata-match')
+// A large snapshot may still be paging while we query version histories.
+// Reuse only recent responses for the exact same ID, target, API and exclusions.
+const excluded = builds => [...new Set(builds.map(b=>b.version))].sort()
+if (process.argv[3]) {
+  const prefetched = JSON.parse(readFileSync(join(process.argv[3],'version-review.json'),'utf8'))
+  if (prefetched.host !== summary.version || prefetched.target !== summary.target) throw Error('Unexpected prefetch host')
+  for (const {id,builds} of candidates) {
+    const r = prefetched.reviews[id]
+    if (r && !r.error && Date.parse(r.at) >= Date.parse(summary.firstPageAt) &&
+      JSON.stringify(r.excluded) === JSON.stringify(excluded(builds))) reviews[id] = r
+  }
+}
 const pending = candidates.filter(row => {
   const saved = reviews[row.id]
   return !saved || saved.error || row.builds.some(build => build.version === saved.candidate?.version)
@@ -32,7 +44,7 @@ async function review(id, builds) {
     p.downloadable !== false && p.files?.download && p.files.sha256 &&
     p.engines?.vscode?.trim() && satisfies(summary.version, p.engines.vscode)
   ).sort((a,b) => rcompare(a.version, b.version))[0]
-  return { checked:versions.length, totalSize, candidate: found ? {
+  return { at:new Date().toISOString(), excluded:excluded(builds), checked:versions.length, totalSize, candidate: found ? {
     version:found.version, engine:found.engines.vscode, platform:found.targetPlatform ?? 'universal'
   } : null }
 }
@@ -46,16 +58,20 @@ async function worker() {
         else await wait(attempt * 2000)
       }
     }
-    writeFileSync(path, JSON.stringify({
-      snapshot:summary.firstPageAt, host:summary.version,
-      scope:'First 40 returned builds per flagged ID, excluding already indexed versions from suggestions. API/platform hints only. Check security, dependencies and API behavior before using older versions.',
-      reviews
-    }, null, 2) + '\n')
+    persist()
     if (Object.keys(reviews).length % 25 === 0) console.log('Reviewed', Object.keys(reviews).length)
     await wait(300)
   }
 }
-await Promise.all([worker(), worker()])
+function persist() {
+  writeFileSync(path, JSON.stringify({
+      snapshot:summary.firstPageAt, host:summary.version, target:summary.target,
+      scope:'First 40 returned builds per flagged ID, excluding already indexed versions from suggestions. API/platform hints only. Check security, dependencies and API behavior before using older versions.',
+      reviews
+    }, null, 2) + '\n')
+}
+await Promise.all([worker(), worker(), worker()])
+persist()
 const rows = Object.values(reviews)
 console.log({flags:candidates.length, reviewed:rows.length, candidates:rows.filter(r => r.candidate).length, errors:rows.filter(r => r.error).length})
 if (rows.some(r => r.error)) process.exitCode = 1

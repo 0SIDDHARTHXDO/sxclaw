@@ -14,7 +14,10 @@ export async function handleOperatorProbe(request:ProbeRequest,res:ServerRespons
     const probeContent = request.messages.at(-1)?.content
     if (Array.isArray(probeContent) && probeContent.some((part)=>part.type === 'image_url') && !request.tools) {
       const { PNG } = await import('pngjs')
-      const pixels = PNG.sync.read(Buffer.from(probeContent.find((part)=>part.type==='image_url')!.image_url.url.split(',')[1],'base64'))
+      const source = probeContent.find((part) => part.type === 'image_url')?.image_url?.url
+      const payload = source?.split(',')[1]
+      if (!payload) throw Error('The operator probe did not provide a base64 image.')
+      const pixels = PNG.sync.read(Buffer.from(payload, 'base64'))
       const glyphs = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111']
       let answer=''
       for(let digit=0;digit<4;digit++) {

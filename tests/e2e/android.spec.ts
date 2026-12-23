@@ -106,7 +106,14 @@ const makeAndroidProject = async (): Promise<string> => {
 test('Android panel parses the real project, lists variants, and refuses a build without a wrapper', async () => {
   test.setTimeout(240_000)
   const workspace = await makeAndroidProject()
-  const running = await launchApp({ env: { OPENASSIST_E2E_WORKSPACE: workspace } })
+  // Keep a real, empty AVD registry even on development PCs with existing Pixels.
+  const avdHome = join(workspace, '.test-android', 'avd')
+  await mkdir(avdHome, { recursive: true })
+  const running = await launchApp({ env: {
+    OPENASSIST_E2E_WORKSPACE: workspace,
+    ANDROID_USER_HOME: join(workspace, '.test-android'),
+    ANDROID_AVD_HOME: avdHome
+  } })
   const { page } = running
   try {
     await enterApp(page)
@@ -128,7 +135,7 @@ test('Android panel parses the real project, lists variants, and refuses a build
     await expect(page.locator('.code-android')).toContainText('real AVD registrations')
 
     // The fixture's Gradle DSL was parsed: project, module, applicationId, variants.
-    const projectSelect = page.getByLabel(/^Project/u)
+    const projectSelect = page.locator('.code-android').getByLabel(/^Project/u)
     await expect(projectSelect).toContainText('androidapp')
     const moduleSelect = page.getByLabel(/^Module/u)
     await expect(moduleSelect).toHaveAttribute('data-value', 'app')
@@ -363,13 +370,14 @@ test('Flutter acceptance on the managed emulator: run, hot reload, hot restart, 
   }
 })
 
-for (const scenario of ['bundle', 'repair'] as const) {
+for (const scenario of ['bundle', 'repair', 'apk'] as const) {
   test(scenario === 'bundle'
     ? 'Warehouse selects a flavor and shows a verified bundle without APK install controls'
+    : scenario === 'apk' ? 'Warehouse repackages a previously built APK without cleaning compiled classes'
     : 'Warehouse reviews missing Build Tools without installing packages', async ({}, info) => {
-    const sdk = scenario === 'bundle' ? process.env.ANDROID_HOME : process.env.SXCLAW_ANDROID_REPAIR_SDK
+    const sdk = scenario === 'repair' ? process.env.SXCLAW_ANDROID_REPAIR_SDK : process.env.ANDROID_HOME
     test.skip(process.env.SXCLAW_ANDROID_MATRIX !== '1' || !sdk, 'Requires the offline Warehouse Gradle cache and matching test SDK')
-    test.setTimeout(420_000)
+    test.setTimeout(scenario === 'apk' ? 780_000 : 420_000)
     const root = createAndroidWarehouse()
     const running = await launchApp({env:{OPENASSIST_E2E_WORKSPACE:root,ANDROID_HOME:sdk,ANDROID_SDK_ROOT:sdk}})
     const {page} = running
@@ -401,7 +409,64 @@ for (const scenario of ['bundle', 'repair'] as const) {
         await plan.screenshot({path:info.outputPath('sdk-review.png')})
         return
       }
-      await expect(build).toBeEnabled({timeout:10_000})
+      // A variant switch queues a fresh prerequisite check. The previous
+      // status may still be on screen during the debounce interval.
+      try {
+        await expect(readiness).toHaveAttribute('data-ready', 'true', { timeout: 90_000 })
+        await expect(build).toBeEnabled({ timeout: 10_000 })
+      } catch (error) {
+        console.error('Warehouse build readiness:', await readiness.textContent({ timeout: 2000 }).catch(() => 'missing'))
+        throw error
+      }
+      if (scenario === 'apk') {
+        const variant = panel.locator('button.code-android-primary').and(panel.getByRole('button', {name:'Build variant',exact:true}))
+        const apk = panel.locator('.code-android-apk')
+        const state = panel.locator('.code-android-build').filter({hasText:'Task run:'})
+        const stale = panel.getByText('Source or configuration changed.', {exact:false})
+        const run = async (button: typeof variant) => {
+          const previous = await state.textContent({timeout:200}).catch(() => '')
+          const start = performance.now()
+          await button.click()
+          await expect.poll(async () => {
+            if (await stale.isVisible()) return 'source invalidated'
+            const body = await state.textContent({timeout:300}).catch(()=>'')
+            return body && body !== previous && /· (passed|failed|stopped)/.test(body) ? 'finished' : 'waiting'
+          }, { timeout:240_000, intervals:[500] }).not.toBe('waiting').catch(async error => {
+            console.log('Warehouse build status', (await panel.innerText()).slice(0, 2100))
+            throw error
+          })
+          await expect(stale).toHaveCount(0)
+          console.log('Android build', Math.round(performance.now()-start), (await state.innerText()).slice(0,400))
+          await expect(state).toContainText('passed')
+        }
+        await run(variant)
+        await expect(apk).toContainText('.apk')
+        const { stat } = await import('node:fs/promises')
+        const compiled = join(root, 'app/build/tmp/kotlin-classes/proEastDebug/org/sxclaw/warehouse/MainActivity.class')
+        const mtime = (await stat(compiled)).mtimeMs
+        // Simulate the diagnostic left by a recovered Kotlin compiler worker.
+        // The Android result must stay usable. A real source edit below must
+        // still disable installation of the old build.
+        const errors = join(root, '.kotlin', 'errors')
+        await mkdir(errors, {recursive:true})
+        await writeFile(join(errors, 'errors-1798021574924.log'), 'Recovered Kotlin daemon')
+        await expect(apk).toBeVisible()
+        await run(variant)
+        await expect(apk).toHaveCount(0)
+        await run(panel.getByRole('button',{name:'Repackage APK',exact:true}))
+        await expect(apk).toContainText('.apk')
+        await expect(state).toContainText(':app:packageProEastDebug --rerun')
+        expect((await stat(compiled)).mtimeMs).toBe(mtime)
+        await apk.screenshot({path: info.outputPath('warehouse-apk.png')})
+        const packageFile = join(root, 'app/build/outputs/apk/proEast/debug/app-pro-east-debug.apk')
+        const digest = createHash('sha256').update(readFileSync(packageFile)).digest('hex')
+        console.log('Warehouse verified output', digest)
+        await info.attach('warehouse.apk', { path: packageFile, contentType: 'application/vnd.android.package-archive' })
+        await writeFile(join(root,'gradle.properties'), '\n# Configuration changed\n', {flag:'a'})
+        await expect(stale).toBeVisible()
+        await expect(apk).toHaveCount(0)
+        return
+      }
       const unexpected: string[] = []
       page.on('console', m => {
         if (m.text().startsWith('Workspace invalidation:') && unexpected.length < 10) {

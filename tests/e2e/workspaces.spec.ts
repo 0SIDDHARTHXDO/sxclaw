@@ -82,7 +82,7 @@ test('IDE, Agent and Computer are distinct workspaces and nothing was lost', asy
     await page.getByRole('button', { name: 'Computer', exact: true }).click()
     await expect(page.locator('.computer-workspace')).toBeVisible()
     await expect(page.locator('.app-shell')).toContainText('Engine online')
-    await page.getByRole('button', { name: /^AI Agent$/ }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: /^Chat$/ }).click()
     await expect(page.locator('.agent-rail')).toBeVisible()
   } finally {
     await closeApp(running)
@@ -134,7 +134,7 @@ test('the layout stays coherent at the minimum window size', async () => {
     await expect(page.locator('.computer-workspace')).toBeVisible()
     await page.getByRole('button', { name: 'Code', exact: true }).click()
     await expect(page.locator('#stage-main.code-root')).toBeVisible()
-    await page.getByRole('button', { name: /^AI Agent$/ }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: /^Chat$/ }).click()
     await expect(page.locator('.agent-rail')).toBeVisible()
   } finally {
     await closeApp(running)

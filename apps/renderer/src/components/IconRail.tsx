@@ -2,7 +2,7 @@ import { BrandMark } from './BrandMark'
 import { ReleaseUpdateButton } from './ReleaseUpdateButton'
 import { createPortal } from 'react-dom'
 import type { AppInfo, AppSettings, AuthStatus } from '@openassist/shared-contracts'
-import { Bot, Cpu, Loader2, LogOut, MessageSquareText, Moon, PanelLeft, PanelLeftClose, SquareCode, Sun, X } from 'lucide-react'
+import { Bot, MonitorPlay, Cpu, Loader2, LogOut, MessageSquareText, Moon, PanelLeft, PanelLeftClose, SquareCode, Sun, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { en } from '../locales/en'
 import { useShellStore, type PrimarySection } from '../store'
@@ -14,6 +14,7 @@ type RailItem = { id: PrimarySection; labelKey: keyof typeof en; icon: typeof Me
 
 const items: RailItem[] = [
   { id: 'agent', labelKey: 'statusSectionAgent', icon: MessageSquareText },
+  { id: 'operator', labelKey: 'statusSectionOperator', icon: MonitorPlay },
   { id: 'computer', labelKey: 'statusSectionComputer', icon: Cpu },
   { id: 'code', labelKey: 'statusSectionCode', icon: SquareCode }
 ]
@@ -29,7 +30,7 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
   const language = useShellStore((state) => state.language)
   const toggleTheme = useShellStore((state) => state.toggleTheme)
   const toggleLanguage = useShellStore((state) => state.toggleLanguage)
-  const navigatorCollapsed = useShellStore((state) => state.navigatorCollapsed)
+  const navigatorCollapsed = useShellStore((state) => state.primarySection === 'operator' ? state.operatorSettingsCollapsed : state.navigatorCollapsed)
   const toggleNavigator = useShellStore((state) => state.toggleNavigator)
   const openPanel = useShellStore((state) => state.openPanel)
   // A background Agent turn is running (§496) — chat.onEvent turns tracked at the
@@ -38,6 +39,20 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
   // toast gate). The dot uses the Agent hue, which P8 (§205) defines as exactly
   // "agent-active", so it's the correct — not decorative — colour.
   const agentRunning = useActivity((state) => state.activeTurnIds.length > 0)
+  const [operatorRunning, setOperatorRunning] = useState(false)
+  useEffect(() => {
+    let stale = false
+    const off = window.desktopApi.computerUse.onEvent(event => {
+      if (event.type === 'status') {
+        stale = true
+        setOperatorRunning(Boolean(event.snapshot.sessionId || event.snapshot.liveMode))
+      }
+    })
+    void window.desktopApi.computerUse.getStatus().then(reply => {
+      if (!stale && reply.ok) setOperatorRunning(Boolean(reply.data.sessionId || reply.data.liveMode))
+    }).catch(() => undefined)
+    return () => { stale = true; off() }
+  }, [])
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -111,10 +126,9 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
         {items.map((item) => {
           const Icon = item.icon
           const label = text[item.labelKey]
-          // The background-activity dot lights on Agent only, and only from
-          // another section (see agentRunning note). Its meaning is folded into
-          // the button's accessible name so it isn't a colour-only signal.
-          const showActivity = item.id === 'agent' && agentRunning && section !== 'agent'
+          // Announce activity in another workspace without relying on colour.
+          const showActivity = section !== item.id && ((item.id === 'agent' && agentRunning) ||
+            (item.id === 'operator' && operatorRunning))
           const buttonLabel = showActivity ? `${label} · ${text.railTaskRunning}` : label
           return (
             <button

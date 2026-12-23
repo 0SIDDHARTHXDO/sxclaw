@@ -1,5 +1,4 @@
 import { copyText } from '../copy-text'
-import { ComputerChatTask } from './ComputerChatTask'
 import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
 import { NativeSelect } from '../primitives/Select'
@@ -24,8 +23,6 @@ import {
   Image as ImageIcon,
   LockKeyhole,
   Mic,
-  Monitor,
-  SlidersHorizontal,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -47,7 +44,7 @@ import { useShellStore } from '../store'
 import { useCodeStore } from '../code/code-store'
 import { useCommandMenu } from './command-menu-store'
 import { useDropdownPresence } from '../primitives/menuPopover'
-import { useChat, type ChatLabels } from '../useChat'
+import { useChat, type ChatController, type ChatLabels } from '../useChat'
 import { useVoice, type VoiceLabels } from '../useVoice'
 import { AgentRail } from './AgentRail'
 import { ArchivedChatsDialog } from './ArchivedChatsDialog'
@@ -327,6 +324,92 @@ const formatUsage = (template: string, inputTokens: number, outputTokens: number
     .replace('{in}', inputTokens.toLocaleString('en-US'))
     .replace('{out}', outputTokens.toLocaleString('en-US'))
 
+// A session owns its scroll state. Only a fresh turn or an explicit return to
+// the bottom resumes following once the reader has scrolled away.
+function ChatTranscript({ chat, text, children }: ChatPaneProps & {
+  chat: ChatController
+  children: ReactNode
+}): React.JSX.Element {
+  const viewport = useRef<HTMLElement | null>(null)
+  const content = useRef<HTMLDivElement | null>(null)
+  const [following, setFollowing] = useState(true)
+  const previousTop = useRef(0)
+  const historyAnchor = useRef<{ row: HTMLElement; top: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (chat.running) setFollowing(true)
+  }, [chat.running])
+
+  useLayoutEffect(() => {
+    const node = viewport.current
+    if (!following || node === null || content.current === null) return
+    const pin = (): void => {
+      node.scrollTop = node.scrollHeight
+      previousTop.current = node.scrollTop
+    }
+    pin()
+    // Measure actual layout changes, including wrapped lines, late rendering,
+    // composer growth and window resizes. Most text deltas need no scroll.
+    const observer = new ResizeObserver(() => {
+      // A user scroll may already be visible before its scroll event arrives.
+      if (node.scrollTop < previousTop.current && node.scrollHeight - node.clientHeight - node.scrollTop > 1) return
+      pin()
+    })
+    observer.observe(node)
+    observer.observe(content.current)
+    return () => observer.disconnect()
+  }, [following])
+
+  // Anchor the first existing row, so concurrent growth at the end of a
+  // streaming reply doesn't count toward the height of a prepended page.
+  useLayoutEffect(() => {
+    const anchor = historyAnchor.current
+    const node = viewport.current
+    if (anchor === null || node === null || chat.messagesLoading) return
+    historyAnchor.current = null
+    if (!following && node.contains(anchor.row)) node.scrollTop += anchor.row.offsetTop - anchor.top
+  }, [chat.messagesLoading, chat.messages[0]?.id, following])
+
+  return (
+    <div className="transcript-frame">
+      <section
+        className="transcript"
+        ref={viewport}
+        aria-label={text.conversations}
+        tabIndex={0}
+        data-running={chat.running}
+        onScroll={({ currentTarget: node }) => {
+          // Ignore our own delayed scroll events, even if a later delta has
+          // already changed the scroll height. Allow for fractional zoom.
+          if (node.scrollTop === previousTop.current) return
+          previousTop.current = node.scrollTop
+          setFollowing(node.scrollHeight - node.clientHeight - node.scrollTop <= 1)
+        }}
+      >
+        <div className="transcript-inner" ref={content}>
+          {chat.messagesHasMore && <button disabled={chat.messagesLoading} onClick={() => {
+            const row = content.current?.querySelector<HTMLElement>('.spine-row')
+            if (row) historyAnchor.current = { row, top: row.offsetTop }
+            setFollowing(false)
+            void chat.loadMoreMessages()
+          }}>{chat.messagesLoading ? text.historyLoading : 'Load older messages'}</button>}
+          {children}
+        </div>
+      </section>
+      {chat.running ? (
+        <button className="follow-toggle" data-active={following} aria-pressed={following}
+          onClick={() => setFollowing(!following)}>
+          <ArrowDown size={13} /> {following ? text.following : text.follow}
+        </button>
+      ) : !following && (
+        <button className="jump-latest" onClick={() => setFollowing(true)}>
+          <ArrowDown size={14} /> {text.jumpToLatest}
+        </button>
+      )}
+    </div>
+  )
+}
+
 
 export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   const toggleLanguage = useShellStore((state) => state.toggleLanguage)
@@ -363,8 +446,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   }
   const voice = useVoice(voiceLabels)
   const [draft, setDraft] = useState('')
-  const paneRef = useRef<HTMLElement | null>(null)
-  const composerWrapRef = useRef<HTMLDivElement | null>(null)
   const [draftOrigin, setDraftOrigin] = useState<PromptOrigin | undefined>(undefined)
   const [sessionMenuOpen, setSessionMenuOpen] = useState(false)
   const [overflowOpen, setOverflowOpen] = useState(false)
@@ -400,17 +481,8 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   // "Attachment failed" row asks for the reason to be shown. Dismissable; cleared
   // on the next clean add and on submit so it never lingers stale.
   const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null)
-  const [stickToBottom, setStickToBottom] = useState(true)
   const [skills, setSkills] = useState<readonly Skill[]>([])
   const [skillIndex, setSkillIndex] = useState(0)
-  // First-open status line (PRD §79): the computer-access half. Defaults to the
-  // honest off state (computer use ships disabled) and is corrected from the real
-  // snapshot below; the model half is derived from chat.usableProviders.
-  const [computerAccessOff, setComputerAccessOff] = useState(true)
-  const computerCommand = useRef<{ send: () => void } | null>(null)
-  const [computerSelected, setComputerSelected] = useState(false)
-  useEffect(() => { setComputerSelected(false); setComputerFlowOpen(false) }, [chat.activeSessionId])
-  const [computerFlowOpen, setComputerFlowOpen] = useState(false)
   // §751 offline composer banner: a local-first app keeps working offline (local
   // models still run), but cloud providers become unreachable — so the composer
   // states the situation right where work is submitted, distinct from the ambient
@@ -425,7 +497,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   const [historyCursor, setHistoryCursor] = useState<number | null>(null)
   const draftBackupRef = useRef('')
   const searchTimerRef = useRef<number | undefined>(undefined)
-  const transcriptRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -442,33 +513,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
   const selectedProvider = chat.usableProviders.find(
     (provider) => provider.id === chat.selectedProviderId
   )
-  const canSend = (draft.trim().length > 0 || attachments.length > 0 || references.length > 0) && (computerSelected || selectedProvider !== undefined) && !chat.running
-  const groupedProviders = useMemo(() => {
-    const groups = new Map<string, typeof chat.usableProviders>()
-    for (const provider of chat.usableProviders) {
-      const label = provider.label.includes('·') ? provider.label.split('·')[0]?.trim() ?? provider.label : provider.label
-      const current = groups.get(label) ?? []
-      groups.set(label, [...current, provider])
-    }
-    return [...groups.entries()]
-  }, [chat.usableProviders])
-
-  useEffect(() => {
-    const transcript = transcriptRef.current
-    if (transcript !== null && stickToBottom) transcript.scrollTop = transcript.scrollHeight
-  }, [chat.messages, stickToBottom])
-
-  // Keep the first-open status line's computer-access half truthful: read the
-  // live snapshot once, then follow status events. 'disabled' is the off state
-  // (mirrors HomeSettingsPanels); any other state means access is on.
-  useEffect(() => {
-    void window.desktopApi.computerUse.getStatus().then((result) => {
-      if (result.ok) setComputerAccessOff(result.data.state === 'disabled')
-    })
-    return window.desktopApi.computerUse.onEvent((event) => {
-      if (event.type === 'status') setComputerAccessOff(event.snapshot.state === 'disabled')
-    })
-  }, [])
+  const canSend = (draft.trim().length > 0 || attachments.length > 0 || references.length > 0) && selectedProvider !== undefined && !chat.running
 
   // §751: follow the browser's real connectivity transitions. The events fire only
   // on a genuine online↔offline change, so no polling is needed; navigator.onLine
@@ -616,10 +661,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
 
   const submit = (): void => {
     if (!canSend) return
-    if (computerSelected) {
-      computerCommand.current?.send()
-      return
-    }
     const content = draft
     const origin = draftOrigin
     const pendingAttachments = attachments
@@ -701,30 +742,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
         ? text.responseFailed
         : ''
 
-  // Composer growth reduces the transcript's layout space. Follow the last message
-  // only for a reader who was already following, preserving deliberate scrollback.
-  useEffect(() => {
-    const composer = composerWrapRef.current
-    const pane = paneRef.current
-    if (composer === null || pane === null) return
-    let frame = 0
-    const apply = (): void => {
-      if (frame !== 0) cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const transcript = transcriptRef.current
-        if (stickToBottom && transcript !== null) transcript.scrollTop = transcript.scrollHeight
-      })
-    }
-    apply()
-    if (typeof ResizeObserver !== 'function') return () => { if (frame !== 0) cancelAnimationFrame(frame) }
-    const observer = new ResizeObserver(apply)
-    observer.observe(composer)
-    return () => {
-      if (frame !== 0) cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
-  }, [chat.messages.length, chat.running, stickToBottom])
-
   return (
     <div className="agent-workspace">
       {/* The conversation list is part of THIS workspace: it reads the same
@@ -733,7 +750,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
         onRename={chat.renameSession} onArchive={chat.archiveSession} onDelete={chat.deleteSession}
         onLoadMore={chat.loadMoreSessions} hasMore={chat.sessionsHasMore} isLoading={chat.sessionsLoading}
         searchQuery={chat.sessionsQuery} onSearchChange={chat.setSessionsQuery} />
-      <main ref={paneRef} className="chat-pane" id="stage-main" tabIndex={-1} data-agent-active={chat.running}>
+      <main className="chat-pane" id="stage-main" tabIndex={-1} data-agent-active={chat.running}>
         <ActivityAtmosphere active={chat.running} family="message" />
       <p className="visually-hidden" role="status" aria-live="polite">{agentAnnouncement}</p>
       <p className="visually-hidden" role="status" aria-live="polite">{copiedId !== null ? text.copied : ''}</p>
@@ -941,35 +958,12 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
               )
             })}
           </div>
-          {/* First-open status line (PRD §79: "Model ready · Computer access
-              off."). Both halves reflect real state — the model half from the
-              usable-provider list, the computer half from the live snapshot — so
-              this never advertises readiness the app doesn't have (RULE B). */}
           <p className="empty-status">
             {chat.usableProviders.length > 0 ? text.emptyStatusModelReady : text.emptyStatusModelSetup}
-            {' · '}
-            {computerAccessOff ? text.emptyStatusComputerOff : text.emptyStatusComputerOn}
           </p>
         </section>
       ) : (
-        <section
-          className="transcript"
-          ref={transcriptRef}
-          onScroll={(event) => {
-            const node = event.currentTarget
-            setStickToBottom(node.scrollHeight - node.scrollTop - node.clientHeight < 48)
-          }}
-        >
-          <div className="transcript-inner">
-            {chat.messagesHasMore && <button disabled={chat.messagesLoading} onClick={() => {
-              const node = transcriptRef.current
-              const height = node?.scrollHeight ?? 0
-              const top = node?.scrollTop ?? 0
-              setStickToBottom(false)
-              void chat.loadMoreMessages().then(() => requestAnimationFrame(() => {
-                if (node !== null && node === transcriptRef.current) node.scrollTop = top + node.scrollHeight - height
-              }))
-            }}>{chat.messagesLoading ? text.historyLoading : 'Load older messages'}</button>}
+        <ChatTranscript key={chat.activeSessionId} text={text} chat={chat}>
             {chat.messages.map((message, index) => {
               const previous = chat.messages[index - 1]
               const showDay = previous === undefined || !sameDay(previous.createdAt, message.createdAt)
@@ -1165,41 +1159,14 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                 </Fragment>
               )
             })}
-          </div>
-          {chat.running ? (
-            <button
-              className="follow-toggle"
-              data-active={stickToBottom}
-              aria-pressed={stickToBottom}
-              onClick={() => {
-                if (stickToBottom) { setStickToBottom(false); return }
-                const node = transcriptRef.current
-                if (node !== null) node.scrollTop = node.scrollHeight
-                setStickToBottom(true)
-              }}
-            >
-              <ArrowDown size={13} /> {stickToBottom ? text.following : text.follow}
-            </button>
-          ) : (!stickToBottom && (
-            <button className="jump-latest" onClick={() => {
-              const node = transcriptRef.current
-              if (node !== null) node.scrollTop = node.scrollHeight
-              setStickToBottom(true)
-            }}>
-              <ArrowDown size={14} /> {text.jumpToLatest}
-            </button>
-          ))}
-        </section>
+        </ChatTranscript>
       )}
 
       {/* rc43: the composer is a FLEX SIBLING of the transcript, not a child of the
            scrolling container — during streaming the transcript auto-follows and a
            composer anchored inside it physically moved, so the Stop click missed
            (reported: reply completes after pressing Stop). */}
-      <div className="composer-wrap" ref={composerWrapRef}>
-        {computerSelected && <ComputerChatTask open={computerFlowOpen} commandRef={computerCommand} hasFiles={Boolean(attachments.length || references.length)} onDraft={setDraft} draft={attachments.length || references.length ? '' : draft}
-          models={chat.usableProviders} modelRef={chat.selectedProviderId} onModelChange={id => chat.selectProvider(id)} readOnly={chat.permissionMode === 'read-only'}
-          onStarted={sent => setDraft(current => current === sent ? '' : current)} onClose={() => setComputerFlowOpen(false)} />}
+      <div className="composer-wrap">
         <div className="composer-context">
         {offline && (
           <div className="composer-offline" role="status">
@@ -1512,10 +1479,10 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                 </button>
               ) : (
                 <ModelMenu
-                  groups={groupedProviders}
+                  models={chat.usableProviders}
                   selectedId={chat.selectedProviderId}
                   onSelect={(id) => chat.selectProvider(id)}
-                  labels={{ select: text.modelSelect }}
+                  label={text.modelSelect}
                 />
               )}
             </div>
@@ -1550,12 +1517,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
               </button>
             )}
             <div className="composer-preferences">
-              <button type="button" className="computer-mode-button" aria-pressed={computerSelected}
-                onClick={() => {
-                  setComputerFlowOpen(false)
-                  setComputerSelected(selected => !selected)
-                }}><Monitor size={16} aria-hidden="true" />Computer Use</button>
-              {computerSelected ? <button type="button" className="computer-mode-button" aria-label="Operator settings" title="Operator settings" aria-expanded={computerFlowOpen} onClick={() => setComputerFlowOpen(value => !value)}><SlidersHorizontal size={16} /></button> : <>
               <label className="composer-chip mode-chip" title={text.chatModeLabel}>
                 <ShieldCheck size={14} aria-hidden />
                 <span className="sr-only">{text.chatModeLabel}</span>
@@ -1564,11 +1525,10 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                   value={CHAT_SECTION_PROFILES.includes(chat.profile as (typeof CHAT_SECTION_PROFILES)[number]) ? chat.profile : 'chat'}
                   onChange={(event) => {
                     const profile = event.target.value as ChatProfile
-                    setComputerFlowOpen(false)
                     chat.selectProfile(profile)
                   }}
                 >
-                  {/* Conversation, read-only planning and Computer Use: the code/debug
+                  {/* Conversation, web search and read-only planning: the code/debug
                       profiles are IDE surfaces (per the product split), and a stale
                       persisted code/debug selection reads as plain chat here. */}
                   {CHAT_SECTION_PROFILES.map((profile) => (
@@ -1590,7 +1550,6 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
                 </NativeSelect>
               </label>
               <ReasoningControl value={chat.reasoning} capabilities={selectedProvider?.reasoningCapabilities} onChange={chat.selectReasoning} disabled={chat.running} />
-              </>}
             </div>
           </div>
         </div>

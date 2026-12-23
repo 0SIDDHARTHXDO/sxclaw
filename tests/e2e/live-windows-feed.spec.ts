@@ -18,7 +18,10 @@ test('packaged Windows updater checks the real public feed and verifies the offe
   expect(['https://www.sxclawai.com','https://sxclawai.com']).toContain(new URL(feed.url).origin)
   const meta = parse(await feed.text(), {maxAliasCount:0})
   expect(meta.version).toBe(expected)
-  expect(meta.path).toBe('SXCLAW-Setup-' + expected + '-x64.exe')
+  // Older published testing builds explicitly identify unsigned installers.
+  // Require the exact reviewed filename for each channel.
+  const suffix = process.env.SXCLAW_QA_UNSIGNED_FEED === '1' ? '-unsigned' : ''
+  expect(meta.path).toBe('SXCLAW-Setup-' + expected + '-x64' + suffix + '.exe')
   expect(meta.files).toHaveLength(1)
   const asset = meta.files[0]
   expect(asset.url).toBe(meta.path)

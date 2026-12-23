@@ -9,23 +9,20 @@ import { RuntimeTools, useRuntimePackage, workspaceFamily } from './WorkspaceToo
  * is open the whole body is the landing surface — no half-empty IDE frame.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
 import { workspaceErrorToSx } from './codeErrorModel'
 import { CodeActivityBar } from './CodeActivityBar'
-import { CodeAndroidPanel } from './CodeAndroidPanel'
 import { ExtensionDock } from './ExtensionDock'
 import { CodeAIDock } from './CodeAIDock'
 import { useAgentStore } from './agent-store'
 import { WorkspaceTrustFlow } from './WorkspaceTrustFlow'
 import { CodeBottomPanel } from './CodeBottomPanel'
 import { CodeStatusBar } from './CodeStatusBar'
-import { CodeLanguagesPanel } from './CodeLanguagesPanel'
 import { CodeChangesView } from './CodeChangesView'
 import { CodeCommandPalette } from './CodeCommandPalette'
-import { CodeDebugPanel } from './CodeDebugPanel'
 import { CodeDesignerPanel } from './CodeDesignerPanel'
 import { CodeDesignerView } from './CodeDesignerView'
 import { CodeAIFloatingAction } from './CodeAIFloatingAction'
@@ -34,9 +31,7 @@ import { CodeEditorHost } from './CodeEditorHost'
 import { useEditorDraft } from './editor-draft'
 import { CodeExtensionViewHost } from './CodeExtensionViewHost'
 import { CodeExtensionPromptHost } from './CodeExtensionPromptHost'
-import { CodeExtensionsPanel } from './CodeExtensionsPanel'
 import { CodeExplorer } from './CodeExplorer'
-import { CodeGitPanel } from './CodeGitPanel'
 import { CodeLanding } from './CodeLanding'
 import { CodeNotifications } from './CodeNotifications'
 import { CodeSearchPanel } from './CodeSearchPanel'
@@ -60,10 +55,19 @@ import { useAIDockStore } from './ai-store'
 import { useAIActionStore } from './ai-action-store'
 import { clearExtensionAssetCache } from './extension-assets'
 import { refreshExtensionActivation } from './extension-activation'
+
 import { useMarketplaceStore } from './marketplace-store'
 import { useWindowStore } from './window-store'
 import { setCodeDirtyCount, setDesignerDirtyCount } from '../window-close-bridge'
 import { useMotionMode } from '../motion/useMotionMode'
+
+// Keep Explorer synchronous. Opening a tool loads just that panel, without
+// suspending the editor, terminal or agent conversation alongside it.
+const CodeAndroidPanel = lazy(() => import('./CodeAndroidPanel').then(m => ({ default: m.CodeAndroidPanel })))
+const CodeLanguagesPanel = lazy(() => import('./CodeLanguagesPanel').then(m => ({ default: m.CodeLanguagesPanel })))
+const CodeDebugPanel = lazy(() => import('./CodeDebugPanel').then(m => ({ default: m.CodeDebugPanel })))
+const CodeExtensionsPanel = lazy(() => import('./CodeExtensionsPanel').then(m => ({ default: m.CodeExtensionsPanel })))
+const CodeGitPanel = lazy(() => import('./CodeGitPanel').then(m => ({ default: m.CodeGitPanel })))
 
 type LocalizedText = Record<keyof typeof en, string>
 
@@ -355,25 +359,27 @@ export function CodeWorkspaceView({ text, setupBlocked = false }: { text: Locali
       style={{ width: sidebarWidth }}
       aria-label={runtimeName ?? activeExtensionContainer?.container.title ?? (effectiveSidebarTab === 'explorer' ? text.codeExplorer : effectiveSidebarTab === 'search' ? text.codeSearch : effectiveSidebarTab === 'debug' ? text.codeDebug : effectiveSidebarTab === 'android' ? text.codeAndroid : effectiveSidebarTab === 'extensions' ? text.codeExtensions : effectiveSidebarTab === 'languages' ? text.codeLanguages : effectiveSidebarTab === 'designer' ? text.codeDesigner : text.codeGit)}
     >
-      {runtimeName && runtimePackage ? <RuntimeTools key={workspace?.path + runtimePackage.id} pkg={runtimePackage}/> : effectiveSidebarTab === 'explorer' ? (
-        <CodeExplorer text={text} />
-      ) : effectiveSidebarTab === 'search' ? (
-        <CodeSearchPanel text={text} />
-      ) : effectiveSidebarTab === 'debug' ? (
-        <CodeDebugPanel text={text} />
-      ) : effectiveSidebarTab === 'android' ? (
-        <CodeAndroidPanel text={text} />
-      ) : effectiveSidebarTab === 'designer' ? (
-        <CodeDesignerPanel text={text} />
-      ) : effectiveSidebarTab === 'extensions' ? (
-        <CodeExtensionsPanel text={text} />
-      ) : effectiveSidebarTab === 'languages' ? (
-        <CodeLanguagesPanel text={text} />
-      ) : activeExtensionContainer !== null ? (
-        <CodeExtensionViewHost container={activeExtensionContainer} text={text} />
-      ) : (
-        <CodeGitPanel text={text} />
-      )}
+      <Suspense fallback={<p role="status" style={{ padding: 12, margin: 0 }}>{text.codeLoading}</p>}>
+        {runtimeName && runtimePackage ? <RuntimeTools key={workspace?.path + runtimePackage.id} pkg={runtimePackage}/> : effectiveSidebarTab === 'explorer' ? (
+          <CodeExplorer text={text} />
+        ) : effectiveSidebarTab === 'search' ? (
+          <CodeSearchPanel text={text} />
+        ) : effectiveSidebarTab === 'debug' ? (
+          <CodeDebugPanel text={text} />
+        ) : effectiveSidebarTab === 'android' ? (
+          <CodeAndroidPanel text={text} />
+        ) : effectiveSidebarTab === 'designer' ? (
+          <CodeDesignerPanel text={text} />
+        ) : effectiveSidebarTab === 'extensions' ? (
+          <CodeExtensionsPanel text={text} />
+        ) : effectiveSidebarTab === 'languages' ? (
+          <CodeLanguagesPanel text={text} />
+        ) : activeExtensionContainer !== null ? (
+          <CodeExtensionViewHost container={activeExtensionContainer} text={text} />
+        ) : (
+          <CodeGitPanel text={text} />
+        )}
+      </Suspense>
     </aside>
   )
   const sidebarDivider = (

@@ -298,9 +298,14 @@ export function CodeLanguagesPanel({ text }: { text: LocalizedText }): React.JSX
       </header>
 
       <p className="code-languages-note">{text.codeLanguagesIntro}</p>
-      <button type="button" className="code-text-button" disabled={workspace === null} onClick={() => window.dispatchEvent(new Event(OPEN_PROJECT_SETUP_EVENT))}>
-        <Wrench size={14} /> Project setup — review downloads and licences
-      </button>
+      <div className="code-readiness-actions">
+        <button type="button" className="code-text-button" disabled={workspace === null} onClick={() => window.dispatchEvent(new Event(OPEN_PROJECT_SETUP_EVENT))}>
+          <Wrench size={14} /> Project setup — review downloads and licences
+        </button>
+        <button type="button" className="code-text-button" onClick={openEnvironment}>
+          {text.codeReadinessOpenEnvironment}
+        </button>
+      </div>
 
       {error !== null && (
         <p className="code-languages-error" role="alert">{error}</p>
@@ -359,11 +364,8 @@ export function CodeLanguagesPanel({ text }: { text: LocalizedText }): React.JSX
                     {text.codeReadinessBlocks.replace('{features}', blocked.map((feature) => text[FEATURE_KEY[feature]]).join(' · '))}
                   </p>
                 )}
-                <div className="code-readiness-actions">
-                  <button type="button" className="code-text-button" onClick={openEnvironment}>
-                    {text.codeReadinessOpenEnvironment}
-                  </button>
-                  {setupTarget?.helpUrl !== null && setupTarget?.helpUrl !== undefined && (
+                {setupTarget?.helpUrl !== null && setupTarget?.helpUrl !== undefined && (
+                  <div className="code-readiness-actions">
                     <button
                       type="button"
                       className="code-text-button"
@@ -371,8 +373,8 @@ export function CodeLanguagesPanel({ text }: { text: LocalizedText }): React.JSX
                     >
                       {text.codeReadinessOfficialSetup}
                     </button>
-                  )}
-                </div>
+                  </div>
+                )}
               </article>
             )
           })}

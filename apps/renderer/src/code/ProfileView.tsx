@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { useEffect, useMemo, useState } from 'react'
 import type { editor } from 'monaco-editor'
 import { readProfiles, type CallNode } from './profile-reader'
@@ -78,19 +79,19 @@ export function ProfileView({ model }:{model:editor.ITextModel}):React.JSX.Eleme
     .sort((a,b)=>other ? Math.abs(delta(b))-Math.abs(delta(a)) : b[sort]-a[sort])
   return <section className="sx-thread-profile" aria-label="Thread samples">
     <header><strong>Thread profile</strong>
-      <select aria-label="Thread" value={index} onChange={e=>{select(Number(e.target.value));compare(-1)}}>
+      <NativeSelect aria-label="Thread" value={index} onChange={e=>{select(Number(e.target.value));compare(-1)}}>
         {result.map((p,i)=><option key={i} value={i}>{p.name}</option>)}
-      </select>
+      </NativeSelect>
       <button type="button" aria-pressed={!tree} onClick={()=>showTree(false)}>Methods</button>
       <button type="button" aria-pressed={tree} onClick={()=>showTree(true)}>Call tree</button>
     </header>
     {tree ? <CallTree key={version+'-'+index} roots={thread.roots} duration={thread.duration} unit={thread.unit}/> : <>
       <nav>
         <input type="search" aria-label="Find method" placeholder="Filter methods" value={filter} onChange={e=>search(e.target.value)} />
-        {result.length>1 && <select value={baseline} aria-label="Compare with thread" onChange={e=>compare(Number(e.target.value))}>
+        {result.length>1 && <NativeSelect value={baseline} aria-label="Compare with thread" onChange={e=>compare(Number(e.target.value))}>
           <option value={-1}>Compare with…</option>
           {result.map((p,i)=>i!==index && p.unit===thread.unit && p.duration>0 && <option key={i} value={i}>{p.name}</option>)}
-        </select>}
+        </NativeSelect>}
       </nav>
       <p>{label(thread.duration)} {thread.unit} · {visible.length} methods · {other?'Largest changes in '+sort+' share, in percentage points.':'Self excludes calls to other methods.'}</p>
       <table><thead><tr><th>Method</th>{(['self','total'] as const).map(key=>

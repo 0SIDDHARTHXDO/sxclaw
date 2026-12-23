@@ -2,11 +2,11 @@
    Legacy variable names remain aliases so existing component APIs stay unchanged. */
 :root {
   color-scheme: dark;
-  --bg-canvas:#191919; --bg-stage:#242424; --bg-panel:#202020;
-  --bg-raised:#2b2b2b; --bg-overlay:#212121;
-  --surface-input:#292929; --surface-hover:#343434; --surface-active:#404040;
-  --border:#393939; --border-subtle:#303030;
-  --border-strong:#494949;
+  --bg-canvas:#171719; --bg-stage:#212123; --bg-panel:#1c1c1e;
+  --bg-raised:#29292c; --bg-overlay:#252528;
+  --surface-input:#262629; --surface-hover:#313135; --surface-active:#404046;
+  --border:#38383d; --border-subtle:#2e2e32;
+  --border-strong:#505058;
 
   --primary:#CCCCCC; --primary-hover:#E0E0E0; --primary-subtle:#2D2D30;
   --success:#8BB49A; --success-soft:#25312B;
@@ -14,8 +14,8 @@
   --danger:#D09296; --danger-hover:#DDA7AA; --danger-soft:#352527;
   --info:#B5BBC3; --info-soft:#282D33;
   --special:#D4D8DE; --special-soft:#30363D;
-  --text-primary:#E8EAED; --text-secondary:#B5BBC3;
-  --text-tertiary:#858D98; --text-disabled:#646B74;
+  --text-primary:#F1F1F3; --text-secondary:#BDBEC7;
+  --text-tertiary:#999BA6; --text-disabled:#80818B;
   --text-on-accent:#181818; --text-on-danger:#181818;
   --focus-ring:rgba(204,204,204,.4); --focus-color:var(--primary);
 

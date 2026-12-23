@@ -6,9 +6,11 @@ export class CompositeDesktopHost implements DesktopHost {
   readonly #capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
 
   readonly fillField?: NonNullable<DesktopHost['fillField']>
+  readonly inspectControls?: NonNullable<DesktopHost['inspectControls']>
 
   constructor(inner: DesktopHost, capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>) {
     this.#inner = inner
+    if (inner.inspectControls) this.inspectControls = inner.inspectControls.bind(inner)
     if (inner.fillField) this.fillField = inner.fillField.bind(inner)
     this.#capture = capture
   }
@@ -61,8 +63,8 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.middleClick(point)
   }
 
-  drag(from: Point, to: Point, durationMs: number): Promise<void> {
-    return this.#inner.drag(from, to, durationMs)
+  drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void> {
+    return this.#inner.drag(from, to, durationMs, expected)
   }
 
   scroll(point: Point, amount: number): Promise<void> {

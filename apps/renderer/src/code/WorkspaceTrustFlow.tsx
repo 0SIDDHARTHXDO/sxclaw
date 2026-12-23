@@ -9,6 +9,27 @@ import { setupFailureGuide } from './setupFailureGuide'
 
 type LocalizedText = Record<keyof typeof en, string>
 export const OPEN_PROJECT_SETUP_EVENT = 'openassist:project-setup'
+
+/** Include transitive prerequisites for review. Unchecking a prerequisite also
+ * removes its dependants. This never approves a download or a licence. */
+export function setupSelection(entries: ProjectSetupPlan['entries'], selected: readonly string[], remove?: string): string[] {
+  const ids = new Set<string>()
+  const visit = (id: string) => {
+    const row = entries.find(entry => entry.id === id)
+    if (!row || row.action === 'manual' || row.state === 'ready' || ids.has(id)) return
+    ids.add(id)
+    row.dependencies.forEach(visit)
+  }
+  selected.forEach(visit)
+  if (remove) {
+    const removeTree = (id: string) => {
+      if (!ids.delete(id)) return
+      for (const row of entries) if (row.dependencies.includes(id)) removeTree(row.id)
+    }
+    removeTree(remove)
+  }
+  return entries.filter(entry => ids.has(entry.id)).map(entry => entry.id)
+}
 /** Fired when a tool run reports E-WORKSPACE-UNTRUSTED: open the trust step (never
  *  the dependencies review) so the user can accept the workspace right where the
  *  failure happened — chat, Computer section, IDE dock — without hunting for it. */
@@ -186,6 +207,7 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
   const requiredLicenses = (plan?.entries ?? []).filter((entry) => selected.includes(entry.id)).flatMap((entry) => entry.licenses).filter((license, index, all) => license.requiresAcceptance && all.findIndex((other) => other.id === license.id) === index)
   const approved = new Set(plan?.approvedEntryIds ?? [])
   const visibleEntries = plan?.entries ?? []
+  const pendingLicenses = requiredLicenses.filter(license => !licenses.includes(license.id))
   return createPortal(<div className="trustflow-backdrop" role="presentation">
     <section ref={dialogRef} tabIndex={-1} className="trustflow-dialog" role="dialog" aria-modal="true" aria-labelledby="trustflow-title">
       <header className="trustflow-head"><ShieldCheck size={18} aria-hidden /><h2 id="trustflow-title">{step === 'trust' ? text.trustFlowTitle : text.setupReviewTitle}</h2></header>
@@ -202,13 +224,18 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
         {plan !== null && plan.entries.length === 0 && <p role="status">No supported project tool requirements were detected. No installation is offered.</p>}
         {plan?.state === 'completed' && <p className="trustflow-ready" role="status"><PackageCheck size={16} /> {plan.entries.some(entry => entry.tier !== 'optional' && entry.state !== 'ready') ? 'Selected tools are ready. Required tools listed below still need setup.' : 'Project tools are ready.'}</p>}
         {plan?.state === 'review' && plan.entries.some(e => e.tier !== 'optional' && e.action !== 'manual' && e.state !== 'ready') &&
-          <button type="button" className="code-secondary-button" onClick={() =>
-            setSelected(plan.entries.filter(e => e.tier !== 'optional' && e.action !== 'manual' && e.state !== 'ready').map(e => e.id))
-          }>Select project requirements</button>}
+          <button type="button" className="code-secondary-button" onClick={() => {
+            setSelected(setupSelection(plan.entries, plan.entries.filter(e => e.tier !== 'optional').map(e => e.id)))
+            setLicenses([])
+          }}>Select project requirements</button>}
         <ul className="trustflow-rows">
           {visibleEntries.map((entry) => <li key={entry.id} className="trustflow-row" data-state={entry.state}>
             <div className="trustflow-row-name">
-              <label><input type="checkbox" checked={reviewable ? selected.includes(entry.id) : approved.has(entry.id)} disabled={!reviewable || busy || entry.action === 'manual'} onChange={(event) => { setSelected((ids) => event.target.checked ? [...ids, entry.id] : ids.filter((id) => id !== entry.id)); setLicenses([]) }} /> <strong>{entry.label}{entry.version ? ` ${entry.version}` : ''}</strong></label>
+              <label><input type="checkbox" checked={entry.state === 'ready' || (reviewable ? selected.includes(entry.id) : approved.has(entry.id))} disabled={!reviewable || busy || entry.action === 'manual' || entry.state === 'ready'} onChange={(event) => {
+                const checked = event.currentTarget.checked
+                setSelected(ids => checked ? setupSelection(visibleEntries, [...ids, entry.id]) : setupSelection(visibleEntries, ids, entry.id))
+                setLicenses([])
+              }} /> <strong>{entry.label}{entry.version ? ` ${entry.version}` : ''}</strong></label>
               <small>{entry.action === 'workload' ? 'Windows workload · Microsoft Visual Studio Installer' : entry.action === 'probe' ? 'Run exact local version probe' : entry.action === 'repair' ? 'Apply reviewed project configuration repair' : entry.action === 'manual' ? 'Install from the publisher' : `Portable download · ${entry.sizeBytes === null ? 'size not supplied by publisher' : formatBytes(entry.sizeBytes)}`}</small>
               <details className="trustflow-entry-details"><summary>{text.setupSourceDetails}</summary>
               {entry.source && <small>{text.setupSource}: <a href={entry.source} target="_blank" rel="noreferrer">{entry.source}</a></small>}
@@ -237,7 +264,13 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
             <span className="trustflow-row-state" data-state={entry.state}>{entry.state === 'ready' ? <Check size={13} /> : entry.state === 'failed' ? <AlertTriangle size={13} /> : null}{entry.state}</span>
           </li>)}
         </ul>
-        {reviewable && requiredLicenses.map((license) => <label key={license.id} className="trustflow-note"><input type="checkbox" checked={licenses.includes(license.id)} onChange={(event) => setLicenses((ids) => event.target.checked ? [...ids, license.id] : ids.filter((id) => id !== license.id))} /> I reviewed and accept <a href={license.url} target="_blank" rel="noreferrer">{license.label}</a> for this download. This does not silently accept sdkmanager package licences.</label>)}
+        {reviewable && requiredLicenses.map(license => <label key={license.id} className="trustflow-note">
+          <input type="checkbox" data-license={license.id} checked={licenses.includes(license.id)} onChange={event => {
+            const checked = event.currentTarget.checked
+            setLicenses(ids => checked ? [...ids, license.id] : ids.filter(id => id !== license.id))
+          }} /> I reviewed and accept the <a href={license.url} target="_blank" rel="noreferrer">{license.label}</a> for this download.
+          {license.id === 'android-sdk-terms' && ' Additional Android packages have a separate licence review.'}
+        </label>)}
         {reviewable && <label className="trustflow-background"><input type="checkbox" checked={background} onChange={event => setBackground(event.target.checked)} /> Continue coding during setup</label>}
         {plan?.notes.map((note) => <p key={note} className="trustflow-note">{note}</p>)}
       </>}
@@ -248,6 +281,11 @@ function WorkspaceTrustFlowForPath({ text, workspacePath, autoOpen = true, suspe
             <button type="button" className="trustflow-primary" onClick={() => void trustNow()} disabled={busy}>{text.trustFlowTrust}</button>
           </> : <>
           {reviewable && plan && <>
+            {pendingLicenses.length > 0 && <button type="button" className="trustflow-secondary" onClick={() => {
+              const input = dialogRef.current?.querySelector<HTMLInputElement>('input[data-license]:not(:checked)')
+              input?.scrollIntoView({ block: 'center' })
+              input?.focus()
+            }}>Review licences ({pendingLicenses.length})</button>}
             <button type="button" className="trustflow-secondary" disabled={busy} onClick={() => { localStorage.setItem(depsDismissedKey(workspacePath), '1'); void action(() => window.desktopApi.projectSetup.approve({ planId: plan.id, approved: false, entryIds: [], acceptedLicenseIds: [] })) }}>Decline</button>
             <button type="button" className="trustflow-primary" disabled={busy || selected.length === 0 || requiredLicenses.some((license) => !licenses.includes(license.id))} onClick={() => void action(() => window.desktopApi.projectSetup.approve({ planId: plan.id, approved: true, entryIds: [...selected], acceptedLicenseIds: [...licenses] }), background)}><Download size={14} /> Approve selected tools</button>
           </>}

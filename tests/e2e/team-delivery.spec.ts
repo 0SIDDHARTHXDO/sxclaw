@@ -1,19 +1,20 @@
+import { pickDropdown } from './custom-select'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { writeFile, readFile, mkdtemp, rm, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import {PNG} from 'pngjs'
+import { PNG } from 'pngjs'
 import { expect, test } from 'playwright/test'
 import { closeApp, enterApp, launchApp } from './harness'
 
-test('a text-only operator delegates real media and writing workers from chat and verifies the delivery', async () => {
+test('a text-only operator delegates real media and writing workers in Computer Use and verifies the delivery', async () => {
   test.setTimeout(180000)
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-team-chat-'))
   const source = join(root, 'poster.png')
-  const image=new PNG({width:160,height:80})
+  const image = new PNG({ width: 160, height: 80 })
   image.data.fill(255)
-  await writeFile(source,PNG.sync.write(image))
+  await writeFile(source, PNG.sync.write(image))
   const job = [
     {
       id: 'poster',
@@ -26,6 +27,12 @@ test('a text-only operator delegates real media and writing workers from chat an
     { id: 'mail', kind: 'draft', instruction: 'Write launch email copy' },
     { id: 'check', kind: 'review', instruction: 'Check the delivery evidence', after: ['poster', 'mail'] }
   ]
+  const advisers = new Set<string>()
+  let handedOff = false
+  let numericTurns = 0
+  const learnedChecks:boolean[] = []
+  let receivedHealth = false
+  let corrected = false
   let workers = 0,
     visionFrames = 0,
     calls = 0,
@@ -76,7 +83,41 @@ test('a text-only operator delegates real media and writing workers from chat an
       )
       return
     }
+    const role = typeof system === 'string' && system.match(/^You are the SXCLAW (Planner|Reviewer)/)?.[1]
+    if (role) {
+      advisers.add(role)
+      text(
+        JSON.stringify({
+          notes: [role === 'Planner' ? 'Create the poster first.' : 'Check dimensions before export.']
+        })
+      )
+      return
+    }
     if (typeof system === 'string' && system.includes('Return one JSON object')) {
+      if (raw.includes('Run a PC health check. Explain any issues')) {
+        const observed = raw.includes('cpuBusyPercent')
+        if (observed) receivedHealth = true
+        text(JSON.stringify(observed
+          ? {name:'task_complete',arguments:{summary:'Health sample received. No changes made.',reasoning:'Read the actual results'}}
+          : {name:'desktop_diagnostics',arguments:{topic:'health',reasoning:'Read the health sample',
+              expected_state:{summary:'PC health overview',predicates:[]}}}))
+        return
+      }
+      if (raw.includes('statistical summary locally')) {
+        learnedChecks.push(system.includes('An earlier verified task used calculate'))
+        ++numericTurns
+        corrected ||= raw.includes('Check for omitted or changed numbers')
+        const args = {
+          operation:'summary',values:numericTurns === 1 ? [6,7,-1] : [6,7,-1,6],
+          reasoning:'Check the values in the task',expected_state:{summary:'Use local arithmetic',predicates:[]}
+        }
+        text(JSON.stringify(numericTurns % 2 === 1
+          ? {name:'calculate',arguments:args}
+          : {name:'task_complete',arguments:{summary:numericTurns === 2 ? 'Incomplete sample' : 'All values checked',reasoning:'Inspect the result'}}))
+        return
+      }
+      handedOff ||=
+        raw.includes('Create the poster first.') && raw.includes('Check dimensions before export.')
       calls++
       const found = r.messages.find(
         (m: { content: unknown }) =>
@@ -140,21 +181,74 @@ test('a text-only operator delegates real media and writing workers from chat an
     await form.getByRole('button', { name: 'Save securely' }).click()
     await library.getByRole('button', { name: 'Close model setup' }).click()
     await page.getByRole('button', { name: 'Computer Use', exact: true }).click()
-    await page.getByRole('button', { name: 'Operator settings' }).click()
     const panel = page.getByRole('region', { name: 'Desktop task' })
-    await panel.getByLabel('Screen operator').selectOption({ label: 'Team test · fixture-text' })
-    await panel.getByLabel('Approvals').selectOption('1')
-    const draft = page.locator('.chat-pane textarea').last()
+    await panel.getByRole('checkbox', { name: /Work in the background/ }).check()
+    await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
+    await page.getByRole('option').filter({hasText:'fixture-text'}).first().click()
+    await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-text')
+    await panel.getByText('Limits & instructions', { exact: true }).click()
+    await pickDropdown(panel.getByLabel('Approvals'), '1')
+    const draft = page.locator('.op-composer textarea')
+    await draft.fill('Prepare a daily checklist')
+    await panel.locator('.op-schedule summary').click()
+    await panel.getByRole('checkbox',{name:'Repeat daily'}).check()
+    const next = new Date(Date.now()+12*3600000)
+    await panel.locator('input[type=time]').fill([next.getHours(),next.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':'))
+    await panel.getByRole('button',{name:'Schedule text task'}).click()
+    await expect(panel.locator('.op-schedule')).toContainText('Saved. Manage this brief')
+    await panel.locator('.op-schedule summary').click()
+    await page.getByRole('button', { name: 'Agent team' }).click()
     await draft.fill(
       'Resize my selected poster to 80 by 40, write launch email copy and review both using a team.'
     )
     await draft.press('Enter')
     const confirm = page.locator('.approval-actions .primary-button')
+    await expect(page.locator('.approval-preview')).toContainText('Two additional requests')
+    expect(advisers.size).toBe(0)
     await confirm.click()
+    await expect(panel.locator('.op-brief')).toHaveCount(2)
+    await expect(panel.locator('.op-brief').first()).toContainText('Create the poster first.')
+    await expect(panel.locator('.op-brief').last()).toContainText('Check dimensions before export.')
+    await expect.poll(() => ['SXCLAW','plume'].every(marker =>
+      running.app.windows().some(win => win.url().startsWith('data:text/html') && win.url().includes(marker))
+    )).toBe(true)
+    const overlay = running.app
+      .windows()
+      .find((win) => win.url().startsWith('data:text/html') && win.url().includes('SXCLAW'))
+    const pointer = running.app
+      .windows()
+      .find((win) => win.url().startsWith('data:text/html') && win.url().includes('plume'))
+    expect(overlay && pointer).toBeTruthy()
+    await expect(overlay!.locator('#crew')).toContainText(/Operator/)
+    await expect(overlay!.locator('kbd')).toHaveText('F4 to stop')
+    await expect(overlay!.locator('#goals')).toBeEmpty()
+    await expect(overlay!.locator('main')).not.toContainText(/\d+\s*\/\s*40/)
+    await page.screenshot({path:test.info().outputPath('team-approval.png')})
+    const flames = pointer!.locator('svg .flame')
+    await expect(flames).toHaveCount(2)
+    await pointer!.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(flames.first()).toHaveCSS('animation-name', 'flare')
+    const poses = await flames.first().evaluate((el) => {
+      const animation = el.getAnimations()[0]!
+      animation.pause()
+      animation.currentTime = 0
+      const initial = getComputedStyle(el).transform
+      animation.currentTime = 450
+      return [initial, getComputedStyle(el).transform]
+    })
+    expect(poses[0]).not.toBe(poses[1])
+    await pointer!.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(flames.first()).toHaveCSS('animation-name', 'none')
+    expect(await overlay!.locator('body').innerText()).not.toContain('Create the poster first.')
+    await overlay!.screenshot({ path: test.info().outputPath('popup.png') })
     await confirm.click()
     await expect(page.locator('.computer-chat-status')).toContainText('Verified team delivery saved', {
       timeout: 90000
     })
+    expect([...advisers].sort()).toEqual(['Planner', 'Reviewer'])
+    expect(handedOff).toBe(true)
+    await page.getByText('Task report', { exact: true }).click()
+    await expect(page.locator('.op-log pre')).toContainText('Planner · Create the poster first.')
     expect(workers).toBe(2)
     expect(calls).toBe(2)
     expect(visionFrames).toBe(1)
@@ -166,6 +260,42 @@ test('a text-only operator delegates real media and writing workers from chat an
       'Product launch'
     )
     expect(await readFile(join(dir, names.find((n) => n.startsWith('check-'))!), 'utf8')).toContain('checked')
+    const workspace = page.locator('.operator-space')
+    await workspace.getByRole('button',{name:'New task',exact:true}).click()
+    await workspace.getByRole('button',{name:'Agent team'}).click()
+    await workspace.getByRole('button',{name:'Analyse data'}).click()
+    await draft.fill((await draft.inputValue())+'6, -1, 7, 6')
+    await draft.press('Enter')
+    await confirm.click()
+    const status=page.locator('.computer-chat-status')
+    await expect(status).toContainText('All values checked',{timeout:50000})
+    await expect(status).toContainText('median 6')
+    await expect(status).toContainText('sum 18')
+    await expect(status).not.toContainText('Incomplete sample')
+    expect(corrected).toBe(true)
+    expect(numericTurns).toBe(4)
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('verified-data.png')})
+    await expect(workspace.locator('.op-info')).toContainText('Saved tool names only')
+    for (const learning of [true,false]) {
+      await workspace.getByRole('button',{name:'New task',exact:true}).click()
+      await workspace.getByRole('button',{name:'Analyse data'}).click()
+      await panel.getByRole('checkbox',{name:/Learn from verified tasks/}).setChecked(learning)
+      await draft.fill((await draft.inputValue())+'6, -1, 7, 6')
+      await draft.press('Enter')
+      await confirm.click()
+      await expect(status).toContainText('All values checked',{timeout:50000})
+      expect(learnedChecks.at(-1)).toBe(learning)
+      if (learning) await expect(workspace.locator('.op-info')).toContainText('2/2 runs succeeded')
+      else await expect(workspace.locator('.op-info')).toHaveCount(0)
+    }
+    await workspace.getByRole('button',{name:'New task',exact:true}).click()
+    await workspace.getByRole('button',{name:'Check my PC'}).click()
+    await draft.press('Enter')
+    await expect(page.locator('.approval-preview')).toContainText('Isolated background workers')
+    await confirm.click()
+    await expect(status).toContainText('Health sample received',{timeout:70000})
+    expect(receivedHealth).toBe(true)
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('health.png')})
   } finally {
     await closeApp(running)
     api.closeAllConnections()

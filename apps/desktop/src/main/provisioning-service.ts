@@ -1,10 +1,10 @@
-import { mkdir, mkdtemp, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { createReadStream, lstatSync, existsSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, parse, resolve, sep } from 'node:path'
 import { readJdkRelease } from './android-toolchain'
-import { spawnTool } from './android-process'
+import { androidCommandLineEnvironment, spawnTool } from './android-process'
 import { installPythonProjectTool } from './python-project-tool'
 import { PORTABLE_TOOL_MANIFEST, portableChecksum, type PortableToolManifestEntry } from './project-setup-manifest'
 import type { ProjectSetupEntry } from '../../../../packages/shared-contracts/src/project-setup'
@@ -12,6 +12,7 @@ import { loadBundledManifest, type BundledRuntimesManifest } from './bundled-run
 import {
   downloadArtifact,
   extractArchiveByMagic,
+  extractTarGz,
   fetchSidecarSha256,
   probeToolchain,
   sha256File,
@@ -160,7 +161,11 @@ export class ProvisioningService {
     this.#storeRoot = dependencies.storeRoot
     this.#now = dependencies.now ?? (() => Date.now())
     this.#createId = dependencies.createId ?? (() => `${this.#now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
-    this.#probe = dependencies.probe ?? (async (toolchain) => await probeToolchain(toolchain))
+    this.#probe = dependencies.probe ?? (async (toolchain) => await probeToolchain(toolchain,
+      // First launch on Windows can include scanning the newly extracted npm tree.
+      toolchain.tool === 'node' && toolchain.source === 'store' && process.platform === 'win32'
+        ? { commandTimeoutMs: 60_000, totalTimeoutMs: 180_000 }
+        : {}))
     this.#freeBytes = dependencies.freeBytes ?? (() => null)
     this.#ledger = dependencies.ledger
     this.#onInstalled = dependencies.onInstalled
@@ -556,15 +561,17 @@ export class ProvisioningService {
     const temporary = await mkdtemp(join(tmpdir(), 'sxclaw-portable-'))
     // Downloaded bytes and probe working directories are separate, new directories.
     const archiveDir = join(this.#storeRoot, 'artifacts', 'portable', portableChecksum(entry).replace(':', '-'))
-    const extracted = join(temporary, 'extracted')
     const scratch = join(temporary, 'scratch')
-    const stage = `${destination}.stage-${randomUUID()}`
-    const backup = `${destination}.backup-${randomUUID()}`
     let replaced = false
     let published = false
     assertUnlinkedStore(destination)
     assertUnlinkedStore(archiveDir)
     await Promise.all([mkdir(archiveDir, { recursive: true }), mkdir(scratch), mkdir(dirname(destination), { recursive: true })])
+    // Use a short, exclusively owned sibling on the destination volume. Native
+    // tools (particularly GCC's cc1plus and ld) append long paths to their root.
+    const transaction = await mkdtemp(join(dirname(destination), '.stage-'))
+    const stage = join(transaction, 'new')
+    const backup = join(transaction, 'old')
     const archive = join(archiveDir, entry.format === 'python-windows-installer' ? 'installer.exe' : 'artifact.zip')
     try {
       const { cp } = await import('node:fs/promises')
@@ -583,6 +590,11 @@ export class ProvisioningService {
           try {
             input.progress({ state: 'probing' })
             const installation = await probePortableTool(entry, destination, input.environment ?? {}, scratch, input.signal)
+            if (entry.tool === 'flutter' && process.platform === 'win32' && !hasFlutterToolCache(installation.home)) {
+              // Older releases preloaded package archives but did not resolve
+              // flutter_tools itself. Rebuild only from a verified archive.
+              throw new Error('Flutter tools need offline initialization.')
+            }
             input.progress({ state: 'ready', message: null })
             return { ...installation, archive: retained }
           } catch {
@@ -603,15 +615,33 @@ export class ProvisioningService {
         const prior = await verifyPortableArtifact(retained, entry, input.signal)
         if (prior.verified) { await cp(retained, archive, { force: false }); reused = true }
       }
+      // The Windows installer ships Node for first launch. A new workspace
+      // should not need a second network download for those same bytes.
+      const resources = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+      if (!reused && entry.tool === 'node' && resources) {
+        const shipped = join(resources, 'bundled', basename(new URL(entry.url).pathname))
+        if (existsSync(shipped) && lstatSync(shipped).isFile()) {
+          input.progress({ state: 'verifying', bytes: 0 })
+          const checked = await verifyPortableArtifact(shipped, entry, input.signal)
+          if (checked.verified) {
+            await cp(shipped, archive, { force: false, errorOnExist: true })
+            reused = true
+          }
+        }
+      }
       if (!reused) {
         input.progress({ state: 'downloading', bytes: 0 })
         const url = entry.url
         let startedAt: number | undefined
         let initialBytes = 0
-        await downloadArtifact({ url, destinationFile: archive, trustedHosts: entry.trustedHosts, expectedChecksum: portableChecksum(entry), maxBytes: entry.maxBytes, signal: input.signal,
+        await downloadArtifact({ url, destinationFile: archive, trustedHosts: entry.trustedHosts, expectedChecksum: portableChecksum(entry), maxBytes: entry.maxBytes, signal: input.signal, retryInterrupted: true,
+          ...(entry.recoveryUrl ? { recoveryUrl: entry.recoveryUrl, onRecovery: () => {
+            startedAt = undefined
+            input.progress({ state: 'downloading', bytes: 0, message: 'The Rust server stalled. Restarting from the reviewed mirror with the same publisher checksum.' })
+          } } : {}),
           onProgress: (progress) => {
             const now = performance.now()
-            if (startedAt === undefined) { startedAt = now; initialBytes = progress.bytesReceived }
+            if (startedAt === undefined || progress.bytesReceived < initialBytes) { startedAt = now; initialBytes = progress.bytesReceived }
             const elapsed = (now - startedAt) / 1000
             const bytesPerSecond = elapsed >= .25 ? (progress.bytesReceived - initialBytes) / elapsed : null
             const etaSeconds = bytesPerSecond && progress.totalBytes !== null ? Math.max(0, progress.totalBytes - progress.bytesReceived) / bytesPerSecond : null
@@ -629,31 +659,84 @@ export class ProvisioningService {
         return python
       }
       input.progress({ state: 'extracting' })
-      await extractArchiveByMagic(archive, extracted)
+      // Extraction already validates and atomically publishes a new directory.
+      // Do not duplicate tens of thousands of SDK files before the probe.
+      if (entry.tool === '7zr') {
+        await mkdir(join(stage, 'bin'), { recursive: true })
+        await cp(archive, join(stage, 'bin', '7zr.exe'), { force: false, errorOnExist: true })
+      } else if (entry.tool === 'ruby') {
+        // This path is exclusive to the pinned RubyInstaller release. Never
+        // call an extractor on a workspace archive or resolve one through PATH.
+        const helper = PORTABLE_TOOL_MANIFEST.find(item => item.id === '7zr-26.06-win')!
+        const extractor = join(projectToolDestination(this.#storeRoot, input.scopeKey, helper.id), 'bin', '7zr.exe')
+        await input.assertApproved()
+        assertUnlinkedStore(extractor)
+        if (!existsSync(extractor) || !(await verifyPortableArtifact(extractor, helper, input.signal)).verified) {
+          throw new Error('Select and verify the 7-Zip extractor together with Ruby in Project setup.')
+        }
+        await mkdir(stage)
+        const env = { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: '', TEMP: scratch, TMP: scratch }
+        const extracted = await spawnTool(extractor, ['x', '-bd', '-y', '-t7z', '-o' + stage, archive], 900_000, env, input.signal, scratch)
+        input.signal.throwIfAborted()
+        if (extracted.exitCode === null) throw new Error('Ruby extraction did not finish within 15 minutes or the extractor could not start. Check disk space and access to the tool folder, then retry Project setup.')
+        if (extracted.exitCode !== 0) throw new Error('Ruby extraction failed (exit ' + extracted.exitCode + '). Check free space, then retry Project setup. ' + (extracted.stderr.trim() || extracted.stdout.trim()).slice(-260))
+      } else if (entry.tool === 'rust') {
+        // The signed distribution contains a versioned top-level folder and
+        // separate prefixes for rustc, cargo, std and optional documentation.
+        // Retain the root licences. Skip offline HTML docs, which otherwise
+        // create tens of thousands of files on a clean Windows installation.
+        const dist = join(transaction, 'rust-dist')
+        const prefix = basename(new URL(entry.url).pathname, '.tar.gz')
+        await extractTarGz(archive, dist, {
+          signal: input.signal,
+          include: path => !/^rust-docs(?:-|$)/u.test(path.split('/')[1] ?? '')
+        })
+        const source = join(dist, prefix)
+        await mkdir(stage)
+        for (const component of await readdir(source, { withFileTypes: true })) {
+          input.signal.throwIfAborted()
+          const inner = join(source, component.name)
+          if (component.isDirectory()) {
+            // Components share bin/ and lib/ and must land in a single prefix.
+            for (const file of await readdir(inner)) {
+              input.signal.throwIfAborted()
+              const from = join(inner, file)
+              const to = join(stage, file)
+              if (!existsSync(to)) await rename(from, to)
+              else await cp(from, to, { recursive: true, force: true })
+            }
+          } else if (component.isFile()) await rename(inner, join(stage, component.name))
+        }
+      } else {
+        await extractArchiveByMagic(archive, stage, { maxBytes: entry.maxBytes, signal: input.signal })
+      }
       input.signal.throwIfAborted()
-      // Copy across volumes safely via a same-parent stage; no mutation of an existing
-      // version until the complete new tree has passed its native probe.
-      await cp(extracted, stage, { recursive: true, errorOnExist: true, force: false })
+      if (entry.tool === 'php' && resources && process.platform === 'win32' && process.arch === 'x64') {
+        // New Windows installations may have no system-wide VC++ runtime.
+        // Reuse the exact x64 DLL already shipped next to our executable.
+        const runtime = join(resources, '..', 'vcruntime140.dll')
+        const pinned = { sizeBytes: 124544, maxBytes: 124544, sha256: 'd5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066' }
+        if (existsSync(runtime) && lstatSync(runtime).isFile() && (await verifyPortableArtifact(runtime, pinned, input.signal)).verified) {
+          await cp(runtime, join(stage, 'vcruntime140.dll'), { force: false, errorOnExist: true })
+        }
+      }
+      if (entry.id === 'cpp-winlibs-gcc-16.2.0-r3-win-x64' && /\s/u.test(stage)) {
+        await input.assertApproved()
+        await prepareWinLibsManifest(join(stage, 'mingw64'), scratch, input.signal)
+      }
       if (entry.tool === 'android-cmdline') {
         await mkdir(join(stage, 'sdk', 'cmdline-tools'), { recursive: true })
         await rename(join(stage, 'cmdline-tools'), join(stage, 'sdk', 'cmdline-tools', 'latest'))
       }
-      if (entry.tool === 'rust') {
-        // The dist archive nests one tree per component (rustc/, cargo/, rust-std/, …)
-        // and the components share bin/ and lib/ directory names. A usable toolchain is
-        // the MERGED prefix rustup produces, so overlay every component onto the stage
-        // root recursively (file collisions are limited to rust-installer metadata,
-        // which rustc/cargo do not read at run time).
-        const components = (await readdir(stage, { withFileTypes: true })).filter((item) => item.isDirectory())
-        for (const component of components) {
-          const inner = join(stage, component.name)
-          await cp(inner, stage, { recursive: true, force: true, errorOnExist: false })
-          await rm(inner, { recursive: true, force: true })
-        }
-      }
       input.progress({ state: 'probing' })
       await input.assertApproved()
       const installation = await probePortableTool(entry, stage, input.environment ?? {}, scratch, input.signal)
+      if (entry.tool === 'flutter' && process.platform === 'win32') {
+        // Only the freshly extracted publisher-verified SDK may supply packages.
+        // Never import archives from an existing checkout or a user's workspace.
+        await input.assertApproved()
+        await preloadFlutterPackages(installation.home, scratch, input.signal)
+      }
       if (entry.tool === 'android-cmdline') {
         const committed = await publishAndroidCommandLineTools({ stage, destination, archive, entry, installation, assertApproved: input.assertApproved, signal: input.signal })
         input.progress({ state: 'ready', message: null })
@@ -664,8 +747,8 @@ export class ProvisioningService {
       input.signal.throwIfAborted()
       assertUnlinkedStore(destination)
       await input.assertApproved()
-      try { await rename(destination, backup); replaced = true } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
-      await rename(stage, destination)
+      try { await renameToolTree(destination, backup, input.signal); replaced = true } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+      await renameToolTree(stage, destination, input.signal)
       published = true
       // Gradle preflight verifies the retained distribution, not an invented marker.
       const archiveName = basename(new URL(entry.url).pathname)
@@ -673,17 +756,25 @@ export class ProvisioningService {
       input.signal.throwIfAborted()
       await input.assertApproved()
       const committed = { ...installation, home: installation.home.replace(stage, destination), executable: installation.executable.replace(stage, destination), archive: join(destination, archiveName) }
+      if (entry.tool === 'flutter' && process.platform === 'win32') {
+        // Dart writes absolute URIs. Resolve at the final path while the old SDK
+        // is still available for rollback if initialization fails or is cancelled.
+        await initializeFlutterTools(committed.home, scratch, input.signal)
+        await input.assertApproved()
+        input.signal.throwIfAborted()
+      }
       await rm(backup, { recursive: true, force: true })
       input.progress({ state: 'ready', message: null })
       return committed
     } catch (error) {
       if (published) await rm(destination, { recursive: true, force: true })
-      if (replaced) await rename(backup, destination)
+      if (replaced) await renameToolTree(backup, destination)
       throw error
     } finally {
       // The JVM just exited; Windows can hold the tree for a beat (EBUSY). The
       // stage is app-owned scratch — retries are free and failures are swallowed.
-      for (const path of [stage, temporary]) {
+      // If Windows prevented rollback, preserve the old tree for recovery.
+      for (const path of [existsSync(backup) ? stage : transaction, temporary]) {
         for (let attempt = 0; attempt < 8; attempt += 1) {
           try { await rm(path, { recursive: true, force: true }); break } catch { await new Promise((resolve) => setTimeout(resolve, 250)) }
         }
@@ -1006,7 +1097,7 @@ function assertUnlinkedStore(path: string): void {
 }
 
 export interface ProjectToolInstallation {
-  readonly tool: PortableToolManifestEntry['tool'] | 'ruby'
+  readonly tool: PortableToolManifestEntry['tool']
   readonly home: string
   readonly executable: string
   readonly version: string
@@ -1021,8 +1112,22 @@ export interface ProjectToolInstallInput {
   readonly assertApproved: () => Promise<void>
   readonly progress: (patch: Partial<Pick<ProjectSetupEntry, 'state' | 'bytes' | 'message' | 'totalBytes' | 'bytesPerSecond' | 'etaSeconds'>>) => void
 }
-export const projectToolDestination = (storeRoot: string, scopeKey: string, id: string): string =>
-  join(storeRoot, 'projects', createHash('sha256').update(scopeKey).digest('hex'), 'tools', id)
+export function projectToolDestination(storeRoot: string, scopeKey: string, id: string): string {
+  const legacy = join(storeRoot, 'projects', createHash('sha256').update(scopeKey).digest('hex'), 'tools', id)
+  if (process.platform !== 'win32') return legacy
+  // Keep existing approved installations reachable. For new installations bind
+  // both the scope and the manifest ID into a short Windows-safe directory name.
+  const key = createHash('sha256').update(JSON.stringify([scopeKey, id])).digest('hex').slice(0, 40)
+  const compact = join(storeRoot, 'tools', key)
+  // CPython's full installer registers one location per interpreter band
+  // for the Windows user. Keep existing destinations, but give new installs
+  // a stable home inside the user's store. Approval stays project-specific.
+  if (!existsSync(compact) && !existsSync(legacy) &&
+      PORTABLE_TOOL_MANIFEST.some(entry => entry.id === id && entry.format === 'python-windows-installer')) {
+    return join(storeRoot, 'tools', id)
+  }
+  return !existsSync(compact) && existsSync(legacy) ? legacy : compact
+}
 
 /** Resolve only reviewed HTTPS redirects. The pipeline then receives a direct URL;
  *  every redirect (including expiring GitHub release CDN URLs) is revalidated. */
@@ -1038,7 +1143,169 @@ export async function resolvePortableDownloadUrl(url: string, hosts: readonly st
   throw new Error('Too many artifact redirects.')
 }
 
-export async function probePortableTool(entry: Pick<PortableToolManifestEntry, 'tool' | 'version'>, root: string, environment: NodeJS.ProcessEnv, scratch: string, signal: AbortSignal): Promise<ProjectToolInstallation> {
+/**
+ * WinLibs 16.2 r3 expands if-exists into whitespace-separated linker arguments.
+ * Its archive always contains the manifest. Keep GCC's normal %s file lookup
+ * and the !shared guard, but skip the splitting expansion. Only called on a
+ * checksum-verified, freshly extracted SDK, never a user's existing compiler.
+ */
+export async function prepareWinLibsManifest(home: string, scratch: string, signal: AbortSignal): Promise<void> {
+  const target = 'x86_64-w64-mingw32'
+  const manifest = join(home, target, 'lib', 'default-manifest.o')
+  if (!lstatSync(manifest).isFile()) throw new Error('WinLibs is missing its Windows application manifest.')
+  const bin = join(home, 'bin')
+  const env = { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, PATH: bin, TEMP: scratch, TMP: scratch }
+  const dump = await spawnTool(join(bin, 'g++.exe'), ['-dumpspecs'], 30_000, env, signal, scratch)
+  const end = dump.stdout.replaceAll('\r\n', '\n').split('\n\n').find(section => section.startsWith('*endfile:\n'))
+  const lookup = '%:if-exists(default-manifest.o%s)'
+  if (dump.exitCode !== 0 || !end?.includes(lookup) || !end.trimEnd().endsWith('crtend.o%s')) {
+    throw new Error('Could not prepare WinLibs for a Windows profile with spaces. Retry setup or select an installed C++ toolchain.')
+  }
+  signal.throwIfAborted()
+  const specs = join(home, 'lib', 'gcc', target, '16.2.0', 'specs')
+  await writeFile(specs, end.replace(lookup, 'default-manifest.o%s') + '\n\n', { flag: 'wx' })
+}
+
+// The executable or scanner may still hold a file handle after a successful
+// probe on Windows. Never retry an unrelated failure or overwrite a new target.
+export async function renameToolTree(from: string, to: string, signal?: AbortSignal): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted()
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (process.platform !== 'win32' || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '') || existsSync(to) || attempt >= 15) throw error
+      await new Promise(resolve => setTimeout(resolve, Math.min(1000, 100 * (attempt + 1))))
+    }
+  }
+}
+
+/** The same isolated compilation check gates both local compilers and pinned downloads. */
+export async function probeCompiler(tool: 'cpp' | 'go', home: string, scratch: string, signal: AbortSignal, env: NodeJS.ProcessEnv, expected?: string): Promise<ProjectToolInstallation> {
+  if (tool === 'go') {
+    const executable = join(home, 'bin', process.platform === 'win32' ? 'go.exe' : 'go')
+    if (!existsSync(executable) || !existsSync(join(home, 'src', 'runtime', 'runtime.go'))) throw new Error('The Go archive is missing its compiler or standard library source.')
+    const goEnv = { ...env, GOROOT: home, GOENV: 'off', GOFLAGS: '', GOWORK: 'off', GOTOOLCHAIN: 'local', GOPROXY: 'off', GOSUMDB: 'off', GOCACHE: join(scratch, 'go-cache'), GOPATH: join(scratch, 'go-path') }
+    const version = await spawnTool(executable, ['version'], 20_000, goEnv, signal, scratch)
+    const detected = /^go version go(\d+\.\d+(?:\.\d+)?)\s/u.exec(version.stdout.trim())?.[1]
+    if (version.exitCode !== 0 || !detected || (expected !== undefined && detected !== expected)) throw new Error('Go did not report the approved native version.')
+    const fixture = join(scratch, 'main.go')
+    await writeFile(fixture, 'package main\nfunc main() {}\n', { flag: 'w' })
+    // Even an empty main needs a cold runtime build in our isolated cache.
+    // Limit concurrent compilers on small VMs, but still check the actual linker.
+    const output = join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe')
+    const compiled = await spawnTool(executable, ['build', '-p', '2', '-o', output, fixture], 300_000, goEnv, signal, scratch)
+    if (compiled.exitCode !== 0 || !existsSync(output)) {
+      const reason = compiled.exitCode === null ? 'stopped or exceeded five minutes' : `failed with exit ${compiled.exitCode}`
+      throw new Error(`The Go compile and link check ${reason}. ${(compiled.stderr || compiled.stdout).trim().slice(0, 600) || 'Check available disk space and retry after the first-run scan finishes.'}`)
+    }
+    return { tool: 'go', home, executable, version: detected }
+  }
+  {
+    // A C++ row must actually compile AND run a tiny standard-library program before
+    // it may be marked ready — a version banner alone proves nothing about linking.
+    const compiler = join(home, 'bin', process.platform === 'win32' ? 'g++.exe' : 'g++')
+    if (!existsSync(compiler)) throw new Error('The MinGW-w64 archive is missing its native g++ compiler.')
+    const compileEnv = { ...env, PATH: `${join(home, 'bin')}${process.platform === 'win32' ? ';' : ':'}${env.PATH ?? ''}` }
+    const version = await spawnTool(compiler, ['--version'], 30_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
+    const detected = /\b(\d+\.\d+\.\d+)\b/gu
+    const reported = [...(version.stdout.split('\n')[0] ?? '').matchAll(detected)].at(-1)?.[1]
+    if (version.exitCode !== 0 || !reported || (expected !== undefined && reported !== expected)) throw new Error('The approved C++ compiler did not report its native version.')
+    const fixture = join(scratch, 'probe.cpp')
+    await writeFile(fixture, '#include <iostream>\nint main() { std::cout << "probe-ok"; }\n', { flag: 'w' })
+    const compiled = await spawnTool(compiler, ['-std=c++17', fixture, '-o', join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe')], 120_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
+    if (compiled.exitCode !== 0) {
+      const detail = (compiled.stderr || compiled.stdout).trim().slice(0, 640)
+      throw new Error(`C++ compile/link check failed (exit ${compiled.exitCode}). ${detail || 'Check Windows file access and available disk space, then retry Project setup.'}`)
+    }
+    const run = await spawnTool(join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe'), [], 30_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
+    if (run.exitCode !== 0 || run.stdout.trim() !== 'probe-ok') throw new Error('The compiled C++ probe program did not run correctly.')
+    return { tool, home, executable: compiler, version: reported }
+  }
+}
+
+type PortableProbeEntry = Pick<PortableToolManifestEntry, 'tool' | 'version'> & Partial<Pick<PortableToolManifestEntry, 'platform' | 'id'>>
+
+// Flutter's first launch passes every absolute archive path to one Windows
+// process. Even a normal user profile can overflow CreateProcess's command
+// line limit. Run the same offline importer using short, bounded arguments
+// before publication. Restoring the SDK never changes the user's pub cache.
+export async function preloadFlutterPackages(home: string, scratch: string, signal: AbortSignal): Promise<void> {
+  const source = join(home, '.pub-preload-cache')
+  if (!existsSync(source)) return
+  assertUnlinkedStore(source)
+  const files = await readdir(source, { withFileTypes: true })
+  if (!files.length || files.some(file => !file.isFile() || !/^[a-zA-Z0-9_][a-zA-Z0-9_.+-]{0,180}\.tar\.gz$/u.test(file.name))) {
+    throw new Error('Unexpected contents in the bundled Flutter package cache. Check the approved SDK release.')
+  }
+  const dart = join(home, 'bin', 'cache', 'dart-sdk', 'bin', 'dart.exe')
+  const cache = join(home, '.sxclaw-pub')
+  await mkdir(cache)
+  const env = {
+    SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, TEMP: scratch, TMP: scratch,
+    HOME: scratch, USERPROFILE: scratch, LOCALAPPDATA: scratch, APPDATA: scratch,
+    PUB_CACHE: cache, FLUTTER_ROOT: home, CI: 'true', DART_SUPPRESS_ANALYTICS: 'true'
+  }
+  for (let i = 0; i < files.length; i += 48) {
+    signal.throwIfAborted()
+    const batch = files.slice(i, i + 48).map(file => file.name)
+    const result = await spawnTool(dart, ['pub', 'cache', 'preload', ...batch], 300_000, env, signal, source)
+    signal.throwIfAborted()
+    if (result.exitCode !== 0) throw new Error(`Flutter could not import bundled packages (${result.exitCode === null ? 'no exit after waiting for Dart' : 'exit ' + result.exitCode}). Check available disk space and retry. ${result.stderr.trim().slice(-300)}`)
+  }
+  signal.throwIfAborted()
+  if (!existsSync(join(cache, 'hosted', 'pub.dev'))) throw new Error('Dart did not create the verified SDK package cache. Retry Flutter setup.')
+  await rm(source, { recursive: true, force: false })
+}
+
+function hasFlutterToolCache(home: string): boolean {
+  const config = join(home, 'packages', 'flutter_tools', '.dart_tool', 'package_config.json')
+  const cache = join(home, '.sxclaw-pub', 'hosted', 'pub.dev')
+  return existsSync(cache) && lstatSync(cache).isDirectory() && existsSync(config) && lstatSync(config).isFile()
+}
+
+/** The Flutter CLI can run an implicit online get for its own dependencies
+ * even when the user asks to restore their app offline. Initialize only the
+ * verified SDK's tools using its bundled Dart runtime and package archives. */
+export async function initializeFlutterTools(home: string, scratch: string, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted()
+  const cwd = join(home, 'packages', 'flutter_tools')
+  const dart = join(home, 'bin', 'cache', 'dart-sdk', 'bin', 'dart.exe')
+  const cache = join(home, '.sxclaw-pub')
+  for (const path of [cwd, dart, cache]) assertUnlinkedStore(path)
+  if (!existsSync(join(cache, 'hosted', 'pub.dev')) || !existsSync(join(cwd, 'pubspec.yaml'))) {
+    throw new Error('Flutter is missing bundled tool packages. Retry the verified SDK installation.')
+  }
+  const result = await spawnTool(dart, ['pub', '--suppress-analytics', 'get', '--offline', '--no-example'], 300_000, {
+    SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR, TEMP: scratch, TMP: scratch,
+    HOME: scratch, USERPROFILE: scratch, LOCALAPPDATA: scratch, APPDATA: scratch,
+    PATH: join(home, 'bin', 'mingit', 'cmd'), FLUTTER_ROOT: home, PUB_CACHE: cache,
+    CI: 'true', DART_SUPPRESS_ANALYTICS: 'true'
+  }, signal, cwd)
+  signal.throwIfAborted()
+  if (result.exitCode !== 0 || !hasFlutterToolCache(home)) {
+    throw new Error('Flutter could not configure its offline tool dependencies. Check space and retry setup. ' +
+      (result.stderr || result.stdout).trim().slice(-300))
+  }
+}
+
+async function probeSdkVersion(file: string, env: NodeJS.ProcessEnv, scratch: string, signal: AbortSignal) {
+  // On cold Windows guests the loader can spend tens of seconds mapping
+  // the compiler DLLs. Retry only a missing exit, never a failed version.
+  for (const budget of [90_000, 180_000]) {
+    signal.throwIfAborted()
+    const result = await spawnTool(file, ['--version'], budget, env, signal, scratch)
+    signal.throwIfAborted()
+    if (result.exitCode === null) continue
+    if (result.exitCode !== 0) throw new Error(`${basename(file)} --version exited with ${result.exitCode}. ${result.stderr.trim().slice(-300) || 'Check the Windows runtime and retry Project setup.'}`)
+    return result
+  }
+  throw new Error(`${basename(file)} --version did not finish after two startup checks. Wait for other installations to finish and retry Project setup.`)
+}
+
+export async function probePortableTool(entry: PortableProbeEntry, root: string, environment: NodeJS.ProcessEnv, scratch: string, signal: AbortSignal): Promise<ProjectToolInstallation> {
   const directories = (await readdir(root, { withFileTypes: true })).filter((item) => item.isDirectory() && !item.isSymbolicLink())
   if (entry.tool.startsWith('netfx')) {
     const home = join(root, 'build')
@@ -1058,26 +1325,36 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
     PATH: environment.PATH ?? '', JAVA_HOME: environment.JAVA_HOME, GRADLE_USER_HOME: join(scratch, 'gradle') }
   let executable: string
   let args: string[]
+  if (entry.tool === '7zr') {
+    const executable = join(root, 'bin', '7zr.exe')
+    const pinned = PORTABLE_TOOL_MANIFEST.find(item => item.id === '7zr-26.06-win')!
+    assertUnlinkedStore(executable)
+    if (!(await verifyPortableArtifact(executable, pinned, signal)).verified) throw new Error('Ruby extractor integrity check failed.')
+    const result = await spawnTool(executable, ['i'], 30_000, env, signal, scratch)
+    if (result.exitCode !== 0 || !result.stdout.includes('7-Zip (r) ' + entry.version)) throw new Error('The approved Ruby extractor did not report its version.')
+    return { tool: entry.tool, home: root, executable, version: entry.version }
+  }
+  if (entry.tool === 'ruby') {
+    const executable = join(home, 'bin', 'ruby.exe')
+    if (!existsSync(executable)) throw new Error('The archive is missing ruby.exe.')
+    const result = await spawnTool(executable, ['-rbundler', '-e', 'print RUBY_VERSION'], 60_000, env, signal, scratch)
+    if (result.exitCode !== 0 || result.stdout.trim() !== entry.version) throw new Error('Ruby or Bundler failed its isolated startup check. ' + result.stderr.trim().slice(0, 260))
+    return { tool: entry.tool, home, executable, version: entry.version }
+  }
   if (entry.tool === 'jdk') {
     const metadata = readJdkRelease(home)
     if (metadata === null || metadata.version !== entry.version) throw new Error('JDK release metadata/native java+javac do not match the approved JDK.')
     for (const [file, pattern] of [[metadata.javaPath, /version "([^"]+)"/u], [metadata.javacPath, /javac\s+([^\s]+)/u]] as const) {
-      const result = await spawnTool(file, ['-version'], 20_000, env, signal, scratch)
-      if (result.exitCode !== 0 || pattern.exec(`${result.stdout}\n${result.stderr}`)?.[1] !== metadata.version) throw new Error('The approved JDK failed its native java/javac version probe.')
+      const result = await spawnTool(file, ['-version'], 60_000, env, signal, scratch)
+      const output = `${result.stdout}\n${result.stderr}`.trim()
+      if (result.exitCode !== 0 || pattern.exec(output)?.[1] !== metadata.version) {
+        throw new Error(`The approved JDK failed its native java/javac version probe. ${basename(file)} expected ${metadata.version}, exit ${result.exitCode}. ${output.slice(0, 600) || 'No version was returned.'}`)
+      }
     }
     return { tool: entry.tool, home, executable: metadata.javaPath, version: metadata.version }
   }
-  if (entry.tool === 'go') {
-    const executable = join(home, 'bin', process.platform === 'win32' ? 'go.exe' : 'go')
-    if (!existsSync(executable) || !existsSync(join(home, 'src', 'runtime', 'runtime.go'))) throw new Error('The Go archive is missing its compiler or standard library source.')
-    const goEnv = { ...env, GOROOT: home, GOTOOLCHAIN: 'local', GOPROXY: 'off', GOSUMDB: 'off', GOCACHE: join(scratch, 'go-cache'), GOPATH: join(scratch, 'go-path') }
-    const version = await spawnTool(executable, ['version'], 20_000, goEnv, signal, scratch)
-    if (version.exitCode !== 0 || !version.stdout.trim().startsWith(`go version go${entry.version} `)) throw new Error('Go did not report the approved native version.')
-    const fixture = join(scratch, 'main.go')
-    await (await import('node:fs/promises')).writeFile(fixture, 'package main\nfunc main() {}\n', { flag: 'wx' })
-    const compiled = await spawnTool(executable, ['build', '-o', join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe'), fixture], 60_000, goEnv, signal, scratch)
-    if (compiled.exitCode !== 0) throw new Error('The Go compiler could not compile an isolated standard-library-free program.')
-    return { tool: 'go', home, executable, version: entry.version }
+  if (entry.tool === 'go' || entry.tool === 'cpp') {
+    return await probeCompiler(entry.tool, home, scratch, signal, env, entry.version)
   }
   if (entry.tool === 'node' || entry.tool === 'dotnet' || entry.tool === 'cmake') {
     return await probeNativeProjectTool(entry.tool, home, scratch, signal, entry.version)
@@ -1088,24 +1365,11 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
   }
   else if (entry.tool === 'php') {
     executable = join(home, process.platform === 'win32' ? 'php.exe' : 'php')
-    args = ['-v']
     if (!existsSync(executable)) throw new Error('The PHP archive is missing its native php executable.')
-  }
-  else if (entry.tool === 'cpp') {
-    // A C++ row must actually compile AND run a tiny standard-library program before
-    // it may be marked ready — a version banner alone proves nothing about linking.
-    const compiler = join(home, 'bin', process.platform === 'win32' ? 'g++.exe' : 'g++')
-    if (!existsSync(compiler)) throw new Error('The MinGW-w64 archive is missing its native g++ compiler.')
-    const compileEnv = { ...env, PATH: `${join(home, 'bin')}${process.platform === 'win32' ? ';' : ':'}${env.PATH ?? ''}` }
-    const version = await spawnTool(compiler, ['--version'], 30_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
-    if (version.exitCode !== 0 || !version.stdout.includes(entry.version)) throw new Error('The approved C++ compiler did not report its native version.')
-    const fixture = join(scratch, 'probe.cpp')
-    await (await import('node:fs/promises')).writeFile(fixture, '#include <iostream>\nint main() { std::cout << "probe-ok"; }\n', { flag: 'w' })
-    const compiled = await spawnTool(compiler, ['-std=c++17', fixture, '-o', join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe')], 120_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
-    if (compiled.exitCode !== 0) throw new Error('The approved C++ compiler could not compile and link an iostream program.')
-    const run = await spawnTool(join(scratch, process.platform === 'win32' ? 'probe.exe' : 'probe'), [], 30_000, compileEnv, signal, scratch, undefined, { windowsJob: true })
-    if (run.exitCode !== 0 || run.stdout.trim() !== 'probe-ok') throw new Error('The compiled C++ probe program did not run correctly.')
-    return { tool: entry.tool, home, executable: compiler, version: entry.version }
+    const php = await spawnTool(executable, ['-n', '-r', 'echo PHP_VERSION;'], 30_000, env, signal, scratch)
+    if (php.exitCode === 3221225781 || php.exitCode === -1073741515) throw new Error('PHP could not load a required DLL. Install Microsoft Visual C++ Redistributable x64, then retry Project setup.')
+    if (php.exitCode !== 0 || php.stdout.trim() !== entry.version) throw new Error('PHP did not report the expected runtime version. ' + php.stderr.trim().slice(0, 260))
+    return { tool: entry.tool, home, executable, version: entry.version }
   }
   else if (entry.tool === 'rust') {
     // The dist archive merges into one prefix, so rustc/cargo/std live at <home>.
@@ -1113,10 +1377,24 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
     const cargo = join(home, 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo')
     if (!existsSync(rustc) || !existsSync(join(home, 'lib', 'rustlib'))) throw new Error('The Rust toolchain is missing rustc or its standard library.')
     const rustEnv = { ...env, CARGO_HOME: join(scratch, 'cargo-home'), RUSTUP_HOME: join(scratch, 'rustup-home') }
-    const version = await spawnTool(rustc, ['--version'], 30_000, rustEnv, signal, scratch)
-    if (version.exitCode !== 0 || !version.stdout.includes(entry.version)) throw new Error('The approved Rust toolchain did not report its native version.')
-    const cargoVersion = await spawnTool(cargo, ['--version'], 30_000, rustEnv, signal, scratch)
-    if (cargoVersion.exitCode !== 0 || !cargoVersion.stdout.startsWith('cargo ')) throw new Error('The approved Rust toolchain has no working cargo.')
+    const version = await probeSdkVersion(rustc, rustEnv, scratch, signal)
+    if (version.stdout.trim().split(/\s+/u)[1] !== entry.version || !version.stdout.startsWith('rustc ')) throw new Error(`Expected rustc ${entry.version}. Received ${version.stdout.trim().slice(0, 110) || 'no version'}.`)
+    const cargoVersion = await probeSdkVersion(cargo, rustEnv, scratch, signal)
+    if (!cargoVersion.stdout.startsWith('cargo ')) throw new Error('The approved Rust toolchain has no working cargo.')
+    if (entry.platform?.startsWith('win32-') ?? process.platform === 'win32') {
+      const smoke = join(scratch, 'check.rs')
+      const output = join(scratch, 'check.exe')
+      await writeFile(smoke, 'fn main() { println!("sxclaw-rust-ok"); }\n')
+      const built = await spawnTool(rustc, [smoke, '-o', output], 120_000, rustEnv, signal, scratch)
+      if (built.exitCode !== 0) {
+        const advice = entry.id?.endsWith('-gnu')
+          ? 'Check the bundled MinGW linker and retry Project setup.'
+          : 'Install Microsoft C++ Build Tools with the Windows SDK, then retry Project setup.'
+        throw new Error('Rust failed to link a Windows EXE. ' + advice + ' ' + built.stderr.trim().slice(0, 280))
+      }
+      const check = await spawnTool(output, [], 30_000, rustEnv, signal, scratch)
+      if (check.exitCode !== 0 || check.stdout.trim() !== 'sxclaw-rust-ok') throw new Error('The Rust test executable failed to start. Check the selected target and Windows runtime.')
+    }
     return { tool: entry.tool, home, executable: rustc, version: entry.version }
   }
   else if (entry.tool === 'flutter') {
@@ -1125,11 +1403,50 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
     const flutterScript = join(home, 'bin', process.platform === 'win32' ? 'flutter.bat' : 'flutter')
     const dart = join(home, 'bin', 'cache', 'dart-sdk', 'bin', process.platform === 'win32' ? 'dart.exe' : 'dart')
     if (!existsSync(flutterScript) || !existsSync(dart)) throw new Error('The Flutter archive is missing its launcher or its bundled Dart SDK cache.')
-    const version = await spawnTool(dart, ['--version'], 60_000, env, signal, scratch)
-    if (version.exitCode !== 0) throw new Error('The bundled Dart SDK of the approved Flutter archive did not run.')
+    const version = await probeSdkVersion(dart, env, scratch, signal)
+    if (version.exitCode !== 0 || !/Dart SDK version:/i.test(version.stdout + version.stderr)) throw new Error('The bundled Dart SDK did not report its version. Retry Flutter setup after checking disk space.')
+    if (entry.platform === 'win32-x64') {
+      // The Windows launcher needs its Git checkout even on PCs without system Git.
+      // A normal "flutter --version" can update packages. Keep this probe offline.
+      const cache = join(home, 'bin', 'cache')
+      const git = join(home, 'bin', 'mingit', 'cmd', 'git.exe')
+      const metadata = join(cache, 'flutter.version.json')
+      for (const file of [git, metadata, join(home, '.git', 'HEAD'), join(cache, 'flutter_tools.snapshot')]) {
+        if (!existsSync(file) || !lstatSync(file).isFile()) throw new Error(`Flutter is missing ${basename(file)}. Retry the verified SDK extraction.`)
+      }
+      if ((await stat(metadata)).size > 64 * 1024) throw new Error('Unexpected Flutter version metadata size.')
+      const release: unknown = JSON.parse(await readFile(metadata, 'utf8'))
+      if (!release || typeof release !== 'object' || !('frameworkVersion' in release) || release.frameworkVersion !== entry.version) {
+        throw new Error('The Flutter framework version does not match the approved release.')
+      }
+      const gitProbe = await probeSdkVersion(git, env, scratch, signal)
+      if (gitProbe.exitCode !== 0 || !/^git version /i.test(gitProbe.stdout)) throw new Error('Flutter could not start its bundled Git. Check the SDK installation and retry.')
+    }
     return { tool: entry.tool, home, executable: flutterScript, version: entry.version }
   }
   else if (entry.tool === 'android-cmdline') { executable = join(home, 'cmdline-tools', 'latest', 'bin', process.platform === 'win32' ? 'sdkmanager.bat' : 'sdkmanager'); args = ['--version'] }
+  else if (entry.tool === 'maven') {
+    const jdk = env.JAVA_HOME ? readJdkRelease(env.JAVA_HOME) : null
+    if (!jdk) throw new Error('Maven requires an approved JDK. Select Java in Project setup, then retry.')
+    // Run the pinned Maven launcher in a scratch directory. Never execute a
+    // project's mvnw, .mvn/extensions.xml or user shell startup scripts here.
+    const script = join(home, 'bin', 'mvn.cmd')
+    const loader = join(home, 'boot', 'plexus-classworlds-2.9.0.jar')
+    const conf = join(home, 'bin', 'm2.conf')
+    for (const path of [script, loader, conf]) {
+      assertUnlinkedStore(path)
+      if (!existsSync(path) || !lstatSync(path).isFile()) throw new Error('The Maven distribution is missing ' + basename(path))
+    }
+    const result = await spawnTool(jdk.javaPath, [
+      '-Dmaven.home=' + home, '-Dclassworlds.conf=' + conf, '-Dmaven.multiModuleProjectDirectory=' + scratch,
+      '-Duser.home=' + scratch, '-cp', loader, 'org.codehaus.plexus.classworlds.launcher.Launcher', '--offline', '--version'
+    ], 120_000, env, signal, scratch)
+    const output = `${result.stdout}\n${result.stderr}`.trim()
+    if (result.exitCode !== 0 || /Apache Maven (\d+\.\d+\.\d+)\b/u.exec(output)?.[1] !== entry.version) {
+      throw new Error(`Maven ${entry.version} did not start with the selected JDK. ${output.slice(0, 600)}`)
+    }
+    return { tool: 'maven', home, executable: script, version: entry.version }
+  }
   else if (entry.tool === 'gradle') {
     const jdk = env.JAVA_HOME ? readJdkRelease(env.JAVA_HOME) : null
     if (jdk === null) throw new Error('Gradle requires an approved, probed JDK.')
@@ -1140,8 +1457,9 @@ export async function probePortableTool(entry: Pick<PortableToolManifestEntry, '
   // fresh tree, a file lock). One quiet retry after a short settle beats failing
   // the whole reviewed install for noise — and when it still fails, the tool's
   // real output rides in the message so the UI can explain what actually happened.
+  const probeEnv = entry.tool === 'android-cmdline' ? androidCommandLineEnvironment(env) : env
   const probeOnce = async (): Promise<{ exitCode: number | null; output: string }> => {
-    const result = await spawnTool(executable, args, 120_000, env, signal, scratch)
+    const result = await spawnTool(executable, args, 120_000, probeEnv, signal, scratch)
     return { exitCode: result.exitCode, output: `${result.stdout}\n${result.stderr}`.trim() }
   }
   let probe = await probeOnce()
@@ -1183,10 +1501,18 @@ export async function probeNativeProjectTool(tool: 'node' | 'dotnet' | 'cmake', 
   }
   const run = async (args: string[]): Promise<string> => {
     signal.throwIfAborted()
-    const result = await spawnTool(executable, args, 30_000, env, signal, scratch)
+    // A newly extracted SDK can spend longer than 30 s on first-run setup
+    // and Windows file scans. Keep cancellation live during that one cold call.
+    const coldStart = tool === 'dotnet' && args[0] === '--version'
+    const timeout = coldStart ? 180_000 : 60_000
+    const result = await spawnTool(executable, args, timeout, env, signal, scratch)
     signal.throwIfAborted()
     if (result.exitCode !== 0) {
       const detail = (result.stderr.trim() || result.stdout.trim()).slice(0, 400)
+      if (result.exitCode === null) {
+        throw new Error(tool + ' ' + args.join(' ') + ' could not start or finish within ' + timeout / 1000 +
+          ' seconds. Check access to the SDK folder and retry Project setup after disk activity settles. ' + detail)
+      }
       throw new Error(tool + ' ' + args.join(' ') + ' failed (exit ' + (result.exitCode ?? 'unknown') + '). ' + (detail || 'No tool output.'))
     }
     return result.stdout.trim()

@@ -137,6 +137,15 @@ function safeFailure(error: unknown): ChatRunError {
       case 'RATE_LIMITED':
         return { code: 'RATE_LIMITED', message: 'The model request was rate limited' }
       case 'HTTP_ERROR':
+        // Show actionable, fixed text for exhausted credit. Never forward an
+        // upstream response, arbitrary status or account detail to the IDE.
+        if (error.status === 402) {
+          return {
+            code: 'PROVIDER_ERROR',
+            message: 'The provider declined the request (HTTP 402). Check your credits or billing, or select another model.'
+          }
+        }
+        return { code: 'PROVIDER_ERROR', message: 'The model request failed' }
       case 'ABORTED':
         return { code: 'PROVIDER_ERROR', message: 'The model request failed' }
     }

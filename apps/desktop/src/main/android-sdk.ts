@@ -5,15 +5,15 @@
  *  - listing is read-only;
  *  - installation requires a server-side PLAN and an explicit `approved: true`
  *    for that exact plan (the renderer cannot smuggle arbitrary packages);
- *  - licences are NEVER auto-accepted: stdin is not connected, so if a licence
- *    needs review sdkmanager fails and the user is told to accept it themselves;
+ *  - the separate licence review replays only explicit, text-matched decisions.
+ *    The install command has no interactive stdin.
  *  - one install at a time, cancellable, bounded output and a hard timeout.
  * SXCLAW never downloads a system image or toolchain on its own.
  */
 
 import { randomUUID } from 'node:crypto'
 import type { AndroidLicenseText } from './android-license-review'
-import { AndroidToolError, outputTail, spawnTool, type ToolRunner } from './android-process'
+import { AndroidToolError, outputTail, spawnTool, type ToolRunner, type ToolRunResult } from './android-process'
 
 export interface AndroidSdkPackage {
   readonly path: string
@@ -47,6 +47,9 @@ const PLAN_TTL_MS = 5 * 60_000
 const INSTALL_TIMEOUT_MS = 15 * 60_000
 const MAX_LIST_ROWS = 500
 const PACKAGE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:;[A-Za-z0-9][A-Za-z0-9._-]*){0,4}$/u
+// sdkmanager --licenses lists the whole catalogue, including previews, vendor
+// add-ons and system images. Only narrow the review for stable core packages.
+const STABLE_SDK_PACKAGE = /^(?:platform-tools|platforms;android-[1-9]\d*|build-tools;[1-9]\d*\.\d+\.\d+)$/u
 
 const rows = (section: string[], installed: boolean): AndroidSdkPackage[] => {
   const packages: AndroidSdkPackage[] = []
@@ -72,10 +75,13 @@ export function parseSdkmanagerList(text: string): AndroidSdkList {
   const installedLines: string[] = []
   const availableLines: string[] = []
   let section: 'none' | 'installed' | 'available' = 'none'
-  for (const raw of text.split(/\r?\n/u)) {
+  // sdkmanager 22.0 overwrites its progress bar with "\rInstalled packages:".
+  // The same table then mixes CRLF and LF, even when stdout is piped.
+  for (const raw of text.split(/\r\n?|\n/u)) {
     const line = raw.replace(/\u001b\[[0-9;]*[A-Za-z]/gu, '').trimEnd()
     if (/^Installed packages:/iu.test(line.trim())) { section = 'installed'; continue }
     if (/^Available Packages:/iu.test(line.trim())) { section = 'available'; continue }
+    if (/^Available Updates:/iu.test(line.trim())) { section = 'none'; continue }
     if (section === 'none') continue
     const trimmed = line.trim()
     if (trimmed.length === 0) continue
@@ -86,6 +92,18 @@ export function parseSdkmanagerList(text: string): AndroidSdkList {
     else availableLines.push(trimmed)
   }
   return { installed: rows(installedLines, true), available: rows(availableLines, false) }
+}
+
+/** Only a successful --list_installed stdout table can confirm an approved package. */
+export function verifyInstalledSdkPackages(result: ToolRunResult, packages: readonly string[]): void {
+  if (result.exitCode !== 0) {
+    throw new AndroidToolError('E-ANDROID-SDK-VERIFY', `sdkmanager --list_installed failed (${result.exitCode ?? 'no exit'}). Recheck SDK state before building.`)
+  }
+  const installed = new Set(parseSdkmanagerList(result.stdout).installed.map(row => row.path))
+  const missing = packages.filter(path => !installed.has(path))
+  if (missing.length > 0) {
+    throw new AndroidToolError('E-ANDROID-SDK-VERIFY', `sdkmanager did not report ${missing.join(', ')} as installed. Recheck SDK state before building.`)
+  }
 }
 
 /** Validate/dedupe requested package ids; throws a typed refusal. */
@@ -106,6 +124,8 @@ export function validateSdkPackages(packages: readonly string[]): string[] {
 export interface AndroidSdkServiceOptions {
   readonly sdkmanagerPath: string | null
   readonly run: ToolRunner
+  readonly installEnvironment?: NodeJS.ProcessEnv
+  readonly installCwd?: string
   readonly install?: (file: string, args: readonly string[], timeoutMs: number, environment: NodeJS.ProcessEnv | undefined, signal: AbortSignal, cwd: string | undefined, onOutput?: (tail: string) => void) => Promise<{ stdout: string; stderr: string; exitCode: number | null }>
   readonly now?: () => number
   readonly createId?: () => string
@@ -116,18 +136,41 @@ export interface AndroidSdkServiceOptions {
   /** Durable approval ledger + live trust check; absence is a refusal, not consent. */
   readonly authorizeInstall?: (plan: AndroidSdkPlan, acceptedLicenseIds?: readonly string[]) => Promise<string>
   readonly reviewLicenses?: (signal: AbortSignal, assertCurrent: () => void) => Promise<AndroidLicenseText[]>
-  readonly acceptLicenses?: (licenses: readonly AndroidLicenseText[], signal: AbortSignal, assertCurrent: () => void) => Promise<void>
+  readonly acceptLicenses?: (licenses: readonly AndroidLicenseText[], signal: AbortSignal, assertCurrent: () => void, declined: readonly AndroidLicenseText[]) => Promise<void>
   readonly verifyInstalled?: (packages: readonly string[], signal: AbortSignal) => Promise<void>
   /** Exact package set required by this project. Never an implicit global catalog. */
   readonly allowedPackages?: readonly string[]
+}
+
+/** A bootstrap or Java selection can replace the SDK inside an open window.
+ * Reviewed plans belong to the original toolchain. Never carry them over or
+ * evict the manager used by an in-flight licence review or installation. */
+export function getAndroidSdkService(
+  cache: Map<string, { key: string; manager: AndroidSdkService }>,
+  owner: string,
+  key: string,
+  options: AndroidSdkServiceOptions
+): AndroidSdkService {
+  const existing = cache.get(owner)
+  if (existing?.key === key) return existing.manager
+  if (existing?.manager.installing) {
+    throw new AndroidToolError('E-ANDROID-SDK-CONTEXT', 'SDK configuration changed during a review or install. Wait for it to finish or cancel it before retrying.')
+  }
+  if (existing) {
+    existing.manager.shutdown()
+    cache.delete(owner)
+  }
+  if (cache.size >= 64) throw new AndroidToolError('E-ANDROID-SDK-LIMIT', 'Close an SDK project window before creating another SDK context.')
+  const manager = new AndroidSdkService(options)
+  if (options.sdkmanagerPath !== null) cache.set(owner, { key, manager })
+  return manager
 }
 
 export class AndroidSdkService {
   readonly #options: AndroidSdkServiceOptions
   readonly #now: () => number
   readonly #createId: () => string
-  readonly #plans = new Map<string, AndroidSdkPlan>()
-  readonly #scopes = new Map<string, string>()
+  readonly #plans = new Map<string, { plan: AndroidSdkPlan; scope: string; declined: readonly AndroidLicenseText[] }>()
   /** Live bounded output tail of the running install, polled by the renderer. */
   #active: { planId: string; controller: AbortController; tail: string; startedAt: number } | null = null
   private readonly pushTail = (part: string): void => {
@@ -184,21 +227,20 @@ export class AndroidSdkService {
         : 'sdkmanager does not report package download sizes. Free disk at the SDK/AVD location is shown instead.',
       createdAt: this.#now()
     }
-    this.#plans.set(plan.id, plan)
-    this.#scopes.set(plan.id, this.#options.scopeKey?.() ?? '')
+    this.#plans.set(plan.id, { plan, scope: this.#options.scopeKey?.() ?? '', declined: [] })
     for (const [id, candidate] of this.#plans) {
-      if (this.#now() - candidate.createdAt > PLAN_TTL_MS) this.#plans.delete(id)
+      if (this.#now() - candidate.plan.createdAt > PLAN_TTL_MS) this.#plans.delete(id)
     }
     return plan
   }
 
   /** Collect actual sdkmanager terms without accepting them; binds the exact text to this plan. */
   async reviewPlan(packages: readonly string[]): Promise<AndroidSdkPlan> {
+    if (this.#active !== null && this.#options.reviewLicenses !== undefined) throw new AndroidToolError('E-ANDROID-SDK-BUSY', 'Another SDK operation is running.')
     const plan = this.plan(packages)
     if (this.#options.reviewLicenses === undefined) return plan
-    if (this.#active !== null) throw new AndroidToolError('E-ANDROID-SDK-BUSY', 'Another SDK operation is running.')
     const controller = new AbortController()
-    const scope = this.#options.scopeKey?.()
+    const scope = this.#plans.get(plan.id)!.scope
     const assertCurrent = (): void => {
       controller.signal.throwIfAborted()
       if (!scope || this.#options.scopeKey?.() !== scope) throw new AndroidToolError('E-ANDROID-SDK-SCOPE', 'The project changed during licence review.')
@@ -206,11 +248,17 @@ export class AndroidSdkService {
     this.#active = { planId: plan.id, controller, tail: '', startedAt: this.#now() }
     try {
       assertCurrent()
-      const licenseReview = await this.#options.reviewLicenses(controller.signal, assertCurrent)
+      const pending = await this.#options.reviewLicenses(controller.signal, assertCurrent)
       assertCurrent()
-      if (licenseReview.length > 40) throw new AndroidToolError('E-ANDROID-LICENSE-SIZE', 'Too many licence terms for one review.')
-      const reviewed = { ...plan, createdAt: this.#now(), licenseReview, licenseNote: 'These are the pending terms returned by sdkmanager. Each selected acceptance is matched to its exact text before sdkmanager records it. Installation approval is separate.' }
-      this.#plans.set(plan.id, reviewed)
+      if (pending.length > 40) throw new AndroidToolError('E-ANDROID-LICENSE-SIZE', 'Too many licence terms for one review.')
+      const coreOnly = plan.packages.every(id => STABLE_SDK_PACKAGE.test(id))
+      const licenseReview = coreOnly ? pending.filter(item => item.name === 'android-sdk-license') : pending
+      const declined = coreOnly ? pending.filter(item => item.name !== 'android-sdk-license') : []
+      const licenseNote = coreOnly
+        ? 'Only the standard Android SDK agreement applies to this review. Other pending agreements will remain unaccepted. Installation approval is separate.'
+        : 'These are the pending terms returned by sdkmanager. Each selected acceptance is matched to its exact text before sdkmanager records it. Installation approval is separate.'
+      const reviewed = { ...plan, createdAt: this.#now(), licenseReview, licenseNote }
+      this.#plans.set(plan.id, { plan: reviewed, scope, declined })
       return reviewed
     } catch (error) { this.#plans.delete(plan.id); throw error }
     finally { this.#active = null }
@@ -222,21 +270,21 @@ export class AndroidSdkService {
       throw new AndroidToolError('E-ANDROID-SDK-CONSENT', 'No packages were installed because the plan was not explicitly approved.')
     }
     const sdkmanager = this.#requireSdkmanager()
-    const plan = this.#plans.get(planId)
-    if (plan === undefined || this.#now() - plan.createdAt > PLAN_TTL_MS) {
+    const stored = this.#plans.get(planId)
+    if (stored === undefined || this.#now() - stored.plan.createdAt > PLAN_TTL_MS) {
       throw new AndroidToolError('E-ANDROID-SDK-PLAN', 'That install plan is unknown or expired. Review the package list again.')
     }
+    const { plan } = stored
     if (this.#active !== null) {
       throw new AndroidToolError('E-ANDROID-SDK-BUSY', 'An Android SDK install is already running. Wait for it to finish or cancel it.')
     }
     const controller = new AbortController()
     this.#active = { planId, controller, tail: '', startedAt: this.#now() }
-    const install = this.#options.install ?? (async (file, args, timeoutMs, environment, signal, cwd, onOutput) =>
-      await spawnTool(file, args, timeoutMs, environment, signal, cwd, onOutput))
+    const install = this.#options.install ?? spawnTool
     try {
       const authorize = this.#options.authorizeInstall
       const scope = this.#options.scopeKey?.()
-      if (authorize === undefined || !scope || this.#scopes.get(planId) !== scope) throw new AndroidToolError('E-ANDROID-SDK-SCOPE', 'A live project/window/user scope and durable package approval are required.')
+      if (authorize === undefined || !scope || stored.scope !== scope) throw new AndroidToolError('E-ANDROID-SDK-SCOPE', 'A live project/window/user scope and durable package approval are required.')
       const licenses = plan.licenseReview ?? []
       if (acceptedLicenseIds.some(id => !licenses.some(license => license.id === id)) || licenses.some(license => !acceptedLicenseIds.includes(license.id))) throw new AndroidToolError('E-ANDROID-SDK-LICENSE', 'Review and explicitly accept every displayed pending licence before installation.')
       const decision = await authorize(plan, acceptedLicenseIds)
@@ -247,10 +295,11 @@ export class AndroidSdkService {
       }
       if (licenses.length > 0) {
         if (this.#options.acceptLicenses === undefined) throw new AndroidToolError('E-ANDROID-SDK-LICENSE', 'This host cannot record the approved licences.')
-        await this.#options.acceptLicenses(licenses, controller.signal, assertCurrent)
+        await this.#options.acceptLicenses(licenses, controller.signal, assertCurrent, stored.declined)
         assertCurrent()
       }
-      const result = await install(sdkmanager, ['--install', ...plan.packages], INSTALL_TIMEOUT_MS, undefined, controller.signal, undefined, (part) => this.pushTail(part))
+      const result = await install(sdkmanager, ['--install', ...plan.packages], INSTALL_TIMEOUT_MS,
+        this.#options.installEnvironment, controller.signal, this.#options.installCwd, this.pushTail)
       if (controller.signal.aborted || this.#options.scopeKey?.() !== scope) {
         throw new AndroidToolError('E-ANDROID-SDK-CANCELLED', 'The Android SDK install was cancelled or its project ownership changed. Recheck package state before continuing.')
       }
@@ -274,7 +323,7 @@ export class AndroidSdkService {
   installState(): { planId: string; packages: readonly string[]; tail: string; startedAt: number } | null {
     const active = this.#active
     if (active === null) return null
-    const plan = this.#plans.get(active.planId)
+    const plan = this.#plans.get(active.planId)?.plan
     return { planId: active.planId, packages: plan?.packages ?? [], tail: active.tail, startedAt: active.startedAt }
   }
 
@@ -288,5 +337,6 @@ export class AndroidSdkService {
   /** Abort any install on application shutdown so no sdkmanager child outlives the app. */
   shutdown(): void {
     this.#active?.controller.abort()
+    this.#plans.clear()
   }
 }

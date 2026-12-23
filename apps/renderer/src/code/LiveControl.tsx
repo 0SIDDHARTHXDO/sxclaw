@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import {useEffect,useRef,useState} from 'react'
 import {parseControls} from './CompiledControls'
 const decode=(v:string)=>new TextDecoder().decode(Uint8Array.from(atob(v),c=>c.charCodeAt(0)))
@@ -103,13 +104,13 @@ export function LiveControl({task,type}:{task:string;type:string}){
         <button disabled={busy} onClick={()=>void run('refresh')}>Refresh control</button>
         <button disabled={busy||!prev} onClick={()=>prev&&void run('set',[prev.name,prev.from],()=>{undo(past.slice(0,-1));redo([...future,prev])})}>Undo property</button>
         <button disabled={busy||!next} onClick={()=>next&&void run('set',[next.name,next.to],()=>{redo(future.slice(0,-1));undo([...past,next])})}>Redo property</button>
-        <select aria-label="Control key" value={key} onChange={e=>setKey(e.target.value)}>
+        <NativeSelect aria-label="Control key" value={key} onChange={e=>setKey(e.target.value)}>
           {['Enter','Space','Escape','Up','Down','Left','Right','Tab','Home','End'].map(name=><option key={name}>{name}</option>)}
-        </select>
+        </NativeSelect>
         <button disabled={busy} onClick={()=>void run('key',[key])}>Send key</button>
-        <select aria-label="Live scale" value={zoom} onChange={e=>scale(Number(e.target.value))}>
+        <NativeSelect aria-label="Live scale" value={zoom} onChange={e=>scale(Number(e.target.value))}>
           {[50,75,100,150,200].map(n=><option key={n} value={n}>{n}%</option>)}
-        </select>
+        </NativeSelect>
       </>}
       {busy&&<span role="status">Rendering…</span>}
     </header>
@@ -122,18 +123,18 @@ export function LiveControl({task,type}:{task:string;type:string}){
         {verbs.map((label,index)=><button type="button" key={index} disabled={busy}
           onClick={()=>void run('verb',[String(index)],()=>{undo([]);redo([])})}>{commandLabel(label)}</button>)}
       </section>}
-      {!!targets.length&&<label>Inspect control <select aria-label="Inspect control" disabled={busy} value={target}
+      {!!targets.length&&<label>Inspect control <NativeSelect aria-label="Inspect control" disabled={busy} value={target}
         onChange={e=>void run('target',[e.target.value])}>
         <option value="">Root · {type}</option>{targets.map(name=><option key={name} value={name}>{name}</option>)}
-      </select></label>}
+      </NativeSelect></label>}
       {(group||groups.length>0)&&<div className="sx-control-groups">
         {group&&<button type="button" disabled={busy} onClick={()=>void run('group',[group.split('.').slice(0,-1).join('.')])}>Back</button>}
         <label>Property group
-          <select aria-label="Property group" value="" disabled={busy||!groups.length||group.split('.').length>=5}
+          <NativeSelect aria-label="Property group" value="" disabled={busy||!groups.length||group.split('.').length>=5}
             onChange={e=>void run('group',[group?group+'.'+e.target.value:e.target.value])}>
             <option value="" disabled>{group||'Control properties'}</option>
             {groups.map(g=><option key={g} value={g}>{g}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         {group&&<button type="button" disabled={busy} onClick={()=>void run('group',[''])}>All properties</button>}
       </div>}
@@ -145,18 +146,18 @@ export function LiveControl({task,type}:{task:string;type:string}){
         }}/></div>
         <div><input aria-label="Find property" placeholder="Filter properties…" value={query} onChange={e=>filter(e.target.value)}/>
           {properties.filter(p=>p.name.toLowerCase().includes(query.toLowerCase())).map(p=><label key={p.name}>{p.name}
-            {p.choices.length?<select aria-label={p.name} value={p.value} disabled={busy} onChange={e=>edit(p,e.target.value)}>
-              {p.choices.map(o=><option key={o}>{o}</option>)}</select>:
+            {p.choices.length?<NativeSelect aria-label={p.name} value={p.value} disabled={busy} onChange={e=>edit(p,e.target.value)}>
+              {p.choices.map(o=><option key={o}>{o}</option>)}</NativeSelect>:
               <input aria-label={p.name} key={revision} disabled={busy} defaultValue={p.value} maxLength={1024}
                 onBlur={e=>edit(p,e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape')e.currentTarget.value=p.value}}/>}
           </label>)}
         </div>
       </div>
       {!!changed.length&&<details><summary>Export edited properties</summary>
-        <select aria-label="Export format" value={format} onChange={e=>selectFormat(e.target.value)}>
+        <NativeSelect aria-label="Export format" value={format} onChange={e=>selectFormat(e.target.value)}>
           {task.includes(':WPF:')&&<option value="xaml">XAML attributes</option>}
           <option value="cs">C# assignments</option><option value="json">JSON</option>
-        </select>
+        </NativeSelect>
         {format==='cs'&&<p>Check the field name before pasting inside a method. Designer-only properties are excluded.</p>}
         <textarea aria-label="Edited properties" readOnly value={format==='cs'?assignments:format==='xaml'?patch:design} rows={6}/>
       </details>}

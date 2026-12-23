@@ -6,14 +6,49 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LanguageId } from '@openassist/shared-contracts'
 import { spawnTool } from './android-process'
+import { flutterInvocation } from './flutter-launch'
+import { initializeFlutterTools, preloadFlutterPackages } from './provisioning-service'
 import { PORTABLE_TOOL_MANIFEST, portableChecksum, portableToolManifestEntrySchema } from './project-setup-manifest'
-import { ProvisioningService, projectToolDestination, probePortableTool, verifyPortableArtifact, publishAndroidCommandLineTools, type ProjectToolInstallation } from './provisioning-service'
+import { ProvisioningService, projectToolDestination, prepareWinLibsManifest, probePortableTool, verifyPortableArtifact, publishAndroidCommandLineTools, type ProjectToolInstallation } from './provisioning-service'
 import { ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
 import type { ProjectSetupPlan } from '../../../../packages/shared-contracts/src/project-setup'
 
 vi.mock('./android-process', async (original) => ({ ...await original<typeof import('./android-process')>(), spawnTool: vi.fn() }))
 const run = vi.mocked(spawnTool)
 const roots: string[] = []
+
+describe.runIf(process.platform === 'win32')('Windows SDK install paths', () => {
+  it('keeps the application manifest as one linker argument in a profile with spaces', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'WinLibs with spaces '))
+    roots.push(home)
+    const target = 'x86_64-w64-mingw32'
+    const specs = join(home, 'lib', 'gcc', target, '16.2.0', 'specs')
+    await mkdir(dirname(specs), { recursive: true })
+    await mkdir(join(home, target, 'lib'), { recursive: true })
+    await writeFile(join(home, target, 'lib', 'default-manifest.o'), 'object')
+    const original = '*endfile:\r\n%{!shared:%:if-exists(default-manifest.o%s)} crtend.o%s\r\n\r\n*link:\r\nrest'
+    run.mockResolvedValue({ exitCode: 0, stdout: original, stderr: '' })
+    await prepareWinLibsManifest(home, home, new AbortController().signal)
+    expect(await readFile(specs, 'utf8')).toBe('*endfile:\n%{!shared:default-manifest.o%s} crtend.o%s\n\n')
+    await expect(prepareWinLibsManifest(home, home, new AbortController().signal)).rejects.toMatchObject({ code: 'EEXIST' })
+  })
+
+  it('keeps compiler subprocesses within the Windows path budget and separates scopes and manifests', async () => {
+    const store = await mkdtemp(join(tmpdir(), 'sxclaw-sdk-paths-'))
+    roots.push(store)
+    const id = 'cpp-winlibs-gcc-16.2.0-r3-win-x64'
+    const destination = projectToolDestination(store, 'one', id)
+    expect(destination).not.toBe(projectToolDestination(store, 'two', id))
+    expect(destination).not.toBe(projectToolDestination(store, 'one', 'cmake-4.4.5-win-x64'))
+    const subprocess = join(destination, 'mingw64/libexec/gcc/x86_64-w64-mingw32/16.2.0/cc1plus.exe')
+    expect(subprocess.length - store.length).toBeLessThan(120)
+    const legacy = join(store, 'projects', createHash('sha256').update('one').digest('hex'), 'tools', id)
+    await mkdir(legacy, { recursive: true })
+    expect(projectToolDestination(store, 'one', id)).toBe(legacy)
+    await mkdir(destination, { recursive: true })
+    expect(projectToolDestination(store, 'one', id)).toBe(destination)
+  })
+})
 const signal = () => new AbortController().signal
 beforeEach(() => { run.mockReset() })
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
@@ -46,6 +81,30 @@ describe('vetted portable manifest', () => {
 })
 
 describe('Android bootstrap publication preserves installed SDK packages', () => {
+  it.runIf(process.platform === 'win32')('runs the sdkmanager Java check with System32 and the selected JDK only', async () => {
+    const stage = await root()
+    const scratch = await root()
+    const javaHome = join(stage, 'selected JDK')
+    const executable = join(stage, 'sdk', 'cmdline-tools', 'latest', 'bin', 'sdkmanager.bat')
+    const entry = PORTABLE_TOOL_MANIFEST.find(row => row.tool === 'android-cmdline')!
+    const env = { JAVA_HOME: javaHome, PATH: 'workspace', SKIP_JDK_VERSION_CHECK: '1' }
+    await file(executable, [
+      '@echo off',
+      'if not "%~1"=="--version" exit /b 1',
+      'if defined SKIP_JDK_VERSION_CHECK exit /b 1',
+      'echo java 21 | findstr /C:"java 21" >nul',
+      'if errorlevel 1 (echo Java version 17 or higher is required. & exit /b 0)',
+      'echo 20.0',
+      'exit /b 0'
+    ].join('\r\n'))
+    const actual = await vi.importActual<typeof import('./android-process')>('./android-process')
+    run.mockImplementation(actual.spawnTool)
+    await expect(probePortableTool(entry, stage, env, scratch, signal())).resolves.toMatchObject({ executable, version: entry.version })
+    expect(run.mock.calls[0]?.[3]?.PATH).toBe([join(process.env.SystemRoot!, 'System32'), join(javaHome, 'bin')].join(';'))
+    run.mockResolvedValueOnce(success('Java version 17 or higher is required.'))
+    await expect(probePortableTool(entry, stage, env, scratch, signal())).rejects.toThrow(/did not pass its version probe/u)
+  })
+
   for (const rollback of [false, true]) it(`replaces only command-line tools, rollback=${rollback}`, async () => {
     const directory = await root()
     const destination = join(directory, 'installed')
@@ -113,9 +172,16 @@ describe('approved native portable probes (no real SDKs)', () => {
     run.mockResolvedValueOnce(success(version)).mockResolvedValueOnce(success(`${version} [${join(stage, 'sdk')}]`))
     expect(await probePortableTool(manifest('dotnet'), stage, { DOTNET_STARTUP_HOOKS: 'evil', PATH: 'workspace' }, scratch, signal())).toMatchObject({ tool: 'dotnet', home: stage, version })
     expect(run.mock.calls.map((call) => call[1])).toEqual([['--version'], ['--list-sdks']])
+    expect(run.mock.calls.map(call => call[2])).toEqual([180_000, 60_000])
     expect(run.mock.calls[0]?.[3]).toMatchObject({ DOTNET_ROOT: stage, DOTNET_MULTILEVEL_LOOKUP: '0', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 'true', DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false' })
     expect(run.mock.calls[0]?.[3]?.DOTNET_STARTUP_HOOKS).toBeUndefined()
     expect(run.mock.calls[0]?.[5]).toBe(scratch)
+  })
+  it('distinguishes an unresponsive cold .NET host from a version mismatch', async () => {
+    const stage = await root(); const scratch = await root()
+    await file(join(stage, nativeName('dotnet')))
+    run.mockResolvedValueOnce({ ...success(''), exitCode: null })
+    await expect(probePortableTool(manifest('dotnet'), stage, {}, scratch, signal())).rejects.toThrow(/180 seconds.*retry Project setup/u)
   })
   it('rejects runtime-only .NET or an SDK listed outside the approved tree', async () => {
     const stage = await root(); const scratch = await root(); const version = manifest('dotnet').version
@@ -161,11 +227,13 @@ describe('approved native portable probes (no real SDKs)', () => {
   it('probes a staged PHP tree through the real php.exe', async () => {
     const stage = await root(); const scratch = await root()
     await file(join(stage, 'php.exe')); await file(join(stage, 'ext', 'placeholder')); await file(join(stage, 'dev', 'placeholder'))
-    run.mockResolvedValueOnce(success('PHP 8.4.27 (cli) (built: Jan 1 2026)\n'))
+    run.mockResolvedValueOnce(success('8.4.27'))
     expect(await probePortableTool(manifestRow('php'), stage, {}, scratch, signal())).toMatchObject({ tool: 'php', version: '8.4.27' })
-    expect(run.mock.calls[0]?.[1]).toEqual(['-v'])
-    run.mockResolvedValueOnce(success('PHP 8.3.0 (cli)\n'))
-    await expect(probePortableTool(manifestRow('php'), stage, {}, scratch, signal())).rejects.toThrow(/version probe/u)
+    expect(run.mock.calls[0]?.[1]).toEqual(['-n', '-r', 'echo PHP_VERSION;'])
+    run.mockResolvedValueOnce(success('8.3.0'))
+    await expect(probePortableTool(manifestRow('php'), stage, {}, scratch, signal())).rejects.toThrow(/expected runtime version/u)
+    run.mockResolvedValueOnce({ ...success(''), exitCode: -1073741515 })
+    await expect(probePortableTool(manifestRow('php'), stage, {}, scratch, signal())).rejects.toThrow(/Visual C\+\+ Redistributable/u)
   })
 
   it('a C++ row is only ready once a real program compiles, links and runs', async () => {
@@ -182,7 +250,7 @@ describe('approved native portable probes (no real SDKs)', () => {
     // A compiler that banners fine but fails to link is not ready.
     run.mockReset()
     run.mockResolvedValueOnce(success('g++ (GCC) 16.2.0\n')).mockResolvedValueOnce({ stdout: '', stderr: 'undefined reference', exitCode: 1 })
-    await expect(probePortableTool(manifestRow('cpp'), stage, {}, scratch, signal())).rejects.toThrow(/compile and link/u)
+    await expect(probePortableTool(manifestRow('cpp'), stage, {}, scratch, signal())).rejects.toThrow(/compile\/link.*exit 1.*undefined reference/u)
     run.mockReset()
     await file(join(stage, 'empty', 'placeholder'))
     await expect(probePortableTool(manifestRow('cpp'), stage, {}, scratch, signal())).rejects.toThrow(/missing its native g/u)
@@ -192,19 +260,107 @@ describe('approved native portable probes (no real SDKs)', () => {
     const stage = await root(); const scratch = await root()
     await file(join(stage, 'bin', nativeName('rustc'))); await file(join(stage, 'bin', nativeName('cargo'))); await file(join(stage, 'lib', 'rustlib', 'x86_64-pc-windows-msvc', 'lib', 'libstd.rlib'))
     run.mockResolvedValueOnce(success('rustc 1.99.1 (58cf8f9c3 2026-10-13)\n')).mockResolvedValueOnce(success('cargo 0.100.0 (5f94df478 2026-08-27)\n'))
+    run.mockResolvedValueOnce(success('')).mockResolvedValueOnce(success('sxclaw-rust-ok\n'))
     expect(await probePortableTool(manifestRow('rust'), stage, {}, scratch, signal())).toMatchObject({ tool: 'rust', version: '1.99.1' })
-    expect(run.mock.calls.map((call) => call[0])).toEqual([join(stage, 'bin', nativeName('rustc')), join(stage, 'bin', nativeName('cargo'))])
+    expect(run.mock.calls.map((call) => call[0])).toEqual([join(stage, 'bin', nativeName('rustc')), join(stage, 'bin', nativeName('cargo')), join(stage, 'bin', nativeName('rustc')), join(scratch, 'check.exe')])
+    run.mockResolvedValueOnce(success('rustc 1.99.1')).mockResolvedValueOnce(success('cargo 1.99.1'))
+      .mockResolvedValueOnce({ ...success(''), exitCode: 1, stderr: 'link.exe not found' })
+    await expect(probePortableTool(manifestRow('rust'), stage, {}, scratch, signal())).rejects.toThrow(/Windows SDK.*link.exe/u)
     // std missing: the component merge did not happen or was incomplete.
     const withoutStd = await root(); await file(join(withoutStd, 'bin', nativeName('rustc'))); await file(join(withoutStd, 'bin', nativeName('cargo')))
     await expect(probePortableTool(manifestRow('rust'), withoutStd, {}, scratch, signal())).rejects.toThrow(/standard library/u)
+  })
+
+  it('retries only a cold Rust startup and keeps cancellation and real compiler errors terminal', async () => {
+    const stage = await root(); const scratch = await root()
+    await file(join(stage, 'bin', nativeName('rustc'))); await file(join(stage, 'lib', 'rustlib', 'std'))
+    run.mockResolvedValueOnce({ stdout: '', stderr: '', exitCode: null })
+      .mockResolvedValueOnce(success('rustc 1.99.1')).mockResolvedValueOnce(success('cargo 1.99.1'))
+      .mockResolvedValueOnce(success('')).mockResolvedValueOnce(success('sxclaw-rust-ok'))
+    await probePortableTool(manifestRow('rust'), stage, {}, scratch, signal())
+    expect(run.mock.calls.slice(0, 2).map(c => c[2])).toEqual([90000, 180000])
+    run.mockReset()
+    run.mockResolvedValueOnce({ stdout: '', stderr: 'Missing runtime', exitCode: 4 })
+    await expect(probePortableTool(manifestRow('rust'), stage, {}, scratch, signal())).rejects.toThrow(/exit.*4.*Missing runtime/)
+    expect(run).toHaveBeenCalledTimes(1)
+    const controller = new AbortController()
+    run.mockImplementationOnce(async () => { controller.abort(); return { stdout: '', stderr: '', exitCode: null } })
+    await expect(probePortableTool(manifestRow('rust'), stage, {}, scratch, controller.signal)).rejects.toThrow()
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('prepares the SDK internal package config offline at its final path, without launching workspace code', async () => {
+    const home = await root()
+    const scratch = await root()
+    const cwd = join(home, 'packages', 'flutter_tools')
+    const dart = join(home, 'bin', 'cache', 'dart-sdk', 'bin', 'dart.exe')
+    await file(dart)
+    await file(join(cwd, 'pubspec.yaml'))
+    await mkdir(join(home, '.sxclaw-pub', 'hosted', 'pub.dev'), { recursive: true })
+    run.mockResolvedValueOnce(success('OK'))
+    await expect(initializeFlutterTools(home, scratch, signal())).rejects.toThrow(/offline tool dependencies/)
+    run.mockImplementationOnce(async () => {
+      await file(join(cwd, '.dart_tool', 'package_config.json'))
+      return success('OK')
+    })
+    await initializeFlutterTools(home, scratch, signal())
+    expect(run).toHaveBeenLastCalledWith(dart, ['pub', '--suppress-analytics', 'get', '--offline', '--no-example'],
+      300_000, expect.objectContaining({ FLUTTER_ROOT: home, PUB_CACHE: join(home, '.sxclaw-pub') }), expect.anything(), cwd)
+    const controller = new AbortController()
+    controller.abort()
+    await expect(initializeFlutterTools(home, scratch, controller.signal)).rejects.toThrow()
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('preloads Flutter archives by relative name in bounded batches and uses the scoped snapshot', async () => {
+    const home = await root(); const scratch = await root()
+    const source = join(home, '.pub-preload-cache')
+    for (let i = 0; i < 110; ++i) await file(join(source, 'library-' + i + '.tar.gz'))
+    run.mockImplementation(async () => {
+      await mkdir(join(home, '.sxclaw-pub', 'hosted', 'pub.dev'), { recursive: true })
+      return success('OK')
+    })
+    await preloadFlutterPackages(home, scratch, signal())
+    expect(existsSync(source)).toBe(false)
+    expect(run.mock.calls.map(c => c[1].length - 3)).toEqual([48, 48, 14])
+    for (const call of run.mock.calls) {
+      expect(call[5]).toBe(source)
+      expect(call[1].slice(3).every(name => basename(name) === name)).toBe(true)
+    }
+    const env = { FLUTTER_ROOT: home, PATH: join(home, 'bin'), PUB_CACHE: join(home, '.sxclaw-pub') }
+    const args = ['pub', 'get', '--offline']
+    if (process.platform === 'win32') {
+      expect(flutterInvocation('flutter', args, env).args).toEqual([join(home, 'bin/cache/flutter_tools.snapshot'), '--no-version-check', '--suppress-analytics', ...args])
+    }
+    expect(flutterInvocation('flutter', args, {})).toEqual({ file: 'flutter', args })
+    expect(flutterInvocation('user-sdk/flutter.bat', args, env).file).toBe('user-sdk/flutter.bat')
+  })
+
+  it('preserves archives after a failed Flutter cache import', async () => {
+    const home = await root(); const scratch = await root()
+    const input = join(home, '.pub-preload-cache', 'foo-1.0.tar.gz')
+    await file(input)
+    run.mockResolvedValueOnce({ stdout: '', stderr: 'invalid data', exitCode: 1 })
+    await expect(preloadFlutterPackages(home, scratch, signal())).rejects.toThrow(/invalid data/)
+    expect(existsSync(input)).toBe(true)
   })
 
   it('probes Flutter offline through the bundled Dart SDK cache and refuses an empty cache', async () => {
     const stage = await root(); const scratch = await root()
     const home = join(stage, 'flutter')
     await file(join(home, 'bin', 'flutter.bat')); await file(join(home, 'bin', 'cache', 'dart-sdk', 'bin', nativeName('dart')))
+    await file(join(home, 'bin', 'mingit', 'cmd', 'git.exe'))
+    await file(join(home, '.git', 'HEAD'))
+    await file(join(home, 'bin', 'cache', 'flutter_tools.snapshot'))
+    const metadata = join(home, 'bin', 'cache', 'flutter.version.json')
+    await file(metadata, JSON.stringify({ frameworkVersion: '3.47.9' }))
     run.mockResolvedValueOnce(success('Dart SDK version: 3.10.0\n'))
+    run.mockResolvedValueOnce(success('git version 2.55.0.windows.1\n'))
     expect(await probePortableTool(manifestRow('flutter'), stage, {}, scratch, signal())).toMatchObject({ tool: 'flutter', version: '3.47.9', home })
+    expect(run.mock.calls.at(-1)?.[0]).toBe(join(home, 'bin', 'mingit', 'cmd', 'git.exe'))
+    await writeFile(metadata, JSON.stringify({ frameworkVersion: '3.0.0' }))
+    run.mockResolvedValueOnce(success('Dart SDK version: 3.10.0\n'))
+    await expect(probePortableTool(manifestRow('flutter'), stage, {}, scratch, signal())).rejects.toThrow(/framework version/)
     const withoutCache = await root(); await file(join(withoutCache, 'flutter', 'bin', 'flutter.bat'))
     await expect(probePortableTool(manifestRow('flutter'), withoutCache, {}, scratch, signal())).rejects.toThrow(/Dart SDK cache/u)
   })
@@ -304,7 +460,7 @@ describe('no-extraction reuse after a restart', () => {
       const { copyFile } = await import('node:fs/promises')
       await copyFile(artifact(), join(destination, basename(new URL(phpRow().url).pathname)))
       const states: string[] = []
-      run.mockResolvedValueOnce(success('PHP 8.4.27 (cli) (built: Jan 1 2026)\n'))
+      run.mockResolvedValueOnce(success('8.4.27'))
       const result = await service(store).installProjectTool(installInput(signal(), (state) => states.push(state)))
       expect(result).toMatchObject({ tool: 'php', version: '8.4.27' })
       expect(states).toEqual(['verifying', 'probing', 'ready'])
@@ -323,7 +479,7 @@ describe('no-extraction reuse after a restart', () => {
       await copyFile(artifact(), join(destination, basename(new URL(phpRow().url).pathname)))
       const states: string[] = []
       // The rebuild's stage probe is the only spawn in this test.
-      run.mockResolvedValueOnce(success('PHP 8.4.27 (cli) (built: Jan 1 2026)\n'))
+      run.mockResolvedValueOnce(success('8.4.27'))
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('fixture network refused'))
       try {
         const result = await service(store).installProjectTool(installInput(signal(), (state) => states.push(state)))

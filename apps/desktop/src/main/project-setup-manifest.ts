@@ -7,16 +7,18 @@ const httpsUrl = z.string().url().refine((value) => {
 /** No commands, shell scripts, runtime-resolved digests or installer switches. */
 export const portableToolManifestEntrySchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,90}$/),
-  tool: z.enum(['node', 'jdk', 'ktfmt', 'python', 'dotnet', 'cmake', 'gradle', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp', 'netfx48', 'netfx472', 'netfx481', 'netfx461', 'netfx462', 'netfx47', 'netfx471']),
+  tool: z.enum(['node', 'jdk', 'ktfmt', 'python', 'dotnet', 'cmake', 'gradle', 'maven', 'android-cmdline', 'flutter', 'go', 'rust', 'php', 'cpp', 'ruby', '7zr', 'netfx48', 'netfx472', 'netfx481', 'netfx461', 'netfx462', 'netfx47', 'netfx471']),
   format: z.enum(['archive', 'python-windows-installer']).default('archive'),
   label: z.string().min(1), version: z.string().min(1), platform: z.enum(['win32-x64', 'win32-arm64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64']),
   url: httpsUrl, sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(), sha512: z.string().regex(/^[a-f0-9]{128}$/).optional(), checksumSource: httpsUrl,
+  recoveryUrl: httpsUrl.optional(),
   sizeBytes: z.number().int().positive().nullable(), maxBytes: z.number().int().positive(),
   trustedHosts: z.array(z.string().regex(/^[a-z0-9.-]+$/)).min(1).max(8),
   licenses: z.array(z.object({ id: z.string(), label: z.string(), url: httpsUrl, requiresAcceptance: z.boolean() }).strict()).min(1)
 }).strict().superRefine((entry, context) => {
   if ((entry.sha256 === undefined) === (entry.sha512 === undefined)) context.addIssue({ code: 'custom', message: 'Exactly one publisher SHA-256 or SHA-512 is required' })
   if (!entry.trustedHosts.includes(new URL(entry.url).hostname)) context.addIssue({ code: 'custom', message: 'Source must be an explicitly trusted host' })
+  if (entry.recoveryUrl && !entry.trustedHosts.includes(new URL(entry.recoveryUrl).host)) context.addIssue({ code: 'custom', message: 'Recovery source must be an explicitly trusted host' })
   if (entry.sizeBytes !== null && entry.sizeBytes > entry.maxBytes) context.addIssue({ code: 'custom', message: 'Size exceeds bounded download limit' })
 })
 export type PortableToolManifestEntry = z.infer<typeof portableToolManifestEntrySchema>
@@ -165,6 +167,14 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
     licenses: [{ id: 'cmake-license', label: 'CMake BSD 3-Clause and third-party notices', url: 'https://cmake.org/licensing/', requiresAcceptance: false }]
   }),
   portableToolManifestEntrySchema.parse({
+    id: 'maven-3.9.11', tool: 'maven', label: 'Apache Maven', version: '3.9.11', platform: 'win32-x64',
+    url: 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip',
+    sha512: '03e2d65d4483a3396980629f260e25cac0d8b6f7f2791e4dc20bc83f9514db8d0f05b0479e699a5f34679250c49c8e52e961262ded468a20de0be254d8207076',
+    checksumSource: 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip.sha512',
+    sizeBytes: 9278421, maxBytes: 12 * 1024 * 1024, trustedHosts: ['repo.maven.apache.org'],
+    licenses: [{ id: 'maven-apache2', label: 'Apache License 2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0', requiresAcceptance: false }]
+  }),
+  portableToolManifestEntrySchema.parse({
     id: 'gradle-8.9', tool: 'gradle', label: 'Gradle 8.9', version: '8.9', platform: 'win32-x64',
     url: 'https://downloads.gradle.org/distributions/gradle-8.9-bin.zip',
     sha256: 'd725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab',
@@ -184,12 +194,17 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
    *  archive's component trees are merged into one prefix at install time, like rustup. */
   ...([
     ['win32-x64', 'x86_64-pc-windows-msvc', '538241bf547d40c072b859672ba7d70717365b25a111f680aeba3bbcfb6c8ee6', 419852374],
+    ['win32-x64', 'x86_64-pc-windows-gnu', '27a23bad26d412316b64a36553a3724234f68631d7a21955a724936da80f9078', 559151774],
     ['win32-arm64', 'aarch64-pc-windows-msvc', 'f3905ce702eff09b085fc537667d5c83f727c71d811fa8b1fe44ae2d32653f16', 419272131]
   ] as const).map(([platform, target, sha256, sizeBytes]) => portableToolManifestEntrySchema.parse({
-    id: `rust-1.99.1-${platform}`, tool: 'rust', label: 'Rust (rustc, cargo, std)', version: '1.99.1', platform,
+    id: `rust-1.99.1-${platform}${target.endsWith('-gnu') ? '-gnu' : ''}`, tool: 'rust',
+    label: target.endsWith('-gnu') ? 'Rust (GNU, bundled MinGW)' : 'Rust (rustc, cargo, std)', version: '1.99.1', platform,
     url: `https://static.rust-lang.org/dist/2026-10-15/rust-1.99.1-${target}.tar.gz`, sha256,
-    checksumSource: 'https://static.rust-lang.org/dist/channel-rust-stable.toml', sizeBytes, maxBytes: gib,
-    trustedHosts: ['static.rust-lang.org'],
+    checksumSource: target.endsWith('-gnu') ? `https://static.rust-lang.org/dist/2026-10-15/rust-1.99.1-${target}.tar.gz.sha256` : 'https://static.rust-lang.org/dist/channel-rust-stable.toml', sizeBytes, maxBytes: gib,
+    ...(target.endsWith('-gnu') ? {
+      recoveryUrl: `https://repo.huaweicloud.com/rustup/dist/2026-10-15/rust-1.99.1-${target}.tar.gz`,
+      trustedHosts: ['static.rust-lang.org', 'repo.huaweicloud.com']
+    } : { trustedHosts: ['static.rust-lang.org'] }),
     licenses: [
       { id: 'rust-mit', label: 'Rust dual licence (MIT)', url: 'https://github.com/rust-lang/rust/blob/master/LICENSE-MIT', requiresAcceptance: false },
       { id: 'rust-apache2', label: 'Rust dual licence (Apache 2.0)', url: 'https://github.com/rust-lang/rust/blob/master/LICENSE-APACHE', requiresAcceptance: false }
@@ -207,11 +222,27 @@ export const PORTABLE_TOOL_MANIFEST: readonly PortableToolManifestEntry[] = Obje
   /** PHP NTS x64, from the official windows.php.net sha256sum.txt. */
   portableToolManifestEntrySchema.parse({
     id: 'php-8.4.27-win-x64', tool: 'php', label: 'PHP (NTS, VS17)', version: '8.4.27', platform: 'win32-x64',
-    url: 'https://windows.php.net/downloads/releases/php-8.4.27-1-nts-Win32-vs17-x64.zip',
+    url: 'https://downloads.php.net/~windows/releases/archives/php-8.4.27-1-nts-Win32-vs17-x64.zip',
     sha256: 'dbae154a0a89791f36c3d48e68bae797878333e7d6cb5721e74617de59b63ab7',
     checksumSource: 'https://windows.php.net/downloads/releases/sha256sum.txt',
-    sizeBytes: 35296081, maxBytes: 256 * 1024 * 1024, trustedHosts: ['windows.php.net'],
+    sizeBytes: 35296081, maxBytes: 256 * 1024 * 1024, trustedHosts: ['downloads.php.net'],
     licenses: [{ id: 'php-301', label: 'PHP Licence v3.01', url: 'https://www.php.net/license/3_01.txt', requiresAcceptance: false }]
+  }),
+  portableToolManifestEntrySchema.parse({
+    id: '7zr-26.06-win', tool: '7zr', label: '7-Zip standalone extractor for Ruby', version: '26.06', platform: 'win32-x64',
+    url: 'https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe',
+    sha256: 'e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc',
+    checksumSource: 'https://api.github.com/repos/ip7z/7zip/releases/tags/26.06',
+    sizeBytes: 600064, maxBytes: 1024 * 1024, trustedHosts: ['github.com', 'release-assets.githubusercontent.com'],
+    licenses: [{ id: '7zr-public-domain', label: '7zr reduced standalone console (public domain)', url: 'https://www.7-zip.org/download.html', requiresAcceptance: false }]
+  }),
+  portableToolManifestEntrySchema.parse({
+    id: 'ruby-3.4.13-1-win-x64', tool: 'ruby', label: 'Ruby with Bundler (without Devkit)', version: '3.4.13', platform: 'win32-x64',
+    url: 'https://github.com/oneclick/rubyinstaller2/releases/download/RubyInstaller-3.4.13-1/rubyinstaller-3.4.13-1-x64.7z',
+    sha256: '228d698c2311dee6207017634faac64a07b7208cdc7a6a50972c4b19d9153a42',
+    checksumSource: 'https://rubyinstaller.org/downloads/',
+    sizeBytes: 16051693, maxBytes: 20 * 1024 * 1024, trustedHosts: ['github.com', 'release-assets.githubusercontent.com'],
+    licenses: [{ id: 'ruby', label: 'Ruby licence', url: 'https://www.ruby-lang.org/en/about/license.txt', requiresAcceptance: false }]
   }),
   /** WinLibs portable MinGW-w64 GCC — the C/C++ compiler row. SHA-256 from the
    *  release's own .sha256 asset on the tagged GitHub release. */

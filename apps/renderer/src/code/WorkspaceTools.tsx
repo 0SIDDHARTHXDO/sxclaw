@@ -36,6 +36,15 @@ type Action = Parameters<typeof window.desktopApi.extensions.tool>[0]['action']
 type Row = Awaited<ReturnType<typeof window.desktopApi.extensions.tool>>[number]
 const pythonId = 'ms-python.python'
 const runnerId = 'formulahendry.code-runner'
+export function hasRuntimeEntry(pkg: Row) {
+  return !!(pkg.sidebarViews?.length || pkg.hasCommands || pkg.id === pythonId || pkg.id === runnerId)
+}
+
+export function openRuntimeEntry(pkg: Row) {
+  const view = pkg.sidebarViews?.[0]
+  if (view) void choosePanel({ ...view, pkg: pkg.id, icon: pkg.icon })
+  else if (hasRuntimeEntry(pkg)) useCodeStore.getState().setSidebarTab('runtime:' + pkg.id)
+}
 export function useRuntimePackage(tab: string) {
   return useExtensionsStore(state => state.runtimePackages.find(item => 'runtime:' + item.id === tab))
 }
@@ -43,11 +52,10 @@ export function useRuntimePackage(tab: string) {
 export function RuntimeRail() {
   const workspace = useCodeStore(s => s.workspace?.path)
   const active = useCodeStore(s => s.sidebarCollapsed ? '' : s.sidebarTab)
-  const setTab = useCodeStore(s => s.setSidebarTab)
   const toggle = useCodeStore(s => s.toggleSidebar)
   const panel = useActivePanel()
   const installed = useExtensionsStore(state => state.runtimePackages)
-  const packages = installed.filter(row => row.id === pythonId || row.id === runnerId || row.hasCommands)
+  const packages = installed.filter(hasRuntimeEntry)
   useEffect(() => {
     let epoch = 0
     const refresh = () => {
@@ -72,9 +80,8 @@ export function RuntimeRail() {
     const view = pkg.sidebarViews?.[0]
     const selected = view ? panel === pkg.id : active === tab
     return <button type="button" key={tab} className="code-activity-button" data-tool={tab} title={pkg.name} aria-label={pkg.name} aria-pressed={selected} data-active={selected} onClick={() => {
-      if (view) void choosePanel({ ...view, pkg:pkg.id, icon:pkg.icon })
-      else if (active === tab) toggle()
-      else setTab(tab)
+      if (!view && active === tab) toggle()
+      else openRuntimeEntry(pkg)
     }}>
       {pkg.icon ? <img className="sx-runtime-icon" alt="" src={pkg.icon}/> : <Package size={18}/>}
     </button>

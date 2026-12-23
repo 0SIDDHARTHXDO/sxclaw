@@ -3,7 +3,7 @@ import { modelReasoningOptionsSchema } from '@openassist/shared-contracts'
 
 export const CHAT_PROFILES = ['chat', 'plan', 'code', 'debug', 'computer', 'web'] as const
 export type ChatProfile = AgentProfile
-/** The first section (Agent chat) is for conversation and Computer Use; its read-only
+/** The first section (Agent chat) is for conversation and web search; its read-only
  *  planning stays here too. The code-oriented CODE/DEBUG profiles belong to the IDE
  *  surfaces where those tools actually live — they are not offered in this composer. */
 export const CHAT_SECTION_PROFILES = ['chat', 'web', 'plan'] as const

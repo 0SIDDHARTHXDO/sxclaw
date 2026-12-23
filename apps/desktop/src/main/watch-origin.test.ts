@@ -97,6 +97,8 @@ describe('watch-origin', () => {
 it('distinguishes first-build directory creation from a source edit in the same burst', () => {
   expect(gradleGeneratedOnly(['.gradle', '.kotlin', 'app/build'])).toBe(true)
   expect(gradleGeneratedOnly(['project/.kotlin/sessions', 'project/.kotlin/sessions/compiler-1.salive'])).toBe(true)
+  expect(gradleGeneratedOnly(['project/.kotlin/errors', 'project/.kotlin/errors/errors-1798021574924.log'])).toBe(true)
+  expect(gradleGeneratedOnly(['.kotlin/errors/errors-123.log', '.kotlin/errors/config.log'])).toBe(false)
   expect(gradleGeneratedOnly(['app/build/intermediates/values/res.xml','.gradle/8.9/fileHashes/fileHashes.bin'])).toBe(true)
   expect(gradleGeneratedOnly(['app/build/classes.dex','app/src/main/res/values.xml'])).toBe(false)
   expect(gradleGeneratedOnly([])).toBe(false)

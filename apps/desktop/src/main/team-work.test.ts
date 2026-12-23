@@ -29,6 +29,28 @@ function ports() {
     }
   }
 }
+it('rechecks saved work after cancellation and withholds delivery credit until verification finishes', async () => {
+  const p = ports()
+  const execute = vi.fn(p.execute)
+  const first = await teamWork({
+    operation: 'start', tasks: [{ id: 'write', kind: 'draft', instruction: 'Write a project status report' }]
+  }, { ...p, execute })
+  expect(first.ok,first.note).toBe(true)
+  const { job_id } = JSON.parse(first.note)
+  const ac = new AbortController()
+  const resume = { operation: 'resume', job_id }
+  await expect(teamWork(resume, {
+    ...p, execute, signal: ac.signal, status: text => { if (text.includes('0/1')) ac.abort() }
+  })).rejects.toThrow()
+  const list = async () => JSON.parse((await teamWork({operation:'list'}, p)).note)[0]
+  expect(await list()).toMatchObject({saved:1, delivered:false})
+  const feedback = await teamWork({ operation:'feedback',job_id,decision:'accepted',baseline_seconds:60 },p)
+  expect(JSON.parse(feedback.note).verified).toBe(false)
+  expect(JSON.parse(feedback.note).observedSpeedRatio).toBeUndefined()
+  expect((await teamWork(resume,{...p,execute})).ok).toBe(true)
+  expect(await list()).toMatchObject({saved:1,delivered:true})
+  expect(execute).toHaveBeenCalledTimes(1)
+})
 it('runs independent workers concurrently, preserves verified siblings on failure, invalidates edits and records user assessment', async () => {
   const p = ports(),
     attempts = new Map<string, number>()
@@ -79,6 +101,33 @@ it('runs independent workers concurrently, preserves verified siblings on failur
     ).observedSpeedRatio
   ).toBeGreaterThan(0)
 })
+it('reviews every source and replaces a failed reader once, without retrying unrelated work',async()=>{
+  const p=ports()
+  const tasks=[{id:'brief',kind:'compare',instruction:'Compare features',urls:Array.from({length:20},(_,i)=>'https://example.com/docs/'+i)}]
+  const order:string[]=[]
+  const result=await teamWork({operation:'start',tasks},{...p,execute:async i=>{
+    order.push(i.task.id)
+    if(i.task.id==='brief-src2' && i.attempt===1) throw Object.assign(Error('temporary'),{code:'ETIMEDOUT'})
+    if(i.task.kind==='review') expect(i.inputs).toHaveLength(21)
+    return p.execute(i)
+  }})
+  expect(result.ok,result.note).toBe(true)
+  expect(order.slice(-2)).toEqual(['brief','brief-check'])
+  expect(order).toHaveLength(23)
+  expect(JSON.parse(result.note).workers[1].attempts).toBe(2)
+},30000)
+
+it('withholds the entire dependent delivery when an earlier file changes during a later task',async()=>{
+  const p=ports()
+  const tasks=[{id:'a',kind:'draft',instruction:'Original'},{id:'b',kind:'review',after:['a'],instruction:'Read'}]
+  const result=await teamWork({operation:'start',tasks},{...p,execute:async i=>{
+    if(i.task.id==='b') await writeFile(i.inputs[0]!.file,'changed')
+    return p.execute(i)
+  }})
+  expect(result.ok).toBe(false)
+  expect(JSON.parse(result.note).workers[0].error).toContain('before delivery')
+})
+
 it('rejects dependency cycles, invalid output references, unapproved requests and resuming an arbitrary path', async () => {
   const p = ports()
   expect(teamPlan.safeParse([{ id: 'a', kind: 'draft', instruction: 'draft', after: ['a'] }]).success).toBe(
@@ -155,9 +204,16 @@ it.skipIf(process.env.SXCLAW_TEST_FFMPEG !== '1')(
         source,
         inputs: [],
         signal,
-        output: join(root, id + (kind === 'video' ? '.mp4' : kind === 'photo' ? '.png' : '.txt'))
+        output: join(root, id + (kind === 'video' ? '.mp4' : ['photo','storyboard'].includes(kind) ? '.png' : kind==='subtitles'?'.srt':'.txt'))
       }
     }
+    const board=await capture('board','storyboard',clip)
+    expect(await mediaWorker(board,run)).toContain('1300×556')
+    const srt=await capture('captions','subtitles',clip,{cues:[{start:0.125,end:0.95,text:'A sample'}]})
+    expect(await mediaWorker(srt,run)).toContain('1 editable SRT')
+    expect(await readFile(srt.output,'utf8')).toContain('00:00:00,125 --> 00:00:00,950')
+    if(process.env.SXCLAW_OFFICE_SAMPLE) for(const file of [board,srt])
+      await writeFile(join(process.env.SXCLAW_OFFICE_SAMPLE,file.task.kind==='storyboard'?'storyboard.png':'captions.srt'),await readFile(file.output))
     const photo = await capture('print', 'photo', poster, {
       width: 320,
       height: 180,
@@ -245,4 +301,25 @@ it('checks bounded photo and video adjustments before any media job starts', () 
     { flip: 'other' }, { grayscale: true, saturation: 1.2 }, { kind: 'research', contrast: 1.2 }
   ]) expect(teamPlan.safeParse([{ ...media, ...adjustment }]).success).toBe(false)
   expect(teamPlan.safeParse([{ ...media, kind: 'video', flip: 'vertical', saturation: 0 }]).success).toBe(true)
+})
+
+it('rechecks the original after a downstream worker runs and before awarding delivery credit',async()=>{
+  const p=ports()
+  const source=join(root,'example.png')
+  await writeFile(source,'original file')
+  const tasks=[{id:'primary',kind:'photo',source:'photo',instruction:'Prepare the source photo'},
+    {id:'note',kind:'draft',after:['primary'],instruction:'Describe the work'}]
+  const result=await teamWork({operation:'start',tasks},{...p,execute:async input=>{
+    if(input.task.id==='note')await writeFile(source,'later change')
+    return p.execute(input)
+  }})
+  expect(result.ok).toBe(false)
+  const {job_id}=JSON.parse(result.note)
+  const execute=vi.fn(p.execute)
+  expect((await teamWork({operation:'resume',job_id},{...p,execute})).ok).toBe(true)
+  expect(execute).toHaveBeenCalledTimes(2)
+  await writeFile(source,'different again')
+  const feedback=JSON.parse((await teamWork({operation:'feedback',job_id,decision:'accepted',baseline_seconds:120},p)).note)
+  expect(feedback.verified).toBe(false)
+  expect(feedback.observedSpeedRatio).toBeUndefined()
 })

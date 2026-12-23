@@ -1,4 +1,4 @@
-export interface RecognitionResult extends ArrayLike<{ readonly transcript: string }> {
+export interface RecognitionResult extends ArrayLike<{ readonly transcript: string; readonly confidence?: number }> {
   readonly isFinal: boolean
 }
 
@@ -27,26 +27,40 @@ export class RecognitionSession {
     this.#onError = onError
   }
 
-  start(recognition: SpeechRecognitionLike, language: string, continuous: boolean, onFinal: (text: string) => void): void {
+  start(recognition: SpeechRecognitionLike, language: string, continuous: boolean, onFinal: (text: string) => void, onPartial?: (text: string) => void, onConfidence?: (score: number) => void): void {
     if (this.#current !== null) return
     this.#current = recognition
     recognition.lang = language
     recognition.continuous = continuous
-    recognition.interimResults = false
+    recognition.interimResults = Boolean(onPartial)
     const active = (): boolean => this.#current === recognition
     const delivered = new Set<number>()
     recognition.onstart = () => { if (active()) this.#onState('listening') }
     recognition.onresult = event => {
       if (!active()) return
       const phrases: string[] = []
+      let confidence = 1
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
         const result = event.results[index]
         if (result?.isFinal !== true || delivered.has(index)) continue
         delivered.add(index)
         const text = result[0]?.transcript.trim() ?? ''
-        if (text) phrases.push(text)
+        if (text) {
+          phrases.push(text)
+          const score = result[0]?.confidence
+          if (score !== undefined) confidence = Math.min(confidence, score)
+        }
       }
-      if (phrases.length) onFinal(phrases.join(' '))
+      if (phrases.length) {
+        onConfidence?.(confidence)
+        onFinal(phrases.join(' '))
+      }
+      if (onPartial && active()) {
+        const pending = Array.from(event.results)
+          .filter(result => !result.isFinal)
+          .map(result => result[0]?.transcript.trim() ?? '').join(' ')
+        onPartial(pending)
+      }
     }
     recognition.onerror = event => {
       if (!active()) return

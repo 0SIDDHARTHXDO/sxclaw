@@ -58,7 +58,7 @@ try {
   const [startup] = await once(server.stdout, "data");
   const url = startup.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   browser = await chromium.launch({ channel: process.env.SXCLAW_BROWSER || "chrome" });
-  for (const width of [1440, 390, 320, 768]) {
+  for (const width of [1440, 390, 320, 768, 821, 961]) {
     const page = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: "reduce" });
     page.setDefaultTimeout(4000);
     const errors = [];
@@ -102,6 +102,17 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    const bounds = await page.evaluate(() =>
+      [...document.querySelectorAll(".bar > :is(.brand, nav, .top-download, .menu), .views button")]
+        .map((el) => el.getBoundingClientRect()).filter((rect) => rect.width > 0)
+        .map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
+    for (const [i, rect] of bounds.entries()) {
+      assert(rect.left >= 0 && rect.right <= width, "Offscreen navigation at " + width);
+      for (const other of bounds.slice(i + 1)) {
+        assert(rect.bottom <= other.top || other.bottom <= rect.top ||
+          rect.right <= other.left || other.right <= rect.left, "Overlapping buttons at " + width);
+      }
+    }
     if (width === 390 || width === 1440) await verifyLogoScroll(page, width);
     await page.getByText("New in SXCLAW v1.2.3").click();
     assert.equal(await page.locator("#digest").textContent(), "ac".repeat(32));
@@ -109,11 +120,14 @@ try {
     assert.equal(await page.locator(".top-download").getAttribute("href"), download);
     await page.locator("#notes").getByText("Sample release").waitFor();
     await page.locator("#changes").getByText("Sample release").waitFor();
+    assert.match(await page.locator("[data-release]").innerText(), /Unsigned build/);
     assert.equal(await page.locator("#release-dialog a").getAttribute("href"), download);
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    if (width < 731) await page.locator(".menu").click();
-    await page.locator('nav a[href="#workspace"]').click();
+    if (await page.locator(".menu").isVisible()) await page.locator(".menu").click();
+    await page.locator('nav a[href="#features"]').click();
+    assert(page.url().endsWith("#features"));
+    await page.locator('nav a[href="#why"]').waitFor({state: "attached"});
     await page.locator('.tabs [data-file="types"]').click();
     assert.equal(await page.locator("#syntax").innerText(), "TypeScript");
     await page.locator("#diff-file").click();
@@ -127,11 +141,17 @@ try {
     await page.locator("#expand-demo").click();
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".demo.large").count(), 0);
-    for (const mode of ["mobile", "desktop", "review"]) {
+    for (const mode of ["mobile", "desktop", "review", "refactor", "operator", "about"]) {
       await page.locator('[data-mode="' + mode + '"]').click();
       await page.locator("#preview").evaluate((img) => img.decode());
       await page.locator("#preview-link").click();
       await page.locator("#viewer[open] img").evaluate((img) => img.decode());
+      if (mode === "about") {
+        await page.keyboard.press("ArrowRight");
+        assert.match(await page.locator("#viewer img").getAttribute("src"), /aurora-65/);
+        await page.locator('[data-step="-1"]').click();
+        assert.match(await page.locator("#viewer img").getAttribute("src"), /about-65/);
+      }
       await page.locator("#viewer .dismiss").click();
     }
     await page.locator('[data-guide="local"]').click();
@@ -139,7 +159,7 @@ try {
     await page.locator('a[href="#data"]').click();
     assert(await page.locator("#data p").isVisible());
     assert.equal(await page.locator("#download [data-download]").getAttribute("href"), download);
-    if (width < 731) await page.locator(".menu").click();
+    if (await page.locator(".menu").isVisible()) await page.locator(".menu").click();
     await page.locator('nav a[href="#developer"]').click();
     assert(page.url().endsWith("#developer"));
     assert.equal(await page.locator("#developer-title").innerText(), "Hi, I’m Siddharth.");
@@ -148,6 +168,18 @@ try {
       await page.locator(".sculpture img").evaluate((element) => getComputedStyle(element).visibility),
       "visible",
     );
+    await page.locator('[data-scope="preview"]').click();
+    await page.locator("#find-notes").fill("0.1.65");
+    await page.getByText(/No matching builds/).waitFor();
+    await page.locator('[data-scope="release"]').click();
+    assert.equal(await page.locator(".archive details").count(), 1);
+    await page.locator(".archive summary").click();
+    assert.match(await page.locator(".archive details[open] p").innerText(), /Siddharth/);
+    await page.locator("#find-notes").fill("");
+    await page.locator('[data-scope="all"]').click();
+    await page.locator("#more-notes").click();
+    assert.equal(await page.locator(".archive details").count(), 10);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     if (width === 1440) {
       await page.locator(".checksum summary").click();
       await page.evaluate(() => {

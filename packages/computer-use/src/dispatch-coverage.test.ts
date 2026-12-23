@@ -28,6 +28,8 @@ import { OPERATOR_TOOLS } from './operator-tools'
  * `OBSERVE_ACTIONS` set in orchestrator.ts.
  */
 const OBSERVE_DISPATCHED: readonly string[] = [
+  'compare_exports',
+  'goal_results',
   'screenshot',
   'list_windows',
   'wait',
@@ -41,6 +43,7 @@ const OBSERVE_DISPATCHED: readonly string[] = [
   'research_capture',
   'research_review',
   'desktop_diagnostics',
+  'power_plan',
   'team_work',
   'remember_preference',
   'workspace_batch',

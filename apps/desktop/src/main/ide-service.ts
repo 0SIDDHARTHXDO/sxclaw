@@ -58,7 +58,8 @@ import { isWindowsShim, nodeShimSpawn, resolveNodeShim } from './windows-shim'
 import { MAX_IDE_LOCATIONS, MAX_IDE_RENAME_FILES } from '@openassist/shared-contracts'
 import { commitRename, RenameFailure, sourceHash } from './rename-transaction'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { type Dirent, statSync } from 'node:fs'
+import { type Dirent, readFile as readSource, statSync } from 'node:fs'
+import { promisify } from 'node:util'
 import { createServer } from 'node:net'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -445,8 +446,26 @@ const DAP_STOP_TIMEOUT_MS = 1_200
 const DAP_ATTACH_STOP_TIMEOUT_MS = 1_200
 const STDERR_TAIL_LINES = 12
 
-// Bound parallel reads in both passes of a rename. Each pass verifies file content.
-const RENAME_READ_BATCH = 8
+// Keep the disk queue bounded without making each group wait on its slowest
+// file. Preserve server order, and drain outstanding reads before invalidating
+// a plan or closing the temporary language-server documents.
+async function readRenameFiles<T, U>(items: readonly T[], read: (item: T) => Promise<U>): Promise<U[]> {
+  const result = new Array<U>(items.length)
+  let cursor = 0
+  let stopped = false
+  const worker = async (): Promise<void> => {
+    while (!stopped && cursor < items.length) {
+      const index = cursor++
+      try { result[index] = await read(items[index]!) }
+      catch (error) { stopped = true; throw error }
+    }
+  }
+  const workers = await Promise.allSettled(Array.from({ length: Math.min(8, items.length) }, worker))
+  for (const task of workers) if (task.status === 'rejected') throw task.reason
+  return result
+}
+// Use one completion per file instead of a promise per open/read/close.
+const readRenameSource = promisify(readSource)
 
 export class IdeService {
   readonly #noteSelfWrites: IdeServiceOptions['noteSelfWrites']
@@ -459,6 +478,7 @@ export class IdeService {
   readonly #configureLsp: IdeServiceOptions['configureLsp']
   readonly #lspEpochs = new Map<string, number>()
   readonly #openingLsp = new Map<string, Promise<IdeSession>>()
+  #startingScriptHost: { scope: string; opening: Promise<IdeSession> } | null = null
   #workspaceGeneration = 0
   #shuttingDown = false
   readonly #getWorkspaceTrust: (() => 'trusted' | 'untrusted') | undefined
@@ -511,13 +531,36 @@ export class IdeService {
 
   // --- Language servers ----------------------------------------------------
 
+  #scriptScope(): string {
+    return JSON.stringify([this.#getWorkspaceRoot(), this.#workspaceGeneration, this.#lspEpochs.get('typescript-language-server')])
+  }
+
   async openLspSession(input: IdeOpenSessionInput): Promise<IdeSession> {
     const key = JSON.stringify([this.#getWorkspaceRoot(), this.#workspaceGeneration, [...this.#lspEpochs], input.filePath, input.serverId])
     const pending = this.#openingLsp.get(key)
     if (pending !== undefined) return await pending
-    const opening = this.#openLspSession(input)
+    // Several restored JS/TS tabs can all arrive before the first initialize
+    // response. Only wait for the first handshake. The normal host key check
+    // still isolates different executables, environments and configurations.
+    const scope = this.#scriptScope()
+    const script = /\.(?:[cm]?[jt]s|[jt]sx)$/iu.test(input.filePath) &&
+      (input.serverId === null || input.serverId === 'typescript-language-server')
+    const first = script && this.#startingScriptHost?.scope === scope ? this.#startingScriptHost : null
+    const opening = (async () => {
+      if (first) {
+        await first.opening.catch(() => undefined)
+        if (this.#shuttingDown || scope !== this.#scriptScope()) {
+          throw new IdeServiceError('IDE_CONFIGURATION_CHANGED', 'The workspace changed while waiting for the TypeScript server.')
+        }
+      }
+      return this.#openLspSession(input)
+    })()
+    if (script && !first) this.#startingScriptHost = { scope, opening }
     this.#openingLsp.set(key, opening)
-    try { return await opening } finally { if (this.#openingLsp.get(key) === opening) this.#openingLsp.delete(key) }
+    try { return await opening } finally {
+      if (this.#openingLsp.get(key) === opening) this.#openingLsp.delete(key)
+      if (this.#startingScriptHost?.opening === opening) this.#startingScriptHost = null
+    }
   }
 
   async #openLspSession(input: IdeOpenSessionInput): Promise<IdeSession> {
@@ -619,9 +662,10 @@ export class IdeService {
         existing.documentVersion += 1
         existing.client.openDocument(existing.uri, languageId, text, existing.documentVersion)
         existing.documentOpen = true
+        existing.diagnostics = []
+        existing.fixDiagnostics = []
+        existing.diagnosticsReceived = false
       }
-      existing.diagnostics = []
-      existing.diagnosticsReceived = false
       this.#onEvent({ type: 'lsp', session: this.#lspContract(existing) })
       return this.#lspContract(existing)
     }
@@ -871,8 +915,12 @@ export class IdeService {
     // The version is owned HERE, not by the renderer: the service is the only
     // writer of didOpen/didChange, so its counter cannot drift from what the
     // server has seen (a hidden tab that is reopened bumps it too).
+    // Monaco sends the initial buffer after didOpen. Identical text must
+    // not invalidate diagnostics or an in-flight navigation/rename.
+    const hash = sourceHash(input.text)
+    if (hash === session.documentHash) return this.#lspContract(session)
     session.fixDiagnostics = []
-    session.documentHash = createHash('sha256').update(input.text).digest('hex')
+    session.documentHash = hash
     session.documentVersion += 1
     session.host.revision++
     session.client.changeDocument(session.uri, input.text, session.documentVersion)
@@ -1154,18 +1202,19 @@ export class IdeService {
         const {size, mtimeMs, ctimeMs} = await stat(absolute)
         if (size > Math.min(remainingBytes, 2 * 1024 * 1024)) { incomplete = true; return }
         remainingBytes -= size
-        const text = await readFile(absolute, 'utf8')
+        const text = await readRenameSource(absolute, 'utf8')
         if (Buffer.byteLength(text) !== size || generation !== this.#workspaceGeneration) { incomplete = true; return }
         const relativePath = relative(root, absolute).split(sep).join('/')
         if (relativePath.length === 0 || relativePath.startsWith('../')) { incomplete = true; return }
         const hash = sourceHash(text)
         snapshots.set(absolute, hash)
-        const buffer = buffers.get(indexedSourceKey(absolute))
+        const key = indexedSourceKey(absolute)
+        const buffer = buffers.get(key)
         if (buffer !== undefined) {
           if (buffer !== hash) dirtySibling = true
           return
         }
-        if (indexed.has(indexedSourceKey(absolute)) && Math.max(mtimeMs, ctimeMs) < session.startedAt) return
+        if (indexed.has(key) && Math.max(mtimeMs, ctimeMs) < session.startedAt) return
         const uri = pathToFileUri(absolute)
         this.#extraDocumentVersion += 1
         const extension = absolute.slice(absolute.lastIndexOf('.')).toLowerCase()
@@ -1199,9 +1248,9 @@ export class IdeService {
       try {
         await walk(root, 0)
         if (!incomplete && pendingFiles.length >= 32) indexed = await this.#indexedSources(session)
-        for (let i = 0; !incomplete && i < pendingFiles.length; i += RENAME_READ_BATCH) {
-          await Promise.all(pendingFiles.slice(i, i + RENAME_READ_BATCH).map(openFile))
-        }
+        await readRenameFiles(pendingFiles, async path => {
+          if (!incomplete) await openFile(path)
+        })
       } catch { incomplete = true }
     }
     if (dirtySibling || session.host.revision !== revision) {
@@ -1227,26 +1276,30 @@ export class IdeService {
       paths.set(uri, path)
       return path
     }
+    let raw: unknown
     try {
-      const references = await this.#query(session, input.requestId, signal =>
-        session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal, timeoutMs }))
+      // Both requests read the same document revision. Use a single cancellation
+      // owner and drain both before closing any temporary sibling documents.
+      const [references, edit] = await this.#query(session, input.requestId, signal =>
+        Promise.allSettled([
+          session.client.references(session.uri, { line: input.line, character: input.character }, true, { signal, timeoutMs }),
+          session.client.request('textDocument/rename', {
+            textDocument: { uri: session.uri },
+            position: { line: input.line, character: input.character },
+            newName: input.newName
+          }, { signal, timeoutMs })
+        ]).then(([refs, change]) => {
+          if (signal.aborted) throw new IdeServiceError('IDE_QUERY_CANCELLED', 'Rename cancelled.')
+          if (refs.status === 'rejected') throw new IdeServiceError('E-RENAME-INCOMPLETE',
+            'Could not verify all references. Restart the language server and try again. Nothing was changed.')
+          if (change.status === 'rejected') throw change.reason
+          return [refs.value, change.value] as const
+        }), 2)
+      raw = edit
       for (const reference of references) {
         const path = workspacePath(reference.uri)
         if (path !== null) referencePaths.add(path)
       }
-    } catch (error) {
-      for (const uri of openedUris) session.client.closeDocument(uri)
-      if (error instanceof IdeServiceError) throw error
-      throw new IdeServiceError('E-RENAME-INCOMPLETE','Could not verify all references. Restart the language server and try again. Nothing was changed.')
-    }
-    let raw: unknown
-    try {
-      raw = await this.#query(session, input.requestId, (signal) =>
-        session.client.request('textDocument/rename', {
-          textDocument: { uri: session.uri },
-          position: { line: input.line, character: input.character },
-          newName: input.newName
-        }, { signal, timeoutMs }))
     } finally {
       for (const uri of openedUris) session.client.closeDocument(uri)
     }
@@ -1272,7 +1325,6 @@ export class IdeService {
         `The language server's rename did not include ${missed.join(', ')}, which references this symbol. Nothing was changed.`
       )
     }
-    const files: RenamePlanFile[] = []
     // Resolve the root once for this read-only preview. Each target still
     // gets its own realpath check, and apply checks the root and targets anew.
     const previewRoot = await realpath(root).catch(() => null)
@@ -1281,7 +1333,7 @@ export class IdeService {
       const absolute = await this.#confinedAbsolute(root, file.path, previewRoot)
       let before: string
       try {
-        before = await readFile(absolute, 'utf8')
+        before = await readRenameSource(absolute, 'utf8')
       } catch {
         throw new IdeServiceError('E-RENAME-INVALID', `${file.path} could not be read, so the rename was not planned.`)
       }
@@ -1305,12 +1357,12 @@ export class IdeService {
         preview: firstChangedLinePreview(before, next)
       }
     }
-    for (let i = 0; i < normalized.length; i += RENAME_READ_BATCH) {
+    const files = await readRenameFiles(normalized, file => {
       if (generation !== this.#workspaceGeneration) {
         throw new IdeServiceError('E-RENAME-PLAN-EXPIRED', 'The workspace changed during analysis.')
       }
-      files.push(...await Promise.all(normalized.slice(i, i + RENAME_READ_BATCH).map(planFile)))
-    }
+      return planFile(file)
+    })
     if (session.documentVersion !== version || session.host.revision !== revision) {
       throw new IdeServiceError('E-RENAME-CONFLICT', 'The editor changed during analysis. Save your edits and retry.')
     }
@@ -3093,14 +3145,15 @@ export class IdeService {
   async #query<T>(
     session: LspSession,
     requestId: string | undefined,
-    run: (signal: AbortSignal) => Promise<T>
+    run: (signal: AbortSignal) => Promise<T>,
+    requestCount = 1
   ): Promise<T> {
     const controller = new AbortController()
     const key = requestId === undefined ? null : `${session.id}:${requestId}`
     if (key !== null) this.#queries.set(key, controller)
     try {
       const result = await run(controller.signal)
-      session.requestsSent += 1
+      session.requestsSent += requestCount
       this.#onEvent({ type: 'lsp', session: this.#lspContract(session) })
       return result
     } catch (error) {

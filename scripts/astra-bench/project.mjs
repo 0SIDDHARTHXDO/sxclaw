@@ -45,7 +45,9 @@ async function measure(executable, index) {
     if(data) {
       if(data.error) throw Error(data.error)
       console.log(JSON.stringify(data))
-      await writeFile(resolve('.local/astra-phase1/code-'+index+'.json'),JSON.stringify({...data,totalMs:Date.now()-started},null,2))
+      const destination=resolve(process.env.ASTRA_MEASUREMENTS || '.local/astra-phase1')
+      await mkdir(destination,{recursive:true})
+      await writeFile(join(destination,'code-'+index+'.json'),JSON.stringify({...data,totalMs:Date.now()-started},null,2))
       for(let j=0;j<80 && child.exitCode===null;j++)await sleep(200)
       if(child.exitCode===0){
         const {rm}=await import('node:fs/promises')

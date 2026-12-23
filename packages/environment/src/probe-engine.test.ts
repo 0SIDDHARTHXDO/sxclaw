@@ -1,7 +1,7 @@
 import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { EnvToolchain } from '@openassist/shared-contracts'
 import {
   PROBE_COMMAND_TIMEOUT_MS,
@@ -199,6 +199,35 @@ describe('probe engine (E5.3)', () => {
 })
 
 describe('probe engine — real execution', () => {
+  it('keeps valid command and probe durations when Windows sets the clock back during startup', async () => {
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start)
+    try {
+      const result = await probeToolchain(candidate({ path: process.execPath }), {
+        run: async argv => {
+          if (argv[1] !== '-e') return outcome({ argv, stdout: 'v24.22.1' })
+          const command = runProbeCommand(argv, { cwd: tmpdir(), timeoutMs: 10_000, env: process.env })
+          clock.mockReturnValue(start - 180_000)
+          return await command
+        }
+      })
+      expect(result.record.ts).toBe(start)
+      expect(result.record.passed).toBe(true)
+      expect(result.record.commands).toHaveLength(3)
+      expect(result.record.durationMs).toBeGreaterThanOrEqual(result.record.commands[1]!.durationMs)
+      expect(result.record.commands[1]!.durationMs).toBeGreaterThanOrEqual(0)
+    } finally { clock.mockRestore() }
+  })
+
+  it('never reports a tool as ready if the budget expired before the remaining commands ran', async () => {
+    const result = await probeToolchain(candidate(), {
+      totalTimeoutMs: 0, run: async argv => outcome({ argv, stdout: 'v24.22.1' })
+    })
+    expect(result.health).toBe('broken')
+    expect(result.record).toMatchObject({ passed: false, failureCode: 'probe-timeout' })
+    expect(result.record.commands).toHaveLength(1)
+  })
+
   it('runs the real Git probe on this machine and reaches healthy', async () => {
     const gitPath = await realPathFor('git')
     if (gitPath === null) return

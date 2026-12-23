@@ -1,0 +1,374 @@
+/* A single work surface for dictation, typed instructions and live corrections. */
+html .operator-space .op-header {
+  min-height: 44px;
+  padding: 6px 17px;
+  gap: 12px;
+}
+html .op-header h1 {
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+html .op-header button {
+  min-height: 29px;
+  font-size: 12px;
+}
+html .op-header .op-end {
+  margin-left: auto;
+  color: var(--op-danger);
+}
+html .op-header .op-end + button {
+  margin-left: 0;
+}
+html .operator-space .op-main {
+  container: operator / inline-size;
+  padding: 18px clamp(16px, 2.6vw, 38px);
+  background:
+    radial-gradient(ellipse 56% 52% at 50% 37%, color-mix(in srgb, var(--op-violet) 4%, transparent), transparent),
+    var(--bg-stage);
+}
+html .op-main .op-inner {
+  width: min(100%, 664px);
+  gap: 12px;
+}
+html .op-main .op-welcome {
+  padding-bottom: 7px;
+}
+html .op-main .op-welcome h2 {
+  font-size: clamp(21px, 1.7vw, 25px);
+  letter-spacing: -0.035em;
+}
+html .op-main .op-welcome p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+html .op-main .op-mark {
+  width: clamp(65px, 10vh, 88px);
+  margin: 0 auto 7px;
+  filter: drop-shadow(0 5px 19px #915eef37);
+}
+html .op-main .op-starters {
+  gap: 7px;
+}
+html .op-main .op-starters button {
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 12px;
+  padding: 7px 11px;
+}
+html .operator-space .computer-chat-task {
+  padding: 0 14px 18px;
+}
+html .operator-space .computer-chat-task > header {
+  margin-bottom: 8px;
+  padding: 10px 2px;
+}
+html .computer-chat-task .operator-preferences {
+  gap: 7px;
+  font-size: 13px;
+}
+html .operator-preferences .operator-background {
+  padding: 6px 8px;
+  line-height: 1.42;
+}
+html .operator-preferences small {
+  font-size: 12px;
+  line-height: 1.42;
+}
+html .operator-space .op-command-bar,
+.op-standby,
+.op-queue > div,
+.op-speech-actions,
+.op-voice-box > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html .op-command-bar {
+  margin: 0 1px -4px;
+}
+html .op-command-bar > span,
+.op-main .op-live-note,
+.op-standby p,
+.op-queue strong {
+  font-size: 12px;
+  color: var(--muted);
+}
+html .op-command-bar > span {
+  text-align: right;
+}
+html .op-mode,
+.op-lang,
+.op-speech {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 3px;
+}
+html .op-mode button,
+html .op-speech > button,
+html .op-lang button {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  min-height: 27px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 3px 9px;
+}
+html .op-mode button[aria-pressed='true'],
+html .op-lang button[aria-pressed='true'],
+html .op-speech > button[aria-pressed='true'],
+html .op-voice-box > button {
+  color: var(--op-violet);
+  background: var(--op-highlight);
+  border-color: color-mix(in srgb, var(--op-violet) 23%, transparent);
+}
+html .op-mode button[aria-pressed='true']:disabled {
+  opacity: 0.9;
+}
+html .op-main .op-composer {
+  position: relative;
+  padding: 9px 11px;
+  border-radius: 14px;
+}
+html .op-main .op-composer textarea {
+  height: 64px;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 6px;
+}
+html .op-composer .op-toolbar {
+  gap: 5px;
+  margin-top: 4px;
+}
+html .op-toolbar .model-menu-trigger {
+  flex: 1 1 135px;
+  min-width: 0;
+  max-width: 215px;
+}
+html .op-toolbar button {
+  min-height: 30px;
+  font-size: 12px;
+  gap: 6px;
+  padding: 4px 8px;
+}
+html .op-toolbar .op-start {
+  padding-inline: 11px;
+}
+html .op-speech {
+  gap: 0;
+  padding: 1px;
+  background: transparent;
+}
+html .op-speech > button {
+  min-height: 26px;
+  padding: 2px 6px;
+}
+html .op-speech > button + button {
+  padding-inline: 4px;
+}
+html .op-toolbar .op-mic[aria-pressed='true'] {
+  font-variant-numeric: tabular-nums;
+}
+html .op-voice {
+  position: static;
+}
+html .op-composer .op-voice-box,
+html .op-narration {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  position: absolute;
+  z-index: 5;
+  left: auto;
+  right: 8px;
+  bottom: 48px;
+  transform: none;
+  width: min(295px, calc(100% - 16px));
+  background: var(--bg-overlay);
+  border-radius: 13px;
+  box-shadow: var(--shell-float);
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(45vh, 340px);
+  font-size: 13px;
+  line-height: 1.45;
+}
+html .op-composer :is(.op-narration, .op-voice-box) small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+html .op-composer :is(.op-narration, .op-voice-box, .op-more) .ap-select { width: 100%; }
+html .op-composer :is(.op-narration, .op-voice-box, .op-more) .ap-select-trigger {
+  width: 100%;
+  font-size: 12px;
+  min-height: 32px;
+}
+html .op-voice-box label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+html .op-voice-box input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--op-violet);
+}
+html .op-speech .op-lang button {
+  flex: 1;
+}
+html .op-speech label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+html .op-standby {
+  gap: 12px;
+  justify-content: flex-start;
+  padding: 4px 0 10px;
+}
+html .op-standby strong {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+html .op-standby p {
+  margin-top: 3px;
+}
+html .op-standby kbd {
+  font-size: 11px;
+  margin-left: auto;
+  color: var(--muted);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+html .op-standby .op-mark {
+  width: 51px;
+  margin: 0;
+}
+html .op-main .op-live-note {
+  text-align: center;
+  line-height: 1.5;
+}
+html .op-queue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  max-height: 150px;
+  overflow: auto;
+}
+html .op-queue button:first-child {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  flex: 1;
+  text-align: left;
+}
+html .op-receipts summary {
+  overflow-wrap: anywhere;
+}
+html .op-receipts details {
+  border-top: 1px solid var(--border);
+  padding-block: 8px;
+}
+html .op-receipts summary span {
+  color: var(--op-violet);
+  text-transform: capitalize;
+}
+@container operator (max-width:530px) {
+  html .op-command-bar > span,
+  html .op-standby kbd {
+    display: none;
+  }
+  html .op-composer .op-toolbar {
+    gap: 3px;
+  }
+  html .op-composer .op-toolbar button {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 740px) {
+  html .op-main .op-inner {
+    gap: 10px;
+  }
+  html .op-main .op-welcome .op-mark {
+    width: 58px;
+  }
+  html .op-main .op-starters button {
+    min-height: 35px;
+  }
+  html .op-main .op-composer textarea {
+    height: 56px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='full'] :is(.op-narration, .op-standby, .op-queue > div) {
+    animation: sx-home-arrive 0.2s ease-out both;
+  }
+  html[data-motion='full'] .op-mic[aria-pressed='true'] svg {
+    animation: op-listening 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes op-listening {
+  to {
+    opacity: 0.62;
+    filter: drop-shadow(0 0 4px var(--op-violet));
+  }
+}
+
+html .op-task-plan {
+  margin: 8px 0;
+  text-align: left;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+html .op-task-plan summary {
+  width: fit-content;
+  padding: 5px 2px;
+  cursor: pointer;
+  color: var(--op-violet);
+}
+html .op-task-plan ol {
+  list-style: none;
+  max-height: min(24vh, 210px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 5px 0 9px;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 10px;
+}
+html .op-task-plan li {
+  display: grid;
+  grid-template-columns: 25px 1fr;
+  gap: 7px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  line-height: 1.55;
+}
+html .op-task-plan li > span {
+  color: var(--op-violet);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+html .op-task-plan li[data-verified=true] > span { color: #4caa84; }
+html .op-task-plan li[aria-current] { background: var(--op-highlight); }
+html .op-plan-limit { color: var(--op-danger); }

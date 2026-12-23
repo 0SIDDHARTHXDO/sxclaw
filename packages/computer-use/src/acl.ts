@@ -88,14 +88,41 @@ export function isUacWindow(window: WindowInfo): boolean {
   )
 }
 
+// Session scope is for ordinary desktop windows. It never grants interpreter,
+// administrative, credential or security capabilities, even on a name match.
+const protectedDesktop = /^(?:cmd|powershell(?:_ise)?|pwsh|conhost|openconsole|windowsterminal|wt|wsl(?:host)?|bash|sh|mshta|rundll32|reg(?:edit|svr32)?|mmc|cscript|wscript|msiexec|taskmgr|securityhealthsystray|sechealthui|lsass|logonui|winlogon|useraccountcontrolsettings|control|familysettings|parentalcontrols|wpcmon|runas|schtasks|netsh|sc|wmic|certutil|installutil|msbuild|dotnet|node|pythonw?\d*|javaw?|ruby|perl|php|ssh|putty|vault|enpass|keeper|protonpass|nordpass)\.exe$/iu
+
+export function eligibleDesktopApp(exe: string): boolean {
+  const name = normalizeExe(exe)
+  const tier = defaultTierForExe(name)
+  return /^[\p{L}\p{N}][\p{L}\p{N} _.()+-]{0,120}\.exe$/iu.test(name) &&
+    (tier === 'prompt' || tier === 'read') && !protectedDesktop.test(name) &&
+    !/(?:password|credential|passkey|authenticator|bitwarden|keepass|lastpass|parentalcontrol)/i.test(name)
+}
+
+// First launch of a nonstandard program requires individual approval, even
+// when the user has opted into routine actions for an all-apps session.
+const routineLaunches = new Set([
+  ...BROWSER_EXES, 'notepad.exe','mspaint.exe','wordpad.exe','winword.exe',
+  'excel.exe','powerpnt.exe','calc.exe','calculatorapp.exe','photoshop.exe',
+  'resolve.exe','explorer.exe','whatsapp.exe','blender.exe','vlc.exe'
+])
+
+export function routineLaunch(exe: string): boolean {
+  return routineLaunches.has(exe.toLowerCase())
+}
+
 export class AppAccessControl {
   readonly #session = new Map<string, AppTier>()
   readonly #remembered = new Map<string, AppTier>()
 
   readonly #inputScope: ReadonlySet<string> | undefined
 
-  constructor(remembered: readonly AppGrant[] = [], inputScope?: readonly string[]) {
-    this.#inputScope = inputScope && new Set(inputScope.map(normalizeExe))
+  readonly #allApps: boolean
+
+  constructor(remembered: readonly AppGrant[] = [], inputScope?: readonly string[] | 'allApps') {
+    this.#allApps = inputScope === 'allApps'
+    this.#inputScope = inputScope && inputScope !== 'allApps' ? new Set(inputScope.map(normalizeExe)) : undefined
     for (const grant of remembered) {
       if (grant.remembered) this.#remembered.set(normalizeExe(grant.exe), grant.tier)
     }
@@ -117,10 +144,12 @@ export class AppAccessControl {
 
   resolve(exe: string): { tier: AppTier | 'prompt'; source: 'remembered' | 'session' | 'default' } {
     const name = normalizeExe(exe)
+    if (this.#allApps && !eligibleDesktopApp(name)) return { tier: 'blocked', source: 'default' }
     const remembered = this.#remembered.get(name)
     if (remembered !== undefined) return { tier: remembered, source: 'remembered' }
     const session = this.#session.get(name)
     if (session !== undefined) return { tier: session, source: 'session' }
+    if (this.#allApps) return {tier: 'full', source: 'session'}
     const fallback = defaultTierForExe(name)
     if (fallback === 'prompt') return { tier: 'prompt', source: 'default' }
     return { tier: fallback, source: 'default' }

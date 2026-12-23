@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { sxTools, sxGauges, containers, formsTools, insertWinControl } from './layout-insert'
 import { LayoutToolbox, toolMime, applyDesignChange } from './LayoutToolbox'
 import { useEffect, useMemo, useState } from 'react'
@@ -535,7 +536,7 @@ function AnchorProperties({model,source,control}:{model:editor.ITextModel;source
   const edit=useMemo(()=>anchorEdit(source,control.name),[source,control.name])
   if(control.dock && !control.managed){
     return <div className="sx-form-properties"><label>Dock
-      <select aria-label="Dock side" value={control.dock} onChange={e=>{
+      <NativeSelect aria-label="Dock side" value={control.dock} onChange={e=>{
         const value=e.target.value
         if(!control.dock || !dockSides.some(side=>side===value) || model.isDisposed() || model.getValue()!==source) return
         const matches=[...source.matchAll(/^[ \t]*(?:this\.)?(\w+)\.Dock\s*=\s*(?:(?:global::)?System\.Windows\.Forms\.)?DockStyle\.(\w+)(?=\s*;)/gmu)]
@@ -547,7 +548,7 @@ function AnchorProperties({model,source,control}:{model:editor.ITextModel;source
         model.pushStackElement()
         model.pushEditOperations([], [{range:{startLineNumber:a.lineNumber,startColumn:a.column,endLineNumber:b.lineNumber,endColumn:b.column},text:value}],()=>null)
         model.pushStackElement()
-      }}>{dockSides.map(side=><option key={side}>{side}</option>)}</select>
+      }}>{dockSides.map(side=><option key={side}>{side}</option>)}</NativeSelect>
     </label><span>Test resize to see docking in the parent.</span></div>
   }
   if(!edit) return <small>Anchors are managed in source for this control.</small>
@@ -563,7 +564,7 @@ function AnchorProperties({model,source,control}:{model:editor.ITextModel;source
   }
   return <div className="sx-form-properties" role="group" aria-label="Anchor to container">
     {edit.start===edit.end && <label>Dock
-      <select aria-label="Dock side" value="None" onChange={e=>{
+      <NativeSelect aria-label="Dock side" value="None" onChange={e=>{
         const side=e.target.value
         if(side==='None' || !dockSides.some(value=>value===side) || model.isDisposed() || model.getValue()!==source)return
         const at=model.getPositionAt(edit.start)
@@ -572,7 +573,7 @@ function AnchorProperties({model,source,control}:{model:editor.ITextModel;source
         model.pushStackElement()
         model.pushEditOperations([], [{range,text}],()=>null)
         model.pushStackElement()
-      }}>{dockSides.map(side=><option key={side}>{side}</option>)}</select>
+      }}>{dockSides.map(side=><option key={side}>{side}</option>)}</NativeSelect>
     </label>}
     <strong>Anchor</strong>
     {edges.map(edge=><label key={edge}><input type="checkbox" aria-label={'Anchor '+edge} checked={edit.selected.includes(edge)}

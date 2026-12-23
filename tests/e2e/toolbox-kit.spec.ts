@@ -1,3 +1,4 @@
+import { dropdownValues, pickDropdown } from './custom-select'
 import {test,expect} from 'playwright/test'
 import {launchApp,closeApp,enterApp,enterCode,openFolder} from './harness'
 import {mkdtemp,writeFile,readFile,readdir} from 'node:fs/promises'
@@ -100,13 +101,13 @@ public class Monitor:Form {
       },{files,target})
       await ui.getByText('Browse DLL, VSIX or NuGet\u2026',{exact:true}).click()
       const options=ui.getByLabel('Discovered controls',{exact:true})
-      await expect(options.locator('option').filter({hasText:type})).toHaveCount(1)
+      expect(await dropdownValues(options)).toContain(type)
       const filter=ui.getByLabel('Filter discovered controls')
       await filter.fill('no_such_type')
       await expect(ui.getByText(/No matching controls/)).toBeVisible()
       await filter.fill(type.split('.').pop()!)
-      await options.selectOption(type)
-      await expect(options).toHaveValue(type)
+      await pickDropdown(options, type)
+      await expect(options).toHaveAttribute('data-value', type)
       await expect(ui.getByText(/Review the publisher licence/)).toBeVisible()
       await ui.screenshot({path:info.outputPath(type+'.png')})
     }
@@ -167,10 +168,10 @@ public class Monitor:Form {
     await page.locator('.code-tree').getByText(preview,{exact:true}).click()
     await page.getByRole('button',{name:'Compiled preview'}).click()
     const panel=page.getByRole('region',{name:'Compiled controls'})
-    await panel.getByLabel('Control class').selectOption({label:'Monitor'})
+    await pickDropdown(panel.getByLabel('Control class'), {label:'Monitor'})
     await panel.getByRole('button',{name:'Start live designer'}).click()
     const live=panel.getByRole('region',{name:'Interactive designer'})
-    await live.getByLabel('Inspect control').selectOption(key)
+    await pickDropdown(live.getByLabel('Inspect control'), key)
     await live.getByRole('button',{name:'Load project designer'}).click()
     await expect(live.getByLabel('Designer / Percent')).toHaveValue('20')
     const calibrate=live.getByRole('button',{name:'Calibrate meter'})

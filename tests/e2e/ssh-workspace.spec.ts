@@ -79,7 +79,7 @@ test('SSH forwards an isolated extension host, debugs a Node project, and return
       },identity)
       await form.getByLabel('Choose SSH key').check()
     }
-    await form.getByRole('button',{name:'Connect'}).click()
+    await form.getByRole('button',{name:'Connect',exact:true}).click()
     await expect(page.locator('.code-term-host .xterm:visible')).toContainText(guest?'tester@':'Remote session 1',{timeout:guest?60000:25000})
     await page.getByRole('button',{name:'Remote files'}).click()
     const browser=page.getByRole('dialog',{name:'SSH files'})

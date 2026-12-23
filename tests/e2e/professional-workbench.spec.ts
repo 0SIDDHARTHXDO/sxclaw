@@ -70,7 +70,7 @@ test('the workbench uses neutral graphite surfaces in dark, light and system the
 
     // The Settings appearance control exposes dark/light/system explicitly.
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'AI Agent', exact: true }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: 'Chat', exact: true }).click()
     const agentColors = await page.evaluate(() => {
       const read = (selector: string): string => {
         const element = document.querySelector<HTMLElement>(selector)
@@ -99,7 +99,7 @@ test('the workbench uses neutral graphite surfaces in dark, light and system the
     await page.screenshot({ path: join(shots, '05-workbench-light-1366.png') })
 
     // System follows the real media query without a reload.
-    await page.getByRole('button', { name: 'AI Agent', exact: true }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: 'Chat', exact: true }).click()
     await page.waitForTimeout(650)
     const agentLight = await page.evaluate(() => {
       const read = (selector: string): string => {

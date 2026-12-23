@@ -31,6 +31,8 @@ export interface RunningApp {
 const appProcesses = new WeakMap<ElectronApplication, ReturnType<ElectronApplication['process']>>()
 
 export interface LaunchOptions {
+  /** Previous packaged binary for in-place migration and rollback tests only. */
+  readonly previousRelease?: boolean
   readonly profile?: string
   readonly env?: Readonly<Record<string, string>>
   readonly args?: readonly string[]
@@ -52,8 +54,12 @@ export const launchApp = async (options: LaunchOptions = {}): Promise<RunningApp
     )
   )
   const launchedAt = performance.now()
+  const previous = process.env.SXCLAW_PREVIOUS_EXECUTABLE
+  if (options.previousRelease && (!packagedExecutable || !previous)) throw new Error('Two packaged binaries are required')
+  const binary = options.previousRelease ? resolve(previous!) : executablePath
+  const startupTimeout = process.env.SXCLAW_QA_SLOW_HOST === '1' ? 180_000 : 45_000
   const app = await electron.launch({
-    executablePath,
+    executablePath: binary,
     args: [...(packagedExecutable ? [`--user-data-dir=${profile}`] : [`--user-data-dir=${profile}`, projectRoot]), ...(options.args ?? [])],
     // Exercise a non-repository working directory without making the disposable
     // user-data directory a native process cwd (Windows may retain that handle
@@ -69,9 +75,9 @@ export const launchApp = async (options: LaunchOptions = {}): Promise<RunningApp
       OPENASSIST_E2E_CLOSE_CHOICE: 'discard',
       ...options.env
     },
-    timeout: 45_000
+    timeout: startupTimeout
   })
-  const page = await app.firstWindow({ timeout: 45_000 })
+  const page = await app.firstWindow({ timeout: startupTimeout })
   if (packagedExecutable) {
     try {
       const identity = await app.evaluate(({ app }) => ({
@@ -83,7 +89,7 @@ export const launchApp = async (options: LaunchOptions = {}): Promise<RunningApp
         version: app.getVersion()
       }))
       expect(identity.packaged).toBe(true)
-      expect(resolve(identity.executable).toLowerCase()).toBe(executablePath.toLowerCase())
+      expect(resolve(identity.executable).toLowerCase()).toBe(binary.toLowerCase())
       expect(resolve(identity.userData).toLowerCase()).toBe(resolve(profile).toLowerCase())
       await page.waitForURL((url) => url.protocol === 'file:' && url.pathname.includes('/app.asar/out/renderer/index.html'), { timeout: 45_000 })
       const receipt = process.env.SXCLAW_PACKAGED_LAUNCH_RECEIPTS
@@ -116,8 +122,9 @@ export const launchApp = async (options: LaunchOptions = {}): Promise<RunningApp
 
 export const closeApp = async ({ app, profile }: Pick<RunningApp, 'app' | 'profile'>, removeProfile = true): Promise<void> => {
   // Drive Playwright's normal close/quit handshake and wait for native exit.
-  // ElectronApplication.close() closes the Chromium context first; on Windows
-  // that promise can remain pending after app.exit() has already completed.
+  // Playwright's Electron close handler requests app.quit() and disconnects
+  // the Node debugger. Calling quit() alone can leave a Windows test process
+  // waiting for the debugger even after all application services have closed.
   // Cache the handle at launch: some tests already closed the app before finally.
   // A process exit is the barrier for reopening this profile, not a timeout or
   // force-kill (which could hide an actual shutdown defect).
@@ -127,10 +134,14 @@ export const closeApp = async ({ app, profile }: Pick<RunningApp, 'app' | 'profi
     const exited = new Promise<void>((resolve, reject) => {
       const onExit = (): void => { clearTimeout(timer); resolve() }
       child.once('exit', onExit)
-      timer = setTimeout(() => { child.removeListener('exit', onExit); reject(new Error('SXCLAW did not exit after its quit handshake within 30 seconds.')) }, 30_000)
+      const graceSeconds = process.env.SXCLAW_QA_SLOW_HOST === '1' ? 120 : 30
+      timer = setTimeout(() => {
+        child.removeListener('exit', onExit)
+        reject(new Error(`SXCLAW did not exit after its quit handshake within ${graceSeconds} seconds.`))
+      }, graceSeconds * 1000)
     })
-    // Keep the renderer connected so it can answer the app's unsaved-buffer check.
-    void app.evaluate(({ app }) => { setImmediate(() => app.quit()) }).catch(() => undefined)
+    // The Playwright close promise itself can linger past native process exit.
+    void app.close().catch(() => undefined)
     await exited
   }
   if (packagedExecutable && process.env.SXCLAW_PACKAGED_LOGS) {

@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, open, readFile, rename, rm, stat, statfs, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 
 /**
  * E8.4/E8.6 — the real download step of the provisioning pipeline.
@@ -76,6 +77,11 @@ export interface DownloadArtifactOptions {
   /** Publisher-pinned SHA-256 hex or sha512:<hex>; checked before publishing. */
   readonly expectedChecksum?: string
   readonly onProgress?: (progress: DownloadProgress) => void
+  /** Opt in only for reviewed, checksum-pinned setup downloads. */
+  readonly retryInterrupted?: boolean
+  /** Secondary source disclosed in the tool review. It must serve identical bytes. */
+  readonly recoveryUrl?: string
+  readonly onRecovery?: () => void
 }
 
 export interface DownloadArtifactResult {
@@ -156,16 +162,91 @@ async function fetchTrusted(options: DownloadArtifactOptions, headers: Record<st
   throw new ProvisioningError('network', 'The download redirect chain could not be resolved.')
 }
 
-/** Real byte progress, identity-checked resume, and integrity before final publication. */
+class TransferInterrupted extends ProvisioningError {
+  constructor(detail: string) {
+    super('network', detail + ' Check your connection and retry setup. The download can resume if the server supports it.')
+  }
+}
+
+/** Hold the destination lock across retries. Every attempt rechecks the URL,
+ * storage and validator. Never retry a policy, integrity or filesystem error. */
 export async function downloadArtifact(options: DownloadArtifactOptions): Promise<DownloadArtifactResult> {
   const key = resolve(options.destinationFile)
   if (activeDownloads.has(key)) throw new ProvisioningError('conflict', 'This artifact is already being downloaded.')
   activeDownloads.add(key)
-  try { return await downloadArtifactLocked(options) }
+  try {
+    const retries = options.retryInterrupted && options.expectedChecksum ? 6 : 0
+    const alternate = options.recoveryUrl
+    if (alternate) {
+      assertTrustedHost(alternate, options.trustedHosts)
+      const backup = new URL(alternate)
+      if (!retries || backup.username || backup.password || backup.protocol !== new URL(options.url).protocol) {
+        throw new ProvisioningError('untrusted-host', 'A recovery source requires the same transport and a pinned artifact.')
+      }
+    }
+    let source = options
+    for (let attempt = 0; ; attempt++) {
+      try { return alternate ? await monitoredTransfer(source) : await downloadArtifactLocked(source) }
+      catch (error) {
+        options.signal?.throwIfAborted()
+        if (!(error instanceof TransferInterrupted) || attempt >= retries) throw error
+        await delay(Math.min(8000, 750 * 2 ** attempt), undefined, { signal: options.signal })
+        if (alternate && source === options) {
+          // Changing the URL invalidates the partial manifest. Never append bytes
+          // from a mirror to an incomplete response from the original server.
+          source = { ...options, url: alternate }
+          options.onRecovery?.()
+        }
+      }
+    }
+  }
   finally { activeDownloads.delete(key) }
 }
 
-async function downloadArtifactLocked(options: DownloadArtifactOptions): Promise<DownloadArtifactResult> {
+/** Some CDNs keep a broken stream alive with a few bytes at a time. Only
+ * switch hosts during network I/O, never while syncing, verifying or publishing. */
+async function monitoredTransfer(options: DownloadArtifactOptions): Promise<DownloadArtifactResult> {
+  const timer = new AbortController()
+  const signal = options.signal ? AbortSignal.any([options.signal, timer.signal]) : timer.signal
+  let deadline: ReturnType<typeof setTimeout> | undefined
+  let baseline = 0
+  const arm = (): void => {
+    clearTimeout(deadline)
+    deadline = setTimeout(() => timer.abort(), 45_000)
+  }
+  try {
+    return await downloadArtifactLocked({
+      ...options, signal,
+      onProgress(progress) {
+        if (progress.bytesReceived - baseline >= 128 * 1024) {
+          arm()
+          baseline = progress.bytesReceived
+        }
+        options.onProgress?.(progress)
+      }
+    }, arm, () => clearTimeout(deadline))
+  } catch (error) {
+    options.signal?.throwIfAborted()
+    if (timer.signal.aborted && !(error instanceof ProvisioningError)) throw new TransferInterrupted('The download stalled.')
+    throw error
+  } finally { clearTimeout(deadline) }
+}
+
+async function* responseChunks(body: NonNullable<Response['body']>, signal?: AbortSignal) {
+  const reader = body.getReader()
+  try {
+    while (true) {
+      const packet = await reader.read().catch(() => {
+        signal?.throwIfAborted()
+        throw new TransferInterrupted('The connection closed before the download finished.')
+      })
+      if (packet.done) return
+      yield packet.value
+    }
+  } finally { reader.releaseLock() }
+}
+
+async function downloadArtifactLocked(options: DownloadArtifactOptions, startNetwork?: () => void, endNetwork?: () => void): Promise<DownloadArtifactResult> {
   const { url, destinationFile, trustedHosts } = options
   assertTrustedHost(url, trustedHosts)
   options.signal?.throwIfAborted()
@@ -185,12 +266,16 @@ async function downloadArtifactLocked(options: DownloadArtifactOptions): Promise
   const headers: Record<string, string> = { 'accept-encoding': 'identity' }
   if (partial !== null) { headers.range = `bytes=${partial.received}-`; headers['if-range'] = partial.etag }
   let response: Response
+  startNetwork?.()
   try { response = await fetchTrusted(options, headers) }
   catch (error) {
     if (options.signal?.aborted || error instanceof ProvisioningError) throw error
-    throw new ProvisioningError('network', 'The download could not be started.')
+    throw new TransferInterrupted('The download could not be started.')
   }
   const rejectResponse = async (error: ProvisioningError): Promise<never> => { await response.body?.cancel().catch(() => undefined); throw error }
+  if ([408, 502, 503, 504].includes(response.status) && !response.headers.has('retry-after')) {
+    return rejectResponse(new TransferInterrupted(`The download server answered HTTP ${response.status}.`))
+  }
   if (!response.ok) return rejectResponse(new ProvisioningError('network', `The download server answered HTTP ${response.status}.`))
   const encoded = !['', 'identity'].includes((response.headers.get('content-encoding') ?? '').toLowerCase().trim())
   const lengthHeader = response.headers.get('content-length')
@@ -226,7 +311,7 @@ async function downloadArtifactLocked(options: DownloadArtifactOptions): Promise
     let sincePersist = 0
     try {
       await file.truncate(bytesReceived)
-      for await (const chunk of response.body) {
+      for await (const chunk of responseChunks(response.body, options.signal)) {
         options.signal?.throwIfAborted()
         if (bytesReceived + chunk.byteLength > maxBytes) throw new ProvisioningError('size', `The download exceeded the ${maxBytes}-byte safety cap and was stopped.`)
         let offset = 0
@@ -245,6 +330,7 @@ async function downloadArtifactLocked(options: DownloadArtifactOptions): Promise
           sincePersist = 0
         }
       }
+      endNetwork?.()
       await file.sync()
     } finally { await file.close() }
     options.signal?.throwIfAborted()

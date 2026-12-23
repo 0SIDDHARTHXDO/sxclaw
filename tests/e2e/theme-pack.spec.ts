@@ -1,3 +1,4 @@
+import { dropdownValues, pickDropdown } from './custom-select'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -26,12 +27,13 @@ test('Rainglow applies the last of 325 palettes and restores the workspace theme
     const original = await color()
     await page.locator('.code-activity-button[data-tool="extensions"]').click()
     await page.locator('.code-extensions-install-vsix').click()
-    const themes = page.locator('.code-ext-themes select')
-    await expect(themes.locator('option')).toHaveCount(326, {timeout:60000})
-    await themes.selectOption({index:325})
-    await expect(themes).toHaveValue(/Zacks Light/)
+    const themes = page.locator('.code-ext-themes .ap-select-trigger')
+    await expect(themes).toBeVisible({timeout:60000})
+    expect(await dropdownValues(themes)).toHaveLength(326)
+    await pickDropdown(themes, {index:325})
+    await expect(themes).toHaveAttribute('data-value', /Zacks Light/)
     await expect.poll(color).toBe('rgb(255, 255, 255)')
-    await themes.selectOption({index:0})
+    await pickDropdown(themes, {index:0})
     await expect.poll(color).toBe(original)
   } finally {
     await closeApp(running)

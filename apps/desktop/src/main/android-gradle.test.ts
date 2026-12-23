@@ -153,6 +153,15 @@ describe('local distribution provenance (non-runtime protocol fixtures)', () => 
 })
 
 describe('typed Android Gradle planning (never launches a process)', () => {
+  it('forces only packaging for the selected application and refuses an untrusted project', async () => {
+    const f = fixture()
+    const input = { ...f.input, action:'repackage' as const }
+    const plan = await planAndroidGradleExecution(input)
+    expect(plan.ready).toBe(true)
+    expect(plan.argv.slice(-3)).toEqual([':app:packageDebug','--rerun',':app:assembleDebug'])
+    expect(plan.argv).toContain('--offline')
+    expect((await planAndroidGradleExecution({...input, trusted:false})).ok).toBe(false)
+  })
   it.each([['build', [':app:assembleDebug']], ['assemble', [':app:assembleDebug']], ['lint', [':app:lintDebug']], ['bundle', [':app:bundleDebug']], ['test', [':app:testDebugUnitTest']], ['clean', [':app:clean']], ['rebuild', [':app:clean', ':app:assembleDebug']]] as const)('plans %s in exact project cwd', async (action, tasks) => {
     const f = fixture()
     const plan = await planAndroidGradleExecution({ ...f.input, action })

@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { editor } from 'monaco-editor'
@@ -141,12 +142,12 @@ export function AndroidLayout({model,path}:{model:editor.ITextModel;path:string}
     <header><strong>XML layout</strong>
       <button type="button" disabled={busy} aria-pressed={wide} onClick={()=>setWide(!wide)}>{wide?'Landscape':'Portrait'}</button>
       <button type="button" disabled={busy} aria-pressed={night} onClick={()=>setNight(!night)}>{night?'Night':'Day'}</button>
-      {!snapshot && <select aria-label="Layout source" disabled={busy} value={mode}
+      {!snapshot && <NativeSelect aria-label="Layout source" disabled={busy} value={mode}
         onChange={event=>{setMode(event.target.value); setNative(false)}}>
         <option value="current">Current XML</option>
         <option value="overlay">Editor XML + Debug APK</option>
         <option value="compiled">Debug APK</option>
-      </select>}
+      </NativeSelect>}
       {project && !snapshot && <label title="Include trusted JNI libraries for the emulator CPU">
         <input type="checkbox" checked={native} disabled={busy} onChange={e=>setNative(e.target.checked)}/> Native libraries
       </label>}
@@ -155,11 +156,11 @@ export function AndroidLayout({model,path}:{model:editor.ITextModel;path:string}
       <button type="button" disabled={busy} onClick={() => snapshot ? setSnapshot(null) : void renderOnAndroid()}>
         {snapshot ? 'Back to design' : busy ? 'Rendering…' : 'Render on emulator'}
       </button>
-      {snapshot && <select aria-label="Preview zoom" value={zoom} onChange={e => setZoom(e.target.value)}>
+      {snapshot && <NativeSelect aria-label="Preview zoom" value={zoom} onChange={e => setZoom(e.target.value)}>
         <option value="fit">Fit</option>
         <option value="50">50%</option>
         <option value="100">100%</option>
-      </select>}
+      </NativeSelect>}
       <span role="status">{snapshot ? 'Android · ' + snapshot.name : useBuffer ? 'Preview unsaved XML with existing IDs and resources. Rebuild for new IDs or code.' : project ? 'Choose a trusted build for @layout/' + layoutName + '. Rebuild to preview edits.' : 'Design estimate · Device size, text scale and RTL affect this canvas only.'}</span>
     </header>
     {notice && <div role="alert" className="sx-layout-notice">{notice}</div>}
@@ -169,16 +170,16 @@ export function AndroidLayout({model,path}:{model:editor.ITextModel;path:string}
     <div className="sx-layout-body">
       <div className="sx-device-design">
         <div role="group" aria-label="Design estimates" className="sx-android-devices">
-          <select aria-label="Design device" value={screen} onChange={e=>chooseScreen(e.target.value)}>
+          <NativeSelect aria-label="Design device" value={screen} onChange={e=>chooseScreen(e.target.value)}>
             {screens.map((s,i)=><option key={s.label} value={i}>{s.label}</option>)}
             <option value="all">Compare sizes</option>
-          </select>
-          <select aria-label="Design zoom" value={canvasZoom} onChange={e=>setCanvasZoom(Number(e.target.value))}>
+          </NativeSelect>
+          <NativeSelect aria-label="Design zoom" value={canvasZoom} onChange={e=>setCanvasZoom(Number(e.target.value))}>
             {[25,50,75,100,150].map(n=><option key={n} value={n}>{n}%</option>)}
-          </select>
-          <select aria-label="Font scale" value={typeScale} onChange={e=>setTypeScale(Number(e.target.value))}>
+          </NativeSelect>
+          <NativeSelect aria-label="Font scale" value={typeScale} onChange={e=>setTypeScale(Number(e.target.value))}>
             {[85,100,130,150,200].map(n=><option key={n} value={n}>Text {n}%</option>)}
-          </select>
+          </NativeSelect>
           <button type="button" aria-pressed={rtl} onClick={()=>setRtl(!rtl)}>RTL</button>
         </div>
         <div className="sx-layout-canvas" tabIndex={0}>
@@ -194,9 +195,9 @@ export function AndroidLayout({model,path}:{model:editor.ITextModel;path:string}
         </div>
       </div>
       <div className="sx-layout-fields">
-        <label>Selected view<select aria-label="Selected view" value={index} onChange={e=>select(Number(e.target.value))}>
+        <label>Selected view<NativeSelect aria-label="Selected view" value={index} onChange={e=>select(Number(e.target.value))}>
           {nodes.map((n,i)=><option key={i} value={i}>{i+1}. {n.tagName} {attr(n,'id').split('/').at(-1)}</option>)}
-        </select></label>
+        </NativeSelect></label>
         {active.lookupNamespaceURI('android')!==ns ? <p>Declare the Android namespace before editing properties.</p> :
           fields.filter(key=>key!=='orientation'||active.tagName==='LinearLayout').map(key=>
           <form key={key+index+source.length+attr(active,key)} onSubmit={e=>{

@@ -25,7 +25,7 @@ import { AndroidEmulatorService, type ManagedEmulator } from './android-emulator
 import { findJdk, type AndroidSdkLayout } from './android-toolchain'
 import { measureFreeBytes, probeAndroidHost, resolveAvdRoot, type AndroidHostReport } from './android-host'
 import { dirname } from 'node:path'
-import { envToolRunner, spawnTool } from './android-process'
+import { androidCommandLineEnvironment, envToolRunner, spawnTool } from './android-process'
 import { FlutterDiscoveryService, FlutterRunService, type FlutterRunState, type FlutterStatus } from './flutter'
 
 export interface AndroidVirtualTools {
@@ -137,7 +137,7 @@ export class AndroidVirtualManager {
           sdkRoot: layout?.root ?? null,
           avdRoot,
           hostArch: this.#options.hostArch ?? process.arch,
-          environment: this.#environment(),
+          environment: androidCommandLineEnvironment(this.#environment()),
           freeBytes: () => measureFreeBytes(avdRoot),
           run: envToolRunner(() => this.#environment())
         })

@@ -29,6 +29,18 @@ test.each(['failed', 'stopped'] as const)('a %s build never inspects or returns 
   const result = await session.build(request)
   expect(result.state).toBe(state); expect(result.apk).toBeNull(); expect(inspect).not.toHaveBeenCalled()
 })
+test('an expired Gradle build keeps its diagnostic output and explains the timeout', async () => {
+  const workspace = root()
+  const failed = completion('failed')
+  const session = new AndroidBuildSession({
+    root: () => workspace, trusted: () => true, environment: () => ({}), plan: async () => ready(workspace),
+    tasks: { runAndroidToCompletion: async () => ({ ...failed, run: { ...failed.run, reason: 'timeout' } }) }
+  })
+  const result = await session.build(request)
+  expect(result.output).toContain('real runner output')
+  expect(result.output).toContain('Android build timed out')
+  expect(result.apk).toBeNull()
+})
 test('blocked/untrusted plans create no managed task and cannot be cancelled into success', async () => {
   const workspace = root(); const run = vi.fn(async () => completion('passed'))
   const session = new AndroidBuildSession({ root: () => workspace, trusted: () => true, environment: () => ({}), plan: async () => ({ ...ready(workspace), ready: false, ok: false, blockers: [{ code: 'E-DISTRIBUTION', message: 'No local distribution' }] }), tasks: { runAndroidToCompletion: run } })

@@ -152,6 +152,7 @@ export * from './app-settings'
 export * from './quiet-hours'
 export * from './auth'
 export * from './computer-use'
+export * from './operator-mic'
 export * from './chat'
 export * from './flutter'
 export * from './code-workspace'
@@ -853,6 +854,8 @@ export const IPC_CHANNELS = {
   authEvent: 'auth:event',
   profileGet: 'profile:get',
   profileUpdate: 'profile:update',
+  operatorMicLanguages: 'operator-mic:languages',
+  operatorMicTranscribe: 'operator-mic:transcribe',
   computerUseGetStatus: 'computer-use:get-status',
   computerUseUpdateSettings: 'computer-use:update-settings',
   computerUseStart: 'computer-use:start',
@@ -2381,6 +2384,7 @@ export interface DesktopApi {
     get: () => Promise<UserProfileResult>
     update: (patch: UserProfilePatch) => Promise<UserProfileResult>
   }
+  readonly operatorMic: import('./operator-mic').OperatorMicApi
   readonly computerUse: {
     getStatus: () => Promise<ComputerUseSnapshotResult>
     updateSettings: (patch: ComputerUseSettingsPatch) => Promise<ComputerUseSnapshotResult>

@@ -1,4 +1,3 @@
-import { ObservationCache } from './observation-cache'
 import type {
   DesktopHost,
   EvidenceTier,
@@ -36,7 +35,9 @@ const OBSERVE_ACTIONS = new Set([
 export class VerificationEngine {
   readonly #host: DesktopHost
   readonly #httpGet: ((url: string, signal: AbortSignal) => Promise<{ status: number; body: string }>) | undefined
-  readonly #cache = new ObservationCache()
+  // The loop never revisits old revisions. Retaining an Observation per
+  // predicate kept every captured PNG alive throughout long sessions.
+  #revision = -1
   readonly #evalCache = new Map<string, { passed: boolean; tier: EvidenceTier | null; note: string }>()
 
   constructor(
@@ -94,19 +95,21 @@ export class VerificationEngine {
     observation: Observation,
     signal: AbortSignal
   ): Promise<{ passed: boolean; tier: EvidenceTier | null; note: string }> {
-    const cacheKey = this.#cache.key(predicate, observation.worldRevision)
-    const cached = this.#evalCache.get(cacheKey)
-    if (cached !== undefined) {
-      this.#cache.put(predicate, observation)
-      return cached
+    if (this.#revision !== observation.worldRevision) {
+      this.#revision = observation.worldRevision
+      this.#evalCache.clear()
     }
+    // Do not merge a loose and a strict threshold, or a path containing
+    // a colon with a different path and file-contents check.
+    const cacheKey = JSON.stringify([predicate.kind, predicate.target, predicate.value, predicate.minChangePercent])
+    const cached = this.#evalCache.get(cacheKey)
+    if (cached !== undefined) return cached
     const target = predicate.target ?? ''
     if (!['screen_changed', 'no_uac', 'custom'].includes(predicate.kind) && target.trim().length === 0) {
       return { passed: false, tier: null, note: 'Verification target is missing.' }
     }
     const result = await this.#evaluateFresh(predicate, observation, signal, target)
-    this.#evalCache.set(cacheKey, result)
-    this.#cache.put(predicate, observation)
+    if (this.#revision === observation.worldRevision) this.#evalCache.set(cacheKey, result)
     return result
   }
 
@@ -118,11 +121,11 @@ export class VerificationEngine {
   ): Promise<{ passed: boolean; tier: EvidenceTier | null; note: string }> {
     switch (predicate.kind) {
       case 'window_title': {
-        const hit = observation.windows.some((window) => window.visible && window.title.toLowerCase().includes(target.toLowerCase()))
+        const hit = observation.windows.some((window) => window.visible && !window.cloaked && window.tier !== 'blocked' && window.title.toLowerCase().includes(target.toLowerCase()))
         return { passed: hit, tier: hit ? 'B' : null, note: hit ? `window title contains "${target}" (B)` : `window title missing "${target}"` }
       }
       case 'window_exists': {
-        const hit = observation.windows.some((window) => window.exe.toLowerCase() === target.toLowerCase() && window.visible)
+        const hit = observation.windows.some((window) => window.visible && !window.cloaked && window.tier !== 'blocked' && window.exe.toLowerCase() === target.toLowerCase())
         return { passed: hit, tier: hit ? 'B' : null, note: hit ? `window ${target} exists (B)` : `window ${target} not found` }
       }
       case 'process_running': {
@@ -156,7 +159,8 @@ export class VerificationEngine {
       }
       case 'focus_is': {
         const focused = observation.focused
-        const hit = focused !== null && (focused.exe.toLowerCase().includes(target.toLowerCase()) || focused.title.toLowerCase().includes(target.toLowerCase()))
+        const hit = focused !== null && focused.visible && !focused.cloaked && focused.tier !== 'blocked' &&
+          (focused.exe.toLowerCase().includes(target.toLowerCase()) || focused.title.toLowerCase().includes(target.toLowerCase()))
         return { passed: hit, tier: hit ? 'B' : null, note: hit ? `focus is ${target} (B)` : `focus is not ${target}` }
       }
       case 'clipboard_contains': {

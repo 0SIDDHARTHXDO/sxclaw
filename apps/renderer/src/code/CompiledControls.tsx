@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import {LiveControl} from './LiveControl'
 import {useEffect,useMemo,useState} from 'react'
 import type {editor} from 'monaco-editor'
@@ -39,12 +40,12 @@ export function CompiledControls({model}:{model:editor.ITextModel}){
   return <section className="sx-thread-profile" aria-label="Compiled controls">
     <header>
       <strong>Compiled preview</strong>
-      <select aria-label="Control class" value={index} onChange={e=>pick(Number(e.target.value))}>
+      <NativeSelect aria-label="Control class" value={index} onChange={e=>pick(Number(e.target.value))}>
         {session.controls.map((c,i)=><option key={i} value={i}>{c.name}</option>)}
-      </select>
-      <select aria-label="Preview scale" value={zoom} onChange={e=>scale(Number(e.target.value))}>
+      </NativeSelect>
+      <NativeSelect aria-label="Preview scale" value={zoom} onChange={e=>scale(Number(e.target.value))}>
         {[50,75,100,125,150,200].map(n=><option key={n} value={n}>{n}%</option>)}
-      </select>
+      </NativeSelect>
     </header>
     <p>Snapshot of the last compiled controls. Rebuild and run the capture task to refresh.</p>
     {session.partial&&<p role="status">Some types could not be loaded or exceeded the 32-control limit.</p>}

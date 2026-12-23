@@ -11,6 +11,10 @@ exports.activate = async () => {
   const save = data => writeFileSync(report, JSON.stringify(data))
   try {
     const api = vscode.commands
+    if (process.env.ASTRA_DEBUG === '1') {
+      save(await require('./debug.cjs')(base))
+      return
+    }
     if (process.env.ASTRA_CONTRIBUTIONS === '1') {
       save(await require('./contributions.cjs')())
       return

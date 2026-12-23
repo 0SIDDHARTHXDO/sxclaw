@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { lstat, realpath } from 'node:fs/promises'
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { EnvToolchain, EnvProjectRequirement, LanguageId } from '@openassist/shared-contracts'
 import { findMSBuild, installBuildTools, planBuildTools, type BuildToolsSetup } from './msbuild-installation'
 import { compareVersionToConstraint, detectProjects } from '@openassist/environment'
@@ -14,7 +14,7 @@ import { detectWorkspaceToolchains, LANGUAGE_CATALOG } from './language-toolchai
 import { findJdk, readJdkRelease } from './android-toolchain'
 import { discoverAndroidProjects } from './android-project'
 import { PORTABLE_TOOL_MANIFEST, portableChecksum } from './project-setup-manifest'
-import { probeNativeProjectTool, projectToolDestination, type ProjectToolInstallation, type ProjectToolInstallInput } from './provisioning-service'
+import { probeCompiler, probeNativeProjectTool, projectToolDestination, type ProjectToolInstallation, type ProjectToolInstallInput } from './provisioning-service'
 import { spawnTool } from './android-process'
 import { applyAndroidWrapperRepair, planAndroidWrapperRepair, type AndroidWrapperRepair } from './android-gradle'
 import { generateAndroidWrapperFiles } from './android-wrapper-generation'
@@ -31,6 +31,20 @@ function matchesRequirement(tool: string, version: string, constraint: string | 
   return constraint === null || cppDialect(tool, constraint) !== null || compareVersionToConstraint(version, constraint) === 'satisfied'
 }
 
+async function cleanupProbe(scratch: string): Promise<void> {
+  // On Windows the compiler or a scanner may still hold its working directory
+  // briefly. Never replace a successful probe or its actual error with EBUSY.
+  try {
+    await rm(scratch, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 })
+  } catch (error) {
+    if (!['EBUSY', 'EPERM', 'ENOTEMPTY'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+    const retry = setTimeout(() => {
+      void rm(scratch, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined)
+    }, 15_000)
+    retry.unref()
+  }
+}
+
 async function verifyCppDialect(executable: string, dialect: string, signal: AbortSignal): Promise<void> {
   const scratch = await mkdtemp(join(tmpdir(), 'sxclaw-cpp-standard-'))
   try {
@@ -40,7 +54,7 @@ async function verifyCppDialect(executable: string, dialect: string, signal: Abo
       { SystemRoot: process.env.SystemRoot, PATH: dirname(executable), TEMP: scratch, TMP: scratch }, signal, scratch)
     if (result.exitCode !== 0) throw new Error('The compiler cannot compile the project standard ' + dialect +
       '. Select a compiler that supports it and retry Project setup. ' + result.stderr.slice(0, 600))
-  } finally { await rm(scratch, { recursive: true, force: true }) }
+  } finally { await cleanupProbe(scratch) }
 }
 
 function cmakeSourceHint(root: string): string[] {
@@ -147,6 +161,24 @@ export class ProjectSetupService {
     const paths = new Map<string, string>()
     const platform = this.#options.platform ?? `${process.platform}-${process.arch}`
     const managedExisting = (language: LanguageId): string | null => {
+      if (language === 'python') {
+        for (const entry of PORTABLE_TOOL_MANIFEST) {
+          if (entry.format !== 'python-windows-installer' || entry.platform !== platform || !compatible('python', entry.version)) continue
+          const home = projectToolDestination(this.#options.storeRoot, storeKey, entry.id)
+          const executable = join(home, 'python.exe')
+          const dll = join(home, 'python' + entry.version.split('.').slice(0, 2).join('') + '.dll')
+          try {
+            if (relative(home, realpathSync(home)) !== '') continue
+            const rel = relative(canonical.workspacePath, home)
+            if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) continue
+            if ([executable, dll].every(file => {
+              const stat = lstatSync(file)
+              return stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1
+            })) return executable
+          } catch { /* Missing or incomplete. Keep the installer registration checks. */ }
+        }
+        return null
+      }
       if (language !== 'java') return null
       const candidates = PORTABLE_TOOL_MANIFEST.filter(entry => entry.tool === 'jdk' && entry.platform === platform)
       for (const entry of candidates) {
@@ -231,7 +263,7 @@ export class ProjectSetupService {
         continue
       }
       const savedPath = saved && existsSync(saved.executable) && (language !== 'dotnet' || hasDotnetSdk(saved.executable)) && !saved.archive ? language === 'java' ? saved.home : saved.executable : null
-      const existing = savedPath ?? managedExisting(language) ?? (this.#options.discoverExisting === undefined ? discoverExisting(language) : this.#options.discoverExisting(language, canonical.workspacePath))
+      const existing = savedPath ?? managedExisting(language) ?? (this.#options.discoverExisting === undefined ? discoverExisting(language, canonical.workspacePath) : this.#options.discoverExisting(language, canonical.workspacePath))
       const failedProbe = previous.history.some(plan => plan.entries.some(row =>
         row.action === 'probe' && row.tool === (language === 'java' ? 'jdk' : language) && row.state === 'failed' && row.destination === existing))
       const canReplace = failedProbe && PORTABLE_TOOL_MANIFEST.some(row =>
@@ -245,6 +277,13 @@ export class ProjectSetupService {
       }
       const manifestTool = language === 'java' ? 'jdk' : language
       const candidates = PORTABLE_TOOL_MANIFEST.filter(row => row.tool === manifestTool && row.platform === platform && compatible(row.tool, row.version))
+      // New x64 Cargo projects should link even when the Microsoft C++ workload
+      // isn't installed. Never silently retarget projects with toolchain overrides.
+      if (language === 'rust' && platform === 'win32-x64' &&
+        !['.cargo/config.toml', '.cargo/config', 'rust-toolchain', 'rust-toolchain.toml'].some(name => existsSync(join(canonical.workspacePath, name))) &&
+        !await findMSBuild(true)) {
+        candidates.sort((a, b) => Number(b.id.endsWith('-gnu')) - Number(a.id.endsWith('-gnu')))
+      }
       const entry = language === 'dotnet' && target
         ? candidates.find(row => row.version.startsWith(target + '.'))
         : candidates.find(row => row.tool !== 'jdk' || row.version.startsWith('21.')) ?? candidates[0]
@@ -256,6 +295,30 @@ export class ProjectSetupService {
       else entries.push({ id: `manual-${language}`, tool: language, language, label: catalog.label, version: null, action: 'manual', source: catalog.downloadUrl, checksum: null, sizeBytes: null, destination: null, licenses: [], dependencies: [], state: 'unsupported', bytes: 0, message: 'No compatible automatic installer for ' + catalog.label + ' on ' + platform +
           (constraints.some(row => row.ecosystem === manifestTool && row.runtimeConstraint) ? ' matching ' + constraints.filter(row => row.ecosystem === manifestTool && row.runtimeConstraint).map(row => row.runtimeConstraint).join(', ') : '') +
           '. Open the official download, install a compatible version, then reopen Project setup.' })
+    }
+    // A retained installation can also need extraction if its native probe fails.
+    const ruby = entries.find(row => row.tool === 'ruby' && row.action === 'download')
+    if (ruby) {
+      const extractor = this.#downloadEntry('7zr-26.06-win', storeKey, null)
+      entries.splice(entries.indexOf(ruby), 0, extractor)
+      ruby.dependencies = [extractor.id]
+      ruby.message = 'Select both Ruby and its extractor. Native gems may also need MSYS2 Devkit.'
+    }
+    const rust = entries.find(row => row.tool === 'rust' && row.action === 'download')
+    if (rust) rust.message = rust.id.endsWith('-gnu')
+      ? 'Includes the GNU linker. MSVC-only dependencies need Microsoft C++ Build Tools and the Windows SDK. If the Rust server stalls, setup can retry from the repo.huaweicloud.com Rust mirror. Both sources must match the same publisher SHA-256.'
+      : 'This SDK includes rustc, Cargo and the standard library. Windows EXE linking also requires MSVC Build Tools with the Desktop development with C++ workload and Windows SDK.'
+    const javaEntry = entries.find(row => row.language === 'java')
+    if (platform === 'win32-x64' && javaEntry && projects.some(project => project.buildSystems.includes('maven'))) {
+      const maven = this.#downloadEntry('maven-3.9.11', storeKey, null)
+      maven.dependencies = [javaEntry.id]
+      const cached = installed?.get('maven')
+      if (cached && this.#healthy(scopeKey, cached) && javaEntry.state === 'ready') {
+        maven.state = 'ready'
+      } else {
+        maven.message = 'The JDK compiles Java. Maven builds pom.xml projects. Project plugins and dependencies are restored separately when you approve a build.'
+      }
+      entries.push(maven)
     }
     // Android physical-device builds need no emulator or virtualization changes.
     const androidRoots = discoverAndroidProjects(canonical.workspacePath)
@@ -299,13 +362,13 @@ export class ProjectSetupService {
       ...(needed.includes('cpp') || needed.includes('cmake') ? cmakeSourceHint(canonical.workspacePath) : []),
       'No automatic downloads or global PATH changes. Installation and probe commands run only for checked entries; project build scripts need separate approval.',
       'Newly discovered tools are not ready until their exact local executable passes an approved probe. Already approved tools remain ready in this session; failed retries require a fresh review.',
-      ...(android ? ['Android SDK packages and their licences require separate reviewed sdkmanager plans after bootstrap. Emulator/hardware readiness is not assumed; physical devices do not require an emulator.', 'Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation.'] : []),
+      ...(android ? ['After setup, open Android and choose Review SDK repair to install missing platforms and build tools. Review package licences there. A physical device does not need an emulator.', 'Gradle bootstrap does not authorize executing project builds or downloading Maven dependencies. Wrapper repair is a separate reviewed operation.'] : []),
       ...(androidRoots.length > 1 ? ['Open an individual Android project to review its Gradle wrapper repair.'] : []),
       ...(needed.includes('cmake') ? ['CMake and the C/C++ compiler appear as separate setup entries.'] : []),
       ...(needed.includes('dotnet') ? ['Setup checks for a compiler SDK. A runtime alone cannot build a project. After SDK setup, use the project’s Restore task to fetch NuGet dependencies. Legacy .NET Framework projects may also require Microsoft targeting packs.'] : []),
       ...(needed.includes('python') ? ['Full Python installation is per-user and may register PythonCore. No existing Python is overwritten. Licence approval and successful pip/venv probes are required; project requirements are installed separately.'] : []),
       ...(needed.includes('node') ? ['Node readiness includes an npm version probe, not installation of project packages or execution of package scripts.'] : []),
-      ...(needed.includes('flutter') ? ['Flutter project packages and device setup can be reviewed after SDK setup.'] : [])
+      ...(needed.includes('flutter') ? ['Allow 8 GB of free space for the Flutter SDK, its download and cache. After setup, run flutter pub get from Tasks to restore packages. Android builds also need the Android SDK.'] : [])
     ] }
     this.#dependencyState.reconcile(plan, now)
     this.#plans.set(plan.id, { plan, scope: canonical, scopeKey, controller: new AbortController(), paths, buildTools, repair, grant: null, running: null, deciding: false })
@@ -371,7 +434,8 @@ export class ProjectSetupService {
       try {
         await assertApproved()
         if (entry.state === 'ready') continue
-        if (entry.dependencies.some((id) => plan.entries.find((row) => row.id === id)?.state !== 'ready')) throw new Error('A required JDK failed or was cancelled; dependent tool was not executed.')
+        const missing = entry.dependencies.find(id => plan.entries.find(row => row.id === id)?.state !== 'ready')
+        if (missing) throw new Error(`Required tool ${missing} failed or was cancelled. Retry it before installing ${entry.label}.`)
         if (entry.action === 'workload') {
           const native = entry.id === 'msbuild-native'
           const current = await planBuildTools(native)
@@ -503,7 +567,7 @@ export class ProjectSetupService {
     return tools === undefined ? undefined : new Map([...tools].filter(([, tool]) => this.#healthy(key, tool)))
   }
   installedLanguages(scope: ProjectSetupScope) {
-    return [...(this.#snapshotTools(scope)?.values() ?? [])].map(({ tool, executable, version }) => ({
+    return [...(this.#snapshotTools(scope)?.values() ?? [])].filter(row => row.tool !== '7zr').map(({ tool, executable, version }) => ({
       id: tool === 'jdk' ? 'java' : tool, path: executable, version
     }))
   }
@@ -521,15 +585,29 @@ export class ProjectSetupService {
     const paths: string[] = []
     for (const installation of tools?.values() ?? []) {
       if (installation.tool === 'jdk') { env.JAVA_HOME = installation.home; paths.push(join(installation.home, 'bin')) }
-      if (['node', 'cmake', 'cpp', 'rust', 'php', 'ruby', 'flutter', 'ktfmt'].includes(installation.tool)) paths.push(dirname(installation.executable))
+      // WinLibs also ships cmake.exe. Prefer the CMake version actually reviewed.
+      if (installation.tool === 'cmake') paths.unshift(dirname(installation.executable))
+      if (['node', 'cpp', 'rust', 'php', 'ruby', 'flutter', 'ktfmt'].includes(installation.tool)) paths.push(dirname(installation.executable))
+      if (installation.tool === 'flutter' && installation.archive && process.platform === 'win32' && existsSync(join(installation.home, '.sxclaw-pub', 'hosted', 'pub.dev'))) {
+        env.FLUTTER_ROOT = installation.home
+        env.PUB_CACHE = join(installation.home, '.sxclaw-pub')
+        paths.unshift(dirname(installation.executable))
+        paths.push(join(installation.home, 'bin', 'mingit', 'cmd'))
+      }
       if (installation.tool === 'cpp') {
         env.CXX = installation.executable
         env.CC = join(dirname(installation.executable), process.platform === 'win32' ? 'gcc.exe' : 'gcc')
+        // CMake otherwise selects Visual Studio/NMake even on a clean Windows
+        // system with only the approved MinGW distribution. Explicit -G and
+        // an existing build directory's generator continue to take precedence.
+        if (process.platform === 'win32' && installation.archive && !process.env.CMAKE_GENERATOR &&
+            existsSync(join(dirname(installation.executable), 'ninja.exe'))) env.CMAKE_GENERATOR = 'Ninja'
       }
       if (installation.tool === 'dotnet') { env.DOTNET_ROOT = installation.home; env[process.arch === 'arm64' ? 'DOTNET_ROOT_ARM64' : 'DOTNET_ROOT_X64'] = installation.home; env.DOTNET_MULTILEVEL_LOOKUP = '0'; paths.push(dirname(installation.executable)) }
       if (installation.tool === 'python') { paths.push(installation.home, join(installation.home, process.platform === 'win32' ? 'Scripts' : 'bin')) }
       if (installation.tool === 'go') { env.GOROOT = installation.home; env.GOTOOLCHAIN = 'local'; paths.push(dirname(installation.executable)) }
       if (installation.tool === 'gradle') { env.GRADLE_HOME = installation.home; paths.push(join(installation.home, 'bin')) }
+      if (installation.tool === 'maven') { env.MAVEN_HOME = installation.home; paths.push(dirname(installation.executable)) }
       if (installation.tool === 'android-cmdline') { env.SXCLAW_SDKMANAGER = installation.executable; env.ANDROID_HOME = installation.home; env.ANDROID_SDK_ROOT = installation.home }
     }
     const references = [...(tools?.values() ?? [])].filter(tool => tool.tool.startsWith('netfx')).map(tool => tool.home)
@@ -575,7 +653,26 @@ export function hasDotnetSdk(executable: string): boolean {
   } catch { return false }
 }
 
-function discoverExisting(language: LanguageId): string | null {
+function discoverExisting(language: LanguageId, workspace: string): string | null {
+  if (process.platform === 'win32' && (language === 'go' || language === 'cpp')) {
+    // Discovery must never run binaries. Ignore project-owned PATH directories,
+    // including aliases through junctions, even when the workspace is trusted.
+    const directories = (process.env.PATH ?? '').split(delimiter)
+    if (language === 'go' && process.env.GOROOT) directories.push(join(process.env.GOROOT, 'bin'))
+    for (const candidate of directories) {
+      const dir = candidate.trim().replace(/^"([^"]+)"$/u, '$1')
+      if (!isAbsolute(dir) || dir.startsWith('\\\\') || basename(dir).toLowerCase() !== 'bin') continue
+      try {
+        const bin = realpathSync(dir)
+        const rel = relative(workspace, bin)
+        if (!(isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep))) continue
+        const file = join(bin, language === 'go' ? 'go.exe' : 'g++.exe')
+        const companion = language === 'go' ? join(dirname(bin), 'src', 'runtime', 'runtime.go') : join(bin, 'gcc.exe')
+        if (lstatSync(file).isFile() && lstatSync(companion).isFile()) return file
+      } catch { /* A stale or inaccessible PATH entry is not an installation. */ }
+    }
+    return null
+  }
   if (language === 'java') {
     const found = findJdk({ env: process.env, userHome: process.env.USERPROFILE ?? '', resolve: () => null })
     return found.home !== null && readJdkRelease(found.home) ? found.home : null
@@ -604,16 +701,29 @@ async function probeExistingTool(language: LanguageId, path: string, signal: Abo
     }
     const canonical = await realpath(path)
     if ((await lstat(path)).isSymbolicLink() || !isAbsolute(canonical)) throw new Error('Select an exact native executable, not a link or shim.')
+    if (language === 'cpp' || language === 'go') {
+      const home = dirname(dirname(canonical))
+      const expected = join(home, 'bin', language === 'go' ? 'go.exe' : 'g++.exe')
+      if (process.platform !== 'win32' || relative(canonical, expected) !== '') throw Error('Select a Windows Go or MinGW compiler in its bin directory.')
+      return await probeCompiler(language, home, scratch, signal, env)
+    }
     if (language === 'python' || language === 'php' || language === 'ruby') {
       const argv = language === 'python' ? ['-I','-c','import sys, venv, pip; print(sys.version.split()[0])'] :
         language === 'php' ? ['-n','-r','echo PHP_VERSION;'] : ['--disable-gems','-e','print RUBY_VERSION']
       const probe = await spawnTool(canonical, argv, 20_000, env, signal, scratch)
       const version = probe.stdout.trim()
       if (probe.exitCode !== 0 || !/^\d+\.\d+\.\d+[\w.-]*$/u.test(version)) throw Error('Local ' + language + ' failed its isolated runtime check.')
+      if (language === 'python') {
+        const target = join(scratch, 'venv-probe')
+        const venv = await spawnTool(canonical, ['-I', '-m', 'venv', '--without-pip', target], 60_000, env, signal, scratch)
+        if (venv.exitCode !== 0 || !existsSync(join(target, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'))) {
+          throw Error('Python could not create a virtual environment. Install the venv component for this interpreter and review setup again.')
+        }
+      }
       return {tool:language, executable:canonical, home:dirname(canonical), version}
     }
     if (language !== 'node' && language !== 'dotnet' && language !== 'cmake') throw Error('No approved local probe for this tool.')
     const home = language === 'cmake' || (language === 'node' && process.platform !== 'win32') ? dirname(dirname(canonical)) : dirname(canonical)
     return await probeNativeProjectTool(language, home, scratch, signal, undefined, canonical)
-  } finally { await rm(scratch, { recursive: true, force: true }) }
+  } finally { await cleanupProbe(scratch) }
 }

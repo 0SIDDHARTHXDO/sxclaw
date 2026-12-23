@@ -1098,7 +1098,11 @@ export class ChatService {
 
     const workspace = this.#getWorkspace()
     const requestedMode = options.profile === undefined ? options.executionMode : executionModeForProfile(options.profile)
-    const availableTools = options.toolsAllowed && options.profile !== 'chat' && requestedMode !== 'ask' && options.execution?.parent.mode !== 'ask' ? this.#toolRunner?.definitions() ?? [] : []
+    // Desktop control starts only from the dedicated Computer Use workspace.
+    // Excluding it from this allowlist also rejects fabricated calls and old saved profiles.
+    const availableTools = options.toolsAllowed && options.profile !== 'chat' && requestedMode !== 'ask' && options.execution?.parent.mode !== 'ask'
+      ? this.#toolRunner?.definitions().filter(tool => tool.name !== 'computer_use') ?? []
+      : []
     const tools = options.profile === 'web'
       ? availableTools.filter(tool => tool.name === 'web_search' || tool.name === 'web_fetch')
       : availableTools

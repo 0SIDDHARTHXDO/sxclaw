@@ -1,0 +1,10 @@
+SXCLAW 0.1.63 for Windows
+
+- Run and Debug check for edited C++ modules, CMake presets and deeply nested sources before reusing a build.
+- Changes in referenced .NET projects, XAML and shared project settings now flag the application for a rebuild.
+- Library outputs without a runtime configuration skip unnecessary scans when discovering runnable .NET tasks.
+- TypeScript rename checks references and prepares edits together. Cancelling a rename leaves your files untouched.
+- Restored editor tabs share language server startup and preserve diagnostics for unchanged files.
+- Managed builds in the same workspace queue across windows to avoid competing writes.
+- Android projects can repackage an up-to-date APK without cleaning the project.
+- Android, Debug, Git, Languages and Extensions panels load on demand.

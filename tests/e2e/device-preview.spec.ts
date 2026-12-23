@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { expect, test, type Locator } from 'playwright/test'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -217,8 +218,8 @@ test('captures the selected running Android device and fits the frame at every r
     await preview.screenshot({ path: info.outputPath('running-device-preview.png') })
     if (process.env.SXCLAW_QA_SECOND_SERIAL) {
       const second = process.env.SXCLAW_QA_SECOND_SERIAL
-      const selector = page.getByRole('combobox', { name: 'Compare with another device' })
-      await selector.selectOption(second)
+      const selector = page.getByLabel('Compare with another device', { exact: true })
+      await pickDropdown(selector, second)
       const other = page.getByRole('region', { name: 'Compare with another device' })
       await other.getByRole('button', { name: 'Screenshot', exact: true }).click()
       await expect(other.locator('img')).toBeVisible({ timeout: 60_000 })
@@ -231,7 +232,7 @@ test('captures the selected running Android device and fits the frame at every r
       await expect(other.locator('.code-device-preview-screen')).toHaveAttribute('data-rotation', '90')
       await expect(preview.locator('.code-device-preview-screen')).toHaveAttribute('data-rotation', '0')
       await other.screenshot({ path: info.outputPath('second-device.png') })
-      await selector.selectOption('')
+      await pickDropdown(selector, '')
       await expect(other).toHaveCount(0)
     }
     await preview.getByRole('button', { name: 'Auto-refresh', exact: true }).click()
@@ -396,7 +397,7 @@ test('opens the built-in Android phone and controls its real screen', async ({},
         await running.app.evaluate(({dialog},file)=>{
           dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]})
         },compiledLayout)
-        await layout.getByLabel('Layout source').selectOption(process.env.SXCLAW_LAYOUT_BUFFER==='1'?'overlay':'compiled')
+        await pickDropdown(layout.getByLabel('Layout source'), process.env.SXCLAW_LAYOUT_BUFFER==='1'?'overlay':'compiled')
         if (invoice) await layout.getByRole('checkbox',{name:'Native libraries'}).check()
         await layout.getByLabel('Project theme').fill('Sales')
         if (process.env.SXCLAW_LAYOUT_BUFFER==='1') {
@@ -442,9 +443,9 @@ test('opens the built-in Android phone and controls its real screen', async ({},
         })
         expect(rgba).toEqual([40,55,82,255])
       }
-      await layout.getByLabel('Preview zoom').selectOption('100')
+      await pickDropdown(layout.getByLabel('Preview zoom'), '100')
       await expect.poll(()=>shot.evaluate(node=>node.clientHeight)).toBeGreaterThan(300)
-      await layout.getByLabel('Preview zoom').selectOption('fit')
+      await pickDropdown(layout.getByLabel('Preview zoom'), 'fit')
       await layout.screenshot({path:info.outputPath('layout.png')})
       await layout.getByRole('button',{name:'Back to design'}).click()
       await expect(render).toBeEnabled()

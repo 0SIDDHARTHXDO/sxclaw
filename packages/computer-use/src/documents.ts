@@ -62,6 +62,13 @@ export function digestWorkbook(inspection: WorkbookInspection, source = 'workboo
   const columns: ColumnDigest[] = []
 
   for (const sheet of inspection.sheets) {
+    // A generated summary contains the same observations as its sources.
+    // Never treat its counts and totals as additional rows when reporting.
+    if (inspection.sheets.length>1 && /^Dashboard(?: \d+)?$/.test(sheet.name)
+        && sheet.rows[0]?.map(c=>c.text).join('|')==='Source|Measure|Count|Total|Average|Minimum|Maximum'
+        && sheet.rows.length>1 && sheet.rows.slice(1).every(row=>
+          row.length===7 && inspection.sheetNames.includes(row[0]!.text) && row[0]!.text!==sheet.name &&
+          ['COUNT','SUM','AVERAGE','MIN','MAX'].every((fn,i)=>row[i+2]?.formula?.startsWith(fn+'(')))) continue
     const table = detectTable(sheet)
     if (table === null) {
       sheets.push({
@@ -104,7 +111,7 @@ export function digestWorkbook(inspection: WorkbookInspection, source = 'workboo
 
   return {
     source,
-    sheetNames: inspection.sheetNames,
+    sheetNames: sheets.map(s=>s.name),
     sheets,
     columns,
     problems: inspection.problems
@@ -193,6 +200,7 @@ export function planDeckFromWorkbook(digest: WorkbookDigest, options: DeckPlanOp
 
   // 1. Title slide.
   slides.push({
+    cover: true,
     title: options.title,
     subtitle: `${audience === 'board' ? 'Board review' : audience === 'team' ? 'Team update' : 'Summary'} · prepared from ${digest.source}`,
     bullets: [

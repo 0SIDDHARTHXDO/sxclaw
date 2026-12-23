@@ -21,6 +21,19 @@ describe('Python official per-user installer policy', () => {
     await expect(installPythonProjectTool(f)).rejects.toThrow('already registered')
     expect(vi.mocked(spawnTool).mock.calls.some(call => call[0] === f.archive)).toBe(false)
   })
+  it.runIf(process.platform === 'win32')('distinguishes an installer timeout from a pending Windows restart', async () => {
+    for (const exitCode of [null, 3010]) {
+      const f = await fixture()
+      vi.mocked(spawnTool).mockImplementation(async (executable, args, timeout) => {
+        if (args[0] === 'query') return { stdout: '', stderr: '', exitCode: 1 }
+        expect(executable).toBe(f.archive)
+        expect(timeout).toBe(900_000)
+        return { stdout: '', stderr: '', exitCode }
+      })
+      await expect(installPythonProjectTool(f)).rejects.toThrow(exitCode === null ? /15 minutes/ : /restart/i)
+    }
+  })
+
   it.runIf(process.platform === 'win32')('disables global changes and checks version, pip and a real venv path', async () => {
     const f = await fixture()
     vi.mocked(spawnTool).mockImplementation(async (file, args) => {

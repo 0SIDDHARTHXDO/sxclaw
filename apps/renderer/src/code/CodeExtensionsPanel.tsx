@@ -1,15 +1,14 @@
 /**
  * Extensions sidebar (A25 §25).
  *
- * Installed state, lifecycle actions and Open VSX discovery. The panel is explicit
- * about this build's boundary: declarative language configurations and snippets are
- * active; anything else a package declares is shown as "not activated"; VS Code API
- * extensions are refused by the service with a named reason.
+ * Installed state, lifecycle actions and Open VSX discovery. Workspace runtime
+ * packages and declarative extensions share one installed inventory.
  */
 
+import { NativeSelect } from '../primitives/Select'
 import { useEffect, useState } from 'react'
 import { useCodeStore } from './code-store'
-import { RuntimeTools } from './WorkspaceTools'
+import { hasRuntimeEntry, openRuntimeEntry, RuntimeTools } from './WorkspaceTools'
 import { AlertTriangle, Check, Download, Package, Palette, Store, Play, Power, Search, ShieldCheck, Square, Trash2, X } from 'lucide-react'
 import type { ExtensionHostStatus, ExtensionPermission } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
@@ -229,6 +228,13 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
   }, [state])
 
   const installedIds = new Set((state?.installed ?? []).map((extension) => extension.id.toLowerCase()))
+  const packages = useExtensionsStore((store) => store.runtimePackages)
+  const runtimeOnly = packages.filter(({ id }) => {
+    const key = id.toLowerCase()
+    if (installedIds.has(key)) return false
+    installedIds.add(key)
+    return true
+  })
 
   return (
     <div className="code-extensions">
@@ -334,7 +340,7 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
 
       {loading && state === null ? (
         <div className="code-ext-empty" aria-busy="true">{text.codeExtensionsInstalling}</div>
-      ) : (state?.installed.length ?? 0) === 0 ? (
+      ) : installedIds.size === 0 ? (
         <div className="code-ext-empty">
           <Package size={15} aria-hidden="true" />
           <strong>{text.codeExtensionsEmpty}</strong>
@@ -342,6 +348,23 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
         </div>
       ) : (
         <ul className="code-ext-list" aria-label={text.codeExtensionsInstalledTitle}>
+          {runtimeOnly.map((pkg) => (
+            <li key={pkg.id} className="code-ext-card" data-extension-id={pkg.id}>
+              <div className="code-ext-card-head">
+                {pkg.icon ? <img className="sx-runtime-icon" alt="" src={pkg.icon} /> : <Package size={18} aria-hidden="true" />}
+                <strong>{pkg.name}</strong>
+                <span className="code-ext-version">{pkg.version}</span>
+              </div>
+              <div className="code-ext-badges">
+                <span className="code-ext-source">{pkg.id}</span>
+                {hasRuntimeEntry(pkg) && (
+                  <button type="button" className="code-text-button" onClick={() => openRuntimeEntry(pkg)}>
+                    {text.codeOpenFile}
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
           {state?.installed.map((extension) => (
             <li key={extension.id} className="code-ext-card" data-extension-id={extension.id} data-enabled={extension.enabled}>
               <div className="code-ext-card-head">
@@ -410,7 +433,7 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
               {extension.active.themes.length > 0 && (
                 <div className="code-ext-themes">
                   {extension.active.themes.length > 10 ? (
-                    <select
+                    <NativeSelect
                       aria-label={text.codeExtensionsUseTheme}
                       style={{ width: '100%', minWidth: 0 }}
                       value={extension.active.themes.some(theme => theme.id === activeThemeId) ? activeThemeId ?? '' : ''}
@@ -422,7 +445,7 @@ export function CodeExtensionsPanel({ text }: { text: LocalizedText }): React.JS
                     >
                       <option value="">{text.codeExtensionsUseTheme} · {extension.active.themes.length}</option>
                       {extension.active.themes.map(theme => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
-                    </select>
+                    </NativeSelect>
                   ) : extension.active.themes.map((theme) => {
                     const inUse = activeThemeId === theme.id
                     return (

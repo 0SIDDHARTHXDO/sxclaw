@@ -1,0 +1,16 @@
+SXCLAW 0.1.65 for Windows
+
+- This Windows installer is unsigned. Check the download and its source before installing.
+- Computer Use — Open a dedicated workspace from the sidebar. Choose a model, type or dictate a task, control spoken updates and review app permissions. Use one task or keep the session open for follow-ups.
+- Project setup — Review missing tools and licences before installing. Supported downloads can retry after connection failures, with integrity checks before use.
+- Extensions — Open supported VSIX panels from the Installed list. Workspace extensions can register menus, settings and keymaps without a startup script.
+- About introduces Siddharth, the founder and developer of SXCLAW, in English and Hindi. Version information, update checks and privacy controls stay together.
+- Windows retries a temporary failure to load the app window after an upgrade.
+- Run and Debug check for edited C++ modules, CMake presets and deeply nested sources before reusing a build.
+- Changes in referenced .NET projects, XAML and shared project settings now flag the application for a rebuild.
+- Library outputs without a runtime configuration skip unnecessary scans when discovering runnable .NET tasks.
+- TypeScript rename checks references and prepares edits together. Cancelling a rename leaves your files untouched.
+- Restored editor tabs share language server startup and preserve diagnostics for unchanged files.
+- Managed builds in the same workspace queue across windows to avoid competing writes.
+- Android projects can repackage an up-to-date APK without cleaning the project.
+- Android, Debug, Git, Languages and Extensions panels load on demand.

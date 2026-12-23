@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { estimateFrameChange } from './pixel-diff'
+import { frameFromScreenshot, screenshotPoint } from './coordinates'
 import type { Observation, PixelDiff, Point, ScreenFrame, WindowInfo } from './types'
 
 export class WorldModel {
@@ -34,6 +35,9 @@ export class WorldModel {
     this.#lastFrame = input.frame
     this.#lastWindows = input.windows
     const focused = input.focused
+    const pointer = input.frame.physicalBounds
+      ? screenshotPoint(frameFromScreenshot(input.frame, input.frame.width, input.frame.height), this.#cursor)
+      : this.#cursor
     const windowSummary = input.windows
       .filter((window) => window.visible && !window.cloaked)
       .slice(0, 8)
@@ -44,7 +48,8 @@ export class WorldModel {
       `elapsed ${formatElapsed(input.elapsedMs)}`,
       `focused: ${focused === null ? 'none' : `${focused.exe} — '${focused.title}'`}`,
       `frontmost tier: ${focused?.tier ?? 'none'}`,
-      `cursor: (${this.#cursor.x},${this.#cursor.y})`,
+      pointer ? `cursor: (${pointer.x},${pointer.y})` : 'cursor: outside this display',
+      input.frame.displayId === undefined ? '' : `display ${input.frame.monitorIndex + 1} (local screenshot coordinates)`,
       `screen: ${input.frame.width}x${input.frame.height}@${input.frame.scaleFactor}x`,
       `windows: [${windowSummary}]`,
       diff.note,

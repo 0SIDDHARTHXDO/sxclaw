@@ -193,7 +193,7 @@ export const androidBuildInputSchema = z.object({
   project: z.string().max(500),
   module: z.string().max(300),
   variant: variantSchema,
-  action: z.enum(['assemble', 'test', 'clean', 'rebuild', 'lint', 'bundle', 'compose-preview', 'instrumented-test']).optional(),
+  action: z.enum(['assemble', 'test', 'clean', 'rebuild', 'repackage', 'lint', 'bundle', 'compose-preview', 'instrumented-test']).optional(),
   allowNetwork: z.boolean().optional()
 }).strict()
 

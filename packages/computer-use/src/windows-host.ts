@@ -305,7 +305,7 @@ function Convert-Element($el, $owner, $isFileDialog) {
   }
 }
 
-function Invoke-Find($query, $expectedHwnd) {
+function Invoke-Find($query, $expectedHwnd, $labelsOnly = $false) {
   $handle = [CuNative]::GetForegroundWindow()
   if ($handle -eq [IntPtr]::Zero) { return ,@() }
   if ($null -ne $expectedHwnd -and $handle.ToInt64() -ne [int64]$expectedHwnd) { throw 'The active window changed. Inspect the screen again.' }
@@ -318,6 +318,18 @@ function Invoke-Find($query, $expectedHwnd) {
   $count = 0
   foreach ($el in $found) {
     if ($count -ge 40) { break }
+    if ($labelsOnly) {
+      try {
+        $kind = $el.Current.ControlType.ProgrammaticName -replace '^ControlType[.]', ''
+        if ($kind -notmatch '^(Button|CheckBox|ComboBox|Hyperlink|TabItem|MenuItem|RadioButton|SplitButton|TreeItem|ListItem)$') { continue }
+        if ($el.Current.IsPassword -or $el.Current.IsOffscreen -or !(Test-RectUsable $el.Current.BoundingRectangle)) { continue }
+        $label = [string]$el.Current.Name
+        if (!$label.Trim() -or ($q -and ($kind + ' ' + $label).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -lt 0)) { continue }
+        $out += @{ name = $label.Substring(0, [Math]::Min(120,$label.Length)); role = $kind; enabled = $el.Current.IsEnabled }
+        $count++
+      } catch { continue }
+      continue
+    }
     if ($q) {
       $name = ''
       $aid = ''
@@ -360,6 +372,25 @@ function Send-Key($combo) {
   $inputs += [CuNative]::Key([uint16]$vk[$key], 2)
   for ($i = $mods.Length - 1; $i -ge 0; $i--) { $inputs += [CuNative]::Key($mods[$i], 2) }
   [CuNative]::Send($inputs)
+}
+
+# Chromium can put the renderer in a child HWND with a different PID.
+# Resolve only same-executable children of the actual hit, never an owned
+# top-level popup, another app, or an unidentified process.
+function Get-PointWindow([int]$x, [int]$y) {
+  $p = New-Object CuNative+POINT
+  $p.X = $x; $p.Y = $y
+  $handle = [CuNative]::WindowFromPoint($p)
+  if ($handle -eq [IntPtr]::Zero) { return $null }
+  $root = [CuNative]::GetAncestor($handle,2)
+  if ($root -eq $handle) { return Convert-Window $handle }
+  $child = Convert-Window $handle
+  $parent = Convert-Window $root
+  if (!$child -or !$parent -or $child.elevated -or $parent.elevated) { return $null }
+  if ($child.pid -eq $parent.pid) { return $parent }
+  $path = Get-Exe $child.pid
+  if ($child.className -eq 'Chrome_RenderWidgetHostHWND' -and $path -and $path -eq (Get-Exe $parent.pid)) { return $parent }
+  return $null
 }
 
 function Assert-KeyboardTarget($expected) {
@@ -417,11 +448,9 @@ while ($true) {
         Out-Json $id $true $windows $null
       }
       'windowFromPoint' {
-        $p = New-Object CuNative+POINT
-        $p.X = [int]$req.x; $p.Y = [int]$req.y
-        $hwnd = [CuNative]::WindowFromPoint($p)
-        Out-Json $id $true (Convert-Window $hwnd) $null
+        Out-Json $id $true (Get-PointWindow $req.x $req.y) $null
       }
+      'inspectControls' { Out-Json $id $true (Invoke-Find $req.query $req.expectedHwnd $true) $null }
       'findElements' { Out-Json $id $true (Invoke-Find $req.query $req.expectedHwnd) $null }
       { $_ -in 'invokeElement','fillField' } {
         Assert-NotStopped
@@ -589,12 +618,25 @@ while ($true) {
       }
       'drag' {
         Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.fromX, [int]$req.fromY)
+        if ($req.fromHwnd) {
+          $endHit = Get-PointWindow $req.toX $req.toY
+          $startHit = Get-PointWindow $req.fromX $req.fromY
+          if (!$startHit -or !$endHit -or $startHit.elevated -or $endHit.elevated -or
+              $startHit.hwnd -ne $req.fromHwnd -or $startHit.pid -ne $req.fromPid -or
+              $endHit.hwnd -ne $req.toHwnd -or $endHit.pid -ne $req.toPid -or
+              [CuNative]::GetForegroundWindow().ToInt64() -ne $req.fromHwnd) {
+            throw 'The drag target moved or another window is covering it. Check both endpoints again.'
+          }
+        }
+        if (-not [CuNative]::SetCursorPos([int]$req.fromX, [int]$req.fromY)) { throw 'Windows refused the drag start.' }
         [CuNative]::Send(@([CuNative]::Mouse(2,0)))
         try {
           $duration = [Math]::Min(2000, [Math]::Max(100, [int]$req.durationMs))
           $steps = [int][Math]::Ceiling($duration / 25)
           for ($step = 1; $step -le $steps; $step++) {
+            if ($req.fromHwnd -and [CuNative]::GetForegroundWindow().ToInt64() -ne $req.fromHwnd) {
+              throw 'Focus changed during the drag. Inspect the result before continuing.'
+            }
             $ratio = $step / $steps
             $nextX = [int][Math]::Round($req.fromX + ($req.toX - $req.fromX) * $ratio)
             $nextY = [int][Math]::Round($req.fromY + ($req.toY - $req.fromY) * $ratio)
@@ -767,6 +809,15 @@ export class PowerShellDesktopHost implements DesktopHost {
     return windows[0] ?? null
   }
 
+  async inspectControls(query: string, expectedHwnd: number) {
+    const data = await this.#request<unknown>('inspectControls', { query, expectedHwnd })
+    if (!Array.isArray(data)) throw Error('Could not inspect the control list. Retry with a narrower query.')
+    return data.slice(0, 40).flatMap(item =>
+      item && typeof item.name === 'string' && typeof item.role === 'string' && typeof item.enabled === 'boolean'
+        ? [{name: String(item.name).slice(0, 120), role: String(item.role).slice(0, 32), enabled: Boolean(item.enabled)}]
+        : [])
+  }
+
   async findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]> {
     const data = await this.#request<unknown>('findElements', { query, expectedHwnd })
     return asElements(data)
@@ -827,8 +878,12 @@ export class PowerShellDesktopHost implements DesktopHost {
     await this.#request('middleClick', { ...point })
   }
 
-  async drag(from: Point, to: Point, durationMs: number): Promise<void> {
-    await this.#request('drag', { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs })
+  async drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void> {
+    await this.#request('drag', {
+      fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs,
+      fromHwnd: expected?.from.hwnd, fromPid: expected?.from.pid,
+      toHwnd: expected?.to.hwnd, toPid: expected?.to.pid
+    })
   }
 
   async scroll(point: Point, amount: number): Promise<void> {

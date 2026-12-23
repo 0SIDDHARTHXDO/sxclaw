@@ -120,9 +120,12 @@ export class AndroidBuildSession {
       const started = Date.now()
       const completed = await this.options.tasks.runAndroidToCompletion({ project: input.project, module: input.module, variant: input.variant, action, ...(input.allowNetwork === undefined ? {} : { allowNetwork: input.allowNetwork }) }, active.controller.signal)
       assertActive()
-      let note = ''; let artifact: AndroidInspectedArtifact | null = null
+      let note = completed.run.reason === 'timeout'
+        ? '\nAndroid build timed out. Review the Gradle output and available disk space. If dependencies are missing, check connectivity and retry Sync and build.'
+        : ''
+      let artifact: AndroidInspectedArtifact | null = null
       // Failed/stopped tasks NEVER inspect surviving output, even when an old APK exists.
-      if (completed.run.state === 'passed' && completed.run.exitCode === 0 && !active.controller.signal.aborted && (action === 'assemble' || action === 'rebuild') && source.moduleType === 'application') {
+      if (completed.run.state === 'passed' && completed.run.exitCode === 0 && !active.controller.signal.aborted && (action === 'assemble' || action === 'rebuild' || action === 'repackage') && source.moduleType === 'application') {
         try {
           const afterBuild = await captureAndroidSourceFingerprint(target, active.controller.signal)
           assertActive()

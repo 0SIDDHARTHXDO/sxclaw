@@ -54,7 +54,7 @@ import {
 } from './flutter-selection'
 
 type BuildReadiness = Extract<Awaited<ReturnType<typeof window.desktopApi.codeandroid.buildReadiness>>, { ok: true }>['data']
-type BuildAction = 'assemble' | 'test' | 'clean' | 'rebuild' | 'lint' | 'bundle' | 'compose-preview'
+type BuildAction = 'assemble' | 'test' | 'clean' | 'rebuild' | 'repackage' | 'lint' | 'bundle' | 'compose-preview'
 
 // Mount one pair at a time. A small compressed screenshot can still decode to
 // tens of megabytes, especially with a matrix of phones, tablets and themes.
@@ -73,12 +73,12 @@ function ComposeGallery({ frames }: { frames: NonNullable<AndroidBuildData['prev
   const dimensions = (image: HTMLImageElement) => image.naturalWidth + ' × ' + image.naturalHeight
   return <figure>
     {frames.length > 1 && <div className="sx-preview-actions">
-      <select aria-label="Preview image" value={index} onChange={event => {
+      <NativeSelect aria-label="Preview image" value={index} onChange={event => {
         setIndex(Number(event.target.value))
         showDifference(false); setOverlay(false)
         setFailed(false)
         setSizes({current:'',baseline:''})
-      }}>{frames.map((item,i) => <option value={i} key={item.name}>{i + 1} / {frames.length} · {item.name}</option>)}</select>
+      }}>{frames.map((item,i) => <option value={i} key={item.name}>{i + 1} / {frames.length} · {item.name}</option>)}</NativeSelect>
     </div>}
     <figcaption>{frame.name}</figcaption>
     <div className="sx-preview-actions">
@@ -781,7 +781,7 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
       if (!current()) return
       if (!result.ok) { setError(opError('build', result.error)); return }
       const succeeded = result.data.exitCode === 0 && (result.data.state === undefined || result.data.state === 'passed')
-      const artifactAction = action === 'assemble' || action === 'rebuild'
+      const artifactAction = action === 'assemble' || action === 'rebuild' || action === 'repackage'
       const next = { ...result.data, apk: succeeded && artifactAction ? result.data.apk : null }
       artifactCurrent.current = current
       buildResultRef.current = next
@@ -1062,7 +1062,15 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
                           {text.androidInstallApk}
                         </button>
                       </div>
-                    ) : <p className="code-android-note">{text.androidNoApk}</p>}
+                    ) : module?.type === 'application' && buildResult.commandPreview.includes(':assemble') ? (
+                      <div className="code-android-note">
+                        {buildResult.state === 'passed' ? 'No fresh APK was verified. Repackage to keep compiled files, or use Rebuild for a clean build.' : 'Check the build output before retrying.'}
+                        {buildResult.state === 'passed' && /^[89]\./u.test(readiness?.gradleVersion ?? '') &&
+                          <button type="button" className="code-text-button" disabled={busy !== null || cancelPending || buildReason !== null}
+                            title="Run packaging again offline and verify the new APK before installation."
+                            onClick={() => void buildNow('repackage')}>Repackage APK</button>}
+                      </div>
+                    ) : null}
                     {buildResult.output.length > 0 && <details className="code-android-output"><summary>{text.androidBuildOutput}</summary><pre>{buildResult.output}</pre></details>}
                   </div>
                 )}
@@ -1340,10 +1348,10 @@ function AndroidWorkspacePanel({ text, workspace }: { text: LocalizedText; works
         {onlineDevice && otherDevices.length > 0 && (
           <label className="code-android-field">
             <span>{text.androidCompareDevice}</span>
-            <select value={comparisonDevice?.serial ?? ''} onChange={event => setComparison(event.target.value)}>
+            <NativeSelect aria-label="Compare with another device" value={comparisonDevice?.serial ?? ''} onChange={event => setComparison(event.target.value)}>
               <option value="">{text.androidSinglePreview}</option>
               {otherDevices.map(entry => <option key={entry.serial} value={entry.serial}>{entry.model ?? entry.serial} · {entry.serial}</option>)}
-            </select>
+            </NativeSelect>
           </label>
         )}
         {comparisonDevice && <CodeDevicePreview key={comparisonDevice.serial} serial={comparisonDevice.serial} text={text}

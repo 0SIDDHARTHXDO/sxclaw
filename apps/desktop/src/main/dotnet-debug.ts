@@ -1,3 +1,4 @@
+import { buildInputsChanged } from './build-inputs'
 import { parseDotnetProject, tagValues, type DotnetProjectInfo } from './dotnet-declarations'
 export { parseDotnetProject, type DotnetProjectInfo } from './dotnet-declarations'
 import { MAX_DESKTOP_PROJECTS } from '@openassist/shared-contracts'
@@ -112,7 +113,6 @@ export type DotnetArtifactResolution =
     }
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'bin', 'obj', '.vs', 'packages', '.idea', 'out', 'dist', 'build'])
-const SOURCE_EXTENSIONS = ['.cs', '.csproj', '.props', '.targets']
 const MAX_PROJECT_FILE_BYTES = 512 * 1024
 
 const toPosix = (value: string): string => value.split(sep).join('/')
@@ -239,47 +239,14 @@ export async function frameworkPreview(root:string,project:string):Promise<strin
       const item=await lstat(path).catch(()=>null)
       if(!item)continue
       if(!item.isFile() || (await realpath(path)).toLowerCase()!==path.toLowerCase() ||
-         Math.max(stat.mtimeMs,newestSourceMtime(dir)??0)>item.mtimeMs)return null
+         await buildInputsChanged(root,dir,item.mtimeMs,file))return null
       found.push(candidate)
     }
     return found.length===1 ? found[0]! : null
   }catch{return null}
 }
 
-function newestSourceMtime(directory: string): number | null {
-  let newest: number | null = null
-  let visited = 0
-  const walk = (current: string, depth: number): void => {
-    if (visited > 2_000 || depth > 6) return
-    let entries: import('node:fs').Dirent[]
-    try {
-      entries = readdirSync(current, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      if (visited > 2_000) return
-      if (entry.isSymbolicLink()) continue
-      const absolute = join(current, entry.name)
-      if (entry.isDirectory()) {
-        if (SKIP_DIRS.has(entry.name)) continue
-        walk(absolute, depth + 1)
-        continue
-      }
-      if (!entry.isFile()) continue
-      if (!SOURCE_EXTENSIONS.some((extension) => entry.name.toLowerCase().endsWith(extension))) continue
-      visited += 1
-      try {
-        const mtime = statSync(absolute).mtimeMs
-        if (newest === null || mtime > newest) newest = mtime
-      } catch {
-        // A file that vanished mid-walk cannot make the artifact fresher.
-      }
-    }
-  }
-  walk(directory, 0)
-  return newest
-}
+
 
 /**
  * Locate the built assembly + PDB for a project.
@@ -290,6 +257,8 @@ function newestSourceMtime(directory: string): number | null {
  * are reported as ambiguous: the debugger must never pick one at random.
  */
 export async function resolveDotnetArtifacts(input: {
+  /** Task discovery only offers runnable outputs that have their runtime configuration. */
+  readonly requireRuntimeConfig?: boolean
   readonly requireExecutable?: boolean
   readonly workspaceRoot: string
   readonly project: string
@@ -406,13 +375,15 @@ export async function resolveDotnetArtifacts(input: {
   }
   const dll = candidates[0] as string
   const dllAbsolute = absoluteFromRelative(input.workspaceRoot, dll)
+  if (input.requireRuntimeConfig && !existsSync(dllAbsolute.replace(/\.dll$/iu, '.runtimeconfig.json'))) {
+    return { ok: false, code: 'E-DOTNET-NO-BUILD', message: 'No runtime configuration for ' + dll }
+  }
   const pdbAbsolute = dllAbsolute.replace(/\.dll$/iu, '.pdb')
   const pdb = existsSync(pdbAbsolute) ? toPosix(relative(input.workspaceRoot, pdbAbsolute)) : null
-  const sourceMtime = newestSourceMtime(projectDirectoryAbs)
   let stale = false
   try {
     const dllMtime = statSync(dllAbsolute).mtimeMs
-    stale = sourceMtime !== null && sourceMtime > dllMtime
+    stale = await buildInputsChanged(input.workspaceRoot, projectDirectoryAbs, dllMtime, projectAbsolute)
   } catch {
     return { ok: false, code: 'E-DOTNET-UNREADABLE', message: `${dll} exists but could not be inspected.` }
   }

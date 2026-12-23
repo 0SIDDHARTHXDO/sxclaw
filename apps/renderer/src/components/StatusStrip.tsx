@@ -142,6 +142,7 @@ export function StatusStrip({ text, children }: { text: LocalizedText; children?
 
   const sectionLabel =
     section === 'agent' ? text.statusSectionAgent
+    : section === 'operator' ? text.statusSectionOperator
     : section === 'computer' ? text.statusSectionComputer
     : text.statusSectionCode
 

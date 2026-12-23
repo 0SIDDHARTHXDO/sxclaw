@@ -100,6 +100,7 @@ export function classifyRisk(action: string, args: Record<string, unknown>): 'lo
     action === 'read_file_head' ||
     action === 'list_processes' ||
     action === 'research_capture' ||
+    action === 'goal_results' ||
     action === 'research_review' ||
     action === 'desktop_diagnostics' ||
     action === 'research_find' ||
@@ -123,7 +124,7 @@ export function classifyRisk(action: string, args: Record<string, unknown>): 'lo
   if (action === 'open_application' || action === 'focus_window' || action === 'move' || action === 'scroll' || action === 'code_run' || action === 'vscode_open') {
     return 'medium'
   }
-  if (action === 'project_run' || action === 'code_patch' || action === 'sheet_write' || action === 'sheet_chart' || action === 'deck_build') return 'high'
+  if (action === 'power_plan' || action === 'project_run' || action === 'code_patch' || action === 'sheet_write' || action === 'sheet_chart' || action === 'deck_build') return 'high'
   // A network fetch that lands bytes on disk: bounded to the workspace and
   // refused on protected paths (FILE_WRITING_TOOLS scan), so high rather than
   // critical — it does not hand the model's text to an interpreter.
@@ -308,7 +309,7 @@ export function inspectSafety(input: {
   }
 
   // project_run always presents the actual managed command after task resolution.
-  if (input.autonomyLevel <= 0 && !['project_run','team_work','remember_preference'].includes(action.name) && classifyRisk(action.name, action.arguments) !== 'low') {
+  if (input.autonomyLevel <= 0 && !['project_run','team_work','compare_exports','remember_preference'].includes(action.name) && classifyRisk(action.name, action.arguments) !== 'low') {
     return {
       kind: 'need_user',
       code: 'AUTONOMY-0',

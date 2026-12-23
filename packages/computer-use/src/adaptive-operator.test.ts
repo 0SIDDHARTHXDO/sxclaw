@@ -7,7 +7,7 @@ import { ActuationLease } from './lease'
 import { OperatorLoop } from './orchestrator'
 import { probeJsonActions } from './operator-compatibility'
 import { ResearchSources } from './research-sources'
-import { WorkflowPractice } from './workflow-learning'
+import { applicableWorkflows, WorkflowPractice } from './workflow-learning'
 import { PersistentSkillStore, type SkillRecord } from './skills'
 
 it('qualifies JSON using the actual random receipt and requires a finished response', async () => {
@@ -104,7 +104,7 @@ it('finds literal phrases across source pages and provides stable review offsets
   expect(() => sources.find('')).toThrow()
 })
 
-it('reuses verified action names and quarantines repeatedly unsuccessful recipes', () => {
+function workflowStore() {
   const rows = new Map<string, SkillRecord>()
   const store = new PersistentSkillStore({
     list: () => Array.from(rows.values()),
@@ -121,6 +121,33 @@ it('reuses verified action names and quarantines repeatedly unsuccessful recipes
       rows.set(id, { ...s, successCount: s.successCount + Number(success), trialCount: s.trialCount + 1 })
     }
   })
+  return { rows, store }
+}
+
+it('scopes demonstration receipts to the instructions, control and account, then forgets them',()=>{
+  const {store,rows}=workflowStore()
+  const learn=(role='button',note='Use A4 paper')=>new WorkflowPractice('repeat this workflow',['editor.exe'],store,'owner',[{exe:'editor.exe',role}],note)
+  const allowed=new Set(['find_element','element_click'])
+  for (const tier of ['D','A','A']) {
+    const p=learn()
+    p.observe('find_element',true,'D')
+    p.observe('element_click',true,tier)
+    p.finish('completed')
+    if(tier==='D') expect(rows.size).toBe(0)
+  }
+  expect([...rows.values()][0]?.status).toBe('validated')
+  expect(learn().hints(allowed)).toContain('element_click')
+  expect(learn('link').hints(allowed)).toBe('')
+  expect(learn('button','Use Letter').hints(allowed)).toBe('')
+  expect(JSON.stringify([...rows.values()])).not.toMatch(/editor.exe|Use A4 paper/)
+  WorkflowPractice.forgetDemonstrations(store,'someone-else')
+  expect(rows.size).toBe(1)
+  WorkflowPractice.forgetDemonstrations(store,'owner')
+  expect(rows.size).toBe(0)
+})
+
+it('reuses verified action names and quarantines repeatedly unsuccessful recipes', () => {
+  const { rows, store } = workflowStore()
   const allowed = new Set(['list_windows', 'research_capture'])
   function practice(status: string, evidence: string) {
     const p = new WorkflowPractice('Research a private request for person X', ['chrome.exe'], store)
@@ -139,6 +166,154 @@ it('reuses verified action names and quarantines repeatedly unsuccessful recipes
   expect(new WorkflowPractice('compare prices', ['other.exe'], store).hints(allowed)).toBe('')
   for (let i = 0; i < 3; i++) practice('failed', 'A')
   expect(hint()).toBe('')
+})
+
+it.each([
+  ['Mera PC slow hai, theek karo', 'health', 'desktop_diagnostics with topic health'],
+  ['WiFi nahi chal raha', 'network', 'topic network'],
+  ['Mera app hang ho gaya', 'unresponsive', 'unresponsive twice'],
+  ['My laptop is running out of space', 'storage', 'topic storage'],
+  ['Downloads folder ko organize karo', 'organization', 'collisions'],
+  ['Photos mein duplicate files dhundo', 'duplicates', 'workspace_survey'],
+  ['Excel kholo aur kharcha ka budget banao', 'spreadsheet', 'sheet_read'],
+  ['Excel se PPT banao', 'slides', 'deck_inspect'],
+  ['Word me report likho aur PDF banao', 'document', 'Reopen'],
+  ['Meeting kal calendar mein daal do', 'calendar', 'time zone'],
+  ['Video se audio nikalo', 'audio', 'media_probe'],
+  ['Photo crop karo', 'photo', 'original pixels'],
+  ['Video trim karo', 'media', 'duration'],
+  ['Gmail kholo aur reply likho', 'office', 'draft'],
+  ['Average kitna hua', 'calculation', 'calculate']
+])('prioritizes task guidance for %s', (task, domain, guidance) => {
+  const matches = applicableWorkflows(task)
+  expect(matches[0]?.[0]).toBe(domain)
+  expect(matches[0]?.[3]).toContain(guidance)
+  expect(matches.length).toBeLessThanOrEqual(3)
+})
+
+it('keeps research and writing separate from local troubleshooting and project builds', () => {
+  const guides = applicableWorkflows('Research PC performance issues and write a report')
+  expect(guides.map(([id]) => id).sort()).toEqual(['document', 'research'])
+})
+
+it('restricts searches and suggestions by owner, full app set, task family and available actions', () => {
+  const { store, rows } = workflowStore()
+  const longApp = 'a'.repeat(210) + '.exe'
+  const owner = 'private-account'
+  const task = 'Check my PC health for Secret Customer'
+  const apps = [longApp, 'Chrome.exe']
+  const practice = new WorkflowPractice(task, apps, store, owner)
+  practice.observe('desktop_diagnostics', true, 'A')
+  expect(practice.finish('completed')).toContain('Learned PC health check')
+  expect(practice.finish('completed')).toBeUndefined()
+  const row = [...rows.values()][0]!
+  expect(row.trialCount).toBe(1)
+  expect(row.steps).toEqual([{ action: 'desktop_diagnostics', args: {}, expected: 'Verify current result' }])
+  expect(JSON.stringify(row)).not.toMatch(/private-account|Secret Customer|Chrome\.exe|aaaaaa\.exe/i)
+  expect(WorkflowPractice.visibleToOwner(row, owner)).toBe(true)
+  expect(WorkflowPractice.visibleToOwner(row, 'other-account')).toBe(false)
+  expect(WorkflowPractice.visibleToOwner({ ...row, app: 'chrome.exe' }, owner)).toBe(false)
+  expect(WorkflowPractice.visibleToOwner({ ...row, id: 'manual-skill' }, 'other-account')).toBe(true)
+  const allowed = new Set(['desktop_diagnostics'])
+  const same = new WorkflowPractice('PC thik karo', ['chrome.exe', longApp, 'CHROME.EXE'], store, owner)
+  expect(same.hints(allowed)).toContain('desktop_diagnostics')
+  expect(same.matchesSkill(row.id)).toBe(true)
+  expect(same.hints(new Set())).toBe('')
+  expect(same.matchesSkill(row.id)).toBe(false)
+  for (const other of [
+    new WorkflowPractice(task, apps, store, 'other-account'),
+    new WorkflowPractice(task, apps, store),
+    new WorkflowPractice(task, [longApp, 'other.exe'], store, owner),
+    new WorkflowPractice('check Wi-Fi', apps, store, owner)
+  ]) {
+    expect(other.hints(allowed)).toBe('')
+    expect(other.matchesSkill(row.id)).toBe(false)
+  }
+})
+
+it('lets owners manage their workflows across app sets while keeping suggestions scoped to the active apps', () => {
+  const { store } = workflowStore()
+  const owner = 'account and workspace'
+  for (const app of ['first.exe', 'second.exe']) {
+    const p = new WorkflowPractice('Check PC health', [app], store, owner)
+    p.observe('desktop_diagnostics', true, 'A')
+    p.finish('completed')
+  }
+  const visible = store.list().filter((row) => WorkflowPractice.visibleToOwner(row, owner))
+  expect(visible).toHaveLength(2)
+  const current = new WorkflowPractice('Check PC health', ['first.exe'], store, owner)
+  expect(visible.filter((row) => current.matchesSkill(row.id))).toHaveLength(1)
+  expect(visible.some((row) => WorkflowPractice.visibleToOwner(row, 'another workspace'))).toBe(false)
+})
+
+it('requires a verified result and never saves incomplete or truncated runs', () => {
+  const { store } = workflowStore()
+  const start = () => new WorkflowPractice('Check my PC health', [], store)
+  for (const action of ['desktop_diagnostics', 'type', 'remember_preference', 'list_windows']) {
+    const p = start()
+    p.observe(action, true, action === 'desktop_diagnostics' ? 'C' : 'A')
+    expect(p.finish('completed')).toBeUndefined()
+  }
+  const unverified = start()
+  unverified.observe('desktop_diagnostics', true, 'A')
+  unverified.observe('key', true, 'D')
+  unverified.observe('focus_window', true, 'B')
+  expect(unverified.finish('completed')).toBeUndefined()
+  const oversized = start()
+  for (let i = 0; i < 66; i++) oversized.observe(i % 2 ? 'desktop_diagnostics' : 'read_text', true, 'A')
+  expect(oversized.finish('completed')).toBeUndefined()
+  expect(store.list()).toEqual([])
+})
+
+it('reranks attempted sequences after failure, ignoring unrelated failures and abandoned hints', () => {
+  const { store } = workflowStore()
+  const allowed = new Set(['list_windows', 'research_capture', 'research_review', 'research_find'])
+  const start = () => new WorkflowPractice('Research competing products', [], store)
+  const learn = (steps: string[]) => {
+    const p = start()
+    for (const action of steps) p.observe(action, true, 'A')
+    return p.finish('completed')
+  }
+  const primary = ['list_windows', 'research_capture', 'research_review']
+  learn(primary)
+  learn(primary)
+  expect(learn(primary)).toContain('3/3')
+  learn(['research_capture', 'research_find'])
+  learn(['research_capture', 'research_find'])
+  for (const action of ['research_find', 'list_windows']) {
+    const p = start()
+    expect(p.hints(allowed)).toContain('research_review')
+    p.observe('list_windows', true, 'D')
+    p.observe(action, false, null)
+    expect(p.finish('failed')).toBeUndefined()
+  }
+  const attempted = start()
+  expect(attempted.hints(allowed)).toContain('3/3')
+  attempted.observe('list_windows', true, 'D')
+  attempted.observe('research_capture', false, null)
+  expect(attempted.finish('failed')).toContain('Lowered confidence')
+  expect(start().hints(allowed)).toContain('research_find')
+  expect(start().hints(new Set(primary))).toContain('3/4')
+  const finalFailure = start()
+  finalFailure.observe('research_capture', true, 'A')
+  finalFailure.observe('research_find', false, null)
+  expect(finalFailure.finish('failed')).toContain('Lowered confidence')
+  expect(start().hints(allowed)).toContain('research_review')
+})
+
+it('ignores modified records and keeps custom procedures specific to the normalized wording', () => {
+  const { store } = workflowStore()
+  const start = (task: string) => new WorkflowPractice(task, [], store, 'owner')
+  const p = start('Frobulate secret phrase')
+  p.observe('list_windows', true, 'D')
+  p.observe('read_text', true, 'B')
+  p.finish('completed')
+  const row = store.list()[0]!
+  expect(JSON.stringify(row)).not.toContain('secret phrase')
+  expect(start('FROBULATE   secret phrase').matchesSkill(row.id)).toBe(true)
+  expect(start('Frobulate a different phrase').matchesSkill(row.id)).toBe(false)
+  store.put({ ...row, steps: [{ ...row.steps[0]!, action: 'key' }, row.steps[1]!] })
+  expect(start('Frobulate secret phrase').matchesSkill(row.id)).toBe(false)
 })
 
 it.each(['native','json'] as const)('recovers from an unavailable predicate with a %s text model', async actions => {

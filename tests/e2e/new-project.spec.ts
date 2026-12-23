@@ -12,6 +12,7 @@
  * generated source, and re-creating a name that already holds content is
  * refused with visible copy while the existing files stay byte-identical.
  */
+import { dropdownValues, pickDropdown } from './custom-select'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -363,8 +364,8 @@ test('WPF grid and stack preview follows source edits and the compiled Windows c
     await expect(button).toHaveText('Publish order')
     const tools=preview.locator('.sx-design-tools')
     await tools.locator('summary').click()
-    await tools.getByLabel('Container',{exact:true}).selectOption({label:'StackPanel · Actions'})
-    await tools.getByLabel('Control',{exact:true}).selectOption('CheckBox')
+    await pickDropdown(tools.getByLabel('Container',{exact:true}), {label:'StackPanel · Actions'})
+    await pickDropdown(tools.getByLabel('Control',{exact:true}), 'CheckBox')
     await tools.getByRole('button',{name:'Insert CheckBox'}).click()
     await expect(stack.locator('[data-wpf-kind="CheckBox"]')).toHaveCount(1)
     await page.locator('.code-save-button').click()
@@ -455,8 +456,9 @@ test('profile a real .NET loop and open the collected thread samples',async ({},
     const viewer=page.getByRole('region',{name:'Thread samples'})
     await expect(viewer).toBeVisible()
     const threads=viewer.getByLabel('Thread',{exact:true})
-    for(let i=0;i<await threads.locator('option').count();i++){
-      await threads.selectOption({index:i})
+    const threadCount = (await dropdownValues(threads)).length
+    for(let i=0;i<threadCount;i++){
+      await pickDropdown(threads, {index:i})
       if(await viewer.getByText(/CalculateTotals/u).count()) break
     }
     await viewer.getByLabel('Find method').fill('CalculateTotals')
@@ -470,8 +472,8 @@ test('profile a real .NET loop and open the collected thread samples',async ({},
     await viewer.screenshot({path:info.outputPath('thread.png')})
     await viewer.getByRole('button',{name:'Methods'}).click()
     const comparison=viewer.getByLabel('Compare with thread')
-    if(await comparison.locator('option').count()>1){
-      await comparison.selectOption({index:1})
+    if((await dropdownValues(comparison)).length>1){
+      await pickDropdown(comparison, {index:1})
       await expect(viewer.locator('thead')).toContainText('Δ pp')
     }
   }finally{await closeApp(r)}
@@ -501,9 +503,9 @@ test('Android layout edits an XML widget in Monaco and preserves nearby markup',
     await editor.getByRole('button',{name:'Portrait'}).click()
     await page.locator('.code-save-button').click()
     await expect.poll(()=>readFile(path,'utf8')).toBe(xml.replace('Save','Pay &amp; finish'))
-    await editor.getByLabel('Design zoom').selectOption('25')
-    await editor.getByLabel('Design device').selectOption('all')
-    await editor.getByLabel('Font scale').selectOption('200')
+    await pickDropdown(editor.getByLabel('Design zoom'), '25')
+    await pickDropdown(editor.getByLabel('Design device'), 'all')
+    await pickDropdown(editor.getByLabel('Font scale'), '200')
     await editor.getByRole('button',{name:'RTL',exact:true}).click()
     const canvases=editor.locator('.sx-android-screen')
     await expect(canvases).toHaveCount(3)

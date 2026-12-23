@@ -604,7 +604,7 @@ describe('ChatService attachment, model and history integration', () => {
       database, createAdapter: async () => capturedAdapter(requests),
       toolRunner: new ToolRunner({ registry: createDefaultToolRegistry(), approvals: new ApprovalGateway({send: () => false}), getWorkspace: () => null })
     })
-    for (const profile of ['chat','web'] as const) {
+    for (const profile of ['chat','web','plan','computer'] as const) {
       const events: ChatEvent[] = []
       const reply = await service.send({providerId, model:'local-model', content:'Open YouTube in my browser', profile}, event => events.push(event))
       expect(reply.ok).toBe(true)
@@ -612,6 +612,10 @@ describe('ChatService attachment, model and history integration', () => {
     }
     expect(requests[0]?.tools ?? []).toEqual([])
     expect(requests[1]?.tools?.map(tool => tool.name).sort()).toEqual(['web_fetch','web_search'])
+    expect(requests).toHaveLength(4)
+    for (const request of requests) {
+      expect(request.tools?.map(tool => tool.name) ?? []).not.toContain('computer_use')
+    }
   })
 
   it('passes an approved Web Search query to the search backend and returns its source to the model', async () => {

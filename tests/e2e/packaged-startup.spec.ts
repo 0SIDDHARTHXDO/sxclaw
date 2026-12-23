@@ -6,6 +6,47 @@ import { _electron as electron, expect, test } from 'playwright/test'
 import { closeApp, declineWorkspaceSetup, enterApp, enterCode, launchApp, makeFixtureRepo, openFolder } from './harness'
 
 const executable = process.env.SXCLAW_PACKAGED_EXECUTABLE
+test('packaged editor retries a transient file navigation in the same window', async () => {
+  test.skip(!executable)
+  const folder = await mkdtemp(join(tmpdir(), 'SXCLAW retry '))
+  await writeFile(join(folder, 'main.cpp'), 'int main() { return 0; }')
+  const running = await launchApp()
+  try {
+    await enterApp(running.page)
+    await running.app.evaluate(({ BrowserWindow }) => {
+      const original = BrowserWindow.prototype.loadFile
+      // Inject one failure only in this disposable test process. The retry
+      // must load the real packaged document with its original routing.
+      BrowserWindow.prototype.loadFile = function (filename, options) {
+        if (!filename.endsWith('index.html')) return original.call(this, filename, options)
+        BrowserWindow.prototype.loadFile = original
+        Object.assign(this, { failedOnce: true })
+        return Promise.reject(Object.assign(new Error('ERR_FAILED (-2) loading local file'), { code: 'ERR_FAILED' }))
+      }
+    })
+    const opened = running.app.waitForEvent('window')
+    await running.page.evaluate(async path => {
+      await (window as unknown as {
+        desktopApi: { window: { openNew(input: { path: string }): Promise<unknown> } }
+      }).desktopApi.window.openNew({ path })
+    }, folder)
+    const second = await opened
+    await expect.poll(() => second.url()).toMatch(/^file:.*index\.html/)
+    const shell = second.locator('.app-shell')
+    await expect(shell.or(second.getByRole('button', { name: /continue offline/i }))).toBeVisible({ timeout: 45000 })
+    if (!(await shell.isVisible())) await enterApp(second)
+    await enterCode(second)
+    await expect(second.locator('.code-tree')).toContainText('main.cpp', { timeout: 30000 })
+    const win = await running.app.browserWindow(second)
+    expect(await win.evaluate(window => Reflect.get(window, 'failedOnce'))).toBe(true)
+    expect(running.app.windows()).toHaveLength(2)
+    await declineWorkspaceSetup(second)
+  } finally {
+    await closeApp(running)
+    await rm(folder, { recursive: true, force: true })
+  }
+})
+
 test('Explorer folder invocation enters the native editor and reuses its window', async ({}, info) => {
   test.skip(!executable)
   test.setTimeout(120_000)
@@ -35,15 +76,17 @@ test('Explorer folder invocation enters the native editor and reuses its window'
       if (theme === 'dark') {
         const projectActions = running.page.locator('.code-project-menu-button')
         await projectActions.click()
-        await expect(running.page.getByRole('menu')).toHaveCSS('background-color', 'rgb(33, 33, 33)')
+        // The project menu uses the overlay token, not the editor surface.
+        await expect(running.page.getByRole('menu', { name: 'Project' })).toHaveCSS('background-color', 'rgb(37, 37, 40)')
         await projectActions.click()
         for (const selector of ['.title-bar', '.icon-rail', '.code-topbar', '.code-sidebar', '.code-ai-dock', '.monaco-editor-background']) {
           const surface = running.page.locator(selector).first()
           await expect(surface).toBeVisible()
-          await expect.poll(() => surface.evaluate(el => {
-            const rgb = getComputedStyle(el).backgroundColor.match(/\d+/g)?.map(Number)
-            return rgb?.length === 3 && rgb[0] === rgb[1] && rgb[1] === rgb[2] && rgb[0]! < 56
-          }), { message: selector + ' uses a neutral charcoal surface' }).toBe(true)
+          // Pin opaque charcoal surfaces. The shell has a slight blue tint
+          // and Monaco has a separate neutral editor colour.
+          await expect.poll(() => surface.evaluate(el => getComputedStyle(el).backgroundColor),
+            { message: selector + ' uses a charcoal surface' })
+            .toMatch(/^rgb\((23, 23, 25|28, 28, 30|33, 33, 35|36, 36, 36|37, 37, 40|41, 41, 44)\)$/)
         }
       }
       const marks = running.page.locator('img.sx-brand-symbol:visible')

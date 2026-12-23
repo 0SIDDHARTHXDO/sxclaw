@@ -1,4 +1,6 @@
 import { PrivacyNotice } from './PrivacyNotice'
+import { BrandMark } from './BrandMark'
+import './AboutSXCLAW.css'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
@@ -528,7 +530,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
       {frame?.pngBase64 !== null && frame?.pngBase64 !== undefined && <div className="computer-use-frame" aria-label={text.computerUseFrameLabel}><img src={`data:image/png;base64,${frame.pngBase64}`} alt={text.computerUseFrameAlt} /></div>}
       <div className="setting-row">
         <span><strong>{text.computerUseState}</strong><small>{snapshot?.currentAction ?? snapshot?.state ?? text.computerUseIdle}</small></span>
-        <em>{snapshot?.platformSupported === false ? text.computerUseWindowsOnly : `${snapshot?.step ?? 0}/${snapshot?.maxSteps ?? 40}`}</em>
+        <em>{snapshot?.platformSupported === false ? text.computerUseWindowsOnly : snapshot?.goal && snapshot.goal.total > 1 ? `${snapshot.goal.completed} of ${snapshot.goal.total} verified` : null}</em>
       </div>
       <div className="settings-field">
         <span><strong>{text.computerUseAutonomy}</strong></span>
@@ -601,7 +603,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
         </div>
         <small>{text.computerUseNoteHint}</small>
       </div>
-      <p>To start or guide a task, select Computer Use in chat and send your message there.</p>
+      <p>To start or guide a task, open Computer Use from the left sidebar.</p>
       <div className="channel-actions">
         <button
           type="button"
@@ -771,10 +773,14 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
   ] as const
 
   return (
-    <div className="settings-groups">
-      {about ? (<>      <section>
-        <h3>{text.settingsAbout}</h3>
-        <div className="setting-row"><span><strong>SXCLAW</strong><small>v{info?.version ?? '—'}</small></span></div>
+    <div className={about ? 'settings-groups sx-about' : 'settings-groups'}>
+      {about ? (<>
+      <section aria-label={text.settingsAbout}>
+        <div className="sx-about-brand">
+          <BrandMark />
+          <div><h3>SXCLAW</h3><small>{info ? 'v' + info.version : '…'} · Windows x64</small></div>
+        </div>
+        <p>{text.aboutProduct}</p>
         <button
           className="setting-link"
           disabled={checkingUpdate} aria-busy={checkingUpdate}
@@ -790,9 +796,16 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
         {updateMessage !== null && <small role="status" aria-live="polite">{updateMessage}</small>}
         {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
         <PrivacyNotice label={text.privacyPolicy} close={text.titleBarClose} />
-        <p className="made-by">Made with ❤️ by Siddharth</p>
       </section>
-</>) : <>
+      <section className="sx-founder" aria-label={text.aboutFounder}>
+        <div className="sx-founder-identity">
+          <span aria-hidden="true">S</span>
+          <div><h3>Siddharth</h3><small>{text.aboutFounder}</small></div>
+        </div>
+        <p>{text.aboutBio}</p>
+        <blockquote>{text.aboutMessage}</blockquote>
+      </section>
+      </>) : <>
       <nav className="settings-categories" aria-label={text.settings}>
         {categories.map(([id,label]) => <button key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
       </nav>

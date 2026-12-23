@@ -113,6 +113,7 @@ a[href]:focus-visible, select:focus-visible, summary:focus-visible,
   opacity: 0; pointer-events: none; transform: translateY(-160%);
   transition: transform var(--motion-quick) var(--ease-out), opacity var(--motion-quick) var(--ease-out);
 }
+.skip-link:not(:focus) { clip-path: inset(50%); }
 .skip-link:focus { opacity: 1; pointer-events: auto; transform: translateY(0); }
 /* The Stage main landmark is only a programmatic focus target for the skip link;
    it must not paint a full-viewport ring when it receives that focus. */
@@ -359,7 +360,7 @@ html, body,
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.014) 50%, transparent 58%);
 }
-.app-shell > * { position: relative; z-index: 1; }
+.app-shell > :where(:not(.skip-link)) { position: relative; z-index: 1; }
 :root[data-theme="light"] .app-shell::before { background: radial-gradient(120% 90% at 50% -10%, rgba(20,28,48,.035), transparent 60%); }
 :root[data-theme="light"] .app-shell::after { content: none; }
 /* Column widths are driven by independent tokens so the four collapse states
@@ -657,11 +658,16 @@ html, body,
 .message-edit-actions button { padding: 5px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--accent); color: var(--text-on-accent); cursor: pointer; font-size: 11px; }
 .message-edit-actions button:disabled { opacity: .5; cursor: default; }
 .message-edit-actions button.ghost { background: transparent; color: var(--muted); }
-.jump-latest { position: sticky; bottom: 12px; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); background: var(--surface); cursor: pointer; }
-/* Follow toggle — surfaced only while a run streams. Reuses the existing
-   stickToBottom scroll state (RULE E, no second scroll system); active state
-   wears the agent hue because it is tracking the agent's run. */
-.follow-toggle { position: sticky; bottom: 12px; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: var(--surface); cursor: pointer; font-size: 11px; font-weight: 500; }
+/* The controls share the viewport's grid cell, outside the scrolling content.
+   Toggling Follow or Jump cannot add a line to the scrollable height. */
+.transcript-frame { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-height: 0; }
+.jump-latest, .follow-toggle {
+  grid-area: 1 / 1; place-self: end center; z-index: 1; margin-bottom: 8px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+  border: 1px solid var(--border); border-radius: 999px; color: var(--text);
+  background: var(--surface); cursor: pointer; font-size: 11px; font-weight: 500;
+}
+.jump-latest:hover, .follow-toggle:hover { border-color: var(--accent); }
 .follow-toggle[data-active="true"] { color: var(--agent); border-color: color-mix(in srgb, var(--agent) 40%, transparent); background: var(--agent-soft); }
 .attachment-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .attachment-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 10px; }
@@ -865,7 +871,8 @@ html, body,
 .session-menu-label { padding: 9px 9px 5px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .session-menu-empty { margin: 0; padding: 0 9px 8px; color: var(--muted); font-size: 9px; }
 
-.transcript { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 24px 0 160px; }
+.transcript { grid-area: 1 / 1; position: relative; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 24px 0; }
+.transcript[data-running="true"] { padding-bottom: 48px; }
 .transcript-inner { display: flex; flex-direction: column; gap: 18px; width: min(720px, calc(100% - 54px)); margin: 0 auto; }
 .message-row { display: flex; flex-direction: column; gap: 5px; }
 .message-row[data-role="user"] { align-items: flex-end; }
@@ -2819,11 +2826,11 @@ html, body,
 /* Terminal panel chrome */
 .code-terminal-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .sx-remote { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:9px 12px; font:inherit; overflow:auto; max-height:46%; }
-.sx-remote :is(input,select), .sx-design-data textarea { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:6px 9px; min-width:0 }
+.sx-remote input, .sx-design-data textarea { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:6px 9px; min-width:0 }
 .sx-remote input:first-of-type { flex:1 1 15ch }
 .sx-remote input[type=number] { width:9ch }
-.sx-remote span { width:100%; font-size:12px; line-height:1.5; opacity:.82 }
-.sx-remote :is(input,select):focus-visible, .sx-design-data textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+.sx-remote > span:not(.ap-select) { width:100%; font-size:12px; line-height:1.5; opacity:.82 }
+.sx-remote input:focus-visible, .sx-design-data textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
 .sx-design-data { margin:10px 0; padding:8px; border:1px solid var(--border); border-radius:8px; }
 .sx-design-data summary { cursor:pointer; font-weight:600; padding:4px }
 .sx-design-data textarea { margin-top:8px; box-sizing:border-box; width:100%; resize:vertical; font:13px/1.5 Consolas, monospace }
@@ -2837,7 +2844,7 @@ html, body,
 .sx-compose-preview figure { margin:12px 0 0; display:grid; gap:6px }
 .sx-compose-preview figcaption { overflow-wrap:anywhere; opacity:.8 }
 .sx-compose-preview img { display:block; max-width:100%; border-radius:6px }
-.sx-compose-preview :is(select,input[type=range]) { width:100%; min-width:0; accent-color:var(--accent) }
+.sx-compose-preview :is(.ap-select,input[type=range]) { width:100%; min-width:0; accent-color:var(--accent) }
 .sx-compose-preview figure { grid-template-columns:minmax(0,1fr) }
 .sx-render-pair { overflow:auto; max-height:55vh; scrollbar-gutter:stable }
 .sx-render-pair strong { display:block; padding:5px 0; font-variant-numeric:tabular-nums }
@@ -5093,7 +5100,6 @@ html, body,
 }
 
 /* The composer participates in layout: messages get their own scrolling region. */
-.chat-pane .transcript { padding-bottom: 24px; }
 .chat-pane > .chat-header { flex: 0 0 auto; }
 
 /* Trust is a security fact, so it reads at a glance even now the chrome is quieter:

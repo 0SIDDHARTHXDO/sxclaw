@@ -1,0 +1,145 @@
+/* Shared chrome. Keep syntax, focus, errors and the user's accent independent. */
+:root {
+  --shell-edge: inset 0 1px color-mix(in srgb,var(--text) 5%,transparent);
+  --shell-float: 0 14px 38px #0002, 0 2px 6px #0001;
+}
+html .app-shell, html .title-bar, html .auth-gate {
+  font-family: var(--font-ui);
+  font-optical-sizing:auto;
+  text-rendering:optimizeLegibility;
+}
+html .app-shell :is(.icon-rail,.rail-items,.rail-footer) .rail-button {
+  border-radius:10px;
+  transition:color .16s,background-color .16s,box-shadow .16s;
+}
+html .icon-rail .rail-button:is([aria-current=page],[data-active=true]) {
+  background:var(--surface-hover); color:var(--text);
+  box-shadow:var(--shell-edge),0 1px 4px #0002;
+}
+html .app-shell :is(.account-popover,.skill-picker,.model-menu-popover,.command-menu,.profile-hero,.update-popover) {
+  background:var(--bg-overlay);
+  border:1px solid var(--border-strong);
+  border-radius:14px;
+  box-shadow:var(--shell-float),var(--shell-edge);
+}
+html .app-shell .account-popover .setting-link {
+  min-height:40px; padding:8px 10px; gap:8px; border-radius:8px;
+}
+html .app-shell .account-popover .setting-link:hover { background:var(--surface-hover); }
+html .app-shell .account-identity { min-width:0; line-height:1.5; overflow-wrap:anywhere; }
+html .chat-pane .composer, html .code-ide .code-ai-composer, html .auth-form .auth-input {
+  border:1px solid var(--border-strong);
+  background:var(--bg-raised);
+  border-radius:14px;
+  box-shadow:var(--shell-edge),0 6px 20px #0001;
+}
+html .chat-pane .composer:focus-within, html .auth-form .auth-input:focus-within,
+html .code-ide .code-ai-composer:focus-within {
+  border-color:color-mix(in srgb,var(--accent) 65%,var(--border));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent);
+}
+html .chat-pane .composer textarea {font-size:14px;line-height:1.55}
+html .chat-pane .starter-grid button {
+  background:color-mix(in srgb,var(--bg-raised) 68%,var(--bg-stage));
+  border:1px solid var(--border);
+  border-radius:11px; box-shadow:var(--shell-edge);
+}
+html .chat-pane .starter-grid button:hover {background:var(--surface-hover);border-color:var(--border-strong)}
+html .app-shell :is(.chat-pane,.code-ide) .message-actions button,
+html .app-shell :is(.chat-pane,.code-ide) .composer-toolbar button {border-radius:8px}
+html .code-ide :is(.code-topbar,.code-bottom-panel,.code-ai-header) {background:var(--bg-panel)}
+html .code-ide .code-tab[data-active=true] {color:var(--text); box-shadow:inset 0 2px var(--accent)}
+html .app-shell :is(.panel-content,.navigator,.chat-pane,.code-ide,.operator-space,.status-strip) {
+  scrollbar-color:var(--border-strong) transparent;
+}
+html :is(.auth-form,.auth-hero,.profile-panel,.settings-panel) :is(input,select,textarea,button):not([type=checkbox]) {border-radius:9px}
+html .app-shell :is(.panel-content,.settings-panel,.profile-panel) :is(p,small,label) {line-height:1.5}
+html .app-shell :is(.account-popover,.settings-panel,.profile-panel,.panel-content) small {font-size:max(.92em,12px)}
+html :is(.auth-gate,.app-shell) button:enabled:not([aria-disabled=true]) {cursor:pointer}
+html :is(.auth-gate,.app-shell) :is(button,summary,a):focus-visible {outline:2px solid var(--focus-color);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion=off]) :is(.rail-button,.op-toolbar button,.auth-primary,.setting-link,.starter-grid button,.code-topbar button,.op-starters button):active:enabled {scale:.97}
+  html:not([data-motion=off]) :is(.auth-form,.panel-content,.code-topbar,.account-popover,.profile-panel) button {
+    transition:box-shadow .17s,background-color .17s,border-color .17s,color .17s,scale .14s;
+  }
+  html:not([data-motion=off]) :is(.auth-form,.panel-content,.code-topbar,.profile-panel) button:enabled:hover {
+    box-shadow:var(--shell-edge),0 2px 6px #0002;
+    border-color:var(--border-strong);
+  }
+}
+
+/* Computer Use workspace */
+html .operator-space {--op-accent:#d0bbff}
+html .operator-space .op-header {min-height:50px;padding-inline:20px;background:var(--bg-panel)}
+.op-version {font:600 11px/1.35 var(--font-mono);background:var(--op-highlight);color:var(--op-violet);border-radius:5px;padding:2px 6px}
+html .operator-space .op-main {
+  background:radial-gradient(ellipse 70% 66% at 50% 42%, color-mix(in srgb,var(--op-violet) 5%,var(--bg-stage)),transparent 90%),var(--bg-stage);
+}
+html .op-main .op-inner {width:min(100%,700px);gap:16px}
+html .op-main .op-welcome h2 {font-weight:620;letter-spacing:-.04em;font-size:clamp(24px,2vw,31px)}
+html .op-main .op-welcome p {font-size:14px;line-height:1.55}
+html .op-inner .op-composer {
+  padding:11px 13px; background:var(--bg-raised);border:1px solid var(--border-strong);border-radius:17px;
+  box-shadow:var(--shell-edge),0 12px 28px #0002;
+}
+html .op-main .op-composer:focus-within {border-color:var(--op-violet);box-shadow:0 0 0 3px var(--op-highlight),var(--shell-float)}
+html .op-main .op-composer textarea {height:75px;line-height:1.55;padding:7px 5px;background:transparent;box-shadow:none}
+html .op-composer .op-toolbar {border:0;padding-top:1px;display:flex;align-items:center;flex-wrap:wrap}
+html .op-toolbar button {min-height:32px;font-size:12px}
+html .op-toolbar .op-start {font-weight:650;background:var(--op-accent);color:#221634;padding-inline:14px}
+html .op-toolbar .op-team:not([aria-pressed=true]),html .op-toolbar .op-mic {border-color:transparent;background:transparent;color:var(--muted)}
+html .op-toolbar :is(.op-team,.op-mic):hover,html .op-toolbar .op-mic[aria-pressed=true] {background:var(--op-highlight);color:var(--op-violet)}
+html .op-main .op-starters {gap:8px}
+html .op-main .op-starters[data-drafting=true] {display:none}
+html .op-main .op-starters button {
+  min-height:43px;padding:9px 12px;gap:10px;font-size:13px;font-weight:500;
+  background:color-mix(in srgb,var(--bg-raised) 66%,transparent);border-radius:11px;
+}
+html .op-main .op-starters button:hover {color:var(--text);border-color:var(--border-strong);background:var(--surface-hover)}
+html .op-main .op-starters button svg:first-child {opacity:.92}
+html .operator-space .computer-chat-task {padding:0 18px 22px}
+html .operator-space .computer-chat-task>header {position:sticky;top:0;margin:0 -2px 10px;z-index:1;padding:13px 2px;background:var(--bg-panel);border-bottom:1px solid var(--border)}
+html .computer-chat-task .operator-preferences {gap:9px}
+html .operator-preferences .operator-background {border-radius:10px;background:transparent;padding:8px;border-color:transparent}
+html .operator-preferences .operator-background:hover {background:var(--bg-stage)}
+html .operator-preferences .operator-background:has(:checked) {background:var(--op-highlight);border-color:color-mix(in srgb,var(--op-violet) 30%,transparent)}
+html .operator-preferences small {font-size:12px;line-height:1.48}
+html .operator-preferences h3 {padding-top:10px;border-top:1px solid var(--border);font-size:12px;letter-spacing:.025em;color:var(--muted)}
+html .operator-preferences details>summary {font-size:13px;font-weight:550;cursor:pointer}
+html .operator-preferences summary svg {display:inline;margin-right:7px;color:var(--op-violet)}
+html .op-voice {position:relative}
+html .op-voice-box {position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(265px,65vw);display:grid;gap:9px;border:1px solid var(--border-strong);padding:14px;border-radius:12px;box-shadow:var(--shell-float);background:var(--bg-overlay);z-index:3;max-height:42vh;overflow:auto}
+html .op-voice-box small {color:var(--muted);font-size:12px}
+html .op-library article,html .op-schedule[open],html .op-library[open] {display:grid;gap:8px}
+html .op-library article {background:var(--bg-stage);border-radius:8px;padding:9px}
+html .op-library article small {text-transform:capitalize}
+html .op-schedule input[type=datetime-local] {width:100%;min-width:0}
+html .op-live .op-controls button {min-height:34px}
+@media(max-height:750px) {
+  html .op-main .op-inner {gap:11px}
+  html .op-main .op-starters button {min-height:36px;padding:7px}
+  html .op-main .op-composer textarea {height:62px}
+  html .op-welcome .op-mark {width:82px}
+}
+@media(max-width:1040px) { html .op-main .op-starters button {font-size:12px;gap:6px;padding-inline:7px} }
+@media(max-width:760px) {html .operator-space .op-header {flex-wrap:wrap;height:auto;gap:8px;padding:8px}}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-motion=full] .operator-space :is(.op-welcome,.op-starters button,.op-live,.computer-chat-status,.op-voice-box) {animation:sx-home-arrive .28s ease-out backwards}
+  html[data-motion=full] .op-starters button:nth-child(n+4) {animation-delay:40ms}
+  html[data-motion=full] .op-starters button:nth-child(n+7) {animation-delay:80ms}
+}
+html[data-motion=off] .op-fire {animation:none}
+html .op-main .computer-chat-status[data-outcome] {line-height:1.55}
+html .op-main .computer-chat-status[data-outcome=completed] {max-height:none;padding:16px 18px;overflow:visible}
+.op-health {display:grid;gap:10px;white-space:normal}
+.op-health .op-reading {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.op-health .op-reading>div {padding:11px 13px;background:var(--bg-panel);border:1px solid var(--border);border-radius:10px}
+.op-health .op-reading b {display:block;font-size:18px;font-variant-numeric:tabular-nums;font-weight:580}
+.op-health .op-reading small {display:block;color:var(--muted);font-size:12px}
+.op-health .op-reading meter {display:block;width:100%;height:6px;opacity:.8;margin:6px 0 1px;}
+.op-health ul {display:grid;gap:6px;margin:0;padding-left:18px}
+.op-health li::marker {color:var(--op-violet)}
+html .op-main .op-log {line-height:1.5}
+html .op-main .op-log pre {font-size:13px;line-height:1.65;padding:10px 0}
+html .op-main .op-log button {margin:6px 8px 0 0;padding:6px 10px;display:inline-flex;align-items:center;gap:6px}
+html .op-schedule small {overflow-wrap:anywhere}

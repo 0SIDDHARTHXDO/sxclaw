@@ -6,8 +6,11 @@ const { version, archiveSha256, verifyNode } = require('./workbench-distribution
 
 // electron-builder filters nested node_modules even in extraResources. The
 // upstream distribution includes its own remote extension host dependencies.
-module.exports = async ({ appOutDir, electronPlatformName, packager }) => {
+module.exports = async ({ appOutDir, electronPlatformName, packager, targets }) => {
   if (electronPlatformName !== 'win32') return
+  if (targets?.some(target => target.name === 'nsis')) {
+    require('./check-windows-update-config.cjs').checkWindowsUpdateConfig(appOutDir)
+  }
   const archive = join(packager.projectDir, '.local', `vscodium-reh-web-${version}.tar.gz`)
   const digest = createHash('sha256').update(readFileSync(archive)).digest('hex')
   if (digest !== archiveSha256) throw new Error('Extension runtime archive failed verification')

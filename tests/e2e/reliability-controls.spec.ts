@@ -76,8 +76,11 @@ async function configureThroughUI(page: Page, baseUrl: string): Promise<void> {
   await form.getByRole('button', { name: 'Save securely', exact: true }).click()
   await expect(form).toHaveCount(0)
   await expect(setup.locator('.provider-row')).toContainText('fixture-manual')
-  // The saved provider's cache is populated only by this explicit action.
-  await setup.locator('.provider-row').getByRole('button', { name: /test connection|fetch/i }).click()
+  // Saving the enabled provider already triggers discovery. Wait for its cache.
+  await expect.poll(() => page.evaluate(async () => {
+    const result = await window.desktopApi.providers.list()
+    return result.ok && result.data.some(p => p.models.some(model => model.id === 'fixture/cached'))
+  })).toBe(true)
   await expect(setup.locator('.provider-row .provider-test')).toBeEnabled()
   await setup.getByRole('button', { name: 'Close model setup', exact: true }).click()
   await expect(page.locator('.composer-toolbar').getByRole('button', { name: 'Model', exact: true })).toBeVisible()
@@ -109,6 +112,19 @@ test('custom model/profile/reasoning dropdowns select cached model and preserve 
     await choose(page, 'Model', /fixture\/cached/u)
     await expect(page.getByRole('button', { name: 'Model', exact: true })).toContainText('fixture/cached')
 
+    await expect(page.locator('.ap-select-list')).toHaveCount(0)
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('chat-select.png')})
+    await page.locator('.rail-items').getByRole('button',{name:'Computer Use', exact:true}).click()
+    await page.getByRole('button',{name:'Operator settings'}).click()
+    await choose(page, 'Model', /fixture-manual/u)
+    await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-manual')
+    await expect(page.locator('.ap-select-list')).toHaveCount(0)
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('operator-select.png')})
+    await page.getByRole('button',{name:'Operator settings'}).click()
+    await expect(page.getByRole('region',{name:'Desktop task'})).toBeVisible()
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('operator-with-model.png')})
+    await page.locator('.rail-items').getByRole('button',{name:'Chat', exact:true}).click()
+    await expect(page.locator('.composer-model .ap-select-value')).toContainText('fixture/cached')
     const mode = page.getByRole('button', { name: 'Execution mode', exact: true })
     await mode.click()
     const list = page.getByRole('listbox', { name: 'Execution mode', exact: true })
@@ -131,7 +147,7 @@ test('custom model/profile/reasoning dropdowns select cached model and preserve 
     expect(fixture.requests[0]?.tools ?? []).toHaveLength(0)
 
     await enterCode(page)
-    await page.getByRole('button', { name: 'AI Agent', exact: true }).click()
+    await page.locator('.icon-rail').getByRole('button', { name: 'Chat', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Model', exact: true })).toContainText('fixture/cached')
     // Read-only verification of the isolated profile, not data repair.
     const registry = await page.evaluate(() => window.desktopApi.providers.list())

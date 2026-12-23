@@ -256,6 +256,18 @@ const javaMavenFiles = (projectName: string): TemplateFile[] => {
         '    <maven.compiler.release>17</maven.compiler.release>',
         '    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>',
         '  </properties>',
+        '  <build>',
+        '    <plugins>',
+        '      <plugin>',
+        '        <groupId>org.apache.maven.plugins</groupId>',
+        '        <artifactId>maven-jar-plugin</artifactId>',
+        '        <version>3.4.2</version>',
+        '        <configuration>',
+        '          <archive><manifest><mainClass>com.example.App</mainClass></manifest></archive>',
+        '        </configuration>',
+        '      </plugin>',
+        '    </plugins>',
+        '  </build>',
         '</project>'
       )
     },
@@ -729,7 +741,7 @@ const flutterAppFiles = (projectName: string): TemplateFile[] => {
       path: 'pubspec.yaml',
       content: text(
         `name: ${pkg}`,
-        `description: ${JSON.stringify(projectName)} — a Flutter app scaffolded by SXCLAW.`,
+        `description: ${JSON.stringify(projectName + ' — a Flutter app scaffolded by SXCLAW.')}`,
         'publish_to: none',
         'version: 1.0.0+1',
         '',

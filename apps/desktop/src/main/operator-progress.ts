@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { MAX_OPERATOR_GOALS } from '@openassist/shared-contracts'
 import type { MissionProgress } from '@openassist/computer-use'
 
 interface Cipher {
@@ -10,9 +11,9 @@ interface Cipher {
   decryptString(bytes: Buffer): string
 }
 const point = z.object({
-  completed: z.number().int().min(0).max(11), total: z.number().int().min(1).max(12),
+  completed: z.number().int().min(0).max(MAX_OPERATOR_GOALS - 1), total: z.number().int().min(1).max(MAX_OPERATOR_GOALS),
   step: z.number().int().min(0).max(200), lastAction: z.string().regex(/^[a-z0-9_]{1,64}$/),
-  pending: z.boolean(), verifiedBy: z.array(z.string().regex(/^[a-z0-9_]{1,64} \([AB]\)$/)).max(12)
+  pending: z.boolean(), verifiedBy: z.array(z.string().regex(/^[a-z0-9_]{1,64} \([AB]\)$/)).max(MAX_OPERATOR_GOALS)
 }).strict().refine(p => p.completed === p.verifiedBy.length && p.completed < p.total)
 
 export const demoSteps = z.array(z.object({

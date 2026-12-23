@@ -12,6 +12,7 @@
  * or downloaded; genuine target debugging needs separate runtime evidence.
  */
 
+import { buildInputsChanged } from './build-inputs'
 import { accessSync, constants, existsSync, openSync, closeSync, readSync, readdirSync, statSync } from 'node:fs'
 import { binaryArchitecture, type NativeAdapterProbe } from './native-adapter-probe'
 import { homedir } from 'node:os'
@@ -276,40 +277,7 @@ function findPdb(absolute: string): string | null {
   return candidate !== absolute && existsSync(candidate) ? candidate : null
 }
 
-function newestSourceMtime(directory: string, maxEntries = 2_000): number | null {
-  let newest: number | null = null
-  let visited = 0
-  const walk = (current: string, depth: number): void => {
-    if (visited > maxEntries || depth > 6) return
-    let entries: import('node:fs').Dirent[]
-    try {
-      entries = readdirSync(current, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      if (visited > maxEntries) return
-      if (entry.isSymbolicLink()) continue
-      const absolute = join(current, entry.name)
-      if (entry.isDirectory()) {
-        if (SKIP_DIRS.has(entry.name) || entry.name === 'build' || entry.name.startsWith('cmake-build-')) continue
-        walk(absolute, depth + 1)
-        continue
-      }
-      if (!entry.isFile()) continue
-      if (!/\.(c|cc|cpp|cxx|h|hh|hpp|hxx|inl)$/iu.test(entry.name) && entry.name !== 'CMakeLists.txt') continue
-      visited += 1
-      try {
-        const mtime = statSync(absolute).mtimeMs
-        if (newest === null || mtime > newest) newest = mtime
-      } catch {
-        // Vanished mid-walk; cannot make the artifact fresher.
-      }
-    }
-  }
-  walk(directory, 0)
-  return newest
-}
+
 
 /**
  * Resolve the executable to debug from a CMake project or an explicit path.
@@ -403,10 +371,9 @@ export async function resolveNativeArtifact(input: {
   const executable = candidates[0] as string
   const absolute = absoluteFromRelative(input.workspaceRoot, executable)
   const pdbAbsolute = findPdb(absolute)
-  const sourceMtime = newestSourceMtime(projectDirectoryAbs)
   let stale = false
   try {
-    stale = sourceMtime !== null && sourceMtime > statSync(absolute).mtimeMs
+    stale = await buildInputsChanged(input.workspaceRoot, projectDirectoryAbs, statSync(absolute).mtimeMs)
   } catch {
     return { ok: false, code: 'E-NATIVE-UNREADABLE', message: `${executable} exists but could not be inspected.` }
   }

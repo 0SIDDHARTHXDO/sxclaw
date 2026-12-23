@@ -187,6 +187,8 @@ test('installs the optional Kotlin formatter and formats an unsaved buffer in th
     await editor.click()
     await page.keyboard.press('Control+End')
     await page.keyboard.insertText('// unsaved')
+    const proof = process.env.SXCLAW_KOTLIN_PROOF
+    if (proof) expect(source + '// unsaved\n').toBe(await readFile(join(proof, 'original.kt'), 'utf8'))
     await pane.getByRole('button', { name: 'Format document', exact: true }).click()
     await expect(editor.locator('.view-lines')).toContainText('return gross + 1')
     expect(await readFile(file, 'utf8')).toBe(source)
@@ -194,6 +196,7 @@ test('installs the optional Kotlin formatter and formats an unsaved buffer in th
     await page.keyboard.press('Control+s')
     const formatted = 'package qa\n\nclass Prices {\n    fun total(n: Int): Int {\n        val gross = n * 2\n        return gross + 1\n    }\n}\n// unsaved\n'
     await expect.poll(async () => (await readFile(file, 'utf8')).replace(/\r\n/g, '\n')).toBe(formatted)
+    if (proof) await writeFile(join(proof, 'sxclaw', 'Prices.kt'), await readFile(file), {flag:'wx'})
   } finally {
     await closeApp(instance)
     await rm(root, { recursive: true, force: true, maxRetries: 8 })

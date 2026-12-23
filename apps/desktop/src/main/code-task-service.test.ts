@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { CodeTaskEvent, CodeTaskRun, EnvRunConfig, EnvRunConfigDraft } from '@openassist/shared-contracts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CodeTaskError, CodeTaskService, RUN_FILE_INTERPRETERS, type CodeTaskRunConfigStore, type CodeTaskServiceOptions } from './code-task-service'
+import { CodeTaskError, CodeTaskService, dotnetRuntimeHint, RUN_FILE_INTERPRETERS, type CodeTaskRunConfigStore, type CodeTaskServiceOptions } from './code-task-service'
 import * as msbuild from './msbuild-installation'
 import { ledgerWorkspaceId } from './run-ledger'
 
@@ -16,6 +16,17 @@ import { ledgerWorkspaceId } from './run-ledger'
 
 const temporaryDirectories: string[] = []
 const liveServices: CodeTaskService[] = []
+
+it('explains a missing target runtime even when an SDK built the project', () => {
+  const line = "Framework: 'Microsoft.NETCore.App', version '8.0.0' (x64)"
+  for (const code of [0x80008096, 0x80008096 | 0]) {
+    expect(dotnetRuntimeHint('dotnet:run', code, line)).toContain('Microsoft.NETCore.App 8.0.0 (x64)')
+  }
+  expect(dotnetRuntimeHint('dotnet:built:orders', 1, 'You must install or update .NET to run this application.')).toContain('--list-runtimes')
+  expect(dotnetRuntimeHint('dotnet:build', 1, 'error CS1002')).toBeUndefined()
+  expect(dotnetRuntimeHint('npm:test', 0x80008096, line)).toBeUndefined()
+  expect(dotnetRuntimeHint('dotnet:run', 0, line)).toBeUndefined()
+})
 
 interface Fixture {
   readonly service: CodeTaskService
@@ -1272,13 +1283,15 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
     const flutterTasks = (await flutter.service.detect()).tasks.filter((task) => task.source === 'flutter')
     expect(flutterTasks.map((task) => task.argv)).toEqual([
       ['flutter', 'pub', 'get'],
-      ['flutter', 'test'],
+      ['flutter', 'pub', 'get', '--offline'],
+      ['flutter', 'test', '--no-pub'],
       ['flutter', 'build', 'apk', '--debug'],
-      ['flutter', 'test', 'test/other_test.dart'],
-      ['flutter', 'test', 'test/widget_test.dart']
+      ['flutter', 'test', '--no-pub', 'test/other_test.dart'],
+      ['flutter', 'test', '--no-pub', 'test/widget_test.dart']
     ])
     // Pub get may contact registries: it is an explicit, consent-gated task.
     await expectTaskError(flutter.service.run('flutter:pub'), 'E-TASK-NETWORK-CONSENT')
+    await expectTaskError(flutter.service.run('flutter:build-apk'), 'E-TASK-NETWORK-CONSENT')
     expect(flutter.events.filter((event) => event.type === 'run')).toEqual([])
     const dart = createFixture({
       'pubspec.yaml': 'name: plain\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\nexecutables:\n  cli:',
@@ -1410,6 +1423,32 @@ describe('CodeTaskService — concurrency budget and queue', () => {
     }
     throw new Error(`run ${runId} never reached ${states.join('/')}`)
   }
+
+  it.skipIf(!process.env.SXCLAW_TEST_DOTNET)('queues competing MSBuild writers across windows and rechecks trust on promotion', async () => {
+    const { root, service } = createFixture({
+      'Build.proj': '<Project><Target Name="Build"><WriteLinesToFile File="verified.txt" Lines="built" /></Target></Project>'
+    })
+    let trusted = true
+    const second = new CodeTaskService({
+      getWorkspaceRoot: () => root, onEvent: () => {},
+      getWorkspaceTrust: () => trusted ? 'trusted' : 'untrusted'
+    })
+    liveServices.push(second)
+    const build = { label:'Compile', argv:[process.env.SXCLAW_TEST_DOTNET!, 'msbuild', 'Build.proj', '-nr:false'], cwd:'' }
+    const first = await service.runDevelopmentCommand(build)
+    const waiting = await second.runDevelopmentCommand(build)
+    const cancelled = await second.runDevelopmentCommand(build)
+    expect([first.state, waiting.state, cancelled.state]).toEqual(['running','queued','queued'])
+    second.stop(cancelled.id)
+    await waitForState(service, first.id, ['passed'])
+    await waitForState(second, waiting.id, ['passed'])
+    const third = await service.runDevelopmentCommand(build)
+    const refused = await second.runDevelopmentCommand(build)
+    trusted = false
+    await waitForState(service, third.id, ['passed'])
+    await waitForState(second, refused.id, ['stopped'])
+    expect(readFileSync(join(root, 'verified.txt'), 'utf8').trim().split(/\r?\n/)).toEqual(['built','built','built'])
+  }, 60000)
 
   it('runs only up to the budget and cancels a queued run without spawning it', async () => {
     const fixture = fixtureWith({ maxConcurrentTasks: 1, queueLimit: 4 })

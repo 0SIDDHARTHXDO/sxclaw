@@ -1,3 +1,5 @@
+import { journal } from "./build-journal.js";
+
 const $ = (selector) => document.querySelector(selector);
 const all = (selector) => document.querySelectorAll(selector);
 
@@ -36,7 +38,7 @@ if ("IntersectionObserver" in window) {
   );
   navLinks.forEach((link) => observer.observe($(link.hash)));
 }
-$(".lead + a").addEventListener("click", () => {
+$('a[href="#data"]').addEventListener("click", () => {
   $("#data").open = true;
 });
 
@@ -190,7 +192,7 @@ function resizeDemo(large) {
   demo.classList.toggle("large", large);
   expand.setAttribute("aria-label", (expand.title = large ? "Close example" : "Expand example"));
   expand.querySelector("use").setAttribute("href", large ? "#close" : "#expand");
-  for (const el of all("header, footer, .skip, .opening, main > section:not(.hero)")) el.inert = large;
+  for (const el of all("header, footer, .skip, main > section:not(.demo)")) el.inert = large;
   expand.focus({ preventScroll: true });
   if (!large) window.scrollTo({ top: demoPosition, behavior: "instant" });
 }
@@ -200,29 +202,44 @@ document.addEventListener("keydown", (event) => {
 });
 
 const previews = {
-  review: ["review.png", "Reviewing TypeScript edits in SXCLAW", "TypeScript · Inline change review"],
-  desktop: [
-    "workspace.png",
-    "C++ workspace with editor and AI sidebar",
-    "Desktop development · Project tools",
-  ],
-  mobile: [
-    "mobile.png",
-    "Android workspace with Kotlin source and project tools",
-    "Android development · Kotlin project",
-  ],
+  review: ["aurora-65.png", "TypeScript trail data in the Aurora workspace", "Aurora · TypeScript editor", "0.1.65"],
+  desktop: ["atlas-65.png", "C++ route planner in the Atlas workspace", "Atlas · C++ and CMake", "0.1.65"],
+  mobile: ["orbit-65.png", "Kotlin forecast data in an Android project", "Orbit · Android and Kotlin", "0.1.65"],
+  refactor: ["move-65.png", "Reviewing imports across files before moving a module", "JavaScript · Cross-file refactor", "0.1.65"],
+  operator: ["operator-65.png", "Reviewing permissions for a Computer Use task", "Computer Use · Task settings", "0.1.65"],
+  about: ["about-65.png", "About SXCLAW with founder information, update check and privacy policy", "About · Founder and developer", "0.1.65"],
 };
-for (const button of all("[data-mode]")) {
-  button.addEventListener("click", () => {
-    const mode = button.dataset.mode;
-    const [file, alt, caption] = previews[mode];
-    select("data-mode", mode);
-    $("#preview").alt = alt;
-    $("#preview-link").href = $("#preview").src = "/assets/" + file;
-    $("#caption").textContent = caption;
-    fade($("#preview"));
-  });
+const viewButtons = [...all("[data-mode]")];
+const viewer = $("#viewer");
+let activeSlide = 0;
+function selectSlide(index) {
+  activeSlide = (index + viewButtons.length) % viewButtons.length;
+  const mode = viewButtons[activeSlide].dataset.mode;
+  const [file, alt, title, version] = previews[mode];
+  select("data-mode", mode);
+  const shot = $("#preview");
+  shot.alt = alt;
+  $("#preview-link").href = shot.src = "/assets/" + file;
+  $("#caption").textContent = title + " · SXCLAW " + version;
+  if (viewer.open) showFullImage();
+  else fade(shot);
 }
+function showFullImage() {
+  const image = viewer.querySelector("img");
+  viewer.querySelector("a").href = image.src = $("#preview").src;
+  image.alt = $("#preview").alt;
+  viewer.querySelector("p").textContent = $("#caption").textContent;
+}
+viewButtons.forEach((button, index) => button.addEventListener("click", () => selectSlide(index)));
+for (const button of all("[data-step]")) {
+  button.addEventListener("click", () => selectSlide(activeSlide + Number(button.dataset.step)));
+}
+viewer.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    selectSlide(activeSlide + (event.key === "ArrowRight" ? 1 : -1));
+  }
+});
 for (const button of all("[data-guide]")) {
   button.addEventListener("click", () => {
     const mode = button.dataset.guide;
@@ -230,13 +247,10 @@ for (const button of all("[data-guide]")) {
     for (const list of all(".guide ol")) list.hidden = list.id !== mode;
   });
 }
-const viewer = $("#viewer");
 $("#preview-link").addEventListener("click", (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || !viewer.showModal) return;
   event.preventDefault();
-  viewer.querySelector("a").href = $("#preview").src;
-  viewer.querySelector("img").src = $("#preview").src;
-  viewer.querySelector("img").alt = $("#preview").alt;
+  showFullImage();
   viewer.showModal();
 });
 for (const dialog of all("dialog")) {
@@ -254,6 +268,61 @@ for (const dialog of all("dialog")) {
   });
 }
 
+const archive = $(".archive");
+const search = $("#find-notes");
+const more = $("#more-notes");
+const pageSize = 5;
+let scope = "all";
+let matches = [];
+
+function appendBuilds() {
+  const offset = archive.childElementCount;
+  for (const entry of matches.slice(offset, offset + pageSize)) {
+    const item = document.createElement("details");
+    const header = document.createElement("summary");
+    const number = document.createElement("span");
+    const tag = document.createElement("small");
+    const body = document.createElement("p");
+    number.textContent = "v" + entry.version;
+    tag.textContent = entry.scope === "release" ? "Release" : "Dev build";
+    body.textContent = entry.description;
+    const title = document.createElement("b");
+    title.textContent = entry.title;
+    header.append(number, title, tag);
+    item.append(header, body);
+    archive.append(item);
+  }
+  more.hidden = archive.childElementCount >= matches.length;
+  $("#history-status").textContent = matches.length
+    ? "Showing " + archive.childElementCount + " of " + matches.length + " builds"
+    : "No matching builds. Try a different version or keyword.";
+}
+
+function filterBuilds() {
+  const terms = search.value.toLowerCase().trim().split(/\s+/);
+  matches = journal.filter((entry) => {
+    if (scope !== "all" && entry.scope !== scope) return false;
+    const text = ("v" + entry.version + " " + entry.title + " " + entry.description).toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
+  archive.replaceChildren();
+  appendBuilds();
+}
+for (const button of all("[data-scope]")) {
+  button.addEventListener("click", () => {
+    scope = button.dataset.scope;
+    select("data-scope", scope);
+    filterBuilds();
+  });
+}
+more.addEventListener("click", () => {
+  const index = archive.childElementCount;
+  appendBuilds();
+  archive.children[index]?.querySelector("summary").focus({ preventScroll: true });
+});
+search.addEventListener("input", filterBuilds);
+filterBuilds();
+
 // Use the same release catalog as the desktop updater. Never follow an arbitrary URL.
 const status = $("#release-status");
 const notes = $("#notes");
@@ -262,13 +331,14 @@ async function loadRelease() {
   const response = await fetch("/release.json", { signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw Error("No release");
   const data = await response.json();
+  const local = response.headers.get("X-SXCLAW-Preview") === "local";
   const match =
     /^\/updates\/windows\/SXCLAW-(?:Setup-)?(\d+\.\d+\.\d+(?:-[\w.-]+)?)-x64(-unsigned)?\.exe$/.exec(
       data.download,
     );
   if (!match || data.version !== match[1] || !Number.isSafeInteger(data.size) || data.size <= 0)
     throw Error("Invalid release");
-  const label =
+  const label = (local ? "Local preview · " : "") +
     "Windows x64 · " + (data.size / 1e6).toFixed(1) + " MB" + (match[2] ? " · Unsigned build" : "");
   for (const button of all("[data-download]")) button.href = data.download;
   $("[data-news]").textContent = "New in SXCLAW v" + data.version;
@@ -276,7 +346,7 @@ async function loadRelease() {
   status.textContent = "v" + data.version + " · " + label;
   $("#build-number").textContent = "SXCLAW " + data.version;
   $("#release-title").textContent = "SXCLAW " + data.version;
-  $("#release-tag").textContent = "Latest";
+  $("#release-tag").textContent = local ? "Local preview" : "Latest";
   $("#release-dialog .kicker").textContent = label;
   if (typeof data.sha256 === "string" && /^[a-f0-9]{64}$/.test(data.sha256)) {
     $("#digest").textContent = data.sha256;
@@ -356,6 +426,20 @@ async function getNotes(data) {
     if (lines[0]?.startsWith("SXCLAW " + data.version)) lines.shift();
     if (!lines.length) throw Error();
     renderNotes(lines);
+    if (lines.some((line) => /\bunsigned\b/i.test(line))) {
+      for (const target of all("[data-release], #release-status, #release-dialog .kicker")) {
+        if (!target.textContent.includes("Unsigned build")) target.textContent += " · Unsigned build";
+      }
+    }
+    const entry = journal.find((item) => item.version === data.version);
+    if (response.headers.get("X-SXCLAW-Preview") !== "local" && (!entry || entry.scope !== "release")) {
+      if (entry) entry.scope = "release";
+      else journal.unshift({
+        version: data.version, title: "Latest Windows release",
+        description: lines.join(" "), scope: "release",
+      });
+      filterBuilds();
+    }
     return true;
   } catch {
     renderNotes(["Release notes are unavailable right now. " + status.textContent]);

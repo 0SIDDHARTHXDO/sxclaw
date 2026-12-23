@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 const fixture = vi.hoisted(() => ({ display: { id: 9, size: { width: 4, height: 3 }, bounds: { x: 0, y: 0, width: 4, height: 3 }, scaleFactor: 2 }, sources: [] as unknown[] }))
 vi.mock('electron', () => ({
-  screen: { getPrimaryDisplay: () => fixture.display, dipToScreenPoint: (point: { x: number; y: number }) => ({ x: point.x * 2, y: point.y * 2 }) },
+  screen: {
+    getPrimaryDisplay: () => fixture.display,
+    getAllDisplays: () => [fixture.display, { id: 17, size: { width: 12, height: 8 }, scaleFactor: 1, bounds: { x: -12, y: 0, width: 12, height: 8 } }],
+    dipToScreenPoint: (point: { x: number; y: number }) => point.x < 0 ? point : ({ x: point.x * 2, y: point.y * 2 })
+  },
   desktopCapturer: { getSources: vi.fn(async () => fixture.sources) },
   nativeImage: { createFromBitmap: (bitmap: Buffer, size: { width: number; height: number }) => image(size.width, size.height, bitmap) }
 }))
@@ -25,6 +29,21 @@ describe('primary display identity and physical-coordinate masking (fixtures onl
     const physical = primaryPhysicalSize()
     expect(physical).toEqual({ width: 8, height: 6, scaleFactor: 2 })
     expect(mapScreenshotPoint(frameFromScreenshot(frame, physical.width, physical.height), 6, 4)).toEqual({ x: 6, y: 4 })
+  })
+  it('follows a permitted window only after opt-in, with mixed DPI, negative origins, downsampling and privacy masks', async () => {
+    fixture.sources = [{ display_id: '17', thumbnail: image(6, 4) }, { display_id: '9', thumbnail: image(8, 6) }]
+    const foreground = { hwnd: 15, pid: 20, exe: 'notes.exe', title: 'Text', className: 'Test',
+      rect: { x: -10, y: 0, width: 11, height: 6 }, visible: true, elevated: false, cloaked: false, tier: 'full' as const }
+    expect((await captureElectronPrimary([], foreground)).displayId).toBe(9)
+    expect((await captureElectronPrimary([], { ...foreground, elevated: true }, true)).displayId).toBe(9)
+    expect((await captureElectronPrimary([], { ...foreground, tier: 'blocked' }, true)).displayId).toBe(9)
+    const frame = await captureElectronPrimary([{ x: -12, y: 0, width: 2, height: 2 }], foreground, true)
+    expect(frame.displayId).toBe(17)
+    expect(frame.physicalBounds).toEqual({ x: -12, y: 0, width: 12, height: 8 })
+    expect(mapScreenshotPoint(frameFromScreenshot(frame, 8, 6), 4, 2)).toEqual({ x: -4, y: 4 })
+    expect([...frame.png.subarray(0, 8)]).toEqual([0, 0, 0, 255, 255, 255, 255, 255])
+    fixture.sources = [{ display_id: '9', thumbnail: image(8, 6) }]
+    await expect(captureElectronPrimary([], foreground, true)).rejects.toThrow(/matching capture source/)
   })
   it('does not double-scale physical blocked rects and handles downsampled thumbnails/negative origins', () => {
     const output = maskBlockedRects(image(4, 3), [{ x: -96, y: 2, width: 2, height: 2 }], { x: -100, y: 0, width: 8, height: 6 }).toBitmap()

@@ -2,6 +2,7 @@ import type { OpenAssistDatabase, ProviderRecord, ScheduleRecord } from '@openas
 import { GatewayError, validateCronExpression, type ScheduleExecutionCorrelation, type ScheduleExecutionResult } from '@openassist/gateway'
 import type { ChatService } from './chat-service'
 import { appendLedgerEvent } from './run-ledger'
+import { cachedProviderModels } from './provider-model-settings'
 
 export class ScheduleExecutionError extends Error {
   readonly code: string | undefined
@@ -50,7 +51,9 @@ export const resolveScheduleProvider = (
   const exact = providerId !== null && (all.some(provider => provider.id === providerId) || /^[0-9a-f-]{36}$/iu.test(providerId))
   const model = exact ? requestedModel!.slice(slash + 1) : requestedModel
   const candidates = enabled.filter(provider =>
-    (exact ? provider.id === providerId : true) && (model === null || provider.defaultModel === model)
+    (!exact || provider.id === providerId) &&
+      (model === null || provider.defaultModel === model ||
+       (exact && cachedProviderModels(provider).some(entry=>entry.id===model)))
   )
   if (candidates.length > 1) {
     throw new GatewayError('SCHEDULE_PROVIDER_AMBIGUOUS', 'More than one configured provider matches this schedule. Select an exact provider/model in the task settings.')
@@ -59,7 +62,7 @@ export const resolveScheduleProvider = (
   if (provider === undefined || provider.defaultModel === null) {
     throw new GatewayError('SCHEDULE_PROVIDER_NOT_FOUND', 'The selected configured provider/model is unavailable. No alternate provider was used.')
   }
-  return { provider, model: provider.defaultModel }
+  return { provider, model: model ?? provider.defaultModel }
 }
 
 export class AppScheduleExecutor {

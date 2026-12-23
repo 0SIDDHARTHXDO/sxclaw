@@ -6,12 +6,12 @@ export const languageSchema = z.enum(['en', 'hi'])
 /**
  * Top-level workspaces.
  *
- * `agent` is conversation/tasks, `code` is the IDE, `computer` is this machine's
+ * `agent` is chat, `operator` is Computer Use, `code` is the IDE, `computer` is this machine's
  * automation surface (device, reach-me-anywhere, skills, schedules, adapters,
  * developer tools, cloud). The split exists because automation navigation inside
  * the IDE made the code workspace unreadable.
  */
-export const primarySectionSchema = z.enum(['agent', 'computer', 'code'])
+export const primarySectionSchema = z.enum(['agent', 'operator', 'computer', 'code'])
 export const rightTabSchema = z.enum([
   'home',
   'runs',

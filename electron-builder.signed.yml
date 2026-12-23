@@ -4,7 +4,7 @@ extends: ./electron-builder.rc.yml
 forceCodeSigning: true
 directories:
   output: release/windows-signed
-artifactName: SXCLAW-${version}-${arch}.${ext}
+artifactName: SXCLAW-Setup-${version}-${arch}.${ext}
 win:
   signExecutable: true
   forceCodeSigning: true

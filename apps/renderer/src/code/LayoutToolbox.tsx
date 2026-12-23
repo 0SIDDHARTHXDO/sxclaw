@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { useMemo, useState } from 'react'
 import { Calendar, CaseSensitive, Columns3, Image, List, MousePointer2, PanelTop, Search, SlidersHorizontal, SquareCheck, Star, TextCursorInput } from 'lucide-react'
 import type { editor } from 'monaco-editor'
@@ -176,14 +177,14 @@ export function LayoutToolbox({model,source,parents,onAdded,custom=[],onCustom}:
           const next=discoveries.find(name=>name.toLowerCase().includes(query.trim().toLowerCase()))
           setName(next??'')
         }}/>}
-      {!!matches.length&&<select aria-label="Discovered controls" title={customName}
+      {!!matches.length&&<NativeSelect aria-label="Discovered controls" title={customName}
         value={customName} onChange={e=>setName(e.target.value)}>
         {matches.map(name=>{
           const dot=name.lastIndexOf('.')
           const label=dot<0?name:name.slice(dot+1)+' \u00b7 '+name.slice(0,dot)
           return <option key={name} value={name} label={label}>{name}</option>
         })}
-      </select>}
+      </NativeSelect>}
       {!!discoveries.length&&!matches.length&&<p>No matching controls. Try a shorter name.</p>}
       <form onSubmit={e=>{
         e.preventDefault()
@@ -200,17 +201,17 @@ export function LayoutToolbox({model,source,parents,onAdded,custom=[],onCustom}:
     </details>}
     {parents&&<ToolList custom={custom} kind={kind} select={choose} insert={insert}/>}
     <form onSubmit={event=>{event.preventDefault();insert(kind)}}>
-      <label>Control<select aria-label="Control" value={kind} onChange={e=>choose(e.target.value)}>
+      <label>Control<NativeSelect aria-label="Control" value={kind} onChange={e=>choose(e.target.value)}>
         {(parents?formsTools:wpfTools).map(t=><option key={t}>{t}</option>)}
         {parents && <optgroup label="Ready-made cards">{sxCards.map(t=><option key={t}>{t}</option>)}</optgroup>}
         {parents && <optgroup label="SXCLAW UI Toolkit">{sxTools.map(t=><option key={t}>{t}</option>)}</optgroup>}
         {parents && <optgroup label="Guna UI2">{gunaTools.map(t=><option key={t}>{t}</option>)}</optgroup>}
         {!!custom.length&&<optgroup label="Project controls">{custom.map(t=><option key={t}>{t}</option>)}</optgroup>}
         {parents && <optgroup label="Krypton Toolkit">{kryptonTools.map(t=><option key={t}>{t}</option>)}</optgroup>}
-      </select></label>
-      <label>Container<select aria-label="Container" value={target?options.indexOf(target):0} onChange={e=>into(Number(e.target.value))}>
+      </NativeSelect></label>
+      <label>Container<NativeSelect aria-label="Container" value={target?options.indexOf(target):0} onChange={e=>into(Number(e.target.value))}>
         {options.map((item,i)=><option key={i} value={i}>{item.name==='this'?'Form':item.name}</option>)}
-      </select></label>
+      </NativeSelect></label>
       {fields.map((label,i)=><label key={label}>{label}<input type="number" required min={0} max={parents?4096:127}
         value={i?y:x} onChange={e=>(i?setY:setX)(Number(e.target.value))}/></label>)}
       <button type="submit" disabled={!change}>Insert {kind}</button>

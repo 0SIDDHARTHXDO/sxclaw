@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'playwright/test'
 import { cp, mkdtemp } from 'node:fs/promises'
@@ -30,7 +31,7 @@ test('inspect an installed XML layout, then inspect and operate its Compose prev
     const preview = page.locator('.code-device-preview').first()
     await preview.locator('.sx-emulator-controls summary').click()
     const comparison = process.env.SXCLAW_COMPARISON_EMULATOR
-    if (comparison) await page.getByRole('combobox',{name:'Compare with another device'}).selectOption(comparison)
+    if (comparison) await pickDropdown(page.getByLabel('Compare with another device', { exact: true }), comparison)
     const id = preview.getByLabel('Debug application ID')
     await id.fill('com.sxclaw.sample')
     const click = (name: string) => preview.getByRole('button',{name,exact:true}).click({timeout:40_000})

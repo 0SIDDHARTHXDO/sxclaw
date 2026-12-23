@@ -49,14 +49,15 @@ async function sxclaw(folder: string, repair: boolean) {
     const trust = page.locator('.trust-bar-state')
     if ((await trust.getAttribute('data-trust')) !== 'trusted') await trust.click()
     await expect(trust).toHaveAttribute('data-trust', 'trusted')
-    return await page.evaluate(async repair => {
+    return await page.evaluate(async ({repair, repeat}) => {
       const api = window.desktopApi.codetasks
       const start = performance.now()
       const result = await api.detect()
       const timings: Record<string, number> = { discover: Math.round(performance.now() - start) }
       if (!result.ok) throw Error(result.error.message)
       const steps = repair ? ['broken', 'repair', 'build'] : ['test', 'build', 'audit']
-      for (const name of steps) {
+      const sequence = repeat ? [...steps, ...(repair ? ['reset'] : []), ...steps] : steps
+      for (const [index, name] of sequence.entries()) {
         const taskId = 'npm:' + name
         if (!result.data.tasks.some(t => t.id === taskId)) throw Error('Missing ' + taskId)
         const started = performance.now()
@@ -78,14 +79,14 @@ async function sxclaw(folder: string, repair: boolean) {
           const run = await api.run({ taskId })
           if (!run.ok) throw Error(run.error.message)
           if (await finished !== run.data.id) throw Error('Unexpected task completion')
-          timings[name] = Math.round(performance.now() - started)
+          if (name !== 'reset') timings[index < steps.length ? name : 'warm_' + name] = Math.round(performance.now() - started)
         } finally {
           window.clearTimeout(timer)
           unsubscribe()
         }
       }
       return timings
-    }, repair)
+    }, { repair, repeat: process.env.ASTRA_REPEAT === '1' })
   } finally {
     await closeApp(running)
   }
@@ -98,7 +99,24 @@ async function prepareRepair(folder: string) {
   const pkg = JSON.parse(await readFile(manifest, 'utf8'))
   pkg.dependencies = { 'ledger-core': 'file:vendor' }
   pkg.scripts.broken = pkg.scripts.build
-  pkg.scripts.repair = 'npm install --offline --ignore-scripts --no-audit --no-fund'
+  // npm 11 forwards a user-level allow-scripts setting into npm run as a
+  // CLI override. A nested project install rejects that override. Read the
+  // policy from .npmrc normally and keep lifecycle scripts disabled.
+  pkg.scripts.repair = 'node repair.mjs'
+  await writeFile(join(folder, 'repair.mjs'), [
+    "import { execFileSync } from 'node:child_process'",
+    "const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'npm_config_allow_scripts'))",
+    "execFileSync(process.execPath, [process.env.npm_execpath,'install','--offline','--ignore-scripts','--no-audit','--no-fund'], {env,stdio:'inherit'})"
+  ].join('\n'))
+  if (process.env.ASTRA_REPEAT === '1') {
+    pkg.scripts.reset = 'node reset.mjs'
+    await writeFile(join(folder, 'reset.mjs'), [
+      "import { rename } from 'node:fs/promises'",
+      "await rename('node_modules', 'first-install')",
+      "await rename('missing.txt', 'first-missing.txt')",
+      "await rename('summary.json', 'first-summary.json')"
+    ].join('\n'))
+  }
   await writeFile(manifest, JSON.stringify(pkg))
   const vendor = join(folder, 'vendor')
   await mkdir(vendor)
@@ -140,8 +158,14 @@ test(repair ? 'recover a missing package in both task runners' : 'run the Wareho
         const summary = JSON.parse(await readFile(join(folder, 'summary.json'), 'utf8'))
         expect(summary).toMatchObject({ inputRows: 131072, events: 98304, units: 654208 })
         expect(summary.sites).toHaveLength(256)
-        const total = Object.values(timings).reduce((sum, value) => sum + value, 0)
-        const row = { round, product, ...timings, total }
+        if (repair && process.env.ASTRA_REPEAT === '1') {
+          expect(await readFile(join(folder, 'first-missing.txt'), 'utf8')).toBe('ERR_MODULE_NOT_FOUND')
+          expect(JSON.parse(await readFile(join(folder, 'first-summary.json'), 'utf8'))).toEqual(summary)
+        }
+        const sum = (warm:boolean) => Object.entries(timings).reduce((acc,[key,value]) =>
+          acc + (key !== 'discover' && key.startsWith('warm_') === warm ? value : 0), 0)
+        const row = { round, product, ...timings, total: sum(false) + timings.discover,
+          ...(process.env.ASTRA_REPEAT === '1' ? { steps: sum(false), warm_steps: sum(true) } : {}) }
         console.log(JSON.stringify(row))
         results.push(row)
       } finally {
@@ -149,7 +173,7 @@ test(repair ? 'recover a missing package in both task runners' : 'run the Wareho
       }
     }
   }
-  const destination = resolve('.local/astra-phase1')
+  const destination = resolve(process.env.ASTRA_MEASUREMENTS || '.local/astra-phase1')
   await mkdir(destination, { recursive: true })
   await writeFile(join(destination, (repair ? 'repair-' : 'pipeline-') + rounds + '.json'), JSON.stringify(results, null, 2) + '\n')
 })

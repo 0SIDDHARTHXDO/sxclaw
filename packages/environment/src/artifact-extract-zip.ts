@@ -1,8 +1,8 @@
-import { crc32, inflateRawSync } from 'node:zlib'
+import { crc32, createInflateRaw, inflateRawSync } from 'node:zlib'
 import { createWriteStream } from 'node:fs'
-import { mkdir, mkdtemp, open, readFile, rename, rm, chmod, stat, statfs } from 'node:fs/promises'
+import { mkdir, mkdtemp, open, writeFile, rename, rm, chmod, stat, statfs, type FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { Readable } from 'node:stream'
+import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { ProvisioningError } from './artifact-download'
 import { safeJoin } from './artifact-extract'
@@ -34,6 +34,9 @@ const ZIP_CENTRAL_SIG = 0x02014b50
 const ZIP_LOCAL_SIG = 0x04034b50
 const ZIP64_SENTINEL = 0xffffffff
 const MAX_ARCHIVE_BYTES = 1024 ** 3
+const MAX_CATALOG_ZIP_BYTES = 3 * 1024 ** 3
+const MAX_DIRECTORY_BYTES = 32 * 1024 ** 2
+const STREAM_THRESHOLD = 2 * 1024 ** 2
 const MAX_ENTRY_BYTES = 512 * 1024 ** 2
 const MAX_EXPANDED_BYTES = 8 * 1024 ** 3
 
@@ -67,23 +70,38 @@ const findEndOfCentralDirectory = (data: Buffer): number => {
   throw new ProvisioningError('extract', 'The archive is not a readable zip file: no end-of-central-directory record.')
 }
 
-const readCentralDirectory = (data: Buffer): readonly CentralEntry[] => {
-  const eocd = findEndOfCentralDirectory(data)
-  const totalEntries = u16(data, eocd + 10)
-  const centralSize = u32(data, eocd + 12)
-  const centralOffset = u32(data, eocd + 16)
-  const commentLength = u16(data, eocd + 20)
-  if (u16(data, eocd + 4) !== 0 || u16(data, eocd + 6) !== 0 || u16(data, eocd + 8) !== totalEntries) throw new ProvisioningError('extract', 'Multi-disk zip archives are not supported.')
-  if (centralOffset + centralSize !== eocd) throw new ProvisioningError('extract', 'The zip central directory bounds are invalid.')
-  if (eocd + 22 + commentLength !== data.length) {
+async function readAt(file: FileHandle, position: number, size: number): Promise<Buffer> {
+  const data = Buffer.allocUnsafe(size)
+  for (let offset = 0; offset < size;) {
+    const { bytesRead } = await file.read(data, offset, size - offset, position + offset)
+    if (!bytesRead) throw new ProvisioningError('extract', 'The zip archive is truncated.')
+    offset += bytesRead
+  }
+  return data
+}
+
+// Read only the end record and bounded index. The Windows Flutter SDK alone
+// is nearly 2 GB, even before individual files have been decompressed.
+async function readCentralDirectory(file: FileHandle, size: number) {
+  const start = Math.max(0, size - 22 - 65535)
+  const tail = await readAt(file, start, size - start)
+  const eocd = findEndOfCentralDirectory(tail)
+  const totalEntries = u16(tail, eocd + 10)
+  const centralSize = u32(tail, eocd + 12)
+  const centralOffset = u32(tail, eocd + 16)
+  const commentLength = u16(tail, eocd + 20)
+  if (u16(tail, eocd + 4) !== 0 || u16(tail, eocd + 6) !== 0 || u16(tail, eocd + 8) !== totalEntries) throw new ProvisioningError('extract', 'Multi-disk zip archives are not supported.')
+  if (centralOffset + centralSize !== start + eocd || centralSize > MAX_DIRECTORY_BYTES) throw new ProvisioningError('extract', 'The zip central directory bounds are invalid.')
+  if (eocd + 22 + commentLength !== tail.length) {
     throw new ProvisioningError('extract', 'The zip comment overruns the file; the archive is truncated.')
   }
   if (totalEntries === 0xffff || centralSize === ZIP64_SENTINEL || centralOffset === ZIP64_SENTINEL) {
     throw new ProvisioningError('extract', 'The zip uses zip64 records, which this extractor does not support; the catalog artifact is too large or structured unexpectedly.')
   }
 
+  const data = await readAt(file, centralOffset, centralSize)
   const entries: CentralEntry[] = []
-  let offset = centralOffset
+  let offset = 0
   for (let index = 0; index < totalEntries; index += 1) {
     if (offset + 46 > data.length || u32(data, offset) !== ZIP_CENTRAL_SIG) {
       throw new ProvisioningError('extract', 'The zip central directory is corrupt (missing entry signature).')
@@ -95,7 +113,7 @@ const readCentralDirectory = (data: Buffer): readonly CentralEntry[] => {
     const nameLength = u16(data, offset + 28)
     const extraLength = u16(data, offset + 30)
     const commentLengthEntry = u16(data, offset + 32)
-    if (offset + 46 + nameLength + extraLength + commentLengthEntry > centralOffset + centralSize || u16(data, offset + 34) !== 0) throw new ProvisioningError('extract', 'The zip entry exceeds its central directory or names another disk.')
+    if (offset + 46 + nameLength + extraLength + commentLengthEntry > centralSize || u16(data, offset + 34) !== 0) throw new ProvisioningError('extract', 'The zip entry exceeds its central directory or names another disk.')
     const name = data.subarray(offset + 46, offset + 46 + nameLength).toString('utf8')
     entries.push({
       name,
@@ -109,13 +127,13 @@ const readCentralDirectory = (data: Buffer): readonly CentralEntry[] => {
     })
     offset += 46 + nameLength + extraLength + commentLengthEntry
   }
-  if (offset !== centralOffset + centralSize) {
+  if (offset !== centralSize) {
     throw new ProvisioningError('extract', 'The zip central directory is longer than its declared size; the archive is malformed.')
   }
-  return entries
+  return { entries, centralOffset }
 }
 
-const entryData = async (file: import('node:fs/promises').FileHandle, entry: CentralEntry): Promise<Buffer> => {
+const entryStart = async (file: FileHandle, entry: CentralEntry, centralOffset: number): Promise<number> => {
   const local = Buffer.alloc(30)
   const { bytesRead } = await file.read({ buffer: local, position: entry.localOffset, length: 30 })
   if (bytesRead < 30 || u32(local, 0) !== ZIP_LOCAL_SIG) {
@@ -125,17 +143,38 @@ const entryData = async (file: import('node:fs/promises').FileHandle, entry: Cen
   const localExtraLength = u16(local, 28)
   if ((u16(local, 6) & 1) !== 0 || u16(local, 8) !== entry.method) throw new ProvisioningError('extract', 'The zip local and central headers disagree.')
   const dataOffset = entry.localOffset + 30 + localNameLength + localExtraLength
+  if (dataOffset + entry.compressedSize > centralOffset) throw new ProvisioningError('extract', 'The zip payload overlaps its central directory.')
   const name = Buffer.alloc(localNameLength)
   const nameRead = await file.read({ buffer: name, position: entry.localOffset + 30, length: localNameLength })
   if (nameRead.bytesRead !== localNameLength || name.toString('utf8') !== entry.name) throw new ProvisioningError('extract', 'The zip local filename differs from its central directory.')
-  const content = Buffer.alloc(entry.compressedSize)
-  let offset = 0
-  while (offset < content.length) {
-    const read = await file.read(content, offset, content.length - offset, dataOffset + offset)
-    if (read.bytesRead === 0) throw new ProvisioningError('extract', 'The zip entry payload is truncated.')
-    offset += read.bytesRead
+  return dataOffset
+}
+
+async function streamEntry(file: FileHandle, start: number, entry: CentralEntry, target: string, signal?: AbortSignal) {
+  async function* chunks() {
+    const block = 256 * 1024
+    for (let i = 0; i < entry.compressedSize; i += block) {
+      signal?.throwIfAborted()
+      yield await readAt(file, start + i, Math.min(block, entry.compressedSize - i))
+    }
   }
-  return content
+  let bytes = 0
+  let crc = 0
+  const check = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      bytes += chunk.length
+      if (bytes > entry.uncompressedSize) return done(new ProvisioningError('extract', 'Zip output exceeds the declared size.'))
+      crc = crc32(chunk, crc)
+      done(null, chunk)
+    }
+  })
+  const source = Readable.from(chunks(), { objectMode: false })
+  const output = createWriteStream(target, { flags: 'wx' })
+  if (entry.method === 8) await pipeline(source, createInflateRaw(), check, output, { signal })
+  else await pipeline(source, check, output, { signal })
+  if (bytes !== entry.uncompressedSize || (crc >>> 0) !== entry.crc32) {
+    throw new ProvisioningError('extract', `The zip entry ${entry.name} failed its size or CRC-32 check.`)
+  }
 }
 
 const isDirectoryEntry = (entry: CentralEntry): boolean =>
@@ -149,7 +188,8 @@ const unixMode = (entry: CentralEntry): number | null => {
 const isSymlink = (entry: CentralEntry): boolean =>
   ((entry.externalAttributes >> 16) & 0o170000) === 0o120000
 
-export async function extractZip(archivePath: string, destinationDir: string): Promise<ExtractZipResult> {
+export async function extractZip(archivePath: string, destinationDir: string, options: { maxBytes?: number; signal?: AbortSignal } = {}): Promise<ExtractZipResult> {
+  options.signal?.throwIfAborted()
   try {
     await stat(destinationDir)
     throw new ProvisioningError('conflict', `${destinationDir} already exists; refusing to overwrite an installed toolchain.`)
@@ -157,12 +197,13 @@ export async function extractZip(archivePath: string, destinationDir: string): P
     if (error instanceof ProvisioningError || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
 
-  if ((await stat(archivePath)).size > MAX_ARCHIVE_BYTES) throw new ProvisioningError('extract', 'The zip exceeds the bounded archive size supported by this extractor.')
-  const data = await readFile(archivePath)
-  const entries = readCentralDirectory(data)
+  const size = (await stat(archivePath)).size
+  const limit = options.maxBytes ?? MAX_ARCHIVE_BYTES
+  if (!Number.isSafeInteger(limit) || size > Math.min(limit, MAX_CATALOG_ZIP_BYTES)) throw new ProvisioningError('extract', 'The zip exceeds the bounded archive size supported by this extractor.')
+  const index = await open(archivePath, 'r')
+  const { entries, centralOffset } = await readCentralDirectory(index, size).finally(() => index.close())
   const paths = new Map<string, boolean>()
   let expandedBytes = 0
-  const centralOffset = u32(data, findEndOfCentralDirectory(data) + 16)
   for (const entry of entries) {
     const path = entry.name.replace(/\\/gu, '/').replace(/\/$/u, '').normalize('NFC').toLowerCase()
     safeJoin(destinationDir, path)
@@ -194,20 +235,42 @@ export async function extractZip(archivePath: string, destinationDir: string): P
   try {
     const file = await open(archivePath, 'r')
     try {
-      for (const entry of entries) {
+      // The target tree is private until the final rename. All header/payload
+      // reads use explicit offsets. Share a directory creation promise only
+      // inside this extraction, including for an explicit directory entry.
+      const parents = new Map<string, Promise<unknown>>()
+      const ensureDir = (dir: string) => {
+        let result = parents.get(dir)
+        if (!result) {
+          result = mkdir(dir, { recursive: true })
+          parents.set(dir, result)
+        }
+        return result
+      }
+      const extractOne = async (entry: CentralEntry): Promise<void> => {
+        options.signal?.throwIfAborted()
         const target = safeJoin(payloadDir, entry.name.replace(/\\/g, '/'))
 
         if (isSymlink(entry)) {
           notes.push(`skipped symlink ${entry.name} (store installs do not follow archive links)`)
-          continue
+          return
         }
         if (isDirectoryEntry(entry)) {
-          await mkdir(target, { recursive: true })
+          await ensureDir(target)
           directories.push(entry.name)
-          continue
+          return
         }
 
-        const compressed = await entryData(file, entry)
+        const start = await entryStart(file, entry, centralOffset)
+        await ensureDir(dirname(target))
+        if ((entry.method === 0 || entry.method === 8) && Math.max(entry.uncompressedSize, entry.compressedSize) >= STREAM_THRESHOLD) {
+          await streamEntry(file, start, entry, target, options.signal)
+          const mode = unixMode(entry)
+          if (mode !== null) await chmod(target, mode)
+          files.push(entry.name)
+          return
+        }
+        const compressed = await readAt(file, start, entry.compressedSize)
         let content: Buffer
         if (entry.method === 0) {
           content = compressed
@@ -227,12 +290,29 @@ export async function extractZip(archivePath: string, destinationDir: string): P
           throw new ProvisioningError('extract', `The zip entry ${entry.name} failed its CRC-32 check; the archive is corrupt.`)
         }
 
-        await mkdir(dirname(target), { recursive: true })
-        await pipeline(Readable.from([content]), createWriteStream(target, { flags: 'wx' }))
+        await writeFile(target, content, { flag: 'wx', signal: options.signal })
         const mode = unixMode(entry)
         if (mode !== null) await chmod(target, mode)
         files.push(entry.name)
       }
+      // Overlap small file IO without buffering a whole archive. Drain every
+      // worker on failure before closing the shared handle or removing staging.
+      // Large entries retain the streaming size/CRC checks.
+      let next = 0
+      let failed = false
+      const worker = async () => {
+        while (!failed && next < entries.length) {
+          const entry = entries[next++]!
+          try {
+            await extractOne(entry)
+          } catch (error) {
+            failed = true
+            throw error
+          }
+        }
+      }
+      const results = await Promise.allSettled(Array.from({ length: Math.min(6, entries.length) }, worker))
+      for (const result of results) if (result.status === 'rejected') throw result.reason
     } finally {
       await file.close()
     }
@@ -240,6 +320,7 @@ export async function extractZip(archivePath: string, destinationDir: string): P
     if (files.length === 0 && directories.length === 0) {
       throw new ProvisioningError('extract', 'The archive contained no extractable entries.')
     }
+    options.signal?.throwIfAborted()
     await rename(payloadDir, destinationDir)
   } catch (error) {
     await rm(workDir, { recursive: true, force: true })

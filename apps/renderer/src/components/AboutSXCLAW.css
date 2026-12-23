@@ -1,0 +1,73 @@
+.settings-groups.sx-about {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.settings-groups.sx-about > section {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-stage);
+  color: var(--text-primary);
+}
+.settings-groups.sx-about .sx-about-brand,
+.sx-founder-identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.sx-about .sx-about-brand .sx-brand-symbol,
+.sx-founder-identity > span {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.settings-groups.sx-about h3 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.settings-groups.sx-about small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.settings-groups.sx-about section > p,
+.settings-groups.sx-about blockquote {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 14px 0;
+  color: var(--text-secondary);
+}
+.settings-groups.sx-about button.setting-link,
+.settings-groups.sx-about button.privacy-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  gap: 10px;
+  white-space: normal;
+}
+.settings-groups.sx-about button.privacy-trigger { margin-top: 10px; }
+.settings-groups.sx-about .setting-link > span { display: grid; gap: 3px; min-width: 0; }
+.settings-groups.sx-about [role="status"] { display: block; margin-top: 8px; }
+.sx-about .setting-link svg { flex: none; }
+.sx-about .setting-link small { display: block; }
+.settings-groups.sx-about .sx-founder {
+  background: radial-gradient(ellipse 90% 115px at 0 0, #a987ff21, transparent), var(--bg-stage);
+}
+.sx-founder-identity > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(138deg,#eee9ff,#baaff4 64%,#efcbb4);
+  color: #241837;
+  font: italic 29px/1 Georgia, serif;
+  box-shadow: 0 0 0 3px var(--bg-stage), 0 0 0 4px #ac9aed5e;
+}
+.settings-groups.sx-about blockquote {
+  margin-bottom: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid #a797de;
+  color: var(--text-primary);
+}

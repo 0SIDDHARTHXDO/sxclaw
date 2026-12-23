@@ -124,7 +124,9 @@ test('compares verified editor saves on identical TypeScript projects', async ({
 })
 
 const measureWindows = process.env.SXCLAW_WINDOWS_BENCH === '1'
-const windowsRounds = Array.from({length:measureWindows ? 5 : 1}, (_, i) => {
+const sampleCount = measureWindows ? Number(process.env.SXCLAW_WINDOWS_ROUNDS ?? 5) : 1
+if (!Number.isInteger(sampleCount) || sampleCount < 1 || sampleCount > 10) throw Error('Use 1–10 Windows rounds')
+const windowsRounds = Array.from({length:sampleCount}, (_, i) => {
   const order = ['VisualStudio', 'SXCLAW']
   return (i % 2 ? order.reverse() : order).map(product => ({product, round:i+1}))
 }).flat()

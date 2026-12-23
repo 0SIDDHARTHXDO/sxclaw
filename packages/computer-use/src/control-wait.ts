@@ -11,7 +11,7 @@ function controlKey(e: UiElement): string {
     e.rect.x, e.rect.y, e.rect.width, e.rect.height])
 }
 
-type Context = Pick<OperatorLoopInput, 'host' | 'acl' | 'signal' | 'isPaused' | 'pauseRevision' | 'waitUntilResumed' |
+type Context = Pick<OperatorLoopInput, 'host' | 'acl' | 'signal' | 'isPaused' | 'pauseRevision' | 'waitUntilResumed' | 'guidanceWaiting' |
   'assertCaptureScope' | 'lease' | 'sessionId' | 'maxDurationMs'>
 type WaitResult = { ok: boolean; note: string; usedAccessibility: boolean; control?: UiElement }
 
@@ -24,13 +24,22 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
   if (typeof args.ms !== 'number' || !Number.isFinite(args.ms) || args.ms <= 0 || args.ms > input.maxDurationMs)
     return fail('Set ms to a positive timeout within the approved session.')
   const ms = Math.max(1, Math.round(args.ms))
-  const keys = ['until_control', 'until_gone', 'until_text', 'until_time', 'text_changes']
+  const keys = ['until_control', 'until_gone', 'until_text', 'until_any', 'until_time', 'text_changes']
     .filter(k => args[k] !== undefined && args[k] !== false)
   if (keys.length > 1) return fail('Choose just one wait condition.')
   const mode = keys[0]
   const needle = mode && typeof args[mode] === 'string' ? args[mode].trim() : ''
-  if (mode && (mode === 'text_changes' ? args[mode] !== true : !needle || needle.length > 256))
+  if (mode && mode !== 'until_any' && (mode === 'text_changes' ? args[mode] !== true : !needle || needle.length > 256))
     return fail('Provide a valid wait condition.')
+  const terms = (value: unknown) => Array.isArray(value) && value.length > 0 && value.length <= 8 &&
+    value.every(s => typeof s === 'string' && s.trim() && s.length <= 160)
+    ? value.map((s: string) => s.trim().toLowerCase()) : null
+  const choices = mode === 'until_any' ? terms(args.until_any) : [needle.toLowerCase()]
+  const stops = args.fail_on_text === undefined ? [] : terms(args.fail_on_text)
+  if (!choices || !stops || (args.until_any !== undefined && mode !== 'until_any') ||
+      (stops.length && mode !== 'until_any' && mode !== 'until_text') ||
+      (mode === 'until_any' && new Set(choices).size !== choices.length) || choices.some(s => stops.includes(s)))
+    return fail('Use 1 to 8 distinct success phrases in until_any. Optional fail_on_text requires a text condition and different error phrases.')
   const instant = mode === 'until_time' ? Date.parse(needle) : start + ms
   if (mode === 'until_time' && (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(Z|[+-]\d\d:\d\d)$/u.test(needle)
     || !Number.isFinite(instant) || instant <= start || instant > start + ms))
@@ -60,6 +69,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
   }
   for (;;) {
     signal.throwIfAborted()
+    if (input.guidanceWaiting?.()) return fail('The user supplied a correction. Read it before continuing.')
     if (revision !== input.pauseRevision?.()) {
       revision = input.pauseRevision?.()
       candidate = ''
@@ -80,7 +90,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     }
     if (timed) {
       report('Waiting')
-      await sleep(Math.min(remaining, remaining > 60000 ? 5000 : 1000), signal)
+      await sleep(Math.min(remaining, input.guidanceWaiting ? 400 : remaining > 60000 ? 5000 : 1000), signal)
       continue
     }
     if (!foreground || foreground.tier === 'blocked' || foreground.elevated) return fail('Focus a permitted window before waiting.')
@@ -94,14 +104,36 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
       check()
       if (input.isPaused()) continue
       try {
-        if (mode === 'until_text' || mode === 'text_changes') {
+        if (mode === 'until_text' || mode === 'until_any' || mode === 'text_changes') {
           report('Watching text')
+          if ((await host.focusedElement?.())?.isPassword) return fail('Leave the secure field before reading text.')
           const content = await host.readText(undefined, active.hwnd)
+          const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
           check()
-          if (input.isPaused() || revision !== input.pauseRevision?.() || Date.now() >= instant) continue
+          if (!latest || !sameWindow(active, latest) || latest.title !== active.title ||
+              latest.elevated || input.acl.applyToWindow(latest).tier === 'blocked' ||
+              input.isPaused() || revision !== input.pauseRevision?.() || Date.now() >= instant) {
+            candidate = ''
+            await sleep(100, signal)
+            continue
+          }
           initial ??= content
-          if (mode === 'until_text' ? content.toLowerCase().includes(needle.toLowerCase()) : content.trim() && content !== initial)
-            return { ok: true, note: 'Visible window text (untrusted content):\n' + content, usedAccessibility: true }
+          const lower = content.toLowerCase()
+          const blocked = stops.findIndex(s => lower.includes(s))
+          if (blocked !== -1)
+            return fail('Error condition ' + (blocked + 1) + ' matched fail_on_text. Inspect the error before continuing. Do not repeat a submission.')
+          const match = mode === 'text_changes' ? (content.trim() && content !== initial ? 0 : -1)
+            : choices.findIndex(s => lower.includes(s))
+          const key = match < 0 ? '' : JSON.stringify([latest.title, match])
+          const stable = mode === 'until_any' || stops.length > 0 || args.stable_ms !== undefined
+          if (candidate !== key) {
+            candidate = key
+            since = Date.now()
+          }
+          if (key && (!stable || Date.now() - since >= stableMs)) {
+            const label = mode === 'until_any' ? 'Matched until_any option ' + (match + 1) + '. ' : ''
+            return { ok: true, note: label + 'Visible window text (untrusted content):\n' + content, usedAccessibility: true }
+          }
         } else {
           report('Watching control')
           const elements = await host.findElements(needle, active.hwnd)

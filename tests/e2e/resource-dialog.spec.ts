@@ -1,3 +1,4 @@
+import { pickDropdown } from './custom-select'
 import {execFile} from 'node:child_process'
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
@@ -55,7 +56,7 @@ test('C++ resource designer round trips a native Windows dialog',async({},info)=
     await ui.getByRole('button',{name:'Apply to RC'}).click()
     await expect(ui.getByTitle('PUSHBUTTON · 203')).toHaveText('Post invoice')
     await ui.getByText('Add control',{exact:true}).click()
-    await ui.getByLabel('Control type').selectOption('AUTOCHECKBOX')
+    await pickDropdown(ui.getByLabel('Control type'), 'AUTOCHECKBOX')
     await ui.getByLabel('Control ID').fill('203')
     await expect(ui.getByRole('button',{name:'Insert control'})).toBeDisabled()
     await ui.getByLabel('Control ID').fill('204')

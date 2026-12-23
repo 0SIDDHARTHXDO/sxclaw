@@ -1,4 +1,5 @@
 import { readPublicPage } from './operator-reader'
+import { createHash } from 'node:crypto'
 import { app, dialog } from 'electron'
 import { basename, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,6 +11,8 @@ import { teamWork } from './team-work'
 import { executeWorker, type TeamModel } from './team-workers'
 
 type Options = {
+  owner: {account:string|null; workspace:string|null}
+  checkOwner: () => void
   root: string
   model: TeamModel
   canSee: boolean
@@ -22,6 +25,7 @@ type Options = {
   preferences: () => string
 }
 export function teamDesktop(options: Options) {
+  const scope = createHash('sha256').update(JSON.stringify(options.owner)).digest('hex')
   let bin: Promise<string> | undefined
   let lastDialog: Promise<unknown> = Promise.resolve()
   const oneDialog = <T>(show: () => Promise<T>) => {
@@ -31,10 +35,12 @@ export function teamDesktop(options: Options) {
   }
   return async (args: Record<string, unknown>, signal: AbortSignal) => {
     const ready = async () => {
+      options.checkOwner()
       signal.throwIfAborted()
       while (options.paused()) {
         await delay(150, undefined, { signal })
       }
+      options.checkOwner()
     }
     const approve = async (text: string) => {
       await ready()
@@ -138,7 +144,7 @@ export function teamDesktop(options: Options) {
       return model
     }
     return teamWork(args, {
-      stateDir: join(options.root, 'work-plans'),
+      stateDir: join(options.root, 'work-plans', scope),
       outputDir: join(app.getPath('documents'), 'SXCLAW', 'Deliveries'),
       signal,
       ready,
@@ -155,15 +161,37 @@ export function teamDesktop(options: Options) {
         if (pick.canceled || !pick.filePaths[0]) throw Error('Media selection cancelled.')
         return pick.filePaths[0]
       },
-      execute: async (input) =>
-        executeWorker(input, {
-          model: options.model,
+      execute: async (input) => {
+        let model = options.model
+        if (input.task.specialist) {
+          const candidates = options.choices()
+          if (!candidates.length) throw Error('Enable a second model for this worker or remove the specialist request.')
+          const choice = await oneDialog(async () => {
+            await ready()
+            return dialog.showMessageBox({
+              type:'question', title:'Select specialist model',
+              message:'Share the ' + input.task.kind + ' instruction, preferences and linked outputs with another model?',
+              detail:'Worker ' + input.task.id + ' · ' + input.inputs.map(x=>x.id).join(', '),
+              buttons:[...candidates.map(c=>c.label),'Cancel'], defaultId:candidates.length, cancelId:candidates.length
+            })
+          })
+          await ready()
+          const selected = candidates[choice.response]
+          if (!selected) throw Error('Specialist handoff declined.')
+          const other = await options.connect(selected.value)
+          if (!other) throw Error('Specialist model no longer available.')
+          model = other
+        }
+        await ready()
+        return executeWorker(input, {
+          model,
           page: readPublicPage,
           media,
           vision,
           preferences: options.preferences(),
           search: options.search
         })
+      }
     })
   }
 }

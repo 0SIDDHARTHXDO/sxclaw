@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { useState } from 'react'
 import type { CodeFileInspection } from '@openassist/shared-contracts'
 
@@ -30,10 +31,10 @@ export function AndroidPackageView({ current, path, previews }: {
     <section className="sx-package-view" aria-label="Android package analysis">
       <header><strong>Android package</strong><span>{data.entries.toLocaleString()} files · {bytes(current.size)}</span></header>
       {choices.length ? <label>Compare with
-        <select value={baseline ? previous : ''} onChange={event => setPrevious(event.target.value)}>
+        <NativeSelect aria-label="Compare with" value={baseline ? previous : ''} onChange={event => setPrevious(event.target.value)}>
           <option value="">No comparison</option>
           {choices.map(key => <option key={key} value={key}>{key}</option>)}
-        </select>
+        </NativeSelect>
       </label> : <p>Open another APK or AAB in a second tab to compare sizes.</p>}
       {baseline && <p role="status">Package change {delta(current.size - baseline.size)} from {previous}</p>}
       <table aria-label="Size by category">

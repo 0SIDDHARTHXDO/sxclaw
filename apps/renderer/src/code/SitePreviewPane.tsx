@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import { useEffect, useRef, useState } from 'react'
 import { useCodeStore } from './code-store'
 import { useAIDockStore } from './ai-store'
@@ -35,9 +36,9 @@ export function SitePreviewPane({ url, revision, reload, close }: { url: string;
   }
   return <section className="sx-web-preview" data-expanded={expanded} aria-label="Web preview">
     <header><strong>Web preview</strong>
-      <select aria-label="Preview viewport" value={width} onChange={e => setWidth(e.target.value)}>
+      <NativeSelect aria-label="Preview viewport" value={width} onChange={e => setWidth(e.target.value)}>
         <option value="fit">Fit panel</option><option value="390">Phone · 390 px</option><option value="768">Tablet · 768 px</option><option value="1280">Desktop · 1280 px</option><option value="1440">Wide · 1440 px</option>
-      </select>
+      </NativeSelect>
       <output aria-label="Rendered size">{dimensions}</output>
       <button type="button" onClick={checkLayout} title="Draft a layout check in Code chat. Query strings and fragments are omitted."><ScanLine size={15}/> Check layout</button>
       <button type="button" aria-label="Reload" title="Reload" onClick={reload}><RefreshCw size={15}/></button>

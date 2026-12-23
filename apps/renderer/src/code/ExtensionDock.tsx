@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, LoaderCircle, MessageSquare, PanelsTopLeft, X } from 'lucide-react'
+import { LoaderCircle, MessageSquare, X } from 'lucide-react'
+import { Select } from '../primitives/Select'
 import { create } from 'zustand'
 import { useCodeStore } from './code-store'
 import { useExtensionsStore } from './extensions-store'
@@ -85,16 +86,19 @@ export function ExtensionDock() {
         onClick={() => void choosePanel(panel)}>
         {panel.icon && <img alt="" src={panel.icon}/>}<span>{panel.title}</span>
       </button>}
-      <label className="sx-panel-picker" title="Choose an installed extension panel">
-        {!panel && <><PanelsTopLeft size={15}/>Extensions</>}<ChevronDown size={15}/>
-        <select aria-label="Open extension panel" value="" onChange={e => {
-          const view = options.find(v => v.pkg + ':' + v.id === e.target.value)
+      <Select
+        className="sx-panel-picker"
+        variant="toolbar"
+        label="Open extension panel"
+        placeholder={panel ? 'Switch' : 'Extensions'}
+        disabled={!options.length}
+        value=""
+        options={options.map(view => ({ value: view.pkg + ':' + view.id, label: view.title, description: view.pkg }))}
+        onValueChange={value => {
+          const view = options.find(v => v.pkg + ':' + v.id === value)
           if (view) void choosePanel(view)
-        }}>
-          <option disabled value="">Open extension panel</option>
-          {options.map(v => <option key={v.pkg + ':' + v.id} value={v.pkg + ':' + v.id}>{v.title}</option>)}
-        </select>
-      </label>
+        }}
+      />
       {panel && <button type="button" title="Close extension session" aria-label="Close extension session" onClick={()=>void choosePanel()}><X size={15}/></button>}
     </div>
     {error && <div className="sx-panel-error" role="alert">{error}<button type="button" onClick={()=>usePanel.setState({error:''})}>Dismiss</button></div>}

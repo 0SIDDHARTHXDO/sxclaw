@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import {useEffect,useMemo,useState} from 'react'
 import type {editor} from 'monaco-editor'
 import {dialogs,resourceLine,resourceTools,validBox,type Widget,type Box} from './resource-dialog'
@@ -51,9 +52,9 @@ export function ResourceLayout({model}:{model:editor.ITextModel}){
   const duplicate=dialog.widgets.some(row=>row.id===id)
   return <section className="ide-form-layout sx-resource" aria-label="Windows dialog layout">
     <header><strong>Dialog</strong>
-      <select aria-label="Dialog resource" value={all.indexOf(dialog)} onChange={e=>{select(Number(e.target.value));pick(-1)}}>
+      <NativeSelect aria-label="Dialog resource" value={all.indexOf(dialog)} onChange={e=>{select(Number(e.target.value));pick(-1)}}>
         {all.map((entry,i)=><option key={i} value={i}>{entry.name} · {entry.caption}</option>)}
-      </select>
+      </NativeSelect>
       <span>{dialog.width} × {dialog.height} dialog units · Approximate scale</span>
     </header>
     <details className="sx-design-tools">
@@ -66,9 +67,9 @@ export function ResourceLayout({model}:{model:editor.ITextModel}){
         identify('')
         e.currentTarget.closest('details')?.removeAttribute('open')
       }}>
-        <label>Type<select aria-label="Control type" value={kind} onChange={e=>choose(e.target.value)}>
+        <label>Type<NativeSelect aria-label="Control type" value={kind} onChange={e=>choose(e.target.value)}>
           {resourceTools.map(option=><option key={option}>{option}</option>)}
-        </select></label>
+        </NativeSelect></label>
         <label>Control ID<input type="number" min="1" max="65534" value={id} onChange={e=>identify(e.target.value)}/></label>
         <button type="submit" disabled={!insert||duplicate||dialog.widgets.length>=1000}>Insert control</button>
         {duplicate&&<span role="alert">This ID is already used.</span>}
@@ -105,10 +106,10 @@ export function ResourceLayout({model}:{model:editor.ITextModel}){
       </div>
     </div>
     <div className="sx-design-tools">
-      <select aria-label="Selected control" value={selected} onChange={e=>pick(Number(e.target.value))}>
+      <NativeSelect aria-label="Selected control" value={selected} onChange={e=>pick(Number(e.target.value))}>
         <option value={-1}>Select a control</option>
         {dialog.widgets.map((w,i)=><option key={i} value={i}>{w.id} · {w.kind}</option>)}
-      </select>
+      </NativeSelect>
       {item && <WidgetEditor key={item.bounds.start+'-'+model.getVersionId()} item={item} apply={apply}/>}
       {dialog.omitted>0 && <p role="status">{dialog.omitted} lines use unsupported syntax. They remain in the source.</p>}
     </div>

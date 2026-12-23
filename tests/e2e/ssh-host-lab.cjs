@@ -13,7 +13,9 @@ module.exports=function hostLab(){
   const root=mkdtempSync(join(tmpdir(),'sx-ssh-lab-'))
   const project=join(root,folder)
   const data=join(root,'data')
-  const server=resolve('build/code-workbench')
+  const server=process.env.SXCLAW_PACKAGED_EXECUTABLE
+    ? resolve(process.env.SXCLAW_PACKAGED_EXECUTABLE,'..','resources/code-workbench')
+    : resolve('build/code-workbench')
   const file=join(root,'host-access')
   let active
   function close(){
@@ -43,17 +45,22 @@ module.exports=function hostLab(){
         '--connection-token-file',file,'--server-data-dir',data,'--disable-workspace-trust','--telemetry-level','off'],
         {windowsHide:true,stdio:['ignore','pipe','pipe']})
       const state=active={child,port:req.port,ready:false}
-      child.stderr.resume()
-      let output=''
-      child.stdout.on('data',bytes=>{
-        output=(output+String(bytes)).slice(-4096)
-        if(!state.ready && output.includes('Extension host agent listening on '+req.port)){
+      // Accept both server formats handled by the real Python launcher. The
+      // readiness message may be fragmented and must match the requested port.
+      for (const pipe of [child.stdout,child.stderr]) {
+        let output=''
+        pipe.on('data',bytes=>{
+          output=(output+String(bytes)).slice(-4096)
+          if(state.ready)return
+          const lines=output.split(/\r?\n/)
+          output=lines.pop()
+          if(!lines.some(line=>Number(/Extension host agent listening on (?:127\.0\.0\.1:)?(\d+)\b/.exec(line)?.[1])===req.port))return
           state.ready=true
-          // Exercise a fragmented response and Windows line endings on reconnect.
+          console.log('Loopback extension host ready')
           stream.write('REA')
           stream.write('DY '+JSON.stringify('/'+project.replaceAll('\\','/'))+'\r\n')
-        }
-      })
+        })
+      }
       const stop=()=>{if(active===state)close()}
       stream.once('end',stop);stream.once('close',stop);stream.on('error',stop)
       child.once('exit',()=>{stop();stream.end()})

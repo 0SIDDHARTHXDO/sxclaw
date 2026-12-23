@@ -249,9 +249,9 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
             )}
           </div>
           <div>
-            <strong>{text.codeMarketplaceContributions}</strong>
+            <strong>{review.tier === 'runtime' ? 'Declared workspace features' : text.codeMarketplaceContributions}</strong>
             <p>
-              {[
+              {review.tier === 'runtime' ? (review.hostContributions?.join(' · ') || 'Check the publisher’s activation instructions.') : [
                 review.contributions.viewsContainers.length > 0 ? `containers: ${review.contributions.viewsContainers.length}` : null,
                 review.contributions.views.length > 0 ? `views: ${review.contributions.views.length}` : null,
                 review.contributions.commands.length > 0 ? `commands: ${review.contributions.commands.length}` : null,

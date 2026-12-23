@@ -8,7 +8,7 @@ import { evaluationTasks } from './project-evaluation'
 import { findMSBuild, findNativeCompilerEnvironment } from './msbuild-installation'
 import { createHash, randomUUID } from 'node:crypto'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { notebookDriver } from './notebook-kernel'
 import { mkdtemp, readFile, readdir, realpath, rmdir, unlink, writeFile, rename, rm, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -32,6 +32,7 @@ import { parseTaskDiagnostics } from './code-task-problems'
 import { parseVscodeTasks, type TaskProblemMatcher } from './vscode-tasks'
 import { discoverAndroidProjects, readAndroidProject } from './android-project'
 import { readFlutterProject } from './flutter-project'
+import { flutterInvocation } from './flutter-launch'
 import { planAndroidGradleExecution, type AndroidGradleAction, type AndroidGradlePlan } from './android-gradle'
 import { ledgerWorkspaceId } from './run-ledger'
 import { frameworkPreview, resolveDotnetArtifacts } from './dotnet-debug'
@@ -94,6 +95,9 @@ const MAX_RUNS_KEPT = 24
 const OUTPUT_CHUNK_CAP = 32_000
 const OUTPUT_TOTAL_CAP = 200_000
 const DEFAULT_RUN_TIMEOUT_MS = 600_000
+// Online Gradle builds include downloading the Android plugin, Kotlin and
+// transitive artifacts into an empty cache. Keep offline task limits intact.
+const ANDROID_SYNC_BUILD_TIMEOUT_MS = 45 * 60_000
 /**
  * A freshly linked Windows output file is sometimes held for a moment by an
  * external scanner (antivirus, search indexer), which surfaces as the linker's
@@ -104,6 +108,16 @@ const DEFAULT_RUN_TIMEOUT_MS = 600_000
  * (re-running a user program must never be decided by output matching).
  */
 const LINKER_LOCK_PATTERN = /\bLNK1168\b|cannot open .* for writing/iu
+
+/** The .NET host can compile against a targeting pack without a runnable framework. */
+export function dotnetRuntimeHint(taskId: string, exitCode: number | null, output: string): string | undefined {
+  if (!taskId.startsWith('dotnet:') || exitCode === null || exitCode === 0) return
+  // Windows reports FrameworkMissingFailure as either a signed or unsigned DWORD.
+  if ((exitCode >>> 0) !== 0x80008096 && !/You must install or update \.NET to run this application/i.test(output)) return
+  const missing = /Framework:\s*'(Microsoft\.(?:WindowsDesktop|NETCore|AspNetCore)\.App)',\s*version\s*'(\d+\.\d+\.\d+)'\s*\((x64|x86|arm64)\)/i.exec(output)
+  const required = missing ? missing[1] + ' ' + missing[2] + ' (' + missing[3] + ')' : 'the runtime listed above'
+  return '\nSXCLAW could not find ' + required + '. Check dotnet --list-runtimes in the selected environment. Select a matching SDK or install the required runtime, then run again. A newer SDK alone may not include it.\n'
+}
 const LINKER_LOCK_RETRY_DELAY_MS = 1_500
 /** Absolute ceiling for spawned children, whatever budget or lease asks for. */
 const GLOBAL_TASK_CONCURRENCY_CAP = 16
@@ -339,6 +353,10 @@ function csSourcesIn(directory: string): string[] {
 }
 
 export class CodeTaskService {
+  // A solution and its member projects share obj/bin. Keep a single writer
+  // per workspace across desktop windows, even with separate task budgets.
+  static readonly #building = new Set<string>()
+  static readonly #buildWaiters = new Map<string, Set<() => void>>()
   readonly #options: CodeTaskServiceOptions
   #control?:LiveControl
   #controlEpoch=0
@@ -437,7 +455,7 @@ export class CodeTaskService {
   readonly #finishedRuns: CodeTaskRun[] = []
   readonly #developmentRuns = new Map<string, { workspace: string; cwd: string; argv: readonly string[]; run: CodeTaskRun; buildDirectory?: string; configuration?: string }>()
   /** Runs waiting for a slot, FIFO. Cancelled entries are removed, never spawned. */
-  readonly #waiting: Array<{ readonly entry: RunInternal; readonly lease: LeaseState | null; readonly start: () => void }> = []
+  readonly #waiting: Array<{ readonly entry: RunInternal; readonly lease: LeaseState | null; readonly buildKey: string | null; readonly start: () => void }> = []
   /** Spawned children currently alive (queued runs do not count). */
   #activeCount = 0
   /** Scoped budgets owned by active test runs; each has its own reservation. */
@@ -902,6 +920,9 @@ export class CodeTaskService {
               }))
             }
           }
+          // Reuse reads only inside one detection. Run and publish still
+          // revalidate the project before launching.
+          const manifestText = new Map<string, string>()
           let testProject = false
           try {
             for (const file of readdirSync(directory).filter((entry) => entry.toLowerCase().endsWith('.csproj')).slice(0, 20)) {
@@ -909,7 +930,9 @@ export class CodeTaskService {
                 const absolute = join(directory, file)
                 const info = await lstat(absolute)
                 if (!info.isFile() || info.size > 512 * 1024) continue
-                const { metadata } = parseDotnetProjectMetadata(await readFile(absolute, 'utf8'))
+                const xml = await readFile(absolute, 'utf8')
+                manifestText.set(file, xml)
+                const { metadata } = parseDotnetProjectMetadata(xml)
                 if (metadata.isTestProject) testProject = true
                 else if (metadata.projectSdk && /^(?:win)?exe$/iu.test(metadata.outputType ?? '')) {
                   offerPublish(file, metadata.targetFrameworks)
@@ -982,9 +1005,12 @@ export class CodeTaskService {
             const id = createHash('sha256').update(inProject(project.root, target)).digest('hex').slice(0, 16)
             if (/\.csproj$/iu.test(target)) {
               const watchFile = join(directory, target)
-              const watchInfo = await lstat(watchFile).catch(() => null)
-              const watchXml = watchInfo?.isFile() && watchInfo.size <= 512000
-                ? (await readFile(watchFile, 'utf8').catch(() => '')).replace(/<!--[\s\S]*?-->/gu, '') : ''
+              let xml = manifestText.get(target)
+              if (xml === undefined) {
+                const watchInfo = await lstat(watchFile).catch(() => null)
+                if (watchInfo?.isFile() && watchInfo.size <= 512000) xml = await readFile(watchFile, 'utf8').catch(() => '')
+              }
+              const watchXml = xml && Buffer.byteLength(xml) <= 512000 ? xml.replace(/<!--[\s\S]*?-->/gu, '') : ''
               if (/<Project\s[^>]*Sdk\s*=/iu.test(watchXml) &&
                 (/<OutputType>\s*(Win)?Exe\s*<\/OutputType>/iu.test(watchXml) || /Sdk\s*=\s*["']Microsoft\.NET\.Sdk\.Web["']/iu.test(watchXml))) {
                 offerWatch('./' + target)
@@ -1030,8 +1056,8 @@ export class CodeTaskService {
               // Control libraries can be previewed by the designer host. Only
               // executable projects can be launched directly or profiled.
               const projectPath = inProject(project.root, target)
-              try {
-                const artifact = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:false})
+              if (existsSync(join(directory, 'bin', 'Debug'))) try {
+                const artifact = await resolveDotnetArtifacts({workspaceRoot:root,project:projectPath,configuration:'Debug',requireExecutable:false,requireRuntimeConfig:true})
                 if (artifact.ok && !artifact.artifact.stale) {
                   const absolute = resolve(root,artifact.artifact.dll)
                   const relativeDll = relative(directory,absolute).replace(/\\/gu,'/')
@@ -1209,8 +1235,9 @@ export class CodeTaskService {
           if (flutterProject !== null && flutterProject.kind.startsWith('flutter')) {
             tasks.push(
               withCwd({ id: `flutter:pub${suffix}`.slice(0, 120), label: 'flutter pub get', argv: ['flutter', 'pub', 'get'], commandPreview: 'flutter pub get', source: 'flutter', network: true }),
-              withCwd({ id: `flutter:test${suffix}`.slice(0, 120), label: 'flutter test', argv: ['flutter', 'test'], commandPreview: 'flutter test', source: 'flutter' }),
-              withCwd({ id: `flutter:build-apk${suffix}`.slice(0, 120), label: 'flutter build apk (debug)', argv: ['flutter', 'build', 'apk', '--debug'], commandPreview: 'flutter build apk --debug', source: 'flutter' })
+              withCwd({ id: `flutter:pub-offline${suffix}`.slice(0, 120), label: 'Restore Flutter packages from cache', argv: ['flutter', 'pub', 'get', '--offline'], commandPreview: 'flutter pub get --offline', source: 'flutter' }),
+              withCwd({ id: `flutter:test${suffix}`.slice(0, 120), label: 'flutter test', argv: ['flutter', 'test', '--no-pub'], commandPreview: 'flutter test --no-pub', source: 'flutter' }),
+              withCwd({ id: `flutter:build-apk${suffix}`.slice(0, 120), label: 'flutter build apk (debug)', argv: ['flutter', 'build', 'apk', '--debug'], commandPreview: 'flutter build apk --debug', source: 'flutter', network: true })
             )
             const testFiles = flutterProject.dartFiles
               .filter((file) => file.startsWith('test/') && file.toLowerCase().endsWith('_test.dart'))
@@ -1218,7 +1245,7 @@ export class CodeTaskService {
             for (const file of testFiles) {
               const id = `flutter:test-file${suffix}:${file}`
               if (id.length > 120) continue
-              tasks.push(withCwd({ id, label: `flutter test ${file}`, argv: ['flutter', 'test', file], commandPreview: `flutter test ${file}`, source: 'flutter' }))
+              tasks.push(withCwd({ id, label: `flutter test ${file}`, argv: ['flutter', 'test', '--no-pub', file], commandPreview: `flutter test --no-pub ${file}`, source: 'flutter' }))
             }
           } else if (flutterProject !== null) {
             tasks.push(
@@ -2081,6 +2108,7 @@ export class CodeTaskService {
 
   /** Fill freed slots in FIFO order; cancelled and non-admissible entries are skipped. */
   #promoteNext(): void {
+    if (this.#shuttingDown) return
     let index = 0
     while (index < this.#waiting.length) {
       const next = this.#waiting[index]
@@ -2090,7 +2118,7 @@ export class CodeTaskService {
         continue
       }
       // A lease at its own cap must not hold up unrelated work; scan past it.
-      if (!this.#admissible(next.lease)) {
+      if (!this.#admissible(next.lease) || (next.buildKey !== null && CodeTaskService.#building.has(next.buildKey))) {
         index += 1
         continue
       }
@@ -2114,7 +2142,12 @@ export class CodeTaskService {
     const plan = await makePlan()
     if (!plan.ok) throw new CodeTaskError(plan.blockers[0]?.code ?? 'E-ANDROID-GRADLE', plan.blockers.map((blocker) => blocker.message).join('\n'))
     const beforeSpawn = this.#androidSpawnGuard(root, snapshot, plan, makePlan, signal)
-    const entry = await this.#launch({ taskId: `android:${input.action}:${plan.identity?.gradlePath ?? ''}:${input.variant}`, label: `Android ${plan.taskPreview}`, argv: plan.argv, cwd: plan.cwd, env: plan.env, beforeSpawn, ...(signal === undefined ? {} : { signal }) })
+    const entry = await this.#launch({
+      taskId: `android:${input.action}:${plan.identity?.gradlePath ?? ''}:${input.variant}`,
+      label: `Android ${plan.taskPreview}`, argv: plan.argv, cwd: plan.cwd, env: plan.env, beforeSpawn,
+      ...(input.allowNetwork === true ? { defaultTimeoutMs: ANDROID_SYNC_BUILD_TIMEOUT_MS } : {}),
+      ...(signal === undefined ? {} : { signal })
+    })
     entry.onOutput = onOutput
     return await entry.completion
   }
@@ -2150,7 +2183,7 @@ export class CodeTaskService {
     if (signal?.aborted === true) throw new CodeTaskError('E-TASK-ABORTED', 'The run was cancelled before it started.')
     // Re-read manifests at execution time, not only after a UI refresh. Never
     // execute a task cached from another workspace or a removed manifest.
-    // A foreground build has just been detected in run(), with no async
+    // A foreground command has just been detected in run(), with no async
     // boundary between selecting it and entering #start. Never reuse this
     // result across launches, dependency waits, reviews or background tasks.
     const state = justDetected ? {tasks:[justDetected]} : await this.detect()
@@ -2327,6 +2360,7 @@ export class CodeTaskService {
    */
   async #launch(spec: {
     readonly taskId: string
+    readonly defaultTimeoutMs?: number
     readonly label: string
     readonly argv: readonly string[]
     readonly cwd: string
@@ -2354,8 +2388,10 @@ export class CodeTaskService {
         }
       }
     }
+    const flutter = requested === 'flutter' && selected === undefined
+      ? flutterInvocation(requested, launchArgv.slice(1), launchEnv) : null
     const wrapped = spec.shellCommand === undefined
-      ? shellWrap(launchArgv)
+      ? shellWrap(flutter ? [flutter.file, ...flutter.args] : launchArgv)
       : this.#shellInvocation(spec.shellCommand)
     const taskJob = windowsTaskJobPath()
     if (process.platform === 'win32' && taskJob === null) {
@@ -2369,7 +2405,20 @@ export class CodeTaskService {
     // Admission is decided synchronously here and the counters move in the same turn
     // (`startProcess`), so a budget change or lease release can never interleave
     // between "there is a free slot" and "the child was spawned".
-    const willQueue = !this.#admissible(lease)
+    const owner = this.#requireRoot()
+    const managedBuild = spec.shellCommand === undefined &&
+      /^(?:dotnet|msbuild)(?:\.exe)?$/iu.test(basename(requested)) &&
+      (/^msbuild/iu.test(basename(requested)) || /^(?:build|restore|publish|clean|msbuild)$/iu.test(spec.argv[1] ?? ''))
+    const canonical = managedBuild ? realpathSync.native(owner) : null
+    const buildKey = process.platform === 'win32' && canonical ? canonical.toLowerCase() : canonical
+    const willQueue = !this.#admissible(lease) || (buildKey !== null && CodeTaskService.#building.has(buildKey))
+    const promote = () => this.#promoteNext()
+    const unsubscribe = () => {
+      if (buildKey === null) return
+      const listeners = CodeTaskService.#buildWaiters.get(buildKey)
+      listeners?.delete(promote)
+      if (!listeners?.size) CodeTaskService.#buildWaiters.delete(buildKey)
+    }
     // A full queue is refused BEFORE a row is created: no phantom run, no spawn.
     if (willQueue && this.#waiting.length >= budget.queueLimit) {
       throw new CodeTaskError(
@@ -2380,6 +2429,7 @@ export class CodeTaskService {
     // A queued run keeps the existing `queued` state until a slot frees; `lenient`
     // internal fields below stay scoped to one launch.
     const run: CodeTaskRun = { id: randomUUID(), taskId: spec.taskId, label: spec.label, state: willQueue ? 'queued' : 'running', exitCode: null, startedAt: Date.now(), durationMs: null }
+    let elapsedStart = performance.now()
     let resolveCompletion!: (result: Completion) => void
     const completion = new Promise<Completion>((resolve) => { resolveCompletion = resolve })
     const entry: RunInternal = { run, child: undefined, reason: undefined, missingTool: undefined, output: '', completion, terminate: () => undefined, onOutput: undefined, cancelQueued: () => undefined }
@@ -2396,6 +2446,7 @@ export class CodeTaskService {
     const finishTerminal = (reason: Reason): void => {
       if (settled) return
       settled = true
+      unsubscribe()
       clearTimeout(timeout)
       spec.signal?.removeEventListener('abort', onAbort)
       entry.onOutput = undefined
@@ -2404,7 +2455,7 @@ export class CodeTaskService {
         ...entry.run, state: stopped ? 'stopped' : reason === 'exit' && exitCode === 0 ? 'passed' : 'failed',
         reason,
         exitCode: reason === 'spawn-error' ? null : exitCode,
-        durationMs: Date.now() - entry.run.startedAt,
+        durationMs: Math.floor(performance.now() - elapsedStart),
         ...(entry.missingTool === undefined ? {} : { missingTool: entry.missingTool })
       }
       entry.run = finished
@@ -2418,6 +2469,10 @@ export class CodeTaskService {
         counted = false
         this.#activeCount = Math.max(0, this.#activeCount - 1)
         if (lease !== null) lease.active = Math.max(0, lease.active - 1)
+        if (buildKey !== null) {
+          CodeTaskService.#building.delete(buildKey)
+          for (const wake of CodeTaskService.#buildWaiters.get(buildKey) ?? []) queueMicrotask(wake)
+        }
         this.#promoteNext()
       }
     }
@@ -2429,6 +2484,12 @@ export class CodeTaskService {
     }
     const finish = (): void => {
       if (!closed || terminating !== undefined) return
+      const hint = entry.reason === undefined ? dotnetRuntimeHint(spec.taskId, exitCode, entry.output) : undefined
+      if (hint) {
+        this.#pushOutput(entry.run.id, 'stderr', Buffer.from(hint))
+        entry.output = (entry.output + hint).slice(-OUTPUT_TOTAL_CAP)
+        entry.onOutput?.(hint)
+      }
       // One bounded retry when a build's linker output was momentarily locked
       // (LNK1168). Same command, same run row, explicit notice in the output;
       // never for Run tasks, never twice, never after Stop/timeout/shutdown.
@@ -2480,6 +2541,17 @@ export class CodeTaskService {
     const startProcess = (): void => {
       if (settled || this.#shuttingDown) return
       if (!counted) {
+        unsubscribe()
+        if (buildKey !== null) {
+          try {
+            this.#requireLaunchable()
+            if (this.#options.getWorkspaceRoot() !== owner || realpathSync.native(owner) !== canonical) {
+              finishTerminal('cancelled')
+              return
+            }
+          } catch { finishTerminal('cancelled'); return }
+          CodeTaskService.#building.add(buildKey)
+        }
         counted = true
         this.#activeCount += 1
         if (lease !== null) lease.active += 1
@@ -2502,6 +2574,7 @@ export class CodeTaskService {
           return
         }
       }
+      if (!entry.lockRetried) elapsedStart = performance.now()
       entry.run = { ...entry.run, state: 'running', startedAt: Date.now() }
       // A new run invalidates that task's previous diagnostics immediately; a
       // stale error must never sit in Problems while the replacement is running.
@@ -2556,14 +2629,21 @@ export class CodeTaskService {
       }
       child.stdout?.on('data', (chunk: Buffer) => output('stdout', chunk))
       child.stderr?.on('data', (chunk: Buffer) => output('stderr', chunk))
-      timeout = setTimeout(() => this.#requestStop(entry, 'timeout'), this.#options.runTimeoutMs ?? (spec.taskId.startsWith('dotnet:watch:') ? 4 * 60 * 60 * 1000 : DEFAULT_RUN_TIMEOUT_MS))
+      const timeoutMs = this.#options.runTimeoutMs ?? spec.defaultTimeoutMs ??
+        (spec.taskId.startsWith('dotnet:watch:') ? 4 * 60 * 60 * 1000 : DEFAULT_RUN_TIMEOUT_MS)
+      timeout = setTimeout(() => this.#requestStop(entry, 'timeout'), timeoutMs)
       timeout.unref?.()
       this.#options.onEvent({ type: 'run', run: entry.run })
       if (spec.signal?.aborted) onAbort()
     }
 
     if (willQueue) {
-      this.#waiting.push({ entry, lease, start: startProcess })
+      if (buildKey !== null) {
+        const listeners = CodeTaskService.#buildWaiters.get(buildKey) ?? new Set<() => void>()
+        listeners.add(promote)
+        CodeTaskService.#buildWaiters.set(buildKey, listeners)
+      }
+      this.#waiting.push({ entry, lease, buildKey, start: startProcess })
       this.#options.onEvent({ type: 'run', run: entry.run })
     } else {
       startProcess()
@@ -2598,9 +2678,12 @@ export class CodeTaskService {
     const task = state.tasks.find((candidate) => candidate.id === taskId)
     if (task === undefined) throw new CodeTaskError('E-TASK-UNKNOWN', 'No detected task with that id exists.')
     if ((task.dependsOn?.length ?? 0) === 0 && task.isBackground !== true) {
-      const build = task.source === 'dotnet' && task.argv[0] === 'dotnet' &&
-        task.argv[1] === 'build' && !task.shell && !task.network ? task : undefined
-      return (await this.#start(taskId, undefined, undefined, null, options, build)).run
+      // Neither path has waited for another task or an approval. Reuse only
+      // the fresh detection made above. The next run always reads disk again.
+      const direct = (task.source === 'dotnet' && task.argv[0] === 'dotnet' && task.argv[1] === 'build') ||
+        (task.source === 'package.json' && task.argv[0] === 'npm' && task.argv[1] === 'run')
+      return (await this.#start(taskId, undefined, undefined, null, options,
+        direct && !task.shell && !task.network ? task : undefined)).run
     }
     return (await this.#runGraph(taskId, undefined, undefined, undefined, {
       ...options,

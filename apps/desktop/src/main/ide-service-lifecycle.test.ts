@@ -187,6 +187,25 @@ describe('IdeService language-server lifecycle', () => {
     expect(log.split('\n')).toContain('initialize')
   })
 
+  it('shares the first handshake across restored TypeScript tabs and keeps diagnostics on identical text', async () => {
+    const { root, logPath } = await makeWorkspace()
+    const service = serviceFor(root)
+    try {
+      const [a,b] = await Promise.all(['a','b'].map(name =>
+        service.openLspSession({serverId:null, filePath:'src/' + name + '.ts'})))
+      expect(a!.id).not.toEqual(b!.id)
+      await waitFor(() => service.listLspSessions().every(s => s.diagnosticsReceived) ? true : null)
+      const again = await service.openLspSession({serverId:null, filePath:'src/a.ts'})
+      expect(again.diagnostics).toHaveLength(1)
+      const same = service.sendDocumentChange({sessionId:a!.id, text:'export const a = 1\n'})
+      expect(same.diagnosticsReceived).toBe(true)
+      expect(same.requestsSent).toBe(again.requestsSent)
+    } finally { await service.shutdown() }
+    const log = await import('node:fs/promises').then(fs => fs.readFile(logPath, 'utf8'))
+    expect(log.match(/^initialize$/gmu)).toHaveLength(1)
+    expect(log).not.toContain('didChange')
+  })
+
   it('sends didChange with the new text and clears on didClose', async () => {
     const { root, logPath } = await makeWorkspace()
     const service = serviceFor(root)

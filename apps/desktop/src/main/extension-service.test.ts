@@ -8,7 +8,7 @@ import { crc32 } from 'node:zlib'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import { ExtensionError, ExtensionService } from './extension-service'
 import { parseJsonc } from './extension-jsonc'
-import { installedExtensionSchema } from '@openassist/shared-contracts'
+import { installedExtensionSchema, extensionInstallReviewSchema, extensionsStateSchema } from '@openassist/shared-contracts'
 
 const temporaryDirectories: string[] = []
 const openDatabases: OpenAssistDatabase[] = []
@@ -322,7 +322,8 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     expect(harness.database.extensions.list()).toEqual([])
   })
 
-  it.each(['customEditors','markdown.previewStyles','problemMatchers','languageModelTools'])(
+  it.each(['customEditors','markdown.previewStyles','problemMatchers','languageModelTools',
+    'keybindings','configuration','commands','menus','viewsContainers','views','walkthroughs','terminalProfiles','notebookRenderer','resourceLabelFormatters','sandboxFutureContribution'])(
     'routes host contributions without a main entry through review (%s)', async key => {
       const bytes = buildVsix(packageJson({ contributes: { [key]: ['sample'] } }))
       const h = makeHarness(async input => String(input).endsWith('.vsix')
@@ -330,6 +331,8 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
         : Response.json({files:{download:'https://open-vsx.org/host.vsix'}}))
       const review = await h.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
       expect(review.tier).toBe('runtime')
+      expect(extensionInstallReviewSchema.parse(review).hostContributions).toEqual([key])
+      expect(review.unsupported).toEqual([])
       let identity
       await h.service.installReviewed(review.token, async (_, expected) => { identity = expected })
       expect(identity).toEqual({id:'acme.sample-language',version:'1.0.0'})
@@ -480,6 +483,36 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
         : new Response('', {status:404})
     })
     await expect(absent.service.reviewRegistryInstall('acme', 'sample-language', '1.0.0')).rejects.toMatchObject({code:'E-EXT-UNSUPPORTED'})
+  })
+
+  it('keeps the inventory usable when many language bundles share a profile', async () => {
+    const h = makeHarness()
+    for (let i = 0; i < 3; i++) {
+      const bytes = buildVsix(packageJson({ name: 'pack-' + i, contributes: {
+        languages: Array.from({length: 80}, (_, n) => ({id:'language-' + i + '-' + n, extensions:['.lang'+n]}))
+      }}))
+      await h.service.installFromVsixArchive(writeVsix(h.directory, i+'.vsix', bytes),'vsix')
+    }
+    const state = extensionsStateSchema.parse(h.service.state())
+    expect(state.installed).toHaveLength(3)
+    expect(state.activation.languages).toHaveLength(200)
+    expect(state.activation.notes.join(' ')).toContain('active language limit')
+  })
+
+  it('reviews a large keymap without a code entry and blocks the wrong platform even for data packages', async () => {
+    const h = makeHarness()
+    const keymap = buildVsix(packageJson({ contributes: {keybindings:[
+      {command:'editor.action.commentLine',key:'ctrl+/'}
+    ]}, padding:' '.repeat(530000) }))
+    const file = writeVsix(h.directory,'keymap.vsix',keymap)
+    await expect(h.service.installFromVsixArchive(file,'vsix')).rejects.toMatchObject({code:'E-EXT-VSCODE-API'})
+    const install = vi.fn(async()=>{})
+    await h.service.installLocalRuntime(file,install)
+    expect(install).toHaveBeenCalledOnce()
+    const targetPlatform = process.platform === 'win32' ? 'linux-x64' : 'win32-x64'
+    const other = writeVsix(h.directory,'other.vsix',buildVsix(packageJson({ __metadata: { targetPlatform } })))
+    await expect(h.service.installFromVsixArchive(other,'vsix')).rejects.toMatchObject({code:'E-EXT-UNSUPPORTED'})
+    expect(h.service.state().installed).toEqual([])
   })
 
   it('installs valid theme-only packages through both local and reviewed registry paths', async () => {

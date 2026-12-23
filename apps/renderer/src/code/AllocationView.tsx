@@ -1,3 +1,4 @@
+import { NativeSelect } from '../primitives/Select'
 import {AllocationAnalysis} from './PerformanceAnalysis'
 import {useEffect,useMemo,useState} from 'react'
 import type {editor} from 'monaco-editor'
@@ -38,12 +39,12 @@ export function AllocationView({model}:{model:editor.ITextModel}){
   if(!data)return <p role="alert">Open a valid SXCLAW allocation snapshot.</p>
   return <section className="sx-thread-profile" aria-label="Allocation inspector">
     <header><strong>{data.name}</strong>
-      <select aria-label="Block status" value={filter} onChange={e=>{choose(e.target.value);go(0)}}>
+      <NativeSelect aria-label="Block status" value={filter} onChange={e=>{choose(e.target.value);go(0)}}>
         <option value="all">All blocks</option><option value="live">Still live</option><option value="free">Released</option>
-      </select>
-      <select aria-label="Sort allocations" value={order} onChange={e=>{sort(e.target.value as typeof order);go(0)}}>
+      </NativeSelect>
+      <NativeSelect aria-label="Sort allocations" value={order} onChange={e=>{sort(e.target.value as typeof order);go(0)}}>
         <option value="size">Largest first</option><option value="age">Longest lived</option><option value="id">Creation order</option>
-      </select>
+      </NativeSelect>
       <button disabled={!page} onClick={()=>go(page-1)}>Previous</button>
       <span>{page+1} / {Math.max(1,Math.ceil(rows.length/100))}</span>
       <button disabled={(page+1)*100>=rows.length} onClick={()=>go(page+1)}>Next</button>

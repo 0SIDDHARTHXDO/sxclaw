@@ -43,6 +43,16 @@ test('first Kotlin build can create empty session folders without masking file e
   writeFileSync(join(sessions, 'config.txt'), 'changed')
   expect((await captureAndroidSourceFingerprint(input)).sha256).not.toBe(before.sha256)
 })
+test('recovered Kotlin daemon failures preserve the APK but unrelated files invalidate it', async () => {
+  const { input, root } = fixture()
+  const before = await captureAndroidSourceFingerprint(input)
+  const errors = join(root, '.kotlin', 'errors')
+  mkdirSync(errors, { recursive: true })
+  writeFileSync(join(errors, 'errors-1798021574924.log'), 'Compiler daemon restarted')
+  expect(await captureAndroidSourceFingerprint(input)).toEqual(before)
+  writeFileSync(join(errors, 'config.log'), 'custom build input')
+  expect((await captureAndroidSourceFingerprint(input)).sha256).not.toBe(before.sha256)
+})
 test('strict AGP v3 SINGLE output metadata association is parsed without filename/signature inference', () => {
   expect(parseAndroidOutputMetadata(JSON.stringify(metadata()))).toEqual({ variantName: 'debug', applicationId: 'sample.app', outputFile: 'app-debug.apk' })
 })
