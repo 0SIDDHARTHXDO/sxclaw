@@ -57,6 +57,7 @@ test('standby keeps its overlay and approvals separate for two Windows jobs, the
     await button('Spoken updates').click()
     await expect(button('Preview voice')).toBeEnabled()
     await button('Done').click()
+    await button('More tasks').click()
     await button('Check my PC').click()
     const request = await task.inputValue()
     await button('Multiple tasks').click()
@@ -198,7 +199,11 @@ test('narration stays muted by default, speaks the selected language and cancels
     await button('Done').click()
     await page.getByLabel('Computer task', { exact: true }).fill('Open Chrome')
     await button('Review task').click()
-    await expect.poll(read).toContainEqual(expect.stringContaining('permissions'))
+    await expect(page.locator('.approval-preview')).toContainText('All apps')
+    await expect.poll(read).toContainEqual(expect.stringContaining('review this task'))
+    await page.locator('.approval-actions .secondary-button').click()
+    await expect(page.locator('.computer-chat-status')).toContainText('did not approve')
+    await button('End session').click()
   } finally {
     await closeApp(running)
   }

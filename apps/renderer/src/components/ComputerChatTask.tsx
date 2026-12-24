@@ -226,6 +226,18 @@ export function OperatorWorkspace({ visible }: { visible: boolean }): React.JSX.
   return visible || visited ? <TaskSession visible={visible} /> : null
 }
 
+// Remember the displayed choice only. The main process authorizes every task
+// independently. Never persist grants, screen data, app names or autonomy here.
+const scopePreference = 'sxclaw.operator.app-scope.v1'
+function preferredScope(): boolean {
+  try {
+    const saved = window.localStorage.getItem(scopePreference)
+    return saved === null || saved === 'all'
+  } catch {
+    return false
+  }
+}
+
 function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | null {
   const [snapshot, setSnapshot] = useState<ComputerUseSnapshot | null>(null)
   const [models, setModels] = useState<ModelChoice[]>([])
@@ -277,18 +289,25 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   }, [])
   const [keepProgress, setKeepProgress] = useState(false)
   const [background, setBackground] = useState(false)
-  const [minutes, setMinutes] = useState(0)
+  const [minutes, setMinutes] = useState(-1)
+  const [effort, setEffort] = useState<'fast' | 'ultra'>('fast')
+  const [moreTasks, setMoreTasks] = useState(false)
   const [autonomy, setAutonomy] = useState(0)
   const [steps, setSteps] = useState(0)
   const [note, setNote] = useState('')
   const [appAccess, setAppAccess] = useState<'all' | 'ask'>('ask')
-  const [allApps, setAllApps] = useState(false)
+  const [allApps, setAllApps] = useState(preferredScope)
+  const chooseScope = (all: boolean): void => {
+    setAllApps(all)
+    setAutonomous(false)
+    setError('')
+    try { window.localStorage.setItem(scopePreference, all ? 'all' : 'selected') } catch { /* in-memory only */ }
+  }
   const [autonomous, setAutonomous] = useState(false)
   const [followDisplays, setFollowDisplays] = useState(false)
   const [learnWorkflow, setLearnWorkflow] = useState(true)
   const [learningStatus, setLearningStatus] = useState('')
   const resetScope = (): void => {
-    setAllApps(false)
     setFollowDisplays(false)
     setAutonomous(false)
   }
@@ -549,9 +568,11 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
         task: draft.trim(),
         agentTeam,
         ...(operator ? { operatorModel: operator } : {}),
-        ...(minutes ? { maxDurationMs: minutes * 60_000 } : {}),
-        autonomyLevel: allApps ? (autonomous ? 1 : 0) : autonomy,
-        appAccessMode: allApps ? (autonomous ? 'all' : 'ask') : appAccess,
+        effort,
+        ...(minutes > 0 ? { maxDurationMs: minutes * 60_000 } :
+          minutes < 0 && !background && !/^(teach|forget) workflow$/i.test(draft.trim()) ? { untilStopped: true } : {}),
+        autonomyLevel: allApps && !background ? (autonomous ? 1 : 0) : autonomy,
+        appAccessMode: background ? 'ask' : allApps ? (autonomous ? 'all' : 'ask') : appAccess,
         learnWorkflow,
         ...(allApps && !background ? { allApps: true } : { allowedApps: background ? [] : allowed }),
         backgroundOnly: background,
@@ -563,7 +584,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
     } catch {
       setError('The desktop service could not start this task. Try again.')
     } finally {
-      resetScope()
+      setFollowDisplays(false)
       busy.current = false
       setPending(false)
     }
@@ -664,10 +685,10 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
               ? 'Ready'
               : 'Standby'}
         </span>
-        {(active ? snapshot?.allApps : allApps) && (
+        {(active ? snapshot?.allApps : !background && allApps) && (
           <span className="op-scope-badge">
             <ShieldCheck size={14} />
-            All apps · this task
+            {active ? 'All apps · this task' : 'All apps'}
           </span>
         )}
         {live && (
@@ -683,7 +704,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
             onClick={() => {
               setResult('')
               setLearningStatus('')
-              resetScope()
+              setFollowDisplays(false)
               setOutcome('')
               setError('')
               setActivity([])
@@ -745,9 +766,9 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                   </div>
                 )}
                 {plan}
-                {snapshot?.startedAt && snapshot.deadlineAt && (
+                {snapshot?.startedAt && (
                   <p>
-                    <Clock3 size={14} /> {Math.max(0, Math.ceil((snapshot.deadlineAt - now) / 60000))} min left ·{' '}
+                    <Clock3 size={14} /> {snapshot.deadlineAt ? Math.max(0, Math.ceil((snapshot.deadlineAt - now) / 60000)) + ' min left' : 'No timer'} ·{' '}
                     {taskModel?.model ?? 'Local session'}
                   </p>
                 )}
@@ -990,7 +1011,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
             )}
             {!active && !pending && !result && !live && (
               <div className="op-starters" data-drafting={!!draft.trim()} aria-label="Task templates">
-                {starters.map(({ name, icon: Icon, prompt, background: mode }) => (
+                {starters.slice(0, moreTasks ? starters.length : 3).map(({ name, icon: Icon, prompt, background: mode }) => (
                   <button
                     key={name}
                     title={prompt}
@@ -1007,6 +1028,8 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                     <ArrowUpRight size={13} />
                   </button>
                 ))}
+                <button type="button" className="op-more-tasks" aria-expanded={moreTasks}
+                  onClick={() => setMoreTasks(!moreTasks)}>{moreTasks ? 'Show fewer' : 'More tasks'}</button>
               </div>
             )}
             {(active || outcome) && snapshot?.lastVerifiedAction && (
@@ -1078,24 +1101,33 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
               </div>
             ) : (
               <>
-                <div className="op-selector">
-                  {selectedModel ? (
-                    <ModelCapabilityCheck
-                      key={operator}
-                      id={selectedModel.providerId}
-                      model={selectedModel.model}
-                      saved={selectedModel.verification}
-                    />
-                  ) : (
-                    <small>
-                      {models.length
-                        ? 'Choose an enabled model in the task box.'
-                        : 'Open apps, compare exports or check PC health locally. Connect a model for multi-step tasks.'}
-                    </small>
-                  )}
-                </div>
                 <div className="operator-preferences">
-                  <h3>Session</h3>
+                  <div className="op-scope" role="group" aria-label="Reasoning">
+                    <button type="button" aria-pressed={effort === 'fast'} onClick={() => setEffort('fast')}>
+                      Fast
+                    </button>
+                    <button type="button" aria-pressed={effort === 'ultra'} onClick={() => setEffort('ultra')}>
+                      Ultra
+                    </button>
+                  </div>
+                  <small>{effort === 'fast' ? 'Direct actions for everyday tasks.' : 'Deeper checks for complex tasks. May take longer.'}</small>
+                  <details className="op-selector">
+                    <summary>Model details</summary>
+                    {selectedModel ? (
+                      <ModelCapabilityCheck
+                        key={operator}
+                        id={selectedModel.providerId}
+                        model={selectedModel.model}
+                        saved={selectedModel.verification}
+                      />
+                    ) : (
+                      <small>
+                        {models.length
+                          ? 'Choose an enabled model in the task box.'
+                          : 'Open apps, compare exports or check PC health locally. Connect a model for multi-step tasks.'}
+                      </small>
+                    )}
+                  </details>
                   <label className="operator-background">
                     <input
                       type="checkbox"
@@ -1107,18 +1139,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                     />
                     <span>
                       <strong>Work in the background</strong>
-                      <small>Run research and selected file tasks without screen or mouse access.</small>
-                    </span>
-                  </label>
-                  <label className="operator-background">
-                    <input
-                      type="checkbox"
-                      checked={keepProgress}
-                      onChange={(event) => setKeepProgress(event.target.checked)}
-                    />
-                    <span>
-                      <strong>Save progress on this PC</strong>
-                      <small>Resume within 7 days with the same task and permissions.</small>
+                      {background && <small>No screen or mouse access. Uses a time limit.</small>}
                     </span>
                   </label>
                   {!background && (
@@ -1128,20 +1149,14 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                         <button
                           type="button"
                           aria-pressed={!allApps}
-                          onClick={() => {
-                            resetScope()
-                            setError('')
-                          }}
+                          onClick={() => chooseScope(false)}
                         >
                           Selected apps
                         </button>
                         <button
                           type="button"
                           aria-pressed={allApps}
-                          onClick={() => {
-                            setAllApps(true)
-                            setError('')
-                          }}
+                          onClick={() => chooseScope(true)}
                         >
                           All apps
                         </button>
@@ -1149,8 +1164,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                       {allApps ? (
                         <div className="op-scope-detail">
                           <p>
-                            <strong>For this task only.</strong> Switch between regular desktop apps. The model may
-                            see your screen. Elevated windows, terminals and password managers are excluded.
+                            Review each task before sharing your screen. Admin windows, terminals and password managers stay blocked.
                           </p>
                           <label className="operator-background">
                             <input
@@ -1161,8 +1175,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                             <span>
                               <strong>Autonomous mode</strong>
                               <small>
-                                Full access to eligible apps for this task. Review sensitive steps and unfamiliar
-                                apps. F4 stops the session.
+                                Allow routine actions. Confirm sensitive steps. F4 stops.
                               </small>
                             </span>
                           </label>
@@ -1217,168 +1230,183 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                       )}
                     </>
                   )}
-                  {!background && (
+                  <details className="op-extra">
+                    <summary>More settings</summary>
                     <label className="operator-background">
                       <input
                         type="checkbox"
-                        checked={followDisplays}
-                        onChange={(event) => setFollowDisplays(event.target.checked)}
+                        checked={keepProgress}
+                        onChange={(event) => setKeepProgress(event.target.checked)}
                       />
                       <span>
-                        <strong>Follow across monitors</strong>
+                        <strong>Save progress on this PC</strong>
+                        <small>Resume within 7 days with the same task and permissions.</small>
+                      </span>
+                    </label>
+                    {!background && (
+                      <label className="operator-background">
+                        <input
+                          type="checkbox"
+                          checked={followDisplays}
+                          onChange={(event) => setFollowDisplays(event.target.checked)}
+                        />
+                        <span>
+                          <strong>Follow across monitors</strong>
+                          <small>
+                            Capture the active app’s display for this task. The model may see its contents.
+                          </small>
+                        </span>
+                      </label>
+                    )}
+                    <h3>Personalization</h3>
+                    <label className="operator-background">
+                      <input
+                        type="checkbox"
+                        checked={learnWorkflow}
+                        onChange={(event) => setLearnWorkflow(event.target.checked)}
+                      />
+                      <span>
+                        <strong>Learn from verified tasks</strong>
                         <small>
-                          Capture the active app’s display for this task. The model may see its contents.
+                          Reuse tool sequences on this PC. No screenshots or typed values in these hints.
                         </small>
                       </span>
                     </label>
-                  )}
-                  <h3>Personalization</h3>
-                  <label className="operator-background">
-                    <input
-                      type="checkbox"
-                      checked={learnWorkflow}
-                      onChange={(event) => setLearnWorkflow(event.target.checked)}
+                    <WorkflowLibrary />
+                    <ScheduleDraftPanel
+                      task={draft}
+                      model={selectedModel?.id ?? ''}
+                      label={
+                        selectedModel ? selectedModel.label + ' · ' + selectedModel.model : 'Select a model first'
+                      }
                     />
-                    <span>
-                      <strong>Learn from verified tasks</strong>
-                      <small>
-                        Reuse tool sequences on this PC. No screenshots or typed values in these hints.
-                      </small>
-                    </span>
-                  </label>
-                  <WorkflowLibrary />
-                  <ScheduleDraftPanel
-                    task={draft}
-                    model={selectedModel?.id ?? ''}
-                    label={
-                      selectedModel ? selectedModel.label + ' · ' + selectedModel.model : 'Select a model first'
-                    }
-                  />
-                  <details className="op-more">
-                    <summary>Limits & instructions</summary>
-                    <label>
-                      Session time limit{' '}
-                      <NativeSelect aria-label="Session time limit" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
-                        <option value={0}>Use saved limit</option>
-                        {[10, 30, 60, 90, 120].map((value) => (
-                          <option key={value} value={value}>
-                            {value} minutes
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </label>
-                    {!allApps && (
-                      <>
-                        <label>
-                          Approvals{' '}
-                          <NativeSelect aria-label="Approvals" value={autonomy} onChange={(event) => setAutonomy(Number(event.target.value))}>
-                            {[
-                              'Confirm every step',
-                              'Confirm risky steps',
-                              'Confirm launches and code',
-                              'Confirm dangerous actions'
-                            ].map((label, i) => (
-                              <option key={label} value={i}>
-                                {label}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </label>
-                        {!background && (
+                    <details className="op-more">
+                      <summary>Limits & instructions</summary>
+                      <label>
+                        Session time limit{' '}
+                        <NativeSelect aria-label="Session time limit" value={background && minutes < 0 ? 0 : minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+                          {!background && <option value={-1}>No timer · stop with F4</option>}
+                          <option value={0}>Use saved limit</option>
+                          {[10, 30, 60, 90, 120].map((value) => (
+                            <option key={value} value={value}>
+                              {value} minutes
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      </label>
+                      {(!allApps || background) && (
+                        <>
                           <label>
-                            App launches{' '}
-                            <NativeSelect aria-label="App launches"
-                              value={appAccess}
-                              onChange={(event) => setAppAccess(event.target.value === 'all' ? 'all' : 'ask')}
-                            >
-                              <option value="ask">Ask before opening an app</option>
-                              <option value="all">Allow launches within App access</option>
+                            Approvals{' '}
+                            <NativeSelect aria-label="Approvals" value={autonomy} onChange={(event) => setAutonomy(Number(event.target.value))}>
+                              {[
+                                'Confirm every step',
+                                'Confirm risky steps',
+                                'Confirm launches and code',
+                                'Confirm dangerous actions'
+                              ].map((label, i) => (
+                                <option key={label} value={i}>
+                                  {label}
+                                </option>
+                              ))}
                             </NativeSelect>
                           </label>
-                        )}
+                          {!background && (
+                            <label>
+                              App launches{' '}
+                              <NativeSelect aria-label="App launches"
+                                value={appAccess}
+                                onChange={(event) => setAppAccess(event.target.value === 'all' ? 'all' : 'ask')}
+                              >
+                                <option value="ask">Ask before opening an app</option>
+                                <option value="all">Allow launches within App access</option>
+                              </NativeSelect>
+                            </label>
+                          )}
+                        </>
+                      )}
+                      <label>
+                        Action limit{' '}
+                        <NativeSelect aria-label="Action limit" value={steps} onChange={(event) => setSteps(Number(event.target.value))}>
+                          <option value={0}>Use saved limit</option>
+                          {[20, 40, 80, 120, 200].map((n) => (
+                            <option key={n} value={n}>
+                              {n} steps
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      </label>
+                      <label>
+                        Standing instructions
+                        <textarea
+                          rows={2}
+                          maxLength={2000}
+                          value={note}
+                          onChange={(event) => setNote(event.target.value)}
+                        />
+                      </label>
+                    </details>
+                    {!background && !allApps && (
+                      <details>
+                        <summary>Teach a workflow</summary>
+                        <p>
+                          Select the apps in App access. Start “Teach workflow” here. Focus a button or menu item,
+                          then press Ctrl+Shift and the mark key shown in the status bar (usually F8). Wait for the
+                          count to increase.
+                        </p>
+                        <p>
+                          Press Ctrl+Shift and the end key (usually F9) to review up to 20 labels. Saving replaces
+                          the workflow for this account and workspace. No typed values or screenshots are saved by
+                          this tool.
+                        </p>
+                        <div className="computer-task-actions">
+                          {['Teach workflow', 'Use my workflow to ', 'Forget workflow'].map((command) => (
+                            <button
+                              type="button"
+                              key={command}
+                              onClick={() => {
+                                onDraft(command)
+                              }}
+                            >
+                              {command.endsWith(' ') ? 'Use workflow' : command}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                    {!background && (
+                      <>
+                        <details>
+                          <summary>Check a signed-in account</summary>
+                          <p>
+                            Choose the browser you already use, then review the task. Complete any sign-in directly
+                            in the site.
+                          </p>
+                          {Object.entries({
+                            Gmail: 'https://mail.google.com/',
+                            YouTube: 'https://www.youtube.com/feed/subscriptions',
+                            WhatsApp: 'https://web.whatsapp.com/'
+                          }).map(([service, url]) => (
+                            <button
+                              key={service}
+                              type="button"
+                              onClick={() =>
+                                onDraft(
+                                  'Using my selected browser, open ' +
+                                    url +
+                                    ' and check whether ' +
+                                    service +
+                                    ' is signed in. Report only the sign-in state. Do not open private messages, send anything, or change my account.'
+                                )
+                              }
+                            >
+                              {service}
+                            </button>
+                          ))}
+                        </details>
                       </>
                     )}
-                    <label>
-                      Action limit{' '}
-                      <NativeSelect aria-label="Action limit" value={steps} onChange={(event) => setSteps(Number(event.target.value))}>
-                        <option value={0}>Use saved limit</option>
-                        {[20, 40, 80, 120, 200].map((n) => (
-                          <option key={n} value={n}>
-                            {n} steps
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </label>
-                    <label>
-                      Standing instructions
-                      <textarea
-                        rows={2}
-                        maxLength={2000}
-                        value={note}
-                        onChange={(event) => setNote(event.target.value)}
-                      />
-                    </label>
                   </details>
-                  {!background && !allApps && (
-                    <details>
-                      <summary>Teach a workflow</summary>
-                      <p>
-                        Select the apps in App access. Start “Teach workflow” here. Focus a button or menu item,
-                        then press Ctrl+Shift and the mark key shown in the status bar (usually F8). Wait for the
-                        count to increase.
-                      </p>
-                      <p>
-                        Press Ctrl+Shift and the end key (usually F9) to review up to 20 labels. Saving replaces
-                        the workflow for this account and workspace. No typed values or screenshots are saved by
-                        this tool.
-                      </p>
-                      <div className="computer-task-actions">
-                        {['Teach workflow', 'Use my workflow to ', 'Forget workflow'].map((command) => (
-                          <button
-                            type="button"
-                            key={command}
-                            onClick={() => {
-                              onDraft(command)
-                            }}
-                          >
-                            {command.endsWith(' ') ? 'Use workflow' : command}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  {!background && (
-                    <>
-                      <details>
-                        <summary>Check a signed-in account</summary>
-                        <p>
-                          Choose the browser you already use, then review the task. Complete any sign-in directly
-                          in the site.
-                        </p>
-                        {Object.entries({
-                          Gmail: 'https://mail.google.com/',
-                          YouTube: 'https://www.youtube.com/feed/subscriptions',
-                          WhatsApp: 'https://web.whatsapp.com/'
-                        }).map(([service, url]) => (
-                          <button
-                            key={service}
-                            type="button"
-                            onClick={() =>
-                              onDraft(
-                                'Using my selected browser, open ' +
-                                  url +
-                                  ' and check whether ' +
-                                  service +
-                                  ' is signed in. Report only the sign-in state. Do not open private messages, send anything, or change my account.'
-                              )
-                            }
-                          >
-                            {service}
-                          </button>
-                        ))}
-                      </details>
-                    </>
-                  )}
                 </div>
               </>
             )}

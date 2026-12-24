@@ -12,7 +12,8 @@ export async function handleOperatorProbe(request:ProbeRequest,res:ServerRespons
       return true
     }
     const probeContent = request.messages.at(-1)?.content
-    if (Array.isArray(probeContent) && probeContent.some((part)=>part.type === 'image_url') && !request.tools) {
+    const combined = request.tools?.length === 1 && request.tools[0]?.function.name === 'report_probe'
+    if (Array.isArray(probeContent) && probeContent.some((part)=>part.type === 'image_url') && (!request.tools || combined)) {
       const { PNG } = await import('pngjs')
       const source = probeContent.find((part) => part.type === 'image_url')?.image_url?.url
       const payload = source?.split(',')[1]
@@ -26,6 +27,10 @@ export async function handleOperatorProbe(request:ProbeRequest,res:ServerRespons
           glyph += pixels.data[4*((18+12*y)*pixels.width+18+(digit*4+x)*12)]! < 100 ? '1':'0'
         }
         answer+=glyphs.indexOf(glyph)
+      }
+      if (combined) {
+        res.end(JSON.stringify({choices:[{message:{role:'assistant',tool_calls:[{id:'probe',type:'function',function:{name:'report_probe',arguments:JSON.stringify({code:answer})}}]},finish_reason:'tool_calls'}]}))
+        return true
       }
       res.end(JSON.stringify({choices:[{message:{role:'assistant',content:answer},finish_reason:'stop'}]})); return true
     }

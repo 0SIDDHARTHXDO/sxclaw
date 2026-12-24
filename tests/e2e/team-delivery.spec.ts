@@ -32,9 +32,11 @@ test('a text-only operator delegates real media and writing workers in Computer 
   let numericTurns = 0
   const learnedChecks:boolean[] = []
   let receivedHealth = false
+  const strategies = new Set<string>()
   let corrected = false
   let workers = 0,
     visionFrames = 0,
+    startupChecks = 0,
     calls = 0,
     receipt = ''
   const api = createServer(async (req, res) => {
@@ -60,6 +62,8 @@ test('a text-only operator delegates real media and writing workers in Computer 
         })
       )
     if (r.tools?.some((t: { function: { name: string } }) => t.function.name === 'report_probe')) {
+      startupChecks++
+      if (Array.isArray(content)) visionFrames++
       res.writeHead(400)
       res.end('{"error":"native tools unavailable"}')
       return
@@ -94,6 +98,8 @@ test('a text-only operator delegates real media and writing workers in Computer 
       return
     }
     if (typeof system === 'string' && system.includes('Return one JSON object')) {
+      if (system.includes('Take the shortest safe route')) strategies.add('fast')
+      if (system.includes('Consider dependencies and failure cases')) strategies.add('ultra')
       if (raw.includes('Run a PC health check. Explain any issues')) {
         const observed = raw.includes('cpuBusyPercent')
         if (observed) receivedHealth = true
@@ -186,6 +192,7 @@ test('a text-only operator delegates real media and writing workers in Computer 
     await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
     await page.getByRole('option').filter({hasText:'fixture-text'}).first().click()
     await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-text')
+    await panel.getByText('More settings', { exact: true }).click()
     await panel.getByText('Limits & instructions', { exact: true }).click()
     await pickDropdown(panel.getByLabel('Approvals'), '1')
     const draft = page.locator('.op-composer textarea')
@@ -205,6 +212,9 @@ test('a text-only operator delegates real media and writing workers in Computer 
     const confirm = page.locator('.approval-actions .primary-button')
     await expect(page.locator('.approval-preview')).toContainText('Two additional requests')
     expect(advisers.size).toBe(0)
+    // Count only Computer Use traffic, independently of provider setup.
+    startupChecks = 0
+    visionFrames = 0
     await confirm.click()
     await expect(panel.locator('.op-brief')).toHaveCount(2)
     await expect(panel.locator('.op-brief').first()).toContainText('Create the poster first.')
@@ -250,8 +260,10 @@ test('a text-only operator delegates real media and writing workers in Computer 
     await page.getByText('Task report', { exact: true }).click()
     await expect(page.locator('.op-log pre')).toContainText('Planner · Create the poster first.')
     expect(workers).toBe(2)
+    expect([...strategies]).toEqual(['fast'])
     expect(calls).toBe(2)
-    expect(visionFrames).toBe(1)
+    // Background jobs need only the tool transport, including the initial check.
+    expect(visionFrames).toBe(0)
     expect(receipt).toContain('80×40')
     const deliveries = join(root, 'SXCLAW', 'Deliveries'),
       dir = join(deliveries, (await readdir(deliveries))[0]!)
@@ -263,6 +275,7 @@ test('a text-only operator delegates real media and writing workers in Computer 
     const workspace = page.locator('.operator-space')
     await workspace.getByRole('button',{name:'New task',exact:true}).click()
     await workspace.getByRole('button',{name:'Agent team'}).click()
+    await workspace.getByRole('button',{name:'More tasks'}).click()
     await workspace.getByRole('button',{name:'Analyse data'}).click()
     await draft.fill((await draft.inputValue())+'6, -1, 7, 6')
     await draft.press('Enter')
@@ -279,6 +292,7 @@ test('a text-only operator delegates real media and writing workers in Computer 
     for (const learning of [true,false]) {
       await workspace.getByRole('button',{name:'New task',exact:true}).click()
       await workspace.getByRole('button',{name:'Analyse data'}).click()
+      await panel.getByText('More settings', {exact:true}).click()
       await panel.getByRole('checkbox',{name:/Learn from verified tasks/}).setChecked(learning)
       await draft.fill((await draft.inputValue())+'6, -1, 7, 6')
       await draft.press('Enter')
@@ -289,12 +303,16 @@ test('a text-only operator delegates real media and writing workers in Computer 
       else await expect(workspace.locator('.op-info')).toHaveCount(0)
     }
     await workspace.getByRole('button',{name:'New task',exact:true}).click()
+    await panel.getByRole('button',{name:'Ultra',exact:true}).click()
     await workspace.getByRole('button',{name:'Check my PC'}).click()
     await draft.press('Enter')
     await expect(page.locator('.approval-preview')).toContainText('Isolated background workers')
     await confirm.click()
     await expect(status).toContainText('Health sample received',{timeout:70000})
     expect(receivedHealth).toBe(true)
+    expect([...strategies]).toEqual(['fast', 'ultra'])
+    expect(visionFrames).toBe(0)
+    expect(startupChecks).toBe(1)
     await page.screenshot({animations:'disabled',path:test.info().outputPath('health.png')})
   } finally {
     await closeApp(running)

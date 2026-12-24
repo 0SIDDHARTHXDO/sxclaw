@@ -120,6 +120,8 @@ export interface OperatorLoopInput {
   readonly audit: AuditChain
   readonly maxSteps: number
   readonly maxDurationMs: number
+  readonly effort?: 'fast' | 'ultra'
+  readonly untilStopped?: boolean
   readonly autonomyLevel: AutonomyLevel
   /** 'all' lets the agent launch any app; 'ask' confirms every launch. Default 'all'. */
   readonly appAccessMode?: 'all' | 'ask'
@@ -429,6 +431,7 @@ export class OperatorLoop {
   }
 
   async run(input: OperatorLoopInput): Promise<OperatorLoopResult> {
+    if (input.untilStopped && !input.backgroundOnly) return this.#runBounded(input)
     const deadline = AbortSignal.timeout(Math.max(1, Math.min(MAX_DESKTOP_SESSION_MS, input.maxDurationMs)))
     const combined = { ...input, signal: AbortSignal.any([input.signal, deadline]) }
     const result = await this.#runBounded(combined)
@@ -586,7 +589,7 @@ export class OperatorLoop {
           role: 'system',
           content: operatorSystemPrompt({
             os: 'Windows',
-            sessionMinutes: Math.ceil(input.maxDurationMs / 60_000),
+            ...(input.untilStopped ? {} : { sessionMinutes: Math.ceil(input.maxDurationMs / 60_000) }),
             toolNames: tools.map(tool => tool.name),
             width: observation.frame.width,
             height: observation.frame.height,
@@ -596,6 +599,10 @@ export class OperatorLoop {
             ...(input.allApps ? { allApps:true } : {}),
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
           }) + '\nUse the available tools to perform the requested work. You alone operate the desktop when enabled. Check the target after focus changes. Wait for a visible result, refresh observations and verify each milestone. If a step stalls, try a different supported action or ask a focused question. Do not repeat a possible submission. Never infer permission or success from an assistant suggestion.' + '\n' + backgroundNote + '\n' + restartNote + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
+            (input.effort === 'ultra'
+              ? '\nConsider dependencies and failure cases, then execute the next verified step. Check the final result against every requested condition.'
+              : '\nTake the shortest safe route. Start with the direct tool that fits the request. Skip narration, extra diagnostics and planning calls for simple tasks. Verify the result, then finish immediately.') +
+            (input.untilStopped ? '\nWait for the requested event with a bounded wait. Do not poll the model while waiting or repeat an action without new evidence.' : '') +
             '\n' + (input.practice?.hints(new Set(tools.map(tool => tool.name)), observation.focused?.exe) ?? '') +
             (input.teamWork ? '\nFor compound tasks, use team_work to run independent workers and collect saved results. Use its photo/video/inspect actions for text-driven edits; express all requested edits as action fields. Only request a vision reviewer when the task needs visual judgment. If a requested edit has no matching field, describe the limitation. For content-based cuts first inspect, use the actual timestamps, then plan the render. Read previous jobs with list before resuming. Preferences apply to new plans. Report the job ID and output folder.' : '') +
             (assisted ? '\nUse accessible controls and managed operations. Use focus_is, window_title, window_exists, element_exists or element_enabled for visible state checks, or an empty predicate list for managed results. Ask the user if accessible information is insufficient.' : '')
@@ -641,7 +648,7 @@ export class OperatorLoop {
           emit()
           return { status: 'aborted', summary, error: null, evidenceTiers, graph }
         }
-        if (Date.now() - startedAt > input.maxDurationMs) {
+        if (!input.untilStopped && Date.now() - startedAt > input.maxDurationMs) {
           state = 'failed'
           error = 'E-CU-007 The Computer Use time limit was reached.'
           summary = error
@@ -674,7 +681,7 @@ export class OperatorLoop {
         }
 
         state = 'planning'
-        currentAction = 'Thinking'
+        currentAction = input.effort === 'ultra' ? 'Reviewing the next step' : 'Choosing the next action'
         emit()
         pruneImages(messages)
         if (!breaker.allow()) {
@@ -695,7 +702,12 @@ export class OperatorLoop {
           messages: context,
           tools,
           temperature: 0.2,
-          maxTokens: 1024,
+          // Bound only the model turn. A real task can still wait for a long export,
+          // a user answer or another observable result without spending model calls.
+          timeoutMs: input.effort === 'ultra' ? 180_000 : 60_000,
+          idleTimeoutMs: input.effort === 'ultra' ? 90_000 : 30_000,
+          maxTokens: (input.effort === 'ultra' ? 4096 : 1024) +
+            (input.reasoning?.mode === 'budget' ? input.reasoning.budgetTokens : 0),
           ...(input.contextWindowTokens === undefined ? {} : { contextWindowTokens: input.contextWindowTokens }),
           ...(input.reasoning === undefined ? {} : { reasoning: input.reasoning }),
           ...(input.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: input.reasoningCapabilities }),
@@ -773,7 +785,7 @@ export class OperatorLoop {
           // Retry planning only. Never replay desktop input, partial tool calls,
           // authentication errors or rate limits. Refresh stale targets first.
           if (turn.error.code === 'NETWORK_ERROR' && !retriedEmptyPlan && !turn.text &&
-              turn.toolCalls.length === 0 && Date.now() - startedAt + 2000 < input.maxDurationMs) {
+              turn.toolCalls.length === 0 && (input.untilStopped || Date.now() - startedAt + 2000 < input.maxDurationMs)) {
             retriedEmptyPlan = true
             input.audit.append('planning_reconnect', input.sessionId, { step })
             emit({ state: 'recovering', currentAction: 'Reconnecting to the model' })

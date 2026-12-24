@@ -113,6 +113,8 @@ test('desktop task plays a game, fixes a setting and reports on sampled video an
     await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
     await page.getByRole('option').filter({hasText:'fixture-vision'}).first().click()
     await expect(page.locator('.op-toolbar .ap-select-value')).toContainText('fixture-vision')
+    await panel.getByRole('button', {name:'Selected apps',exact:true}).click()
+    await panel.getByText('More settings',{exact:true}).click()
     await panel.getByRole('checkbox',{name:'Chrome',exact:true}).check()
     await panel.getByText('Limits & instructions', {exact:true}).click()
     await pickDropdown(panel.getByLabel('Approvals'), '1')

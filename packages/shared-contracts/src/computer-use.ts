@@ -113,6 +113,8 @@ export const PC_HEALTH_TASK = 'Run a PC health check. Explain any issues and ski
 export const computerUseTaskSchema = z.object({
   /** Bound to an explicit, in-memory live session. No permissions carry over. */
   liveMode: z.boolean().optional(),
+  effort: z.enum(['fast', 'ultra']).optional(),
+  untilStopped: z.boolean().optional(),
   liveId: z.uuid().optional(),
   followDisplays: z.boolean().optional(),
   // A fresh, interactive grant. Never inferred from saved launch preferences.
@@ -130,6 +132,9 @@ export const computerUseTaskSchema = z.object({
   maxSteps: z.number().int().min(1).max(200).optional()
 }).strict().refine(task => (task.liveMode === true) === (task.liveId !== undefined), {
   message: 'A live task requires its current session identifier.'
+}).refine(task => !task.untilStopped || (!task.backgroundOnly && task.maxDurationMs === undefined &&
+  !/^(?:teach|forget) workflow$/i.test(task.task)), {
+  message: 'An open-ended task requires an interactive operator without a conflicting timer.'
 }).refine(task => !task.followDisplays || !task.backgroundOnly, {
   message: 'Background work cannot capture displays.'
 }).refine(task => !task.allApps || (!task.backgroundOnly && task.allowedApps === undefined &&

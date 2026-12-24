@@ -20,3 +20,11 @@ it.skipIf(process.env.SXCLAW_LIVE_PAGE_QA !== '1')('reads a public HTTPS documen
   const result = await readPublicPage('https://example.com/',new AbortController().signal)
   expect(result).toContain('Example Domain')
 },60000)
+
+it.skipIf(process.env.SXCLAW_SITE_READER_QA !== '1')('reads the production download page in an isolated browser', async () => {
+  const result = await readPublicPage('https://www.sxclawai.com/', new AbortController().signal)
+  const [origin, title, ...body] = result.split('\n')
+  expect(origin).toBe('https://www.sxclawai.com/')
+  expect(title).toMatch(/SXCLAW/i)
+  expect(body.join(' ')).toMatch(/download/i)
+}, 60_000)

@@ -49,6 +49,43 @@ html .op-main .op-mark {
 }
 html .op-main .op-starters {
   gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html .op-main .op-starters .op-more-tasks {
+  color: var(--op-violet);
+  justify-content: center;
+  background: transparent;
+}
+html .op-main .op-starters .op-more-tasks[aria-expanded="true"] {
+  grid-column: 1 / -1;
+}
+html .operator-preferences > :is(.op-selector, .op-extra) {
+  display: block;
+  margin: 0;
+  border-top: 1px solid var(--border);
+}
+html .operator-preferences > :is(.op-selector, .op-extra) > summary {
+  padding: 10px 4px;
+  color: var(--muted);
+  transition: color 140ms;
+}
+html .operator-preferences > :is(.op-selector, .op-extra) > summary:hover {
+  color: var(--text);
+}
+html .operator-preferences .op-extra > :not(summary) {
+  margin-block: 8px;
+}
+html .operator-preferences .op-scope button {
+  min-height: 30px;
+  font-size: 13px;
+  transition: color 140ms, background-color 140ms;
+}
+html .operator-preferences .op-scope button:focus-visible {
+  outline: 2px solid var(--op-violet);
+  outline-offset: 1px;
+}
+@container operator (max-width: 365px) {
+  html .op-main .op-starters { grid-template-columns: minmax(0, 1fr); }
 }
 html .op-main .op-starters button {
   min-height: 38px;

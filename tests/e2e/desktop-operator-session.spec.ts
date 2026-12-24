@@ -187,6 +187,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     const draft = page.locator('.op-composer textarea')
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
     const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByRole('button', {name:'Selected apps',exact:true}).click()
+    await panel.getByText('More settings',{exact:true}).click()
     await panel.getByText('Limits & instructions',{exact:true}).click()
     await pickDropdown(panel.getByLabel('Session time limit'), '90')
     await page.locator('.op-toolbar').getByRole('button', {name:'Model', exact:true}).click()
@@ -248,6 +250,7 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     focusRetries = 0
     exerciseTyping = true
     await draft.fill('Use my browser to send the message to the local test contact, read the response and reply once.')
+    await panel.getByText('More settings', {exact:true}).click()
     await panel.getByText('Limits & instructions', {exact:true}).click()
     await pickDropdown(panel.getByLabel('Approvals'), '1')
     await draft.press('Enter')

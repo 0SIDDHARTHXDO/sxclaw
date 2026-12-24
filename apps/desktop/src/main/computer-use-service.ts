@@ -2,6 +2,7 @@ import { OperatorProgress } from './operator-progress'
 import { demonstrate } from './operator-demonstration'
 import { safeStorage } from 'electron'
 import { prepareTeam } from './operator-team'
+import { operatorReasoning } from './operator-startup'
 import { OperatorOverlay } from './operator-overlay'
 import {teamDesktop} from './team-desktop'
 import { compareExports } from './operator-compare'
@@ -117,7 +118,7 @@ export interface ComputerUseServiceOptions {
    *  `null`/absent to auto-pick the first configured vision-capable provider). */
   readonly createAdapter: (operatorModel?: string | null) => Promise<{
     adapter: ModelAdapter
-    qualify?: (signal:AbortSignal)=>Promise<OperatorCapabilities>
+    qualify?: (signal:AbortSignal, background?:boolean)=>Promise<OperatorCapabilities>
     model: string
     contextWindowTokens?: number
     reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
@@ -148,15 +149,22 @@ export interface ComputerUseServiceOptions {
 
 // Only a complete, single launch command uses the model-free path. Compound tasks go to the operator.
 function requestedDesktopApp(task: string): { exe: string; label: string } | null {
-  const command = task.trim().toLowerCase().replace(/[.! ]+$/u, '').replace(/^(?:please |can you )/u, '').replace(/^mere (?:pc|computer|laptop) (?:me|mein) /u, '')
-  const name = /^(?:open|launch|start) (.+)$/u.exec(command)?.[1] ?? /^(.+?) (?:kholo|open (?:karo|kro|kar do))$/u.exec(command)?.[1]
+  const command = task.trim().toLowerCase().replace(/\s+/gu, ' ').replace(/[.?! ]+$/u, '')
+    .replace(/^(?:can you |could you )?(?:please |pls )?/u, '').replace(/^mere (?:pc|computer|laptop) (?:me|mein|pe|par) /u, '')
+    .replace(/ (?:please|pls)$/u, '')
+  const name = /^(?:open|launch|start) (.+)$/u.exec(command)?.[1] ?? /^(.+?) (?:kholo|khol do|kholdo|open (?:karo|kro|kar do|kr do|krdo|kardo))$/u.exec(command)?.[1]
   if (!name) return null
   const apps: Record<string, [string, string]> = {
     notepad: ['notepad.exe', 'Notepad'], 'windows notepad': ['notepad.exe', 'Notepad'],
     powerpoint: ['powerpnt.exe', 'PowerPoint'], 'microsoft powerpoint': ['powerpnt.exe', 'PowerPoint'],
     wordpad: ['wordpad.exe', 'WordPad'], 'microsoft word': ['winword.exe', 'Microsoft Word'],
     chrome: ['chrome.exe', 'Chrome'], 'google chrome': ['chrome.exe', 'Chrome'],
-    edge: ['msedge.exe', 'Edge'], firefox: ['firefox.exe', 'Firefox'], whatsapp: ['whatsapp.exe', 'WhatsApp']
+    edge: ['msedge.exe', 'Edge'], 'microsoft edge': ['msedge.exe', 'Edge'],
+    firefox: ['firefox.exe', 'Firefox'], whatsapp: ['whatsapp.exe', 'WhatsApp'],
+    word: ['winword.exe', 'Microsoft Word'], excel: ['excel.exe', 'Excel'], 'microsoft excel': ['excel.exe', 'Excel'],
+    paint: ['mspaint.exe', 'Paint'], 'ms paint': ['mspaint.exe', 'Paint'], 'microsoft paint': ['mspaint.exe', 'Paint'],
+    calculator: ['calc.exe', 'Calculator'], calc: ['calc.exe', 'Calculator'],
+    blender: ['blender.exe', 'Blender'], vlc: ['vlc.exe', 'VLC']
   }
   const key = name.replace(/\.exe$/u, '')
   const known = Object.hasOwn(apps, key) ? apps[key] : undefined
@@ -173,6 +181,8 @@ function displaySignature(follow: boolean): string {
 interface Session {
   readonly followDisplays: boolean
   readonly agentTeam: boolean
+  readonly effort: 'fast' | 'ultra'
+  readonly untilStopped: boolean
   assistants?: NonNullable<ComputerUseSnapshot['assistants']>
   readonly keepProgress: boolean
   goal?: { completed: number, total: number }
@@ -226,7 +236,7 @@ export class ComputerUseService {
   readonly #sessionsRoot: string
   readonly #createAdapter: (operatorModel?: string | null) => Promise<{
     adapter: ModelAdapter
-    qualify?: (signal:AbortSignal)=>Promise<OperatorCapabilities>
+    qualify?: (signal:AbortSignal, background?:boolean)=>Promise<OperatorCapabilities>
     model: string
     contextWindowTokens?: number
     reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
@@ -377,7 +387,7 @@ export class ComputerUseService {
       currentAction: session?.currentAction ?? null,
       summary: session?.summary ?? null,
       error: session?.error ?? null,
-      deadlineAt: session ? session.startedAt + session.maxDurationMs : null,
+      deadlineAt: session && !session.untilStopped ? session.startedAt + session.maxDurationMs : null,
       lastVerifiedAction: session?.lastVerifiedAction ?? null,
       startedAt: session?.startedAt ?? null,
       elapsedMs: session === null ? 0 : Date.now() - session.startedAt,
@@ -509,6 +519,11 @@ export class ComputerUseService {
       return { ok:false as const, error:{code:'E-CU-LIVE', message:'Account or workspace changed. Start a new session.'} }
     }
     const allApps = parsed.data.allApps === true
+    const untilStopped = parsed.data.untilStopped === true
+    if (untilStopped && (options.alreadyApproved || options.maxDurationMs !== undefined)) {
+      return { ok:false as const, error:{ code:'E-CU-INVALID', message:'A session without a timer requires interactive approval.' } }
+    }
+    const effort = parsed.data.effort ?? 'fast'
     const followDisplays = parsed.data.followDisplays === true
     if (followDisplays && options.alreadyApproved) {
       return { ok:false as const, error:{code:'E-CU-APP-SCOPE',message:'Following the active display needs a fresh approval.'} }
@@ -583,7 +598,7 @@ export class ComputerUseService {
           ...(live ? ['Live task ' + (live.tasks + 1) + ' · Approve this task only. SXCLAW will wait for another request without controlling your desktop.'] : []),
           ...(allApps ? ['All apps · expires when this task ends. Elevated windows, password managers and terminals are excluded.'] : []),
           ...(followDisplays ? ['Follow the active app across monitors. Visible content on each active display may be shared with the model.'] : []),
-          `Session limit: ${Math.ceil(maxDurationMs / 60_000)} minutes · ${maxSteps} steps`,
+          `Session limit: ${untilStopped ? 'No timer' : Math.ceil(maxDurationMs / 60_000) + ' minutes'} · ${maxSteps} steps`,
           ...(agentTeam ? ['Two additional requests send this task to ' + operatorModel + ' for planning and review. Only the operator can use tools.'] : []),
           ...(localComparison ? ['Choose the original first. Match exact IDs using its first column.', 'UTF-8 CSV or TSV · up to 4 MB and 25,000 rows per file. Matching column names required.', 'No screen access or automatic overwrites.'] : localHealth ? ['Local PC health check · No model or screen access'] : parsed.data.backgroundOnly ? ['Isolated background workers'] : directLaunch && requested
             ? [`Windows will launch ${requested.label} locally.`]
@@ -623,7 +638,7 @@ export class ComputerUseService {
       agentTeam,
       keepProgress: parsed.data.keepProgress === true,
       backgroundOnly: parsed.data.backgroundOnly === true,
-      actions: [], maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
+      actions: [], effort, untilStopped, maxDurationMs, maxSteps, completion, complete, resumeWaiters: new Set(),
       allApps, launchMode, learnWorkflow, localHealth, localComparison,
       operatorModel, autonomyLevel, allowedApps: parsed.data.allowedApps ?? [], scopedApps: parsed.data.allowedApps !== undefined,
       id: sessionId,
@@ -1147,7 +1162,11 @@ export class ComputerUseService {
         for (let attempt = 0; attempt < 20; attempt++) {
           signal.throwIfAborted()
           const windows = await this.#host.listWindows()
-          if (windows.some(w => w.visible && !w.cloaked && !isUacWindow(w) && w.exe.split(/[\\/]/u).at(-1)?.toLowerCase() === requested.exe)) {
+          if (windows.some(w => {
+            const exe = w.exe.split(/[\\/]/u).at(-1)?.toLowerCase()
+            return w.visible && !w.cloaked && !isUacWindow(w) &&
+              (exe === requested.exe || (requested.exe === 'calc.exe' && exe === 'calculatorapp.exe'))
+          })) {
             signal.throwIfAborted()
             session.evidence = 'Visible ' + requested.label + ' window'
             session.state = 'completed'
@@ -1173,9 +1192,9 @@ export class ComputerUseService {
       }
       let measured: OperatorCapabilities | undefined
       if (selected.qualify) {
-        session.currentAction = 'Checking model capabilities'
+        session.currentAction = 'Connecting to the model'
         this.#emit()
-        measured = await selected.qualify(AbortSignal.any([session.controller.signal, AbortSignal.timeout(120_000)]))
+        measured = await selected.qualify(session.controller.signal, session.backgroundOnly)
       }
       let capabilities = selected.advertisedCapabilities
       if (!measured && !new CapabilityProbeCache().infer(selected.model, capabilities).vision) {
@@ -1228,7 +1247,7 @@ export class ComputerUseService {
         session.actions.push('Resumed after ' + resume.completed + ' verified goals')
       }
       let completed = resume?.completed ?? 0
-      const remaining = () => Math.max(0, session.startedAt + session.maxDurationMs - Date.now())
+      const remaining = () => session.untilStopped ? MAX_DESKTOP_SESSION_MS : Math.max(0, session.startedAt + session.maxDurationMs - Date.now())
       let teamNotes: string[] = []
       if (session.agentTeam && remaining() > 3000) {
         session.currentAction = 'Planning and reviewing the task'
@@ -1263,7 +1282,9 @@ export class ComputerUseService {
         adapter: selected.adapter,
         model: selected.model,
         ...(selected.contextWindowTokens === undefined ? {} : { contextWindowTokens: selected.contextWindowTokens }),
-        ...(selected.reasoning === undefined ? {} : { reasoning: selected.reasoning }),
+        effort: session.effort,
+        untilStopped: session.untilStopped,
+        reasoning: selected.reasoning ?? operatorReasoning(selected.reasoningCapabilities, session.effort),
         ...(selected.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: selected.reasoningCapabilities }),
         ...(capabilities === undefined ? {} : { advertisedCapabilities: capabilities }),
         host: this.#composite,

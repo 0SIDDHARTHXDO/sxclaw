@@ -1,0 +1,9 @@
+SXCLAW 0.1.66 for Windows
+
+- This Windows installer is unsigned. Check the download and its source before installing.
+- Computer Use remembers All apps or Selected apps between tasks. You still approve each task before control starts. Press F4 to stop.
+- Fast is the default for single and multiple tasks. Choose Ultra for more detailed checks. SXCLAW uses supported reasoning settings for your model.
+- Recently verified models can skip startup checks. New models get a short combined check. Screen and coordinate controls require verified support.
+- Open common Windows apps directly with a single English or Hinglish command. SXCLAW checks for a visible window.
+- Choose No timer for interactive tasks or set a time limit in More settings. Action limits and safeguards against stalled model calls remain active.
+- A simpler workspace keeps extra templates, model details and advanced controls out of the way until needed.

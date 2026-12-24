@@ -1,7 +1,7 @@
 import { withAndroidPackages } from './android-apk-set'
 import { SshLanguages } from './ssh-language'
 import { sshFiles } from './ssh-files'
-import { probeJsonActions, type OperatorCapabilities } from '@openassist/computer-use'
+import { OperatorStartup } from './operator-startup'
 import { makeVisionChallenge } from './vision-challenge'
 import { projectHierarchyResultSchema, nativeReadinessRequestSchema, nativeReadinessResultSchema, cppIntelligenceInputSchema, cppIntelligenceResultSchema } from '@openassist/shared-contracts'
 import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@openassist/shared-contracts'
@@ -10076,7 +10076,7 @@ if (!hasSingleInstanceLock) {
     // with no background state, so there is nothing to push at the renderer.
     const phase11 = new Phase11Service()
     const desktopSearchTool = createDefaultToolRegistry().get('web_search')
-    const operatorChecks = new Map<string, {until:number; result:OperatorCapabilities}>()
+    const operatorChecks = new OperatorStartup()
     const computerUse = new ComputerUseService({
       getAccountId: () => auth.currentUserId(),
       getWorkspaceRoot: () => {
@@ -10178,30 +10178,15 @@ if (!hasSingleInstanceLock) {
         const adapter = await createModelAdapter(provider, secretStore, database)
         const chosen = model
         const key = JSON.stringify([provider.id,provider.kind,provider.baseUrl,provider.keyRef,chosen])
+        const { reasoningCapabilities } = providerModelSettings(database, provider, chosen)
+        const verification = provider.verification
         return {
           adapter,
-          qualify: async signal => {
-            const cached = operatorChecks.get(key)
-            if (cached && Date.now() < cached.until) return cached.result
-            const check = async ():Promise<OperatorCapabilities> => {
-              const report = await verifyModelGeneration(adapter, chosen, signal, () => performance.now(), makeVisionChallenge())
-              signal.throwIfAborted()
-              const native = report.capabilities.includes('tools')
-              if (!native && !await probeJsonActions(adapter,chosen,signal)) throw new Error('This model could not produce a desktop action. Select a model supporting tool calls or structured JSON.')
-              return {vision:report.capabilities.includes('vision'),actions:native?'native':'json'}
-            }
-            let result:OperatorCapabilities
-            try { result = await check() } catch (error) {
-              signal.throwIfAborted()
-              const failure = error as {code?:string;status?:number}
-              if (!['NETWORK_ERROR','RATE_LIMITED'].includes(failure.code ?? '') && !(failure.status && failure.status >= 500)) throw error
-              await import('node:timers/promises').then(timers=>timers.setTimeout(1250,undefined,{signal}))
-              result = await check()
-            }
-            if (operatorChecks.size >= 128) operatorChecks.clear()
-            operatorChecks.set(key,{result,until:Date.now()+(result.actions === 'native' && result.vision ? 4*3600000 : 600000)})
-            return result
-          },
+          ...(reasoningCapabilities ? { reasoningCapabilities } : {}),
+          qualify: (signal, background = false) => operatorChecks.resolve({
+            key, adapter, model: chosen, signal, background, verification, challenge: makeVisionChallenge,
+            ...(reasoningCapabilities ? { capabilities: reasoningCapabilities } : {})
+          }),
           model,
           // Entitlement is decided from the provider the user configured: a
           // provider with a stored credential (or a self-hosted base URL) is
