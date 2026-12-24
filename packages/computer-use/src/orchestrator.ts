@@ -1019,6 +1019,7 @@ export class OperatorLoop {
         let dispatched = false
         const result: ActionResult = targetChanged ? fail(parsed, observation, 'Active window changed while planning. No input was sent. Recheck the target.')
           : await this.#execute({
+              reviewedWindow,
               duplicateReview: outcomes.review(key, parsed.name),
               onDispatch: () => { dispatched = true },
               plannedFrame,
@@ -1042,6 +1043,15 @@ export class OperatorLoop {
         if (dispatched) outcomes.record(key, result)
         if (parsed.name === 'focus_window') {
           reviewedWindow = result.ok ? result.observation.focused : null
+        } else if (reviewedWindow && result.ok && dispatched && (parsed.name === 'type' || parsed.name === 'element_click')) {
+          // Keep a verified input attached to its reviewed window for the next
+          // read. A title change must match the expected result on THIS window.
+          const after = result.observation.focused
+          const expectedTitle = after && parsed.expectedState.predicates.some(p =>
+            p.kind === 'window_title' && p.target?.trim() && after.title.toLowerCase().includes(p.target.toLowerCase()))
+          reviewedWindow = after && sameWindow(reviewedWindow, focused) && focused?.title === reviewedWindow.title &&
+            sameWindow(reviewedWindow, after) && (after.title === reviewedWindow.title || expectedTitle) &&
+            verifier.taskHasStrongEvidence([result.evidenceTier]) ? after : null
         } else if (mutates || parsed.name === 'need_user' || parsed.name === 'task_complete') {
           reviewedWindow = null
         }
@@ -1328,6 +1338,7 @@ export class OperatorLoop {
   }
 
   async #execute(ctx: {
+    readonly reviewedWindow: WindowInfo | null
     readonly observe: () => Promise<Observation>
     readonly duplicateReview: string | null
     readonly onDispatch: () => void
@@ -1527,7 +1538,7 @@ export class OperatorLoop {
       if (input.signal.aborted || input.isPaused() || ctx.revision !== input.pauseRevision?.())
         return fail(parsed, observation, 'The request changed during review. Inspect the current state before acting.')
       if (routesThroughObserve(parsed.name)) {
-        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources, ctx.progress, ctx.baselines, ctx.mission)
+        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources, ctx.progress, ctx.baselines, ctx.mission, ctx.reviewedWindow)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         ctx.onDispatch()
         usedAccessibility = observed.usedAccessibility
@@ -1804,12 +1815,13 @@ export class OperatorLoop {
     sources: ResearchSources,
     progress: (label: string) => void,
     baselines: Map<string, string>,
-    mission: Mission
+    mission: Mission,
+    reviewedWindow: WindowInfo | null
   ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean; exportReceipt?: ActionResult['exportReceipt']; batchReceipt?: BatchReceipt }> {
     const host = input.host
     const foreground = observation.focused
     if (parsed.name === 'wait') {
-      const result = await waitForDesktop(input, foreground, parsed.arguments, input.sleep ?? delay, progress)
+      const result = await waitForDesktop(input, foreground, parsed.arguments, input.sleep ?? delay, progress, reviewedWindow)
       if (result.control && !result.control.isPassword && !result.control.offscreen && result.control.enabled) {
         found.set(result.control.id, result.control)
         input.onGuide?.(result.control.rect, parsed.name)

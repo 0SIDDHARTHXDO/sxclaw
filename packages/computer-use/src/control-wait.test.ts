@@ -203,6 +203,51 @@ it('discards text captured during a switch to another window',async()=>{
   expect((await wait({until_text:'Done'})).ok).toBe(false)
 })
 
+it('refocuses once during a reply wait and reads only fresh samples from the reviewed window', async () => {
+  const {host, input, front, sleep, progress} = await setup()
+  const second = {...front, hwnd: 7}
+  let restored = false
+  vi.spyOn(host, 'listWindows').mockImplementation(async () =>
+    Date.now() === 0 || restored ? [front, second] : [second, front])
+  const focus = vi.spyOn(host, 'focusWindow').mockImplementation(async () => {
+    restored = true
+    return {ok: true, note: 'restored'}
+  })
+  const read = vi.spyOn(host, 'readText').mockImplementation(async () => {
+    expect(Date.now() === 0 || restored).toBe(true)
+    return 'Reply received'
+  })
+  const result = await waitForDesktop(input, front, {ms:3000, until_any:['Reply received'], stable_ms:400}, sleep, progress, front)
+  expect(result.ok).toBe(true)
+  expect(focus).toHaveBeenCalledExactlyOnceWith(front.title, front)
+  expect(read.mock.calls.length).toBeGreaterThanOrEqual(3)
+  expect(Date.now()).toBeGreaterThanOrEqual(950)
+})
+
+it.each(['unreviewed', 'paused', 'other app', 'wrong target', 'repeated switch'])(
+  'does not take over a reply wait after %s', async mode => {
+    const {host, input, front, sleep, progress} = await setup()
+    const other = {...front, hwnd:7, exe:mode === 'other app' ? 'editor.exe' : front.exe}
+    const focus = vi.spyOn(host, 'focusWindow').mockResolvedValue({ok:false, note:'lost focus'})
+    vi.spyOn(host, 'listWindows').mockResolvedValue([other, front])
+    const read = vi.spyOn(host, 'readText')
+    const target = mode === 'unreviewed' ? null : mode === 'wrong target' ? other : front
+    const result = await waitForDesktop({...input, pauseRevision: () => mode === 'paused' && Date.now() >= 250 ? 1 : 0},
+      front, {ms:2000, until_any:['Reply received']}, sleep, progress, target)
+    expect(result.ok).toBe(false)
+    expect(focus).toHaveBeenCalledTimes(mode === 'repeated switch' ? 1 : 0)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+it('invalidates a control found across a foreground change', async () => {
+  const {host, front, wait} = await setup()
+  vi.spyOn(host, 'listWindows').mockResolvedValueOnce([front]).mockResolvedValue([{...front,hwnd:7}])
+  vi.spyOn(host, 'findElements').mockResolvedValue([field])
+  const result = await wait({until_control: field.name})
+  expect(result.ok).toBe(false)
+  expect(result.control).toBeUndefined()
+})
+
 it.each(['native', 'json', 'interrupted', 'switched', 'secure'] as const)(
   'inspects labels only in a stable, allowed window (%s)', async mode => {
     const {input, host, front, sleep} = await setup()

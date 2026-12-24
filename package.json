@@ -1,6 +1,6 @@
 {
   "name": "openassist-desktop",
-  "version": "0.1.68",
+  "version": "0.1.69",
   "private": true,
   "description": "SXCLAW — local-first BYOK desktop AI agent",
   "author": "Siddharth",

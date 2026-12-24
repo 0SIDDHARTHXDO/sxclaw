@@ -1,7 +1,8 @@
 // Editorial summaries of tagged releases and documented development builds.
 // The live release feed is the only authority for downloads and current release notes.
 const entries = [
-  ["68", "Return to the right Chrome window", "Computer Use checks the original Chrome window before reading after a focus change. It verifies the target after approval and never replays a click or a send to recover focus. This unsigned Windows release also includes the file checks and task settings from the previous two previews."],
+  ["69", "Keep a reply in view", "If another Chrome window comes forward while you wait for a reply, Computer Use checks the original window and can restore it once. It checks the recipient control again before continuing. This unsigned Windows release includes the previous three previews."],
+  ["68", "Return to the right Chrome window", "Computer Use checks the original Chrome window before reading after a focus change. It verifies the target after approval and never replays a click or a send to recover focus."],
   ["67", "Check files in batches", "Review up to 12 CSV, TSV or log files per batch. Computer Use can carry verified totals into the next step and show where a long task stopped."],
   ["66", "Keep your app selection", "Computer Use remembers All apps or Selected apps between tasks. Choose Fast or Ultra for single tasks and longer sessions. Each task still starts with your approval."],
   ["65", "Computer Use, project setup and editor updates", "Computer Use has its own workspace, voice controls and task settings. Review tool downloads, open supported VSIX panels and check which C++ or .NET changes need a rebuild. Meet Siddharth in About, in English and Hindi."],
@@ -75,7 +76,7 @@ const entries = [
 ];
 
 // Only mark versions with a recorded release tag as releases.
-const releases = new Set(["1-rc.1", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "33", "35", "38", "39", "40", "41", "65", "68"]);
+const releases = new Set(["1-rc.1", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "33", "35", "38", "39", "40", "41", "65", "69"]);
 
 export const journal = entries.map(([id, title, description]) => ({
   version: "0.1." + id,

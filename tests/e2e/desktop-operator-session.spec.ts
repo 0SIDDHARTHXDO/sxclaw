@@ -27,6 +27,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
   const focusProbe = process.env.SXCLAW_QA_FOCUS_SWITCH === '1' ? new PowerShellDesktopHost() : undefined
   let restored = false
   let diverted = false
+  let interruptedWait = false
+  const otherTitle = 'SXCLAW second test window ' + process.pid
   let controlStatus = 'No response to discovery'
   let sawAnswer = false
   let exerciseTyping = false
@@ -43,6 +45,14 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     if (req.url === '/reply') {
       await waitStarted
       if (res.destroyed) return
+      if (focusProbe && decoy) {
+        await new Promise(resolve => setTimeout(resolve, 650))
+        const second = (await focusProbe.listWindows()).find(win => win.title.includes(otherTitle))
+        if (second) {
+          await focusProbe.focusWindow(otherTitle, second).catch(() => null)
+          interruptedWait = (await focusProbe.listWindows())[0]?.hwnd === second.hwnd
+        }
+      }
       await new Promise(resolve => setTimeout(resolve, 1800))
       replyDeliveredAt = Date.now()
       res.end(receivedReply)
@@ -88,6 +98,15 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     sawFrame ||= body.includes('data:image/png;base64,')
     sawAnswer ||= body.includes('Use the local test browser')
     const previousTool = request.messages.filter((entry: {role:string}) => entry.role === 'tool').at(-1)
+    if (exerciseTyping && focusProbe) {
+      const front = (await focusProbe.listWindows())[0]
+      const messageCount = await browserPage.locator('li').count()
+      const source = String(previousTool?.content ?? '')
+      const checks = ['changed', 'denied', 'unavailable', 'interrupted', 'stale', 'not visible', 'failed', 'verified', 'not found', 'no match', 'until_any', 'element_id', 'blocked', 'time limit', 'window title']
+      const foreground = front?.title.includes(await browserPage.title()) ? 'target' : front?.title.includes(otherTitle) ? 'decoy'
+        : front?.exe.toLowerCase() === 'chrome.exe' ? 'external Chrome' : front?.exe.toLowerCase() === 'sxclaw.exe' ? 'client' : 'other app'
+      console.log('Local fixture after', turns, foreground, 'input', await browserPage.evaluate(() => document.activeElement?.tagName === 'INPUT'), 'messages', messageCount, checks.filter(key => source.toLowerCase().includes(key)).join('/'))
+    }
     const focusFailed = turns === 2 && /not visible in the current primary|Windows kept another window|requested window is still minimized/iu.test(String(previousTool?.content))
     if (focusFailed && focusRetries < 2) focusRetries++
     else turns++
@@ -101,6 +120,12 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     if (turns === 1) {
       name = 'need_user'
       args = { question: 'Which test browser should I focus?\n```choose\nUse the local test browser\nUse another window\n```', reasoning: 'Ask for the target.' }
+    } else if (exerciseTyping && focusProbe && (turns === 3 || turns === 4)) {
+      // Keep the reviewed window for the later reply interruption. The normal
+      // run separately exercises failed focus and premature completion.
+      name = turns === 3 ? 'read_text' : 'wait'
+      const condition = turns === 3 ? {mode:'controls', query:'Demo Contact'} : {ms:5000,until_control:'Send message to Demo Contact'}
+      args = {...condition, reasoning:'Check the recipient before typing.',expected_state:{summary:'Recipient visible',predicates:[]}}
     } else if (turns === 2 || (exerciseTyping && turns === 3)) {
       const target = turns === 2 ? title : 'SXCLAW nonexistent qualification window'
       name = 'focus_window'
@@ -121,7 +146,6 @@ test('desktop operator receives frames, asks a question and focuses a test brows
         // A separate browsing context opens a second native window. Interrupt a
         // read after the previous observation, without targeting a real profile.
         decoy = await browser.newPage()
-        const otherTitle = 'SXCLAW second test window ' + process.pid
         await decoy.setContent('<title>' + otherTitle + '</title><input autofocus>')
         await decoy.bringToFront()
         // Playwright can emulate document focus. Check the native foreground HWND instead.
@@ -315,15 +339,18 @@ test('desktop operator receives frames, asks a question and focuses a test brows
         throw new Error('Unexpected review at local turn ' + turns + ': ' + description.split('\n')[0]?.slice(0, 110))
       }
       return 'Turn ' + turns + ', fixture messages ' + await browserPage.locator('li').count() + ', ' + state.slice(0,40)
-    }, {timeout: 55000, intervals: [500,1000]}).toBe('finished')
-    expect(await status.innerText()).toContain(finalText)
+    }, {timeout: 90000, intervals: [500,1000]}).toBe('finished')
+    expect(await status.innerText(), 'Local turn ' + turns + ', fixture messages ' + await browserPage.locator('li').count()).toContain(finalText)
     expect(sawReply).toBe(true)
     expect(waitStartedAt).toBeGreaterThan(0)
     expect(replyDeliveredAt - waitStartedAt).toBeGreaterThanOrEqual(1500)
     await expect(browserPage.locator('li')).toHaveText([typedText, receivedReply, followUp])
     expect(turns).toBe(12)
-    if (decoy) await expect(decoy.locator('input')).toHaveValue('')
-    console.log('Local Chrome workflow verified', { diverted, restored, replyDelayMs: replyDeliveredAt - waitStartedAt, messages: 3, turns })
+    if (decoy) {
+      expect(interruptedWait, 'Other Chrome window was in front during the wait').toBe(true)
+      await expect(decoy.locator('input')).toHaveValue('')
+    }
+    console.log('Local Chrome workflow verified', { diverted, restored, interruptedWait, replyDelayMs: replyDeliveredAt - waitStartedAt, messages: 3, turns })
     await writeFile(join(workspace, 'sample.py'), 'print("hello")\n')
     await enterCode(page)
     await openFolder(page, workspace)

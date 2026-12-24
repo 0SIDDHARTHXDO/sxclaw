@@ -45,7 +45,7 @@ export async function ensureReviewFocus(input: Context, target: WindowInfo, revi
 
 export async function waitForDesktop(input: Context, foreground: WindowInfo | null,
   args: Readonly<Record<string, unknown>>, sleep: (ms: number, signal?: AbortSignal) => Promise<void>,
-  progress: (label: string) => void): Promise<WaitResult> {
+  progress: (label: string) => void, reviewedWindow?: WindowInfo | null): Promise<WaitResult> {
   const fail = (note: string): WaitResult => ({ ok: false, note, usedAccessibility: false })
   const { host, signal } = input
   const start = Date.now()
@@ -77,6 +77,10 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     ? Math.min(5000, Math.max(150, Math.round(args.stable_ms))) : 300
   let initial: string | undefined
   let revision = input.pauseRevision?.()
+  // A wait can outlive its initial focus check. Only recover a previously
+  // reviewed window, once, and discard the old stability sample on a switch.
+  let recoverable = sameWindow(reviewedWindow, foreground) && reviewedWindow?.title === foreground?.title
+  let obscuredBy: WindowInfo | undefined
   let candidate = ''
   let since = start
   let seen = false
@@ -99,10 +103,12 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     signal.throwIfAborted()
     if (input.guidanceWaiting?.()) return fail('The user supplied a correction. Read it before continuing.')
     if (revision !== input.pauseRevision?.()) {
+      recoverable = false
       revision = input.pauseRevision?.()
       candidate = ''
     }
     if (input.isPaused()) {
+      recoverable = false
       candidate = ''
       report('Paused')
       if (input.waitUntilResumed) await input.waitUntilResumed(signal)
@@ -126,7 +132,16 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     if (!active || !sameWindow(active, foreground)) {
       candidate = ''
       report('Waiting for focus')
+      if (recoverable && active && sameWindow(active, obscuredBy) && active.title === obscuredBy?.title &&
+          active.exe.toLowerCase() === foreground.exe.toLowerCase() && Date.now() < instant) {
+        recoverable = false
+        const recovery = await ensureReviewFocus(input, foreground, revision)
+        if (recovery !== 'changed') continue
+      }
+      obscuredBy = active
     } else {
+      obscuredBy = undefined
+      if (active.title !== foreground.title) recoverable = false
       if (active.elevated || input.acl.applyToWindow(active).tier === 'blocked' || await host.isWorkstationLocked())
         return fail('The watched window is no longer accessible. Check its permissions.')
       check()
@@ -165,8 +180,15 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
         } else {
           report('Watching control')
           const elements = await host.findElements(needle, active.hwnd)
+          const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
           check()
-          if (input.isPaused() || revision !== input.pauseRevision?.() || Date.now() >= instant) continue
+          if (!latest || !sameWindow(active, latest) || latest.title !== active.title ||
+              latest.elevated || input.acl.applyToWindow(latest).tier === 'blocked' ||
+              input.isPaused() || revision !== input.pauseRevision?.() || Date.now() >= instant) {
+            candidate = ''
+            await sleep(100, signal)
+            continue
+          }
           const matching = elements.filter(e => !e.offscreen && [e.name, e.automationId].some(s => s.trim().toLowerCase() === needle.toLowerCase()))
           // Chromium often exposes the label and its associated field with identical names.
           const exact = mode === 'until_control' ? matching.filter(e => !/(?:^|\.)(Text|StaticText)$/iu.test(e.role)) : matching
