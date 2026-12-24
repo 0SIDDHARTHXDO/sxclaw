@@ -1,0 +1,9 @@
+SXCLAW 0.1.68 for Windows
+
+- This Windows installer is unsigned. Check the download and its source before installing.
+- Chrome focus — Computer Use verifies that the selected window stays active after it is restored. When another Chrome window comes forward during a read, SXCLAW checks the original window before continuing.
+- Reliable input — Computer Use checks the reviewed window identity after approval. Focus recovery never resends a message or repeats a click.
+- Task guidance — Computer Use selects relevant guidance at each goal, including research, forms, builds, office documents, exports and troubleshooting.
+- Local file checks — Review up to 12 CSV or TSV files or log files per batch. Choose your files and share aggregate counts with the selected model.
+- Long tasks — Use verified numbers in later steps and see which steps finished if work stops. Ordered English and Hinglish instructions support quoted text.
+- Faster startup — Computer Use remembers All apps or Selected apps and still asks before each task. Fast is the default. Choose Ultra for more detailed review.

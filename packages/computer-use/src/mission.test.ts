@@ -295,6 +295,20 @@ it('project discovery cannot substitute for running an approved project',()=>{
   expect(mission.missing()).toBeNull()
 })
 
+it('distinguishes a draft from a delivery, and a blind wait from a checked receipt', () => {
+  const mission = new Mission('Send a message to the test contact')
+  checkedAction(mission, 'fill_field', {})
+  expect(mission.missing('Message sent')).toMatch(/Delivery is unverified/)
+  expect(mission.missing('Done')).toMatch(/Delivery is unverified/)
+  checkedAction(mission, 'key', { combo:'ctrl+enter' })
+  checkedAction(mission, 'wait', { ms:500 })
+  expect(mission.missing('Delivered')).toMatch(/Do not send/)
+  checkedAction(mission, 'read_text', {})
+  expect(mission.missing('Sent')).toBeNull()
+  mission.requireFreshProof()
+  expect(mission.missing('Sent')).toMatch(/unverified/)
+})
+
 it('preserves repetitions and verifies a statistics tool call against the original list',()=>{
   const mission=new Mission('Calculate a statistical summary locally for these values: 6, -1, 7, 6')
   checkedAction(mission,'calculate',{operation:'summary',values:[6,-1,7]})

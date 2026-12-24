@@ -33,6 +33,7 @@ export const assistedTools = new Set([
   'team_work',
   'remember_preference',
   'compare_exports',
+  'audit_batch',
   'workspace_batch',
   'need_user',
   'task_complete',

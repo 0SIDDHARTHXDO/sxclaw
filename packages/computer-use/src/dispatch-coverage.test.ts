@@ -29,6 +29,7 @@ import { OPERATOR_TOOLS } from './operator-tools'
  */
 const OBSERVE_DISPATCHED: readonly string[] = [
   'compare_exports',
+  'audit_batch',
   'goal_results',
   'screenshot',
   'list_windows',

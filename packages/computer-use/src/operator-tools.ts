@@ -823,6 +823,11 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
     inputSchema:{type:'object',properties:{note:{type:'string',maxLength:240},reasoning:{type:'string'},expected_state:expectedStateSchema},required:['note','reasoning','expected_state'],additionalProperties:false}
   },
   {
+    name: 'audit_batch',
+    description: 'Audit user-selected local UTF-8 CSV/TSV exports for blank fields, first-column ID collisions and header drift, or log files for severity and error patterns. Only counts are returned. Never supply file names or paths. Stop on cancellation.',
+    inputSchema: {type:'object',properties:{reasoning:{type:'string'},expected_state:expectedStateSchema},required:['reasoning','expected_state'],additionalProperties:false}
+  },
+  {
     name: 'compare_exports',
     description: 'Compare two user-selected UTF-8 CSV or TSV exports by the first original column. Matching column names required. User chooses a new Excel report. Returns counts only. Do not supply paths.',
     inputSchema: {type:'object',properties:{reasoning:{type:'string'},expected_state:expectedStateSchema},required:['reasoning','expected_state'],additionalProperties:false}

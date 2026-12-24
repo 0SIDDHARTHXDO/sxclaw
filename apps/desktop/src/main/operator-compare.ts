@@ -75,9 +75,7 @@ export function parseExport(text: string, separator: string): Table {
   return { headers, rows }
 }
 
-async function readExport(path: string) {
-  const extension = extname(path).toLowerCase()
-  if (extension !== '.csv' && extension !== '.tsv') throw Error('Select a CSV or TSV export.')
+export async function readSelectedText(path: string) {
   const handle = await open(path, 'r')
   try {
     const stat = await handle.stat()
@@ -89,14 +87,22 @@ async function readExport(path: string) {
       if (!bytesRead) break
       end += bytesRead
     }
-    if (end !== stat.size) throw Error('The selected file changed during reading. Retry after saving it.')
+    const after = await handle.stat()
+    if (end !== stat.size || after.mtimeMs !== stat.mtimeMs || after.size !== stat.size)
+      throw Error('The selected file changed during reading. Retry after saving it.')
     return bytes.subarray(0, end)
   } finally {
     await handle.close()
   }
 }
 
-function decode(path: string, bytes: Buffer) {
+async function readExport(path: string) {
+  const extension = extname(path).toLowerCase()
+  if (extension !== '.csv' && extension !== '.tsv') throw Error('Select a CSV or TSV export.')
+  return readSelectedText(path)
+}
+
+export function decodeExport(path: string, bytes: Buffer) {
   let text: string
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -216,7 +222,7 @@ export async function compareExports(p: Ports) {
   p.progress('Reading both exports')
   const [left, right] = await Promise.all([readExport(original), readExport(revised)])
   p.check()
-  const { counts, sheets } = compareTables(decode(original, left), decode(revised, right))
+  const { counts, sheets } = compareTables(decodeExport(original, left), decodeExport(revised, right))
   const summary =
     counts.added +
     ' added, ' +

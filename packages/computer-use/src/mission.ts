@@ -1,6 +1,7 @@
 import { operatorGoals as milestones } from "@openassist/shared-contracts"
 export { milestones }
 import { numericReport } from './calculation'
+import { batchKind } from './batch-intent'
 import { fenceUntrusted } from './injection'
 import type { DiagnosticTopic } from './desktop-diagnostics'
 import type { ActionRequest, ActionResult } from './types'
@@ -19,6 +20,8 @@ const terminal = new Set(['task_complete', 'task_failed', 'need_user'])
 const proof = (result: ActionResult) =>
   result.ok && (result.evidenceTier === 'A' || result.evidenceTier === 'B')
 const form = /\b(?:fill|populate|bhar[o]?|bharo)\b/i
+const dispatchRequest = /^(?:\d+[.)]\s*)?(?:please )?(?:send (?:the |this |my |a |an )?(?:(?:gmail|whatsapp|outlook) )?(?:e-?mail|message|reply)|submit (?:the |this |my |a )?(?:form|application))\b/i
+const dispatchUncertain = /\b(?:not (?:sent|delivered|submitted|confirmed|verified)|never sent|unconfirmed|unverified|unable to confirm|couldn['’]t (?:send|submit|confirm)|didn['’]t (?:send|submit)|nahi bheja|nhi bheja)\b/i
 const compute = /^(?:\d+[.)]\s*)?(?:please )?(?:calculate|compute|sum|average)\b/i
 const exportComparison = /^(?:please )?compare (?:the |my )?(?:two |both )?(?:csv|tsv)(?: or tsv)? (?:exports|files)\b/i
 const media = /\b(?:resize|crop|sharpen|rotate|grayscale|trim)\b/i
@@ -93,6 +96,9 @@ export class Mission {
   private repairAttempted = false
   private changeCompleted = false
   private comparison: ActionResult['exportReceipt']
+  private batch: ActionResult['batchReceipt']
+  private dispatchAttempt = false
+  private dispatchObserved = false
   private stats: Record<string, number> | undefined
   private scalar: number | undefined
   private corrected = false
@@ -156,6 +162,15 @@ export class Mission {
     return this.goals[this.receipts.length] ?? ''
   }
 
+  interrupted(reason: string): string {
+    if (!this.receipts.length || this.receipts.length === this.goals.length) return reason
+    return [
+      this.receipts.length + ' of ' + this.goals.length + ' goals verified.',
+      ...this.summaries,
+      'Stopped at goal ' + (this.receipts.length + 1) + '. ' + reason
+    ].join('\n')
+  }
+
   private get topics(): DiagnosticTopic[] {
     const topics = pcDiagnosticTopics(this.current)
     if (topics.length || !repairRequested(this.current) || !/\b(?:it|them|those|these|issues?|problems?|isko|usko)\b/i.test(this.current))
@@ -193,6 +208,8 @@ export class Mission {
 
   requireFreshProof(): void {
     this.corrected = true
+    this.dispatchObserved = false
+    this.batch = undefined
     this.actions.delete('calculate')
     this.comparison = undefined
     this.inputMismatch = false
@@ -203,6 +220,17 @@ export class Mission {
 
   record(action: ActionRequest, result: ActionResult, mutates: boolean): void {
     if (terminal.has(action.name) || action.name === 'goal_results') return
+    if (dispatchRequest.test(this.current)) {
+      const click = action.name === 'left_click' || action.name === 'element_click'
+      const enter = action.name === 'key' && /^(?:ctrl\+)?enter$/i.test(String(action.arguments.combo))
+      if (click || enter) this.dispatchAttempt = result.ok
+      if (mutates && !navigation.has(action.name)) this.dispatchObserved = false
+      const receipt = action.expectedState.predicates.some(p =>
+        p.kind === 'element_exists' || p.kind === 'window_title' || p.kind === 'file_exists')
+      const watched = action.name === 'wait' && (action.arguments.until_control || action.arguments.until_text || action.arguments.until_any)
+      if (this.dispatchAttempt && proof(result) && (receipt || watched || ['read_text','find_element','research_capture'].includes(action.name)))
+        this.dispatchObserved = true
+    }
     const topics = this.topics
     if (mutates && !navigation.has(action.name) && topics.length) {
       this.repairAttempted = true
@@ -221,6 +249,8 @@ export class Mission {
       }
     }
     if (action.name === 'compare_exports') this.comparison = proof(result) ? result.exportReceipt : undefined
+    if (action.name === 'audit_batch')
+      this.batch = proof(result) && result.batchReceipt?.kind === batchKind(this.current) ? result.batchReceipt : undefined
     if (mutates || (!result.ok && (action.name === 'wait' || action.expectedState.predicates.length > 0))) {
       this.verified = ''
       if (mutates) this.attemptedMutation = true
@@ -272,6 +302,10 @@ export class Mission {
 
   missing(summary = ''): string | null {
     const has = (...names: string[]) => names.some((n) => this.actions.has(n))
+    if (dispatchRequest.test(this.current) && !dispatchUncertain.test(summary) && !this.dispatchObserved)
+      return 'Delivery is unverified. Inspect the original thread or receipt. Do not send or submit again. If the outcome is uncertain, report that explicitly.'
+    if (/^(?:\d+[.)]\s*)?(?:please )?audit\b/i.test(this.current) && batchKind(this.current) && !this.batch)
+      return 'No verified file audit. Use audit_batch with user-selected files if available. Stop if cancelled.'
     if (/^(?:please )?wait\b/i.test(this.current) && !has('wait'))
       return 'The requested wait has not completed. Check the current time and requested condition.'
     if (exportComparison.test(this.current) && !this.comparison && !has('team_work','code_run'))
@@ -339,11 +373,12 @@ export class Mission {
     const goal = this.current
     this.receipts.push(playback ? 'player (B)' : this.verified)
     const comparison = exportComparison.test(goal) ? this.comparison : undefined
-    const numbers = comparison?.counts ?? (compute.test(goal)
+    const numbers = this.batch?.counts ?? comparison?.counts ?? (compute.test(goal)
       ? this.stats ?? (this.scalar === undefined ? undefined : { result: this.scalar })
       : undefined)
-    this.outputs.set(this.receipts.length, { summary: comparison?.summary ?? summary, ...(numbers ? { numbers } : {}) })
-    if (comparison) this.summaries.push(comparison.summary)
+    const finalSummary = this.batch?.summary ?? comparison?.summary ?? summary
+    this.outputs.set(this.receipts.length, { summary: finalSummary, ...(numbers ? { numbers } : {}) })
+    if (this.batch || comparison) this.summaries.push(finalSummary)
     else if (this.stats) {
       const metrics = Object.entries(this.stats).map(
         ([name, value]) => name.replaceAll('_', ' ') + ' ' + value
@@ -353,11 +388,14 @@ export class Mission {
     this.stats = undefined
     this.scalar = undefined
     this.comparison = undefined
+    this.batch = undefined
     this.corrected = false
     this.inputMismatch = false
     this.checks.clear()
     this.baselines.clear()
     this.repairAttempted = false
+    this.dispatchObserved = false
+    this.dispatchAttempt = false
     this.changeCompleted = false
     this.verified = ''
     this.actions.clear()

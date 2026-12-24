@@ -21,7 +21,10 @@ interface HistoryState {
 // assistant/tool groups. Never move screen content to a privileged role.
 export function planningHistory(messages: ChatMessage[], state: HistoryState) {
   if (messages.length < 10) return messages
-  const budget = Math.min(96000, Math.max(12000, (state.contextWindowTokens ?? 64000) * 1.25))
+  // After a verified handoff we can retrieve finished goals via goal_results.
+  // Avoid resending full screens, stale controls and intermediate outputs indefinitely.
+  const budget = Math.min(state.receipts.length ? 32000 : 96000,
+    Math.max(12000, (state.contextWindowTokens ?? 64000) * 1.25))
   let used = 0,
     first = messages.length
   for (let i = messages.length - 1; i > 0; i--) {

@@ -3,7 +3,7 @@ import type { ModelAdapter } from '@openassist/agent-runtime'
 import { AppAccessControl } from './acl'
 import { AuditChain } from './audit'
 import { FixtureDesktopHost } from './bench-fixture'
-import { waitForDesktop } from './control-wait'
+import { ensureReviewFocus, waitForDesktop } from './control-wait'
 import { CompositeDesktopHost } from './composite-host'
 import { ActuationLease } from './lease'
 import { OperatorLoop } from './orchestrator'
@@ -38,6 +38,36 @@ async function setup() {
   const wait = (args: Record<string, unknown>) => waitForDesktop(input, front, { ms: 3000, ...args }, sleep, progress)
   return { host, input, front, wait, progress, sleep, controller }
 }
+
+it('recovers the pinned browser on a same-title focus switch without replaying input', async () => {
+  const {host, input, front} = await setup()
+  const other = {...front, hwnd: 27, pid: 270}
+  vi.spyOn(host, 'listWindows').mockResolvedValueOnce([other,front]).mockResolvedValue([front,other])
+  const focus = vi.spyOn(host,'focusWindow').mockResolvedValue({ok:true,note:'focused'})
+  expect(await ensureReviewFocus(input, front, undefined)).toBe('restored')
+  expect(focus).toHaveBeenCalledExactlyOnceWith(front.title, front)
+  expect(host.calls.filter(c => ['key','type','element_click'].includes(c.action))).toEqual([])
+})
+
+it.each([{pid:999},{title:'Different tab'},{exe:'other.exe'},{elevated:true},{cloaked:true},{visible:false}])(
+  'does not restore a stale, replaced or hidden window %j', async change => {
+    const {host, input, front} = await setup()
+    vi.spyOn(host,'listWindows').mockResolvedValue([{...front,hwnd:20},{...front,...change}])
+    const focus = vi.spyOn(host,'focusWindow')
+    expect(await ensureReviewFocus(input,front,undefined)).toBe('changed')
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+it('stops on changed review scope, pause or abort without switching windows',async () => {
+  const {host,input,front,controller} = await setup()
+  const focus = vi.spyOn(host,'focusWindow')
+  vi.spyOn(host,'listWindows').mockResolvedValue([{...front,hwnd:8},front])
+  expect(await ensureReviewFocus({...input,pauseRevision:()=>3},front,2)).toBe('changed')
+  expect(await ensureReviewFocus({...input,isPaused:()=>true},front,undefined)).toBe('changed')
+  controller.abort()
+  await expect(ensureReviewFocus(input,front,undefined)).rejects.toThrow()
+  expect(focus).not.toHaveBeenCalled()
+})
 
 it('waits through disabled and moving targets, ignoring a duplicate static label and ephemeral host IDs', async () => {
   const { host, wait } = await setup()

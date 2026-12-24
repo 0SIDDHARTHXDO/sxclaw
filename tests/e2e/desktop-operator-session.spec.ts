@@ -23,6 +23,10 @@ test('desktop operator receives frames, asks a question and focuses a test brows
   let sawCollectedSource = false
   let sawRecalledSource = false
   let sawControlMap = false
+  let decoy: import('playwright').Page | undefined
+  const focusProbe = process.env.SXCLAW_QA_FOCUS_SWITCH === '1' ? new PowerShellDesktopHost() : undefined
+  let restored = false
+  let diverted = false
   let controlStatus = 'No response to discovery'
   let sawAnswer = false
   let exerciseTyping = false
@@ -113,12 +117,43 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       name = 'wait'
       args = { ms:12000, until_control:'Send message to Demo Contact', stable_ms:400, reasoning:'Wait for Chrome accessibility after restoring a minimized window.',expected_state:{summary:'Send control is ready', predicates:[]} }
     } else if (!exerciseTyping && turns === 6) {
+      if (focusProbe) {
+        // A separate browsing context opens a second native window. Interrupt a
+        // read after the previous observation, without targeting a real profile.
+        decoy = await browser.newPage()
+        const otherTitle = 'SXCLAW second test window ' + process.pid
+        await decoy.setContent('<title>' + otherTitle + '</title><input autofocus>')
+        await decoy.bringToFront()
+        // Playwright can emulate document focus. Check the native foreground HWND instead.
+        const windows = await focusProbe.listWindows()
+        const other = windows.find(win => win.title.includes(otherTitle))
+        if (other && windows.some(win => win.title.includes(title) && win.hwnd !== other.hwnd)) {
+          if (windows[0]?.hwnd !== other.hwnd) await focusProbe.focusWindow(otherTitle, other)
+          diverted = (await focusProbe.listWindows())[0]?.hwnd === other.hwnd
+        }
+      }
       name = 'read_text'
       args = { mode: 'controls', query: 'Demo Contact', reasoning: 'Discover a visible action by label.', expected_state: { summary: 'Controls listed', predicates: [{kind:'window_title',target:title}] } }
     } else if (!exerciseTyping && turns === 7) {
+      if (focusProbe) restored = (await focusProbe.listWindows())[0]?.title.includes(title) === true
       const labels = String(previousTool?.content)
       controlStatus = 'button=' + labels.includes('Button') + ', match=' + labels.includes('Send message to Demo Contact') + ', enabled=' + labels.includes('enabled') + ', unavailable=' + labels.includes('unavailable') + ', empty=' + labels.includes('No matching visible')
       sawControlMap = labels.includes('Button') && labels.includes('Send message to Demo Contact') && labels.includes('enabled')
+      if (!sawControlMap) {
+        // Keep raw foreground text and control labels out of failure reports.
+        const focused = await browserPage.evaluate(() => document.hasFocus())
+        const outcomes = (request.messages as Array<{role: string, content: unknown}>)
+          .filter(message => message.role === 'tool').slice(-2)
+          .map(message => {
+            const content = String(message.content)
+            if (/focus|changed window|foreground|target changed/i.test(content)) return 'window changed'
+            if (/time limit|timed? out|timeout|expired/i.test(content)) return 'timed out'
+            if (/permission|not allowed|blocked|declined/i.test(content)) return 'not permitted'
+            if (/control labels|use element_id/i.test(content)) return 'controls returned'
+            return 'unclassified'
+          })
+        controlStatus += ', fixture still focused=' + focused + ', last checks=' + outcomes.join(' / ')
+      }
     } else if (exerciseTyping && turns === 4) {
       args = { summary: 'Premature completion', reasoning: 'Tests rejection after a failed action.' }
     } else if (exerciseTyping && turns === 5 && await browserPage.evaluate(() => document.hasFocus() && document.activeElement?.tagName === 'INPUT')) {
@@ -245,6 +280,10 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     expect(colored, 'Fixture blue pixels after focus. ' + observedFocus + ' Collected=' + sawCollectedSource + ' Recalled=' + sawRecalledSource).toBeGreaterThan(50)
     expect(sawCollectedSource && sawRecalledSource).toBe(true)
     expect(sawControlMap,controlStatus).toBe(true)
+    if (focusProbe) {
+      expect(diverted, 'Second Chrome window took focus').toBe(true)
+      expect(restored, 'Original window regained focus').toBe(true)
+    }
     expect(turns).toBe(7)
     turns = 0
     focusRetries = 0
@@ -283,6 +322,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     expect(replyDeliveredAt - waitStartedAt).toBeGreaterThanOrEqual(1500)
     await expect(browserPage.locator('li')).toHaveText([typedText, receivedReply, followUp])
     expect(turns).toBe(12)
+    if (decoy) await expect(decoy.locator('input')).toHaveValue('')
+    console.log('Local Chrome workflow verified', { diverted, restored, replyDelayMs: replyDeliveredAt - waitStartedAt, messages: 3, turns })
     await writeFile(join(workspace, 'sample.py'), 'print("hello")\n')
     await enterCode(page)
     await openFolder(page, workspace)
@@ -296,6 +337,7 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     await choices.getByRole('button', { name: /Other/i }).click()
     await expect(input).toBeFocused()
   } finally {
+    await focusProbe?.dispose()
     await closeApp(running)
     await browser.close()
     server.closeAllConnections()
@@ -341,10 +383,14 @@ test('selects one of two same-title Chrome windows and draws a stroke in its edi
     }, {timeout:5000}).toBe(true)
     await expect(host.drag(start, end, 450, {from:target, to:windows[0]!})).rejects.toThrow(/drag target/)
     await host.drag(start, end, 450, {from:target, to:target})
-    const pixelCounts = await Promise.all(editors.map(browser => browser.contexts()[0]!.pages()[0]!.evaluate(() => {
+    // Sending the last Windows input event can finish before Chrome paints it.
+    // Re-read pixels only. Never repeat a drag, even on a slow test machine.
+    const readPixels = () => Promise.all(editors.map(browser => browser.contexts()[0]!.pages()[0]!.evaluate(() => {
       const canvas = document.querySelector('canvas')!
       return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.filter((v,i) => i % 4 === 3 && v > 0).length
     })))
+    await expect.poll(async () => Math.max(...await readPixels()), {timeout:5000}).toBeGreaterThan(50)
+    const pixelCounts = await readPixels()
     expect(pixelCounts.filter(count => count > 50)).toHaveLength(1)
     expect(pixelCounts).toContain(0)
   } finally {

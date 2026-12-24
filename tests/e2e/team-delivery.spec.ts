@@ -33,6 +33,8 @@ test('a text-only operator delegates real media and writing workers in Computer 
   const learnedChecks:boolean[] = []
   let receivedHealth = false
   const strategies = new Set<string>()
+  const privateMarker = 'SXCLAW_CANARY_PRIVATE_824'
+  let leaked = false, batchCalls = 0, verifiedTotal = false
   let corrected = false
   let workers = 0,
     visionFrames = 0,
@@ -52,6 +54,7 @@ test('a text-only operator delegates real media and writing workers in Computer 
     }
     let raw = ''
     for await (const chunk of req) raw += chunk.toString()
+    leaked ||= raw.includes(privateMarker)
     const r = JSON.parse(raw)
     const content = r.messages.at(-1)?.content,
       system = r.messages[0]?.content
@@ -98,6 +101,20 @@ test('a text-only operator delegates real media and writing workers in Computer 
       return
     }
     if (typeof system === 'string' && system.includes('Return one JSON object')) {
+      if (raw.includes('Audit CSV files then audit logs')) {
+        if (batchCalls === 5) verifiedTotal = raw.replaceAll('\\', '').includes('"result":13')
+        const check = { reasoning:'Check the selected data',expected_state:{summary:'Verify counts',predicates:[]} }
+        const next = [
+          {name:'audit_batch',arguments:check},
+          {name:'task_complete',arguments:{summary:'File counts ready'}},
+          {name:'audit_batch',arguments:check},
+          {name:'task_complete',arguments:{summary:'Log counts ready'}},
+          {name:'calculate',arguments:{...check,operation:'sum',from_goals:[1,2],metric:'files'}},
+          {name:'task_complete',arguments:{summary:'13 files in total.'}}
+        ][batchCalls++]
+        text(JSON.stringify(next ?? {name:'task_failed',arguments:{reason:'Extra call'}}))
+        return
+      }
       if (system.includes('Take the shortest safe route')) strategies.add('fast')
       if (system.includes('Consider dependencies and failure cases')) strategies.add('ultra')
       if (raw.includes('Run a PC health check. Explain any issues')) {
@@ -314,6 +331,49 @@ test('a text-only operator delegates real media and writing workers in Computer 
     expect(visionFrames).toBe(0)
     expect(startupChecks).toBe(1)
     await page.screenshot({animations:'disabled',path:test.info().outputPath('health.png')})
+    // Exercise every file slot in the packaged app and prove that contents
+    // and names never enter the provider's request, including the next goal.
+    const paths: string[] = []
+    for (let file = 0; file < 12; file++) {
+      const path = join(root, privateMarker + file + (file % 2 ? '.tsv' : '.csv'))
+      const sep = file % 2 ? '\t' : ','
+      const rows = Array.from({length:25000}, (_, i) => {
+        const id = file === 11 && i === 24999 ? 0 : file * 25000 + i
+        return String(id) + sep + (id === 12345 ? '' : privateMarker)
+      })
+      await writeFile(path, 'id' + sep + 'label\n' + rows.join('\n'))
+      paths.push(path)
+    }
+    const logPath = join(root, privateMarker + '.log')
+    await writeFile(logPath, 'INFO ok\n'.repeat(99998) + 'ERROR timeout ' + privateMarker + '\nWARN access denied\n')
+    paths.push(logPath)
+    await running.app.evaluate(({dialog}, files) => {
+      Object.defineProperty(dialog,'showOpenDialog',{
+        configurable:true,
+        value: async (options:{filters?:{extensions:string[]}[]}) => ({
+          canceled:false, filePaths: options.filters?.[0]?.extensions.includes('csv') ? files.slice(0,12) : files.slice(12)
+        })
+      })
+    }, paths)
+    await workspace.getByRole('button',{name:'New task',exact:true}).click()
+    await draft.fill('Audit CSV files then audit logs then calculate the sum of files')
+    await draft.press('Enter')
+    await confirm.click()
+    for (const name of ['CSV or TSV files','log files']) {
+      await expect(page.locator('.approval-description')).toContainText('Check selected ' + name,{timeout:30000})
+      await confirm.click()
+    }
+    await expect(status).toContainText('300,000 data rows',{timeout:30000})
+    await expect(status).toContainText('1 repeated ID after')
+    await expect(status).toContainText('1 blank cell')
+    await expect(status).toContainText('1 log checked')
+    await expect(status).toContainText('100,000 non-empty lines')
+    await expect(status).toContainText('1 timeout')
+    await expect(status).toContainText('13 files in total.')
+    expect(batchCalls).toBe(6)
+    expect(verifiedTotal).toBe(true)
+    expect(leaked).toBe(false)
+    await page.screenshot({animations:'disabled',path:test.info().outputPath('batch.png')})
   } finally {
     await closeApp(running)
     api.closeAllConnections()

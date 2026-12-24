@@ -344,3 +344,94 @@ it.each(['native', 'json'] as const)(
     expect(comparisons).toBe(1)
   }
 )
+
+it.each(['native','json'] as const)('binds two different file audits to the active goals and carries verified counts into a calculation with %s', async actions => {
+  const check = { reasoning:'Check selected files', expected_state:{summary:'Verified local counts', predicates:[]} }
+  const calls = [
+    ['audit_batch', check], ['task_complete',{summary:'999 files'}],
+    ['audit_batch', check], ['task_complete',{summary:'999 files'}],
+    ['calculate', {...check,operation:'sum',from_goals:[1,2],metric:'files'}], ['task_complete',{summary:'5'}]
+  ] as const
+  const kinds: string[] = []
+  const systems: string[] = []
+  let turn = 0
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat(req) {
+      systems.push(String(req.messages[0]!.content))
+      const [name, args] = calls[turn++]!
+      if (actions === 'json') yield { type:'text_delta', text:JSON.stringify({name,arguments:args}) }
+      else yield { type:'tool_call_delta',index:0,id:'batch'+turn,name,argumentsDelta:JSON.stringify(args) }
+      yield { type:'finish',reason:actions==='json'?'stop':'tool_calls' }
+    }
+  }
+  const result = await run(adapter, actions, 'Audit CSV files then Audit logs then Calculate the sum of files', {
+    backgroundOnly:true,
+    auditBatch:async (kind) => {
+      kinds.push(kind)
+      return {kind,summary:'Verified '+kind,counts:{files:kind==='tables'?2:3}}
+    }
+  })
+  expect(result.status,result.summary).toBe('completed')
+  expect(kinds).toEqual(['tables','logs'])
+  expect(result.summary).toBe('Verified tables\nVerified logs\n5')
+  expect(systems[0]).toContain('Use audit_batch for the requested local file audit')
+  expect(systems[4]).not.toContain('Use audit_batch for the requested local file audit')
+})
+
+it('stops repeated false completion attempts and keeps prior verified work visible', async () => {
+  let turns = 0
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat() {
+      const name = turns++ ? 'task_complete' : 'calculate'
+      const args = name==='calculate' ? sum(8) : {summary:turns===2?'10':'Finished'}
+      yield {type:'tool_call_delta',index:0,id:'goal'+turns,name,argumentsDelta:JSON.stringify(args)}
+      yield {type:'finish',reason:'tool_calls'}
+    }
+  }
+  const result = await run(adapter,'native','Calculate the sum of 8 and 2 then Audit CSV files')
+  expect(result.status).toBe('failed')
+  expect(result.summary).toContain('1 of 2 goals verified.\n10')
+  expect(result.summary).toContain('No verified file audit')
+  expect(turns).toBe(5)
+})
+
+it('stops an interrupted review without reopening the file prompt', async () => {
+  let opened = 0
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat() {
+      yield {type:'tool_call_delta',index:0,id:'audit',name:'audit_batch',argumentsDelta:JSON.stringify({
+        reasoning:'Audit the selected logs',expected_state:{summary:'Check results',predicates:[]}
+      })}
+      yield {type:'finish',reason:'tool_calls'}
+    }
+  }
+  const result = await run(adapter,'native','Audit logs',{
+    backgroundOnly:true,
+    auditBatch:async () => { opened++; throw Error('Review cancelled') }
+  })
+  expect(result.status).toBe('failed')
+  expect(result.summary).toContain('Review cancelled')
+  expect(opened).toBe(1)
+})
+
+it('does not let a later goal or page content initiate file access early', async () => {
+  let opened = 0
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat() {
+      yield {type:'tool_call_delta',index:0,id:'audit',name:'audit_batch',argumentsDelta:JSON.stringify({
+        reasoning:'Audit logs',expected_state:{summary:'Check results',predicates:[]}
+      })}
+      yield {type:'finish',reason:'tool_calls'}
+    }
+  }
+  const result = await run(adapter,'native','Review the project then Audit logs',{
+    backgroundOnly:true,
+    auditBatch:async () => { opened++; throw Error('Wrong scope') }
+  })
+  expect(result.status).toBe('failed')
+  expect(opened).toBe(0)
+})

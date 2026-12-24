@@ -527,14 +527,33 @@ while ($true) {
         $targetHandle = $matchesFound[0]
         $hit = Convert-Window $targetHandle
         if ($null -eq $hit -or $hit.elevated -or ($req.expectedPid -and $hit.pid -ne $req.expectedPid)) { throw 'This window cannot receive desktop input.' }
+        # A restored Chrome window can transiently report foreground before its
+        # compositor and the closing approval dialog have finished switching.
+        $beforeFocus = [CuNative]::GetForegroundWindow()
         if ([CuNative]::IsIconic($targetHandle)) { [void][CuNative]::ShowWindow($targetHandle, 9) }
-        [CuNative]::ActivateReviewedWindow($targetHandle)
-        for ($check = 0; $check -lt 10 -and [CuNative]::GetForegroundWindow() -ne $targetHandle; $check++) {
-          Start-Sleep -Milliseconds 40
+        $stable = 0
+        for ($check = 0; $check -lt 24; $check++) {
+          Assert-NotStopped
+          $currentPid = [uint32]0
+          [void][CuNative]::GetWindowThreadProcessId($targetHandle, [ref]$currentPid)
+          if ($currentPid -ne $hit.pid -or ![CuNative]::IsWindowVisible($targetHandle)) { throw 'The reviewed window closed or was replaced.' }
+          $currentTitle = New-Object System.Text.StringBuilder 512
+          [void][CuNative]::GetWindowText($targetHandle, $currentTitle, $currentTitle.Capacity)
+          if ($currentTitle.ToString() -cne $hit.title) { throw 'The reviewed window title changed. Inspect the target again.' }
+          $activeHandle = [CuNative]::GetForegroundWindow()
+          if ($activeHandle -eq $targetHandle -and ![CuNative]::IsIconic($targetHandle)) {
+            if (++$stable -ge 4) { break }
+          } else {
+            $stable = 0
+            if (($check -eq 0 -or $check -eq 8) -and ($activeHandle -eq $beforeFocus -or $activeHandle -eq [IntPtr]::Zero)) {
+              [CuNative]::ActivateReviewedWindow($targetHandle)
+            }
+          }
+          Start-Sleep -Milliseconds 50
         }
-        if ([CuNative]::GetForegroundWindow() -ne $targetHandle) { throw 'Windows kept another window in focus. Select the requested window and retry.' }
-        if ([CuNative]::IsIconic($targetHandle)) { throw 'The requested window is still minimized. Restore it before continuing.' }
         [void][CuNative]::DwmFlush()
+        if ([CuNative]::IsIconic($targetHandle)) { throw 'The requested window is still minimized. Restore it before continuing.' }
+        if ($stable -lt 4 -or [CuNative]::GetForegroundWindow() -ne $targetHandle) { throw 'Windows kept another window in focus. Select the requested window and retry.' }
         Out-Json $id $true @{ ok = $true; note = $hit.title } $null
       }
       'openApplication' {
@@ -629,8 +648,12 @@ while ($true) {
           }
         }
         if (-not [CuNative]::SetCursorPos([int]$req.fromX, [int]$req.fromY)) { throw 'Windows refused the drag start.' }
+        Start-Sleep -Milliseconds 45
+        Assert-NotStopped
+        Assert-KeyboardTarget $req.fromHwnd
         [CuNative]::Send(@([CuNative]::Mouse(2,0)))
         try {
+          Start-Sleep -Milliseconds 45
           $duration = [Math]::Min(2000, [Math]::Max(100, [int]$req.durationMs))
           $steps = [int][Math]::Ceiling($duration / 25)
           for ($step = 1; $step -le $steps; $step++) {

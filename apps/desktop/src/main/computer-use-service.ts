@@ -6,6 +6,7 @@ import { operatorReasoning } from './operator-startup'
 import { OperatorOverlay } from './operator-overlay'
 import {teamDesktop} from './team-desktop'
 import { compareExports } from './operator-compare'
+import { auditSelectedBatch } from './operator-batch'
 import { runFileJob } from './operator-file-job'
 import { setTimeout as delay } from 'node:timers/promises'
 import { join } from 'node:path'
@@ -1042,6 +1043,7 @@ export class ComputerUseService {
       }
       checkOwner()
       let comparisonDeclined = false
+      let auditInterrupted = false
       const compare = async (stop: AbortSignal) => {
         const revision = this.#pauseRevision
         return compareExports({
@@ -1350,6 +1352,32 @@ export class ComputerUseService {
         }),
         askUser: (question, signal) => this.#askUser(session, question, signal),
         ...(searchWeb ? { searchWeb } : {}),
+        auditBatch: async (kind, stop) => {
+          if (auditInterrupted) throw Error('File review already declined or interrupted. Do not ask again in this run.')
+          const revision = this.#pauseRevision
+          auditInterrupted = true
+          const result = await auditSelectedBatch({
+            kind,
+            check: () => {
+              stop.throwIfAborted()
+              checkOwner()
+              if (this.#pauseRequested || this.#paused || revision !== this.#pauseRevision)
+                throw Error('File review interrupted. Start a new task to select files again.')
+            },
+            approve: async question => await this.#askUser(session, question, stop) === 'continue',
+            pick: async extensions => {
+              const choice = await dialog.showOpenDialog({
+                title: 'SXCLAW · Select files for a local check',
+                filters: [{ name: 'UTF-8 files', extensions }],
+                properties: ['openFile', 'multiSelections']
+              })
+              return choice.canceled ? [] : choice.filePaths
+            },
+            progress: label => { session.currentAction = label; this.#emit() }
+          })
+          auditInterrupted = false
+          return result
+        },
         httpGet: (url, signal) => guardedHttpGet(url, signal),
         downloadFile: (url, signal) => guardedDownload(url, signal),
         ...(session.backgroundOnly ? {compareExports: async (stop: AbortSignal) => {

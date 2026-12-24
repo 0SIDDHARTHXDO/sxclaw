@@ -89,6 +89,7 @@ const BASIC_TOOLS: ReadonlySet<string> = new Set([
   'team_work',
   'remember_preference',
   'compare_exports',
+  'audit_batch',
   'workspace_batch',
   'research_find',
   'calculate',

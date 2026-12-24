@@ -15,6 +15,34 @@ type Context = Pick<OperatorLoopInput, 'host' | 'acl' | 'signal' | 'isPaused' | 
   'assertCaptureScope' | 'lease' | 'sessionId' | 'maxDurationMs'>
 type WaitResult = { ok: boolean; note: string; usedAccessibility: boolean; control?: UiElement }
 
+// Only a previously verified focus action can initiate recovery. The caller
+// limits this to observation tools, never an input, a send or a submission.
+export async function ensureReviewFocus(input: Context, target: WindowInfo, revision: number | undefined) {
+  const permitted = () => {
+    input.signal.throwIfAborted()
+    input.lease.assert(input.sessionId)
+    input.assertCaptureScope?.()
+    return !input.isPaused() && revision === input.pauseRevision?.() && !input.guidanceWaiting?.()
+  }
+  const match = (w: WindowInfo | undefined): boolean =>
+    !!w && sameWindow(w, target) && w.title === target.title && w.visible && !w.cloaked && !w.elevated &&
+    input.acl.applyToWindow(w).tier !== 'blocked'
+  if (!permitted()) return 'changed'
+  const windows = await input.host.listWindows()
+  const front = windows.find(w => w.visible && !w.cloaked)
+  if (!permitted()) return 'changed'
+  if (match(front)) return 'ready'
+  const original = windows.find(w => w.hwnd === target.hwnd)
+  if (!original || !match(original) || !front || front.elevated || front.exe.toLowerCase() !== target.exe.toLowerCase() ||
+      input.acl.applyToWindow(front).tier === 'blocked' ||
+      !target.title.trim() || !input.acl.allows('focus_window', input.acl.applyToWindow(original).tier).ok ||
+      await input.host.isWorkstationLocked() || !permitted()) return 'changed'
+  const restored = await input.host.focusWindow(target.title, target).catch(() => null)
+  if (!restored?.ok || !permitted()) return 'changed'
+  const active = (await input.host.listWindows()).find(w => w.visible && !w.cloaked)
+  return permitted() && match(active) ? 'restored' : 'changed'
+}
+
 export async function waitForDesktop(input: Context, foreground: WindowInfo | null,
   args: Readonly<Record<string, unknown>>, sleep: (ms: number, signal?: AbortSignal) => Promise<void>,
   progress: (label: string) => void): Promise<WaitResult> {

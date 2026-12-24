@@ -1,0 +1,7 @@
+SXCLAW 0.1.67 for Windows
+
+- This Windows installer is unsigned. Check the download and its source before installing.
+- Computer Use chooses guidance for each goal and adapts to the available tools and your corrections. Keep using Fast or Ultra.
+- Audit selected CSV and TSV exports or check log files in batches. Choose up to 12 files per check. The audit tool sends counts to the model and keeps the original files unchanged.
+- Long tasks carry verified results forward with shorter context. Interrupted work now shows the verified goals and the point where work stopped.
+- Better handling of ordered Hinglish instructions, quoted text and repeated completion claims without evidence.

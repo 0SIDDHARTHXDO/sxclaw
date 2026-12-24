@@ -1,10 +1,12 @@
 import { Mission, type MissionProgress } from './mission'
 import { planningHistory } from './planning-history'
-import { sameWindow, waitForDesktop } from './control-wait'
+import { ensureReviewFocus, sameWindow, waitForDesktop } from './control-wait'
 import { browserExecutables, searchYoutube, wantsPlayback, youtubePlaying, youtubeTask } from './browser-playback'
 import { assistedPredicates, assistedSchema, assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
-import { applicableWorkflows, type WorkflowPractice } from './workflow-learning'
-import { MAX_DESKTOP_SESSION_MS, operatorGoals } from '@openassist/shared-contracts'
+import type { WorkflowPractice } from './workflow-learning'
+import { TaskSkills } from './task-skills'
+import { batchKind, type BatchKind, type BatchReceipt } from './batch-intent'
+import { MAX_DESKTOP_SESSION_MS } from '@openassist/shared-contracts'
 import { classifyRisk } from './safety'
 import { readFile } from 'node:fs/promises'
 import { verifiedWrite } from './verified-write'
@@ -104,6 +106,7 @@ export interface OperatorLoopInput {
   readonly teamWork?: (args:Record<string,unknown>,signal:AbortSignal)=>Promise<{ok:boolean;note:string}>
   readonly rememberPreference?: (note:string,signal:AbortSignal)=>Promise<boolean>
   readonly compareExports?: (signal: AbortSignal) => Promise<NonNullable<ActionResult['exportReceipt']>>
+  readonly auditBatch?: (kind: BatchKind, signal: AbortSignal) => Promise<BatchReceipt>
   readonly runFileJob?: (mode: 'index' | 'copy', signal: AbortSignal) => Promise<{done:number; failures:number; excluded:number; reused:number; report:string}>
   readonly project?: OperatorProject
   readonly sessionId: string
@@ -332,6 +335,7 @@ const OBSERVE_ACTIONS = new Set([
   'team_work',
   'remember_preference',
   'compare_exports',
+  'audit_batch',
   'workspace_batch',
   'calculate',
   'workspace_survey',
@@ -360,6 +364,7 @@ const OBSERVE_ACTIONS = new Set([
  * appeared must fail rather than report success.
  */
 const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
+  'audit_batch',
   'project_tasks',
   'screenshot',
   'list_windows',
@@ -437,8 +442,10 @@ export class OperatorLoop {
     const result = await this.#runBounded(combined)
     if (deadline.aborted && !input.signal.aborted) {
       const error = 'E-CU-007 The Computer Use time limit was reached.'
-      input.onStatus(statusOf({ state: 'failed', error, summary: error }))
-      return { ...result, status: 'failed', summary: error, error }
+      const partial = result.graph.checkpoints.some(point => point.nodeId === 'act')
+      const summary = partial && !result.summary.includes(error) ? result.summary + '\n' + error : error
+      input.onStatus(statusOf({ state: 'failed', error, summary }))
+      return { ...result, status: 'failed', summary, error }
     }
     return result
   }
@@ -474,7 +481,8 @@ export class OperatorLoop {
      * model, which is what makes the gate structural: there is no name to
      * guess and no dispatch branch to reach.
      */
-    const background = new Set(['compare_exports','team_work','web_search','calculate','need_user','task_complete','task_failed',
+    const mission = new Mission(input.task, input.resumeProgress)
+    const background = new Set(['compare_exports','audit_batch','team_work','web_search','calculate','need_user','task_complete','task_failed',
       'goal_results','research_review','research_find','desktop_diagnostics','remember_preference','wait'])
     const tools = (input.entitlement === undefined
       ? OPERATOR_TOOLS
@@ -486,7 +494,8 @@ export class OperatorLoop {
         (!assisted || assistedTools.has(tool.name)) &&
         (!assisted || tool.name !== 'open_application' || !!input.sessionApps?.length || input.allApps === true) &&
         (tool.name !== 'youtube_search' || youtubeTask.test(input.task)) &&
-        (tool.name !== 'goal_results' || operatorGoals(input.task).length > 1) &&
+        (tool.name !== 'goal_results' || mission.goals.length > 1) &&
+        (tool.name !== 'audit_batch' || (!!input.auditBatch && mission.goals.some(batchKind))) &&
         (tool.name !== 'team_work' || !!input.teamWork) &&
         (tool.name !== 'power_plan' || (process.platform==='win32' && !!input.askUser && requestedPowerChange(input.task))) &&
         (tool.name !== 'remember_preference' || !!input.rememberPreference) &&
@@ -501,11 +510,13 @@ export class OperatorLoop {
     let completionEvidenceStart = 0
     const history: { name: string; signature: string; ok: boolean }[] = []
     const found = new Map<string, UiElement>()
+    let reviewedWindow: WindowInfo | null = null
     let lastAnchor = false
     let noProgress = 0
     let recoveryIndex = 0
     let step = 0
-    const mission = new Mission(input.task, input.resumeProgress)
+    const skills = new TaskSkills(new Set(tools.map(t => t.name)))
+    let skillCorrection = ''
     const corrections: string[] = []
     const outcomes = new OutcomeJournal()
     const probes = new ObservationWatch()
@@ -598,7 +609,7 @@ export class OperatorLoop {
             ...(input.sessionApps ? { sessionApps: input.sessionApps } : {}),
             ...(input.allApps ? { allApps:true } : {}),
             ...(input.standingNote === undefined ? {} : { standingNote: input.standingNote })
-          }) + '\nUse the available tools to perform the requested work. You alone operate the desktop when enabled. Check the target after focus changes. Wait for a visible result, refresh observations and verify each milestone. If a step stalls, try a different supported action or ask a focused question. Do not repeat a possible submission. Never infer permission or success from an assistant suggestion.' + '\n' + backgroundNote + '\n' + restartNote + '\n' + applicableWorkflows(input.task).map(row => row[3]).join('\n') +
+          }) + '\nUse the available tools to perform the requested work. You alone operate the desktop when enabled. Check the target after focus changes. Wait for a visible result, refresh observations and verify each milestone. If a step stalls, try a different supported action or ask a focused question. Do not repeat a possible submission. Never infer permission or success from an assistant suggestion.' + '\n' + backgroundNote + '\n' + restartNote +
             (input.effort === 'ultra'
               ? '\nConsider dependencies and failure cases, then execute the next verified step. Check the final result against every requested condition.'
               : '\nTake the shortest safe route. Start with the direct tool that fits the request. Skip narration, extra diagnostics and planning calls for simple tasks. Verify the result, then finish immediately.') +
@@ -644,14 +655,14 @@ export class OperatorLoop {
       while (step < input.maxSteps) {
         if (input.signal.aborted) {
           state = 'aborted'
-          summary = 'Stopped by you.'
+          summary = mission.interrupted('Stopped by you.')
           emit()
           return { status: 'aborted', summary, error: null, evidenceTiers, graph }
         }
         if (!input.untilStopped && Date.now() - startedAt > input.maxDurationMs) {
           state = 'failed'
           error = 'E-CU-007 The Computer Use time limit was reached.'
-          summary = error
+          summary = mission.interrupted(error)
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
@@ -664,6 +675,7 @@ export class OperatorLoop {
         if (input.signal.aborted) continue
 
         if (resumed) {
+          reviewedWindow = null
           probes.reset()
           found.clear()
           lastAnchor = false
@@ -673,8 +685,11 @@ export class OperatorLoop {
         }
         const revision = input.pauseRevision?.()
         for (const text of input.takeGuidance?.() ?? []) {
+          reviewedWindow = null
           probes.reset()
           corrections.push(text)
+          skillCorrection = text
+          skills.reset()
           completionEvidenceStart = evidenceTiers.length
           mission.requireFreshProof()
           messages.push({ role: 'user', content: `Mid-task guidance from the user: ${text}` })
@@ -687,16 +702,20 @@ export class OperatorLoop {
         if (!breaker.allow()) {
           state = 'failed'
           error = 'The operator model circuit breaker is open after repeated provider failures.'
-          summary = error
+          summary = mission.interrupted(error)
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
         const planningSignal = input.planningSignal?.()
         if (revision !== input.pauseRevision?.() || input.isPaused()) continue
-        const context = planningHistory(messages, {
+        const historyWindow = planningHistory(messages, {
           task: input.task, contextWindowTokens: input.contextWindowTokens,
           receipts: mission.receipts, summaries: mission.summaries, corrections
         })
+        const context = skills.attach(historyWindow, skills.guide(
+          mission.current, mission.actions, skillCorrection, mission.receipts.length + 1,
+          mission.goals.length, input.maxSteps - step
+        ))
         const turn = await runner.run({
           model: input.model,
           messages: context,
@@ -757,13 +776,13 @@ export class OperatorLoop {
           error = turn.abortReason === 'timeout'
             ? 'The model timed out. Review the last verified step before resuming.'
             : 'The provider interrupted its response. No action from the incomplete plan was run.'
-          summary = error
+          summary = mission.interrupted(error)
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
         if (turn.status === 'aborted' && !superseded) {
           state = 'aborted'
-          summary = 'Stopped by you.'
+          summary = mission.interrupted('Stopped by you.')
           emit()
           return { status: 'aborted', summary, error: null, evidenceTiers, graph }
         }
@@ -806,7 +825,7 @@ export class OperatorLoop {
           }
           state = 'failed'
           error = turn.error.message
-          summary = error
+          summary = mission.interrupted(error)
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
@@ -823,13 +842,15 @@ export class OperatorLoop {
           if (barrenTurns > MAX_BARREN_TURNS) {
             state = 'failed'
             error = `The operator model produced ${MAX_BARREN_TURNS} consecutive replies with no action.`
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
           messages.push({
             role: 'user',
-            content: 'Use one registered action. Inspect list_windows for an approved app, read_text for its controls, or ask a specific question with need_user. A plain reply cannot operate this desktop.'
+            content: input.backgroundOnly
+              ? 'Use one available background action or ask a focused question with need_user. A plain reply cannot run a job.'
+              : 'Use one registered action. Inspect list_windows for an approved app, read_text for its controls, or ask a specific question with need_user. A plain reply cannot operate this desktop.'
           })
           continue
         }
@@ -840,7 +861,7 @@ export class OperatorLoop {
           if (barrenTurns > MAX_BARREN_TURNS) {
             state = 'failed'
             error = `The operator model produced ${MAX_BARREN_TURNS} consecutive malformed tool calls.`
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
@@ -853,7 +874,7 @@ export class OperatorLoop {
           if (barrenTurns > MAX_BARREN_TURNS) {
             state = 'failed'
             error = `The operator model produced ${MAX_BARREN_TURNS} consecutive actions that did not validate.`
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
@@ -910,7 +931,7 @@ export class OperatorLoop {
           if (barrenTurns > MAX_BARREN_TURNS) {
             state = 'failed'
             error = `The operator model repeatedly called ${parsed.name}, which this session is not entitled to. ${input.entitlement.reason}`
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
@@ -967,6 +988,22 @@ export class OperatorLoop {
         }
         const plannedWindow = observation.focused
         const plannedFrame = observation.frame
+        if (reviewedWindow && ['read_text', 'research_capture', 'find_element', 'wait'].includes(parsed.name)) {
+          const outcome = await ensureReviewFocus(input, reviewedWindow, revision)
+          if (outcome !== 'ready' || !sameWindow(plannedWindow, reviewedWindow)) {
+            lastAnchor = false
+            found.clear()
+            observation = await observe()
+            focused = observation.focused
+            if (outcome === 'changed' || !sameWindow(focused, reviewedWindow) || focused?.title !== reviewedWindow.title) {
+              reviewedWindow = null
+              appendToolTurn(messages, turn.text, call, 'The reviewed window changed. No action was sent. Select the correct window before continuing.')
+              pushObservation()
+              continue
+            }
+            input.audit.append('window_restored', input.sessionId, { step })
+          }
+        }
         if (!OBSERVE_ACTIONS.has(parsed.name) && parsed.name !== 'task_complete' && parsed.name !== 'task_failed' && parsed.name !== 'need_user') {
           observation = await observe()
           focused = observation.focused
@@ -1003,7 +1040,13 @@ export class OperatorLoop {
               step
             })
         if (dispatched) outcomes.record(key, result)
+        if (parsed.name === 'focus_window') {
+          reviewedWindow = result.ok ? result.observation.focused : null
+        } else if (mutates || parsed.name === 'need_user' || parsed.name === 'task_complete') {
+          reviewedWindow = null
+        }
         mission.record(parsed, result, mutates)
+        skills.outcome(parsed.name, result.ok)
         if (mutates && !targetChanged) await checkpoint(parsed.name, !result.ok)
         input.practice?.observe(parsed.name, result.ok, result.evidenceTier, plannedWindow?.exe)
         if (!result.ok && (!READ_ONLY_ACTIONS.has(parsed.name) || parsed.name === 'wait')) completionEvidenceStart = evidenceTiers.length
@@ -1019,7 +1062,7 @@ export class OperatorLoop {
         input.audit.append('action', input.sessionId, {
           name: parsed.name,
           ok: result.ok,
-          note: ['read_text','wait','fill_field','team_work','remember_preference','workspace_batch','compare_exports','research_find','research_capture','goal_results','research_review','web_search','project_run','desktop_diagnostics','power_plan','workspace_survey'].includes(parsed.name)
+          note: ['read_text','wait','fill_field','team_work','remember_preference','workspace_batch','compare_exports','audit_batch','research_find','research_capture','goal_results','research_review','web_search','project_run','desktop_diagnostics','power_plan','workspace_survey'].includes(parsed.name)
             ? (result.ok ? 'Result returned to the operator.' : 'Action did not complete.') : result.note,
           usedAccessibility: result.usedAccessibility,
           usedCoordinates: result.usedCoordinates,
@@ -1036,6 +1079,7 @@ export class OperatorLoop {
             focused = observation.focused
             if (!await youtubePlaying(input.host, focused).catch(() => false)) {
               input.audit.append('completion_refused', input.sessionId, { reason: 'player_not_verified' })
+              if (skills.refuse()) throw Error('No playback evidence after repeated completion claims. Check the active player before continuing.')
               appendToolTurn(messages, turn.text, call, 'Playback unverified. Check the active YouTube watch tab and Pause (k) button. If paused use Play (k) once. Ask for help if the player is inaccessible.')
               pushObservation()
               continue
@@ -1066,11 +1110,20 @@ export class OperatorLoop {
               claimedSummary: String(parsed.arguments.summary ?? '')
             })
             emit({state:'recovering', currentAction:'Checking missing evidence', recovery: missing ?? 'Check the latest action again.'})
+            if (skills.refuse()) {
+              const blocked = 'Goal ' + (mission.receipts.length + 1) + ' remains unverified. ' +
+                (missing ?? 'Inspect the last failed action before continuing.')
+              const partial = mission.interrupted(blocked)
+              emit({ state: 'failed', error: blocked, summary: partial })
+              return { status: 'failed', summary: partial, error: blocked, evidenceTiers, graph }
+            }
             appendToolTurn(messages, turn.text, call, missing ?? 'Task cannot complete without Tier A or B verification after the most recent failed action.')
             pushObservation()
             continue
           }
           mission.finish(result.note, playback)
+          skills.reset()
+          skillCorrection = ''
           graph.checkpoint('act', 'Goal ' + mission.receipts.length + ' verified by ' + mission.receipts.at(-1), world.revision)
           await checkpoint('task_complete', false)
           if (mission.receipts.length < mission.goals.length) {
@@ -1101,20 +1154,30 @@ export class OperatorLoop {
           graph.mark('act', 'failed', result.note)
           state = 'failed'
           error = result.note
-          summary = result.note
+          summary = mission.interrupted(result.note)
           emit()
+          return { status: 'failed', summary, error, evidenceTiers, graph }
+        }
+        if (parsed.name === 'audit_batch' && !result.ok) {
+          // Do not let provider retries prompt repeatedly after a file picker or review was cancelled.
+          error = result.note
+          summary = mission.interrupted(error)
+          emit({ state: 'failed', error, summary })
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
         if (parsed.name === 'need_user' || result.name === 'need_user') {
           const answer = parsed.name === 'need_user' && input.askClarification
             ? await input.askClarification(result.note, input.signal)
             : await this.#ask(input, result.note, emit)
-          if (answer && parsed.name==='need_user' && input.askClarification) corrections.push(answer)
+          if (answer && parsed.name==='need_user' && input.askClarification) {
+            corrections.push(answer)
+            skillCorrection = answer
+          }
           appendToolTurn(messages, turn.text, call, answer ?? 'The user did not answer.')
           if (answer === null) {
             state = 'failed'
             error = 'The user did not answer in time.'
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
@@ -1151,7 +1214,7 @@ export class OperatorLoop {
           if (decision.abort) {
             state = 'failed'
             error = decision.question ?? result.note
-            summary = error
+            summary = mission.interrupted(error)
             emit()
             return { status: 'failed', summary, error, evidenceTiers, graph }
           }
@@ -1170,7 +1233,7 @@ export class OperatorLoop {
             if (answer === null) {
               state = 'failed'
               error = decision.question
-              summary = error
+              summary = mission.interrupted(error)
               emit()
               return { status: 'failed', summary, error, evidenceTiers, graph }
             }
@@ -1196,6 +1259,7 @@ export class OperatorLoop {
             const answer = await input.askClarification(question, input.signal)
             if (!answer?.trim()) throw Error('Stopped while waiting for a different target.')
             corrections.push(answer)
+            skillCorrection = answer
             probes.reset()
             found.clear()
             lastAnchor = false
@@ -1240,14 +1304,14 @@ export class OperatorLoop {
 
       state = 'failed'
       error = 'E-CU-007 The Computer Use step limit was reached.'
-      summary = error
+      summary = mission.interrupted(error)
       emit()
       return { status: 'failed', summary, error, evidenceTiers, graph }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Computer Use failed.'
       state = message.includes('Stopped') ? 'aborted' : 'failed'
       error = message
-      summary = message
+      summary = mission.interrupted(message)
       emit()
       return { status: state === 'aborted' ? 'aborted' : 'failed', summary, error, evidenceTiers, graph }
     }
@@ -1410,7 +1474,19 @@ export class OperatorLoop {
       if (answer !== 'continue') throw new Error('Stopped: action permission was declined.')
       input.signal.throwIfAborted()
       const current = await ctx.observe()
-      if ((!sameWindow(current.focused, observation.focused) || current.focused?.title !== observation.focused?.title) && parsed.name !== 'open_application' && parsed.name !== 'focus_window') {
+      if (parsed.name === 'focus_window') {
+        const title = String(parsed.arguments.title_substring ?? '').trim().toLowerCase()
+        const candidates = observation.windows.filter(w => title && w.visible && !w.cloaked && w.title.toLowerCase().includes(title)
+          && (parsed.arguments.window_id === undefined || parsed.arguments.window_id === w.hwnd))
+        const target = candidates[0]
+        const latest = current.windows.find(w => sameWindow(w, target))
+        if (candidates.length !== 1 || !target || !latest || latest.title !== target.title || latest.elevated ||
+            !latest.visible || latest.cloaked || latest.tier === 'blocked' || target.tier === 'blocked' || target.elevated)
+          return fail(parsed, current, 'The reviewed window changed during approval. Select it again.')
+        const pinned = { ...parsed, arguments: { ...parsed.arguments, window_id: target.hwnd } }
+        return this.#execute({ ...ctx, parsed: pinned, observation: current, approvedRoutineAction: true })
+      }
+      if ((!sameWindow(current.focused, observation.focused) || current.focused?.title !== observation.focused?.title) && parsed.name !== 'open_application') {
         return fail(parsed, current, 'The active window changed during approval. Inspect the target again.')
       }
       return this.#execute({ ...ctx, observation: current, approvedRoutineAction: true })
@@ -1440,6 +1516,7 @@ export class OperatorLoop {
     let usedCoordinates = false
     let note = `Performed ${parsed.name}.`
     let exportReceipt: ActionResult['exportReceipt']
+    let batchReceipt: BatchReceipt | undefined
     let verifiedManagedResult = false
     const beforeWindows = observation.windows
     const frame = observation.frame
@@ -1455,9 +1532,10 @@ export class OperatorLoop {
         ctx.onDispatch()
         usedAccessibility = observed.usedAccessibility
         verifiedManagedResult = observed.ok && parsed.name === 'wait' && (observed.usedAccessibility || !!parsed.arguments.until_time)
-          || observed.ok && ((parsed.name === 'team_work' && parsed.arguments.operation !== 'list') || parsed.name === 'remember_preference') || ['web_search','calculate','project_run','workspace_batch','compare_exports','research_capture','workspace_survey','desktop_diagnostics','power_plan'].includes(parsed.name) && observed.ok
+          || observed.ok && ((parsed.name === 'team_work' && parsed.arguments.operation !== 'list') || parsed.name === 'remember_preference') || ['web_search','calculate','project_run','workspace_batch','compare_exports','audit_batch','research_capture','workspace_survey','desktop_diagnostics','power_plan'].includes(parsed.name) && observed.ok
         note = observed.note
         exportReceipt = observed.exportReceipt
+        batchReceipt = observed.batchReceipt
       } else {
         const clickPoint = await this.#resolveTarget(parsed, coordFrame, host, input.acl, found, ctx.lastAnchor)
         let finalPoint = clickPoint.point
@@ -1707,6 +1785,7 @@ export class OperatorLoop {
       ok: true,
       name: parsed.name,
       ...(exportReceipt ? {exportReceipt} : {}),
+      ...(batchReceipt ? {batchReceipt} : {}),
       note: `${note} ${evidence}`.trim(),
       frontmostApp: settled.focused?.exe ?? null,
       usedAccessibility,
@@ -1726,7 +1805,7 @@ export class OperatorLoop {
     progress: (label: string) => void,
     baselines: Map<string, string>,
     mission: Mission
-  ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean; exportReceipt?: ActionResult['exportReceipt'] }> {
+  ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean; exportReceipt?: ActionResult['exportReceipt']; batchReceipt?: BatchReceipt }> {
     const host = input.host
     const foreground = observation.focused
     if (parsed.name === 'wait') {
@@ -1858,6 +1937,12 @@ export class OperatorLoop {
     }
     if (parsed.name === 'research_find') {
       return {ok:true,note:sources.find(parsed.arguments.query,parsed.arguments.cursor),usedAccessibility:false}
+    }
+    if (parsed.name === 'audit_batch' && input.auditBatch) {
+      const kind = batchKind(mission.current)
+      if (!kind) throw Error('File audit must be requested in the current goal.')
+      const batchReceipt = await input.auditBatch(kind, input.signal)
+      return { ok: true, note: batchReceipt.summary, batchReceipt, usedAccessibility: false }
     }
     if (parsed.name === 'compare_exports' && input.backgroundOnly && input.compareExports) {
       const exportReceipt = await input.compareExports(input.signal)

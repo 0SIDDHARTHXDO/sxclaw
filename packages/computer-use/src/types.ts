@@ -162,6 +162,7 @@ export interface ExportReceipt {
 }
 
 export interface ActionResult {
+  readonly batchReceipt?: import('./batch-intent').BatchReceipt
   readonly exportReceipt?: ExportReceipt
   readonly ok: boolean
   readonly name: string

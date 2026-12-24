@@ -8,15 +8,15 @@ export function operatorGoals(task: string): string[] {
   let start = 0,
     quote = ''
   const split =
-    /(?:[,;.]?\s+(?:and\s+then|then|uske\s+baad|aur\s+phir|aur\s+fir|phir)\s+|\r?\n+\s*\d+[.)]\s+)/iy
+    /(?:[,;.]?\s+(?:and\s+then|then|(?:uske|iske)\s+baa?d|(?:aur\s+)?phir|aur\s+fir|फिर|उसके\s+बाद)\s+|\r?\n+\s*\d+[.)]\s+)/iy
   for (let i = 0; i < task.length && parts.length < MAX_OPERATOR_GOALS; i++) {
     const c = task[i]!
     if (quote) {
       if (c === quote && task[i - 1] !== '\\') quote = ''
       continue
     }
-    if (c === '"' || c === '\x60' || (c === "'" && !/\w/.test(task[i - 1] ?? ''))) {
-      quote = c
+    if (c === '"' || c === '\x60' || c === '“' || c === '‘' || (c === "'" && !/\w/.test(task[i - 1] ?? ''))) {
+      quote = c === '“' ? '”' : c === '‘' ? '’' : c
       continue
     }
     split.lastIndex = i
