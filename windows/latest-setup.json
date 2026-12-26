@@ -1,10 +1,10 @@
 {
   "unsigned": true,
-  "releaseNotes": "SXCLAW 0.1.69 for Windows\n\n- This Windows installer is unsigned. Check the download and its source before installing.\n- Reply tracking — When the reviewed Chrome window loses focus during a reply wait, SXCLAW can bring it back once. It rechecks the target before reading new text or offering a Send control.\n- Chrome focus — Computer Use verifies that the selected window stays active after it is restored. When another Chrome window comes forward during a read, SXCLAW checks the original window before continuing.\n- Reliable input — Computer Use checks the reviewed window identity after approval. Focus recovery never resends a message or repeats a click.\n- Task guidance — Computer Use selects relevant guidance at each goal, including research, forms, builds, office documents, exports and troubleshooting.\n- Local file checks — Review up to 12 CSV or TSV files or log files per batch. Choose your files and share aggregate counts with the selected model.\n- Long tasks — Use verified numbers in later steps and see which steps finished if work stops. Ordered English and Hinglish instructions support quoted text.\n- Faster startup — Computer Use remembers All apps or Selected apps and still asks before each task. Fast is the default. Choose Ultra for more detailed review.",
-  "size": 289650978,
-  "sha256": "0cd571af63c5fc38c888e4dbd69dd3f52a5c0c5037c2ade76db36f297c40e9be",
-  "filename": "SXCLAW-Setup-0.1.69-x64-unsigned.exe",
-  "version": "0.1.69",
-  "assetId": 935137119,
-  "sha512": "R8ncvMXLL8ThLfV9lWim3vBnd9idRXdZXW7LKIRiM/+e16OL3zXnWH5Vb5HKs+KKmyq3eIKZDpGe4x8eKj2a5g=="
+  "releaseNotes": "## SXCLAW 0.1.71 — IDE engineering update\n\n- Large-project code intelligence with persistent project rules and incremental indexing.\n- Multi-file Team mode with isolated worktrees, dependency waves and fail-closed merges.\n- Full-stack web starter with SQLite, tests, CI, Docker files and local Preview.\n- Preview Pick element flow for reviewable source-aware UI changes.\n- Guarded local browser journeys with approval, redirect and credential-field protection.\n- Project-specific engineering reports with fresh build and test evidence.\n\nThis Windows x64 installer is unsigned. Windows SmartScreen may show a publisher warning until a trusted certificate is applied.",
+  "size": 351155418,
+  "sha256": "e6185e9997624aa25bd56dae9b108c7ed255e33170d4f033c3abf0c1d05e1cff",
+  "filename": "SXCLAW-Setup-0.1.71-x64-unsigned.exe",
+  "version": "0.1.71",
+  "assetId": 947835544,
+  "sha512": "X52posqCQQqiCzFUPPD3uLRc49j2w9ilQj4X9RUlueZn88n2y9JZT0ooQWUV6tYQyCKSzGoTCjqrD/ycIiydMg=="
 }
