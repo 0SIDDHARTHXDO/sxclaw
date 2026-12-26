@@ -59,12 +59,11 @@ if (dependencySet.length) {
     lines.push('  ' + row.id + '@' + row.version + '  REGISTERED  SHA-256  ' + row.sha256)
   }
   if (dependencySet.some(r => r.id === 'rust-lang.rust-analyzer' && r.version === '0.4.3114')) {
-    lines.push('  Rust Analyzer 0.4.3114 is a pre-release used for this registration check.',
-      '  The separately tested 0.4.3152 requires API ^1.144.0 and was refused by host 1.143.17232.')
+    lines.push('  Rust Analyzer 0.4.3114 is a pre-release used for this registration check.')
   }
 }
 const header = [
-  'SXCLAW  |  Phase 1  |  VSIX qualification on Windows x64',
+  'SXCLAW  |  VSIX qualification on Windows x64',
   '',
   'Scope  ' + sample.length + ' pinned Open VSX archives with declarative contributions.',
   'The list excludes executable main/browser entries. Sidebar and command tests are separate.',

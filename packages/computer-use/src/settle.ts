@@ -33,9 +33,18 @@ export async function settleAfterAction(input: {
   let deadline = startedAt + LOOP_CAPS.settleMaxMs
   let notRespondingPolls = 0
   let lastProgressPct: number | null = null
+  let sawTransition = false
+  const titles = new Set(input.beforeWindows.map((window) => window.title))
   let observation = await input.observe()
   while (Date.now() < deadline && !input.signal.aborted) {
-    const busy = classifyBusy(observation)
+    // WorldModel.stateText includes our step 1/40, frame delta percentages
+    // and unrelated apps. None are progress signals from the target.
+    const target = observation.focused
+    const busy = classifyBusy({
+      stateText: target?.title ?? '',
+      windows: target ? [target] : [],
+      diff: observation.diff
+    })
 
     if (busy.signals.some((signal) => signal.kind === 'not_responding')) {
       notRespondingPolls += 1
@@ -52,10 +61,11 @@ export async function settleAfterAction(input: {
       lastProgressPct = busy.progressPct
     }
 
-    const titles = new Set(input.beforeWindows.map((window) => window.title))
-    const gained = observation.windows.some((window) => window.visible && !titles.has(window.title))
-    const changed = (observation.diff?.changedPercent ?? 0) >= 1
-    if (!busy.busy && (gained || changed)) return observation
+    const gained = target?.visible && !target.cloaked && !titles.has(target.title)
+    // Remember a large redraw across polls. The next stable frame may
+    // have zero delta. Actual success still needs the independent verifier.
+    sawTransition ||= !!gained || (observation.diff?.changedPercent ?? 0) >= 1
+    if (!busy.busy && sawTransition) return observation
     await input.sleep(LOOP_CAPS.settlePollMs, input.signal)
     observation = await input.observe()
   }

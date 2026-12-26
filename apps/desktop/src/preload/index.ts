@@ -213,6 +213,7 @@ import {
   ideServersResultSchema,
   cloudPairConfirmSchema,
   previewStartInputSchema,
+  previewPointSchema, previewElementSchema, type PreviewPoint,
   previewStateSchema,
   type PreviewStartInput,
   type PreviewState,
@@ -636,6 +637,8 @@ import {
   type DesignerDocumentIdInput,
   type DesignerSaveInput,
   codePatchIdInputSchema,
+  codePatchReviewInputSchema,
+  type CodePatchReviewInput,
   codePatchFileInputSchema,
   codePatchListInputSchema,
   codePatchUndoInputSchema,
@@ -1606,6 +1609,10 @@ const desktopApi: DesktopApi = Object.freeze({
     }
   }),
   preview: Object.freeze({
+    inspect: async (point: PreviewPoint) => {
+      const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.previewInspect, previewPointSchema.parse(point))
+      return previewElementSchema.nullable().parse(result)
+    },
     start: async (input?: PreviewStartInput) => {
       const validated = previewStartInputSchema.parse(input ?? {})
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.previewStart, validated)
@@ -2449,8 +2456,8 @@ const desktopApi: DesktopApi = Object.freeze({
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codePatchPreview, validated)
       return codePatchPreviewResultSchema.parse(response)
     },
-    review: async (input: CodePatchIdInput) => {
-      const validated = codePatchIdInputSchema.parse(input)
+    review: async (input: CodePatchReviewInput) => {
+      const validated = codePatchReviewInputSchema.parse(input)
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.codePatchReview, validated)
       return codePatchPreviewResultSchema.parse(response)
     },

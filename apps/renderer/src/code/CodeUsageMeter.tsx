@@ -16,8 +16,11 @@ import { formatTurnUsage } from './usage-meter'
 
 type LocalizedText = Record<keyof typeof en, string>
 
+const duration = (ms: number | null) => ms === null ? '—' : ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(2) + ' s'
+
 export function CodeUsageMeter({ usage, text }: { usage: CodeTurnUsage; text: LocalizedText }): React.JSX.Element {
   const meter = formatTurnUsage(usage, text.codeUsageUnavailable)
+  const timing = usage.timing
   return (
     <div className="code-usage-meter" aria-label={text.codeUsageTitle}>
       <span className="code-usage-meter-icon" aria-hidden="true">
@@ -37,6 +40,16 @@ export function CodeUsageMeter({ usage, text }: { usage: CodeTurnUsage; text: Lo
         <span className="code-usage-label">{text.codeUsageCost}</span>
         <span className="code-usage-value">{meter.cost}</span>
       </span>
+      {timing && <details className="code-turn-timing">
+        <summary>{timing.focused ? timing.requests === 0 ? 'Local edit' : 'Focused edit' : 'Timing'} · {timing.requests} model {timing.requests === 1 ? 'request' : 'requests'}</summary>
+        <dl>
+          <dt>Initial project map</dt><dd>{duration(timing.mapMs)}</dd>
+          <dt>First model output</dt><dd>{duration(timing.firstOutputMs)}</dd>
+          <dt>Model requests</dt><dd>{duration(timing.modelMs)}</dd>
+          {timing.proposalMs !== null && <><dt>First proposal</dt><dd>{duration(timing.proposalMs)}</dd></>}
+        </dl>
+        {timing.requests > 0 && <p>First output starts at dispatch. Proposal time includes setup. Model time covers the coordinator and its network requests.</p>}
+      </details>}
     </div>
   )
 }

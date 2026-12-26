@@ -4,14 +4,15 @@ import { safeStorage } from 'electron'
 import { prepareTeam } from './operator-team'
 import { operatorReasoning } from './operator-startup'
 import { OperatorOverlay } from './operator-overlay'
+import { OperatorPaletteCycle } from './operator-palette'
 import {teamDesktop} from './team-desktop'
 import { compareExports } from './operator-compare'
 import { auditSelectedBatch } from './operator-batch'
 import { runFileJob } from './operator-file-job'
 import { setTimeout as delay } from 'node:timers/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { randomInt, randomUUID } from 'node:crypto'
-import { dialog, Notification, BrowserWindow, globalShortcut, nativeImage, screen } from 'electron'
+import { app, dialog, Notification, BrowserWindow, globalShortcut, nativeImage, screen } from 'electron'
 import { SkillStoreAdapter, type OpenAssistDatabase } from '@openassist/database'
 import { HeldInputRegistry, MachineSessionLock } from '@openassist/sentinel'
 import {
@@ -61,6 +62,8 @@ import {
   computerUseSnapshotSchema,
   computerUseTaskSchema,
   operatorGoals,
+  operatorNeedsReview,
+  wantsPlayback,
   MAX_OPERATOR_GOALS,
   PC_HEALTH_TASK,
   COMPARE_EXPORTS_TASK,
@@ -181,8 +184,9 @@ function displaySignature(follow: boolean): string {
 
 interface Session {
   readonly followDisplays: boolean
+  readonly pulseBorder: boolean
   readonly agentTeam: boolean
-  readonly effort: 'fast' | 'ultra'
+  readonly effort: 'fast' | 'auto' | 'ultra'
   readonly untilStopped: boolean
   assistants?: NonNullable<ComputerUseSnapshot['assistants']>
   readonly keepProgress: boolean
@@ -268,7 +272,7 @@ export class ComputerUseService {
    * instead of a working host, and the first action fails with that one
    * explicit message rather than silently doing nothing.
    */
-  readonly #selection = createDesktopHost()
+  readonly #selection = createDesktopHost(process.platform, () => this.#overlay?.perimeterHandle())
   readonly #host: DesktopHost
   readonly #composite: CompositeDesktopHost
   readonly #captureFrame: (blocked: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>
@@ -296,6 +300,7 @@ export class ComputerUseService {
   #liveOwner: string | undefined
   readonly #stopKeys = new Set<string>()
   #overlay: OperatorOverlay | null = null
+  readonly #paletteCycle: OperatorPaletteCycle
   #paused = false
   #pauseRevision = 0
   #planning = new AbortController()
@@ -324,6 +329,7 @@ export class ComputerUseService {
   constructor(options: ComputerUseServiceOptions) {
     this.#getWebSearch = options.getWebSearch
     this.#database = options.database
+    this.#paletteCycle = new OperatorPaletteCycle(options.database.settings)
     this.#approvals = options.approvals
     this.#sessionsRoot = options.sessionsRoot
     this.#createAdapter = options.createAdapter
@@ -342,6 +348,7 @@ export class ComputerUseService {
         this.#captureDisplayIdentity = identity
       }
       const frame = await captureElectronPrimary(blocked ?? [], foreground, follow)
+      if (follow) this.#overlay?.followDisplay(frame.physicalBounds)
       if (identity !== displaySignature(follow)) throw Error('Display configuration changed during capture. Review the task again.')
       return frame
     })
@@ -601,6 +608,7 @@ export class ComputerUseService {
           ...(followDisplays ? ['Follow the active app across monitors. Visible content on each active display may be shared with the model.'] : []),
           `Session limit: ${untilStopped ? 'No timer' : Math.ceil(maxDurationMs / 60_000) + ' minutes'} · ${maxSteps} steps`,
           ...(agentTeam ? ['Two additional requests send this task to ' + operatorModel + ' for planning and review. Only the operator can use tools.'] : []),
+          ...(parsed.data.backgroundOnly && operatorModel && !localComparison ? ['Background model · ' + operatorModel] : []),
           ...(localComparison ? ['Choose the original first. Match exact IDs using its first column.', 'UTF-8 CSV or TSV · up to 4 MB and 25,000 rows per file. Matching column names required.', 'No screen access or automatic overwrites.'] : localHealth ? ['Local PC health check · No model or screen access'] : parsed.data.backgroundOnly ? ['Isolated background workers'] : directLaunch && requested
             ? [`Windows will launch ${requested.label} locally.`]
             : [
@@ -636,6 +644,7 @@ export class ComputerUseService {
     const completion = new Promise<string>(resolve => { complete = resolve })
     const session: Session = {
       followDisplays,
+      pulseBorder: parsed.data.pulseBorder !== false,
       agentTeam,
       keepProgress: parsed.data.keepProgress === true,
       backgroundOnly: parsed.data.backgroundOnly === true,
@@ -1257,13 +1266,20 @@ export class ComputerUseService {
           checkOwner()
           session.assistants = agents
           this.#emit()
-        }, Math.min(18000, Math.floor(remaining() / 3)))
+        }, Math.max(1, Math.min(session.effort === 'ultra' ? 18000 : 4500, Math.floor(remaining() / 3))))
         checkOwner()
         session.currentAction = 'Checking the first step'
         this.#emit()
       }
+      // Only pass a basename. The local planner still intersects it with the
+      // supported browsers and this task's approved apps before proposing a launch.
+      const defaultBrowser = !session.backgroundOnly && session.effort !== 'ultra' && wantsPlayback(session.task)
+        ? await app.getApplicationInfoForProtocol('https:').then(info => basename(info.path).toLowerCase()).catch(() => '')
+        : ''
+      checkOwner()
       if (remaining() <= 0) throw Error('Task time limit reached before the first action.')
       const result = await this.#loop.run({
+        ...(defaultBrowser ? {defaultBrowser} : {}),
         teamNotes,
         ...(resume ? {resumeProgress:resume} : {}),
         checkpoint:async point=>{
@@ -1284,9 +1300,15 @@ export class ComputerUseService {
         adapter: selected.adapter,
         model: selected.model,
         ...(selected.contextWindowTokens === undefined ? {} : { contextWindowTokens: selected.contextWindowTokens }),
-        effort: session.effort,
+        effort: session.effort === 'ultra' ? 'ultra' : 'fast',
         untilStopped: session.untilStopped,
-        reasoning: selected.reasoning ?? operatorReasoning(selected.reasoningCapabilities, session.effort),
+        reasoning: selected.reasoning ?? operatorReasoning(selected.reasoningCapabilities, session.effort === 'ultra' ? 'ultra' : 'fast'),
+        ...(session.effort === 'auto' ? {
+          adaptive: {
+            complex: operatorNeedsReview(session.task),
+            review: selected.reasoning ?? operatorReasoning(selected.reasoningCapabilities, 'review')
+          }
+        } : {}),
         ...(selected.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: selected.reasoningCapabilities }),
         ...(capabilities === undefined ? {} : { advertisedCapabilities: capabilities }),
         host: this.#composite,
@@ -1328,6 +1350,11 @@ export class ComputerUseService {
         onGuide: (bounds, action) => {
           if (this.#session === session && !session.controller.signal.aborted && !this.#pauseRequested)
             this.#overlay?.guide(bounds, action)
+        },
+        onPointerTravel: (moving) => {
+          if (this.#session !== session) return
+          if (!moving) this.#overlay?.endTravel()
+          else if (!session.controller.signal.aborted && !this.#pauseRequested) this.#overlay?.beginTravel()
         },
         onPointer: (point, action) => {
           if (this.#session === session && !session.controller.signal.aborted && !this.#pauseRequested) {
@@ -1660,7 +1687,7 @@ export class ComputerUseService {
 
   #showOverlay(): void {
     this.#hideOverlay()
-    this.#overlay = new OperatorOverlay()
+    this.#overlay = new OperatorOverlay(this.#paletteCycle)
   }
 
   #hideOverlay(): void {
@@ -1671,7 +1698,9 @@ export class ComputerUseService {
   #emit(): void {
     const snapshot = this.snapshot()
     this.#onEvent(computerUseEventSchema.parse({ type: 'status', snapshot }), this.#liveOwner)
-    this.#overlay?.update(snapshot.state, snapshot.currentAction, snapshot.assistants, snapshot.goal, this.#live ?? undefined)
+    const desktop = !!this.#session && !snapshot.backgroundOnly && !this.#session.localHealth && !this.#session.localComparison
+    this.#overlay?.update(snapshot.pauseRequested && desktop ? 'paused' : snapshot.state, snapshot.currentAction,
+      snapshot.assistants, snapshot.goal, this.#live ?? undefined, desktop, this.#session?.pulseBorder)
   }
 }
 

@@ -126,28 +126,28 @@ export abstract class LineProcessDesktopHost implements DesktopHost {
     return asProcesses(data)
   }
 
-  async move(point: Point): Promise<void> {
-    await this.#request('move', { ...point })
+  async move(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('move', { ...point, expectedHwnd })
   }
 
-  async leftClick(point: Point, double = false): Promise<void> {
-    await this.#request('leftClick', { ...point, double })
+  async leftClick(point: Point, double = false, expectedHwnd?: number): Promise<void> {
+    await this.#request('leftClick', { ...point, double, expectedHwnd })
   }
 
-  async rightClick(point: Point): Promise<void> {
-    await this.#request('rightClick', { ...point })
+  async rightClick(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('rightClick', { ...point, expectedHwnd })
   }
 
-  async middleClick(point: Point): Promise<void> {
-    await this.#request('middleClick', { ...point })
+  async middleClick(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('middleClick', { ...point, expectedHwnd })
   }
 
   async drag(from: Point, to: Point, durationMs: number): Promise<void> {
     await this.#request('drag', { fromX: from.x, fromY: from.y, toX: to.x, toY: to.y, durationMs })
   }
 
-  async scroll(point: Point, amount: number): Promise<void> {
-    await this.#request('scroll', { x: point.x, y: point.y, amount: amount * 120 })
+  async scroll(point: Point, amount: number, expectedHwnd?: number): Promise<void> {
+    await this.#request('scroll', { x: point.x, y: point.y, amount: amount * 120, expectedHwnd })
   }
 
   async typeText(text: string): Promise<void> {

@@ -586,6 +586,17 @@ dialog.sx-lib[open]{display:flex;flex-direction:column;gap:14px}
 .sx-business-face > * { flex:1; background:#202a3b; color:#fff; text-align:center; border-right:1px solid #455367; white-space:nowrap }
 
 .code-agent-composer-actions { flex-wrap: wrap; }
+.ide-run-policy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 6px 9px; font-size: 12px; line-height: 1.45; border-inline-start: 2px solid color-mix(in srgb, currentColor 40%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); border-radius: 3px 8px 8px 3px; }
+.ide-run-policy button { max-width: 100%; }
+.code-agent-composer-actions .ide-workflow { max-width: 145px; font-size: 13px; }
+.code-agent-composer-actions .code-agent-run { min-width: 70px; }
+.ide-impact { margin-block: 10px 4px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 9px; padding: 8px 10px; font-size: 13px; line-height: 1.5; }
+.ide-impact summary { cursor: pointer; font-weight: 550; }
+.ide-impact > div { display: grid; gap: 3px; padding-block: 6px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.ide-impact button { min-width: 0; background: transparent; color: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; border: 0; border-radius: 5px; padding: 4px 6px; font: inherit; cursor: pointer; }
+.ide-impact button:is(:hover,:focus-visible) { background: color-mix(in srgb, currentColor 11%, transparent); }
+.ide-impact .ide-impact-link { margin-inline-start: 12px; border-inline-start: 2px solid color-mix(in srgb, currentColor 32%, transparent); }
+.ide-impact span { display: block; opacity: .8; padding-inline-start: 6px; font-size: 12px; overflow-wrap: anywhere; }
 .code-agent-composer-actions .ide-verify-choice {
   display: inline-flex;
   gap: 7px;

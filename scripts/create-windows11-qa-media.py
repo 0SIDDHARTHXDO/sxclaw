@@ -1,6 +1,8 @@
 """Create read-only installer test media for a clean, disposable Windows 11 VirtualBox guest.
 Requires pycdlib. No OS installation, licensing, host installer launch or network access.
-Usage: python scripts/create-windows11-qa-media.py previous-dir candidate-dir output.iso [VirtualBox-hardware-uuid]
+Usage: python scripts/create-windows11-qa-media.py previous-dir candidate-dir output.iso [VirtualBox-hardware-uuid [Check.exe [--rollback|--resume-upgrade|--upgrade-only]]]
+Build the optional Windows Forms runner from qa/windows/GuestUpgrade.cs.
+It writes results to the guest's COM1 port and requires a pinned guest.
 """
 import base64
 import hashlib
@@ -29,7 +31,9 @@ def load(directory):
     return version, file, sha256.hexdigest()
 
 
-def main(previous, candidate, output, guest_id=None):
+def main(previous, candidate, output, guest_id=None, runner=None, mode=None):
+    if mode not in (None, "--rollback", "--resume-upgrade", "--upgrade-only"):
+        raise ValueError("Unrecognized QA media mode")
     old, new = load(previous), load(candidate)
     if tuple(map(int, old[0].split("."))) >= tuple(map(int, new[0].split("."))):
         raise ValueError("Expected an upgrade")
@@ -68,6 +72,18 @@ $null=New-Item -ItemType Directory -Path 'C:\TestOutput' -Force"""
         media.add_file(str(file), iso_path="/" + short + ".EXE;1", joliet_path="/" + file.name)
         text(short + ".SHA", file.name + ".sha256", digest)
         print(version, digest)
+    if runner is not None:
+        if not guest_id:
+            raise ValueError("Pin the target guest before including the native runner")
+        text("GUEST.ID", "guest.id", f"{identity}\n{swapped}")
+        text("NAMES.TXT", "versions.txt", old[0] + "\n" + new[0])
+        if mode == "--rollback":
+            text("ROLLBACK.TXT", "rollback.txt", "Retry after interrupted rollback on the same guest")
+        if mode == "--resume-upgrade":
+            text("RESUME.TXT", "resume.txt", "Recheck installed upgrade on the original guest profile")
+        if mode == "--upgrade-only":
+            text("UPGRADE.TXT", "upgrade.txt", "Install previous, upgrade, reopen and remove")
+        media.add_file(str(runner), iso_path="/CHECK.EXE;1", joliet_path="/Check.exe")
     text("VERSIONS.JSN", "versions.json", json.dumps(versions))
     text("VERIFY.PS1", "verify.ps1", guest)
     text("RUN.CMD", "Run checks.cmd", r"""@echo off

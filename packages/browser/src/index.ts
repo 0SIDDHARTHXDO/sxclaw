@@ -27,6 +27,9 @@ export class BrowserError extends Error {
 
 /** Minimal page surface the worker needs, so tests can drive it without a real browser. */
 export interface DriverPage {
+  isolate?(origin:string): Promise<void>
+  visible?(selector:string): Promise<boolean>
+  faultCount?(): number
   goto(url: string, timeoutMs: number): Promise<void>
   url(): string
   title(): Promise<string>
@@ -84,7 +87,7 @@ const defaultGuard = async (url: string): Promise<void> => {
  * The browser itself runs in its own OS process, so page work never blocks the Electron main
  * thread; only the thin control channel lives here.
  */
-export function createPlaywrightDriver(headless = true): () => Promise<BrowserDriver> {
+export function createPlaywrightDriver(headless = true, localTest = false): () => Promise<BrowserDriver> {
   return async () => {
     let chromium: typeof import('playwright').chromium
     try {
@@ -105,6 +108,7 @@ export function createPlaywrightDriver(headless = true): () => Promise<BrowserDr
     }
 
     const context = await browser.newContext({
+      ...(localTest ? { serviceWorkers: 'block' as const } : {}),
       acceptDownloads: false,
       javaScriptEnabled: true,
       bypassCSP: false
@@ -114,10 +118,40 @@ export function createPlaywrightDriver(headless = true): () => Promise<BrowserDr
       label: 'Chromium',
       async newPage(): Promise<DriverPage> {
         const page = await context.newPage()
+        let faults = 0
         // Popups are never followed automatically; the agent stays on the page it opened.
         page.on('popup', (popup) => void popup.close().catch(() => undefined))
 
         return {
+          async isolate(origin) {
+            if (page.url() !== 'about:blank') throw new BrowserError('BLOCKED_URL','Use a fresh page for a local check')
+            page.on('pageerror', () => faults++)
+            page.on('response', response => { if (response.status() >= 500) faults++ })
+            await context.route('**/*', async route => {
+              const url = new URL(route.request().url())
+              if (url.origin !== origin || url.username || url.password) return route.abort('blockedbyclient')
+              // A redirected request may skip Playwright routing. Keep these test
+              // interactions on one origin, including subresources and forms.
+              try {
+                const response = await route.fetch({ maxRedirects: 0, timeout: 10_000 })
+                try {
+                  if (response.status() >= 300 && response.status() < 400) {
+                    faults++
+                    await route.abort('blockedbyclient')
+                  } else await route.fulfill({ response })
+                } finally { await response.dispose() }
+              } catch {
+                faults++
+                await route.abort('failed').catch(() => undefined)
+              }
+            })
+            await context.routeWebSocket('**/*', socket => socket.close())
+          },
+          async visible(selector) {
+            const locator = page.locator(selector)
+            return await locator.count() === 1 && await locator.isVisible()
+          },
+          faultCount: () => faults,
           async goto(url, timeoutMs) {
             await page.goto(url, { timeout: timeoutMs, waitUntil: 'domcontentloaded' })
           },
@@ -158,14 +192,14 @@ export function createPlaywrightDriver(headless = true): () => Promise<BrowserDr
  * guessed, and downloads and popups are disabled.
  */
 export class BrowserWorker {
-  readonly #createDriver: () => Promise<BrowserDriver>
+  readonly #createDriver: (localTest?: boolean) => Promise<BrowserDriver>
   readonly #guardUrl: (url: string) => Promise<void>
   readonly #timeoutMs: number
   #driver: BrowserDriver | undefined
   #page: DriverPage | undefined
 
   constructor(options: BrowserWorkerOptions = {}) {
-    this.#createDriver = options.createDriver ?? createPlaywrightDriver(options.headless ?? true)
+    this.#createDriver = options.createDriver ?? (local => createPlaywrightDriver(options.headless ?? true, local)())
     this.#guardUrl = options.guardUrl ?? defaultGuard
     this.#timeoutMs = Math.min(options.timeoutMs ?? DEFAULT_BROWSER_TIMEOUT_MS, MAX_BROWSER_TIMEOUT_MS)
   }
@@ -192,6 +226,28 @@ export class BrowserWorker {
     await this.#guardUrl(page.url())
     return this.#snapshot(page)
   }
+
+  /** A new, explicitly approved project test only. Do not reuse a browsing profile. */
+  async openLocalTest(url: string): Promise<BrowserSnapshot> {
+    const parsed = new URL(url)
+    if (this.#page || parsed.protocol !== 'http:' || !parsed.port ||
+        !['localhost','127.0.0.1','[::1]'].includes(parsed.hostname) || parsed.username || parsed.password) {
+      throw new BrowserError('BLOCKED_URL','Local checks need a fresh browser and the project development port.')
+    }
+    await this.#guardUrl(url)
+    const page = await this.#ensurePage(true)
+    if (!page.isolate || !page.visible || !page.faultCount) throw new BrowserError('UNAVAILABLE','A guarded local test driver is required.')
+    await page.isolate(parsed.origin)
+    return this.open(url)
+  }
+
+  async visible(selector: string) {
+    const page = this.#requirePage()
+    await this.#guardUrl(page.url())
+    return !!(await page.visible?.(selector))
+  }
+
+  get faultCount() { return this.#requirePage().faultCount?.() ?? 0 }
 
   async read(): Promise<BrowserSnapshot> {
     const page = this.#requirePage()
@@ -253,9 +309,9 @@ export class BrowserWorker {
     if (driver !== undefined) await driver.close().catch(() => undefined)
   }
 
-  async #ensurePage(): Promise<DriverPage> {
+  async #ensurePage(localTest = false): Promise<DriverPage> {
     if (this.#page !== undefined) return this.#page
-    const driver = this.#driver ?? (await this.#createDriver())
+    const driver = this.#driver ?? (await this.#createDriver(localTest))
     this.#driver = driver
     const page = await driver.newPage()
     this.#page = page

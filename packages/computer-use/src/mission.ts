@@ -20,7 +20,7 @@ const terminal = new Set(['task_complete', 'task_failed', 'need_user'])
 const proof = (result: ActionResult) =>
   result.ok && (result.evidenceTier === 'A' || result.evidenceTier === 'B')
 const form = /\b(?:fill|populate|bhar[o]?|bharo)\b/i
-const dispatchRequest = /^(?:\d+[.)]\s*)?(?:please )?(?:send (?:the |this |my |a |an )?(?:(?:gmail|whatsapp|outlook) )?(?:e-?mail|message|reply)|submit (?:the |this |my |a )?(?:form|application))\b/i
+const dispatchRequest = /^(?:\d+[.)]\s*)?(?:please )?(?:use (?:my |the )?(?:browser|chrome|edge|gmail|outlook|whatsapp) to )?(?:send (?:the |this |my |a |an )?(?:(?:gmail|whatsapp|outlook) )?(?:e-?mail|message|reply)|submit (?:the |this |my |a )?(?:form|application))\b/i
 const dispatchUncertain = /\b(?:not (?:sent|delivered|submitted|confirmed|verified)|never sent|unconfirmed|unverified|unable to confirm|couldn['’]t (?:send|submit|confirm)|didn['’]t (?:send|submit)|nahi bheja|nhi bheja)\b/i
 const compute = /^(?:\d+[.)]\s*)?(?:please )?(?:calculate|compute|sum|average)\b/i
 const exportComparison = /^(?:please )?compare (?:the |my )?(?:two |both )?(?:csv|tsv)(?: or tsv)? (?:exports|files)\b/i
@@ -224,6 +224,8 @@ export class Mission {
       const click = action.name === 'left_click' || action.name === 'element_click'
       const enter = action.name === 'key' && /^(?:ctrl\+)?enter$/i.test(String(action.arguments.combo))
       if (click || enter) this.dispatchAttempt = result.ok
+      // Focusing a field and checking the draft cannot verify delivery.
+      else if (action.name === 'type' || action.name === 'fill_field') this.dispatchAttempt = false
       if (mutates && !navigation.has(action.name)) this.dispatchObserved = false
       const receipt = action.expectedState.predicates.some(p =>
         p.kind === 'element_exists' || p.kind === 'window_title' || p.kind === 'file_exists')
@@ -300,7 +302,7 @@ export class Mission {
     }
   }
 
-  missing(summary = ''): string | null {
+  missing(summary = '', playerVerified = false): string | null {
     const has = (...names: string[]) => names.some((n) => this.actions.has(n))
     if (dispatchRequest.test(this.current) && !dispatchUncertain.test(summary) && !this.dispatchObserved)
       return 'Delivery is unverified. Inspect the original thread or receipt. Do not send or submit again. If the outcome is uncertain, report that explicitly.'
@@ -363,7 +365,7 @@ export class Mission {
       !has('desktop_diagnostics', 'workspace_survey', 'project_run', 'read_text', 'research_capture')
     )
       return 'Collect a diagnostic or inspect the failing application first.'
-    if (!this.verified)
+    if (!this.verified && !playerVerified)
       return 'Collect fresh Tier A or B evidence for this step. Inspect the result before retrying any action.'
     return null
   }

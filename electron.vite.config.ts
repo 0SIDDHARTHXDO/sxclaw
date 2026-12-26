@@ -76,6 +76,8 @@ export default defineConfig({
       refactorCompiler(),
       externalizeDepsPlugin({
         exclude: [
+          '@babel/parser',
+          'ignore',
           'monaco-editor',
           '@openassist/agent-runtime',
           '@openassist/browser',
@@ -101,6 +103,7 @@ export default defineConfig({
           index: resolve('apps/desktop/src/main/index.ts'),
           'refactor-worker': resolve('apps/desktop/src/main/refactor-worker.ts'),
           'solution-worker': resolve('apps/desktop/src/main/solution-worker.ts'),
+          'code-project-worker': resolve('apps/desktop/src/main/code-project-worker.ts'),
           'gateway-utility': resolve('apps/desktop/src/main/gateway-utility.ts'),
           'extension-host': resolve('apps/desktop/src/main/extension-host-entry.ts')
         }

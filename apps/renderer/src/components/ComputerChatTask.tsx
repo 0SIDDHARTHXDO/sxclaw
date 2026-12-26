@@ -1,6 +1,9 @@
 import { NativeSelect } from '../primitives/Select'
 import {
   ArrowUp,
+  Route,
+  Zap,
+  BrainCircuit,
   ListPlus,
   ListChecks,
   CircleDot,
@@ -34,6 +37,7 @@ import { configuredModels } from '../chat-options'
 import { ModelMenu } from './ModelMenu'
 import { CopyTextButton } from './CopyTextButton'
 import { OperatorDictation } from './OperatorDictation'
+import { OperatorActions } from './OperatorActions'
 import { spokenControl } from '../operator-audio'
 import { WorkflowLibrary, ScheduleDraftPanel } from './OperatorControls'
 import { SpeechControls, useOperatorSpeech } from './OperatorSpeech'
@@ -41,8 +45,9 @@ import { phrase } from '../operator-narration'
 import { ModelCapabilityCheck } from './ModelCapabilityCheck'
 import { parseChoices } from '../chat-choices'
 import { useEffect, useId, useRef, useState } from 'react'
-import { COMPARE_EXPORTS_TASK, MAX_OPERATOR_GOALS, operatorGoals, PC_HEALTH_TASK, type ComputerUseSnapshot } from '@openassist/shared-contracts'
+import { COMPARE_EXPORTS_TASK, MAX_OPERATOR_GOALS, operatorGoals, operatorStrategy, PC_HEALTH_TASK, type ComputerUseSnapshot } from '@openassist/shared-contracts'
 import type { ModelChoice } from '../chat-options'
+import { routeOperator } from '../operator-routing'
 import './ComputerChatTask.css'
 
 const apps = [
@@ -116,37 +121,47 @@ type Receipt = { id: string; task: string; outcome: string; summary: string }
 function OperatorMark(): React.JSX.Element {
   const gradient = useId()
   return (
-    <svg className="op-mark" viewBox="0 0 210 154" aria-hidden="true">
+    <svg className="op-mark" viewBox="0 0 72 76" aria-hidden="true">
       <defs>
-        <linearGradient id={gradient} x1="0" x2=".65" y1="0" y2="1">
-          <stop stopColor="#f0e1ff" />
-          <stop offset=".47" stopColor="#bb8aff" />
-          <stop offset=".8" stopColor="#7931e6" />
-          <stop offset="1" stopColor="#371174" />
+        <linearGradient id={gradient} x2=".55" y2="1">
+          <stop stopColor="#ff7970" />
+          <stop offset=".52" stopColor="#f32536" />
+          <stop offset="1" stopColor="#b50726" />
         </linearGradient>
       </defs>
-      <g fill="none" stroke="currentColor" transform="rotate(-23 105 77)">
-        <ellipse cx="105" cy="77" rx="97" ry="29" opacity=".25" />
-        <ellipse cx="105" cy="77" rx="105" ry="42" opacity=".12" />
-        <circle cx="23" cy="61" r="2.4" fill="currentColor" />
-        <circle cx="191" cy="90" r="1.8" fill="currentColor" />
-      </g>
-      <g className="op-fire">
-        <path
-          fill={'url(#' + gradient + ')'}
-          d="M71 49Q113 63 119 20C137 37 117 67 141 73L148 51Q170 73 149 101L158 133Q117 123 108 102L102 121Z"
-        />
-        <path fill="#1d1032" d="M91 55Q115 87 125 57Q120 86 146 121Q112 104 91 55" />
-      </g>
-      <path
-        d="M61 31L133 75L101 81L86 112Z"
-        fill="#100e19"
-        stroke={'url(#' + gradient + ')'}
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path d="M70 43L95 83L87 99Z" fill={'url(#' + gradient + ')'} />
+      <circle cx="22" cy="22" r="11" stroke="currentColor" opacity=".45" fill="none" />
+      <circle cx="22" cy="22" r="17" stroke="currentColor" opacity=".2" fill="none" />
+      <path fill={'url(#' + gradient + ')'} stroke="white" strokeWidth="1.45" strokeLinejoin="round"
+        d="M22 22L45 37L35.6 38.1L41 48L36 50.6L30.8 40.7L24.5 47Z" />
+      <path fill="#fff" opacity=".35" d="M24 25.5L31 38L26 43Z" />
     </svg>
+  )
+}
+function DesktopArtwork() {
+  const light = useId()
+  return (
+    <div aria-hidden="true" className="op-art">
+      <svg className="op-windows" viewBox="0 0 232 116" fill="none">
+        <defs>
+          <linearGradient id={light} x2=".7" y2="1">
+            <stop stopColor="currentColor" stopOpacity=".25" />
+            <stop offset="1" stopColor="currentColor" stopOpacity=".025" />
+          </linearGradient>
+        </defs>
+        <g transform="translate(19 13) skewY(-8)" stroke="currentColor">
+          <rect x="16" y="30" width="122" height="70" rx="9" opacity=".22" />
+          <rect x="29" y="24" width="122" height="70" rx="9" strokeOpacity=".45" fill="var(--bg-stage)" />
+          <rect x="42" y="18" width="122" height="70" rx="9" fill="var(--bg-stage)" />
+          <rect x="42" y="18" width="122" height="70" rx="9" fill={'url(#' + light + ')'} />
+          <path d="M42 33H164M73 33V88" opacity=".4" />
+          <path d="M50 26h1m5 0h1m5 0h1M50 44h15M50 51h9M50 58h13M84 43h24" opacity=".75" strokeWidth="2" strokeLinecap="round" />
+          <path d="m84 76 13-11 11 5 15-14 11 5 16-18" strokeWidth="1.7" strokeLinejoin="round" />
+          <circle cx="123" cy="56" r="3" fill="currentColor" />
+          <circle cx="123" cy="56" r="8" opacity=".45" />
+        </g>
+      </svg>
+      <OperatorMark />
+    </div>
   )
 }
 
@@ -229,6 +244,7 @@ export function OperatorWorkspace({ visible }: { visible: boolean }): React.JSX.
 // Remember the displayed choice only. The main process authorizes every task
 // independently. Never persist grants, screen data, app names or autonomy here.
 const scopePreference = 'sxclaw.operator.app-scope.v1'
+const pulsePreference = 'sxclaw.operator.border-pulse.v1'
 function preferredScope(): boolean {
   try {
     const saved = window.localStorage.getItem(scopePreference)
@@ -259,7 +275,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   const panelHidden = useShellStore((state) => state.operatorSettingsCollapsed)
   const togglePanel = useShellStore((state) => state.toggleNavigator)
   const openModels = useShellStore((state) => state.openModelSetup)
-  const operator = picked || snapshot?.operatorModel || models[0]?.id || ''
+  const preferredModel = picked || snapshot?.operatorModel || models[0]?.id || ''
   const onDraft = (value: string): void => {
     setDraft(value)
     box.current?.focus()
@@ -290,7 +306,8 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   const [keepProgress, setKeepProgress] = useState(false)
   const [background, setBackground] = useState(false)
   const [minutes, setMinutes] = useState(-1)
-  const [effort, setEffort] = useState<'fast' | 'ultra'>('fast')
+  const [effort, setEffort] = useState<'fast' | 'auto' | 'ultra'>('fast')
+  const [routeModels, setRouteModels] = useState(false)
   const [moreTasks, setMoreTasks] = useState(false)
   const [autonomy, setAutonomy] = useState(0)
   const [steps, setSteps] = useState(0)
@@ -305,11 +322,15 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   }
   const [autonomous, setAutonomous] = useState(false)
   const [followDisplays, setFollowDisplays] = useState(false)
+  const [pulseBorder, setPulseBorder] = useState(() => {
+    try { return window.localStorage.getItem(pulsePreference) !== 'off' } catch { return true }
+  })
   const [learnWorkflow, setLearnWorkflow] = useState(true)
   const [learningStatus, setLearningStatus] = useState('')
   const resetScope = (): void => {
     setFollowDisplays(false)
     setAutonomous(false)
+    setRouteModels(false)
   }
   useEffect(() => {
     if (!visible) resetScope()
@@ -322,9 +343,14 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   const [frame, setFrame] = useState('')
   const [showFrame, setShowFrame] = useState(false)
   const [result, setResult] = useState('')
+  const [interruptedTask, setInterruptedTask] = useState('')
   const [outcome, setOutcome] = useState<string>('')
-  const selectedModel = models.find((item) => item.id === operator)
   const [now, setNow] = useState(Date.now)
+  const modelFor = (command: string) => effort === 'auto' && routeModels
+    ? routeOperator(models, preferredModel, command, background, now)
+    : preferredModel
+  const operator = modelFor(draft)
+  const selectedModel = models.find((item) => item.id === operator)
   const question =
     snapshot?.state === 'awaiting_user' && snapshot.currentAction ? parseChoices(snapshot.currentAction) : null
   const promoteNext = useRef(false)
@@ -382,6 +408,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
         setJobs([])
         setReceipts([])
         setDraft('')
+        setInterruptedTask('')
         promoteNext.current = false
         setError('')
         setOutcome('')
@@ -415,6 +442,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
         }
         promoteNext.current = state === 'completed' && !!event.snapshot.liveId
         setOutcome(state)
+        setInterruptedTask(state === 'completed' ? '' : event.snapshot.task ?? '')
         setLearningStatus(event.snapshot.learningStatus ?? '')
         setResult(event.snapshot.error || event.snapshot.summary || state)
       }
@@ -494,6 +522,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
       liveSession.current = reply.data.liveId
       setSnapshot(reply.data)
       setResult('')
+      setInterruptedTask('')
       setOutcome('')
       setActivity([])
       setLearningStatus('')
@@ -519,7 +548,10 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
       setError('Enter a task of 1 to 4,000 characters.')
       return
     }
-    if (operator && !selectedModel && !(background && draft.trim() === COMPARE_EXPORTS_TASK)) {
+    // A spoken command can arrive before React commits its text to the box.
+    // Route the command being submitted, never the preceding draft.
+    const taskModelId = modelFor(draft)
+    if (taskModelId && !models.some(item => item.id === taskModelId) && !(background && draft.trim() === COMPARE_EXPORTS_TASK)) {
       setError('The selected model is unavailable. Choose an enabled model.')
       return
     }
@@ -565,9 +597,10 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
       const reply = await window.desktopApi.computerUse.start({
         ...(live ? { liveMode: true, liveId } : {}),
         ...(followDisplays && !background ? { followDisplays: true } : {}),
+        ...(!background ? { pulseBorder } : {}),
         task: draft.trim(),
         agentTeam,
-        ...(operator ? { operatorModel: operator } : {}),
+        ...(taskModelId ? { operatorModel: taskModelId } : {}),
         effort,
         ...(minutes > 0 ? { maxDurationMs: minutes * 60_000 } :
           minutes < 0 && !background && !/^(teach|forget) workflow$/i.test(draft.trim()) ? { untilStopped: true } : {}),
@@ -636,6 +669,8 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
   const planning = !active && !pending
   const goalSteps = operatorGoals(planning ? draft : snapshot?.task || draft)
   const verified = planning ? 0 : goal?.completed ?? 0
+  const currentGoal = goalSteps[verified] ?? ''
+  const strategy = operatorStrategy(planning ? draft : currentGoal)
   const plan = goalSteps.length > MAX_OPERATOR_GOALS ? (
     <p className="op-plan-limit" role="alert">Split the request into groups of up to {MAX_OPERATOR_GOALS} steps.</p>
   ) : goalSteps.length > 1 && (planning || goalSteps.length === goal?.total) ? (
@@ -703,6 +738,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
             className="op-reset"
             onClick={() => {
               setResult('')
+              setInterruptedTask('')
               setLearningStatus('')
               setFollowDisplays(false)
               setOutcome('')
@@ -715,6 +751,12 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
             New task
           </button>
         )}
+        {visible && planning && !pending && !live && !result && !background && (
+          <OperatorActions onPick={task => {
+            setError('')
+            onDraft(draft.trim() ? draft.trimEnd() + '\n' + task : task)
+          }} />
+        )}
         <button type="button" aria-label="Operator settings" aria-expanded={!panelHidden} onClick={togglePanel}>
           <Settings2 size={16} />
           Task settings
@@ -722,16 +764,17 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
       </header>
       <div className="op-layout" data-collapsed={panelHidden}>
         <div className="op-main">
-          <div className="op-inner" data-live-mode={live}>
+          <div className="op-inner" data-live-mode={live} data-working={active}>
             {!active && !pending ? (
               <div className="op-welcome" hidden={!!result || live}>
-                <OperatorMark />
-                <h2>What should I work on?</h2>
-                <p>
-                  {background
-                    ? 'Work in the background without taking over your screen.'
-                    : 'Describe the result you want. Review access before I start.'}
-                </p>
+                <div>
+                  <span className="op-kicker"><MousePointer2 size={14} />{background ? 'Background' : 'On this PC'}</span>
+                  <h2>What should I work on?</h2>
+                  <p>{background
+                    ? 'Run a task without sharing your screen.'
+                    : 'Describe your task. Review access before starting.'}</p>
+                </div>
+                <DesktopArtwork />
               </div>
             ) : (
               <section className="op-live" aria-label="Live session">
@@ -740,6 +783,11 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                   {snapshot?.pauseRequested && <span>Pause requested</span>}
                 </div>
                 <h2>{goal && goal.total > 1 && goalSteps.length === goal.total ? goalSteps[verified] ?? 'All steps verified' : snapshot?.task || draft}</h2>
+                {active && !snapshot?.backgroundOnly && currentGoal && (
+                  <div className="op-current-check">
+                    <ShieldCheck size={16} /> Completion check · {strategy.verify}
+                  </div>
+                )}
                 <div className="op-controls">
                   {snapshot?.sessionId && (
                     <button onClick={() => void control(paused ? 'resume' : 'pause')}>
@@ -812,6 +860,14 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                 {status.includes('404') && ' Check the provider URL and model ID in Settings.'}
               </div>
             )}
+            {planning && interruptedTask && !draft && !switching && (
+              <div className="op-controls">
+                <button type="button" onClick={() => onDraft(interruptedTask)}>Review previous task</button>
+                <small>{keepProgress
+                  ? 'Keep the same task and app access to check for a saved checkpoint.'
+                  : 'Check what already happened before starting again.'}</small>
+              </div>
+            )}
             {question && (
               <div className="op-controls">
                 {question.choices.map((choice) => (
@@ -880,6 +936,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                       disabled={pending}
                       label="Model"
                       onSelect={(id) => {
+                        setRouteModels(false)
                         setPicked(id)
                         setError('')
                       }}
@@ -1009,7 +1066,13 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                 Planner and Reviewer use two extra requests. Only the operator controls your PC.
               </p>
             )}
-            {!active && !pending && !result && !live && (
+            {planning && draft.trim() && !background && currentGoal && (
+              <div className="op-route" aria-label="Suggested approach" role="group">
+                <span><Route size={16} /><strong>{strategy.label}</strong>{strategy.first}</span>
+                <span><ShieldCheck size={16} /><strong>Verify</strong>{strategy.verify}</span>
+              </div>
+            )}
+            {planning && !draft.trim() && !result && !live && (
               <div className="op-starters" data-drafting={!!draft.trim()} aria-label="Task templates">
                 {starters.slice(0, moreTasks ? starters.length : 3).map(({ name, icon: Icon, prompt, background: mode }) => (
                   <button
@@ -1078,7 +1141,7 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
         {!panelHidden && (
           <section className="computer-chat-task" aria-label="Desktop task">
             <header>
-              <strong>{active ? 'Session details' : 'Task settings'}</strong>
+              <strong className="op-settings-label"><Settings2 size={15} />{active ? 'Session details' : 'Task settings'}</strong>
               <button onClick={togglePanel} aria-label="Close">
                 <ChevronRight size={16} />
               </button>
@@ -1102,15 +1165,31 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
             ) : (
               <>
                 <div className="operator-preferences">
-                  <div className="op-scope" role="group" aria-label="Reasoning">
+                  <div className="op-scope op-effort" role="group" aria-label="Reasoning">
                     <button type="button" aria-pressed={effort === 'fast'} onClick={() => setEffort('fast')}>
-                      Fast
+                      <Zap size={14} /> Fast
+                    </button>
+                    <button type="button" aria-pressed={effort === 'auto'} onClick={() => setEffort('auto')}>
+                      <Sparkles size={14} /> Auto
                     </button>
                     <button type="button" aria-pressed={effort === 'ultra'} onClick={() => setEffort('ultra')}>
-                      Ultra
+                      <BrainCircuit size={15} /> Ultra
                     </button>
                   </div>
-                  <small>{effort === 'fast' ? 'Direct actions for everyday tasks.' : 'Deeper checks for complex tasks. May take longer.'}</small>
+                  <small>{effort === 'fast' ? 'Direct actions for everyday tasks.' : effort === 'auto'
+                    ? 'Fast for routine steps. Extra review for complex plans and failed steps.'
+                    : 'Deeper checks for complex tasks. May take longer.'}</small>
+                  {effort === 'auto' && models.length > 1 && (
+                    <label className="operator-background">
+                      <input type="checkbox" checked={routeModels} disabled={pending}
+                        onChange={event => setRouteModels(event.target.checked)} />
+                      <span>
+                        <strong>Choose a verified model for each task</strong>
+                        <small>May switch providers before approval. Check the model shown before sending.
+                          {routeModels && selectedModel ? ' Selected ' + selectedModel.label + ' / ' + selectedModel.model : ''}</small>
+                      </span>
+                    </label>
+                  )}
                   <details className="op-selector">
                     <summary>Model details</summary>
                     {selectedModel ? (
@@ -1232,6 +1311,19 @@ function TaskSession({ visible }: { visible: boolean }): React.JSX.Element | nul
                   )}
                   <details className="op-extra">
                     <summary>More settings</summary>
+                    {!background && (
+                      <label className="operator-background">
+                        <input type="checkbox" checked={pulseBorder} onChange={event => {
+                          const pulse = event.target.checked
+                          setPulseBorder(pulse)
+                          try { window.localStorage.setItem(pulsePreference, pulse ? 'on' : 'off') } catch { /* session only */ }
+                        }} />
+                        <span>
+                          <strong>Pulse screen border</strong>
+                          <small>Use a soft red pulse during control. Turn off for a steady line.</small>
+                        </span>
+                      </label>
+                    )}
                     <label className="operator-background">
                       <input
                         type="checkbox"

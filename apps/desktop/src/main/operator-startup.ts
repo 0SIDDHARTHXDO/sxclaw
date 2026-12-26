@@ -11,7 +11,7 @@ type Verification = {
 
 export function operatorReasoning(
   capabilities: ModelReasoningCapabilities | undefined,
-  speed: 'fast' | 'ultra'
+  speed: 'fast' | 'review' | 'ultra'
 ): ModelReasoningOptions {
   const standard = { mode: 'providerDefault' } as const
   if (!capabilities) return standard
@@ -19,12 +19,14 @@ export function operatorReasoning(
   const fast = speed === 'fast'
   if (fast && modes.includes('disabled')) return { mode: 'disabled' }
   const ranked = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-  const effort = (fast ? ranked.slice(0, 2) : [...ranked].reverse()).find(e => efforts?.includes(e))
+  const levels = speed === 'review' ? (['medium', 'low', 'minimal'] as const)
+    : fast ? ranked.slice(0, 2) : [...ranked].reverse()
+  const effort = levels.find(e => efforts?.includes(e))
   if (effort && modes.includes('effort')) return { mode: 'effort', effort }
   if (modes.includes('adaptive') && (effort || !fast)) return effort ? { mode: 'adaptive', effort } : { mode: 'adaptive' }
   if (modes.includes('budget')) {
     const min = Math.max(capabilities.protocol === 'anthropic' ? 1024 : 1, capabilities.minBudgetTokens ?? 1)
-    const max = Math.min(fast ? 1024 : 4096, capabilities.maxBudgetTokens ?? 4096)
+    const max = Math.min(fast ? 1024 : speed === 'review' ? 2048 : 4096, capabilities.maxBudgetTokens ?? 4096)
     if (min <= max) return { mode: 'budget', budgetTokens: fast ? Math.max(min, Math.min(128, max)) : max }
   }
   return standard
@@ -52,8 +54,8 @@ export class OperatorStartup {
     const hit = this.cache.get(key)
     if (hit && hit.until > Date.now()) return hit.result
     if (verification?.modelId === model && verification.checks && age >= 0 && age < 4 * 3600_000 &&
-        verification.capabilities.includes('tools') && (background || verification.capabilities.includes('vision'))) {
-      return { actions: 'native', vision: !background }
+        verification.capabilities.includes('tools')) {
+      return { actions: 'native', vision: !background && verification.capabilities.includes('vision') }
     }
 
     // One synthetic tool call tests both channels. A failed image request can
@@ -84,14 +86,22 @@ export class OperatorStartup {
       answer = await check(null)
       signal.throwIfAborted()
     }
-    if (answer.status === 'failed' && (answer.error.code !== 'PROVIDER_ERROR' || answer.error.message.includes('402'))) {
+    if (answer.status === 'failed' && answer.error.code !== 'MALFORMED_STREAM' &&
+        (answer.error.code !== 'PROVIDER_ERROR' || answer.error.message.includes('402'))) {
       throw new Error(answer.error.message)
     }
     // A slow/unsupported model can still try its actual first task using the
     // constrained JSON adapter. It cannot see pixels or issue coordinate input.
     const call = answer.status === 'completed' && answer.toolCalls.length === 1 ? answer.toolCalls[0] : undefined
-    const result: OperatorCapabilities = call?.name === 'report_probe'
-      ? { actions: 'native', vision: usedImage && String(JSON.parse(call.arguments).code) === card?.answer }
+    let digits: string | undefined
+    if (call?.name === 'report_probe') {
+      try {
+        const parsed = JSON.parse(call.arguments)
+        if (typeof parsed?.code === 'string' && /^\d{4}$/.test(parsed.code)) digits = parsed.code
+      } catch { /* A malformed tool call proves neither vision nor native actions. */ }
+    }
+    const result: OperatorCapabilities = digits
+      ? { actions: 'native', vision: usedImage && digits === card?.answer }
       : { actions: 'json', vision: false }
     // Don't pay the full startup cost for every follow-up on a slow gateway.
     // An inconclusive probe grants nothing and expires much sooner than proof.

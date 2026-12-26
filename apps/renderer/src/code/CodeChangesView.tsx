@@ -22,6 +22,7 @@ import { buildErrorChrome } from '../errors/errorStrings'
 import { patchErrorToSx } from './codeErrorModel'
 import { useCodeStore } from './code-store'
 import { usePatchStore } from './patch-store'
+import { CodeReviewFindings, PatchTypeCheck } from './CodeReviewFindings'
 import { loadMonaco, type MonacoApi } from './monaco-setup'
 import { languageIdForPath } from './editor-language'
 
@@ -153,6 +154,7 @@ export function CodeChangesView({ text }: { text: LocalizedText }): React.JSX.El
           ) : (
             <>
               <div className="code-changes-files" aria-label={text.codeChangesFiles}>
+                {!issues.length && <PatchTypeCheck key={activePatchId} patchId={activePatchId} files={files}/>}
                 {files.map((file) => {
                   const fileIssue = issues.find((issue) => issue.path === file.path)
                   return (
@@ -187,6 +189,7 @@ export function CodeChangesView({ text }: { text: LocalizedText }): React.JSX.El
                           <AlertTriangle size={11} /> {fileIssue.path}: {fileIssue.message}
                         </p>
                       )}
+                      <CodeReviewFindings file={file} />
                     </div>
                   )
                 })}

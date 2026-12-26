@@ -285,6 +285,7 @@ function Convert-Element($el, $owner, $isFileDialog) {
     $vp = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     if ($vp -and !$isPassword) { $value = $vp.Current.Value }
   } catch {}
+  if ($role -eq 'ControlType.Hyperlink' -and $value) { $script:elements[$id].link = $value }
   return @{
     id = $id
     name = $name
@@ -403,6 +404,44 @@ function Assert-NotStopped {
   if ($stopped) { throw 'Actuation was emergency-stopped.' }
 }
 
+function Move-ReviewedPointer([int]$x,[int]$y,$expected) {
+  Assert-NotStopped
+  $owner = [CuNative]::GetForegroundWindow()
+  if ($owner -eq [IntPtr]::Zero -or ($null -ne $expected -and $owner.ToInt64() -ne [long]$expected)) {
+    throw 'Focus changed before pointer movement. Inspect the intended window again.'
+  }
+  $pos = New-Object CuNative+POINT
+  if (![CuNative]::GetCursorPos([ref]$pos)) { throw 'Windows could not locate the pointer.' }
+  $dx = $x - $pos.X; $dy = $y - $pos.Y
+  $frames = [Math]::Min(7,[int][Math]::Ceiling([Math]::Sqrt($dx*$dx + $dy*$dy) / 48))
+  $lastX = $pos.X; $lastY = $pos.Y
+  for ($i=1; $i -le $frames; $i++) {
+    $p = $i / $frames; $t = $p*$p*(3-2*$p)
+    $nextX = [int]($x - $dx*(1-$t)); $nextY = [int]($y - $dy*(1-$t))
+    Assert-PointerPosition $lastX $lastY $owner
+    if (![CuNative]::SetCursorPos($nextX,$nextY)) { throw 'Windows could not move the pointer.' }
+    $lastX = $nextX; $lastY = $nextY
+    Start-Sleep -Milliseconds 10
+  }
+  Assert-PointerPosition $x $y $owner
+  return $owner
+}
+
+function Assert-PointerPosition([int]$x,[int]$y,[IntPtr]$owner) {
+  Assert-NotStopped
+  $now = New-Object CuNative+POINT
+  if ([CuNative]::GetForegroundWindow() -ne $owner -or ![CuNative]::GetCursorPos([ref]$now) -or
+      $now.X -ne $x -or $now.Y -ne $y) { throw 'Pointer or focus changed. Recheck the screen before clicking.' }
+}
+
+function Assert-PointerTarget([int]$x,[int]$y,[IntPtr]$owner) {
+  $hit = Get-PointWindow $x $y
+  if (!$hit -or $hit.elevated -or $hit.hwnd -ne $owner.ToInt64()) {
+    throw 'Another window covers this control. Inspect the screen again.'
+  }
+  Assert-PointerPosition $x $y $owner
+}
+
 [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::Out.WriteLine((@{ id = 'ready'; ok = $true; data = 'ready' } | ConvertTo-Json -Compress))
@@ -428,6 +467,16 @@ while ($true) {
         $foreground = [CuNative]::GetForegroundWindow()
         $front = Convert-Window $foreground
         $ordered = @([CuNative]::VisibleWindows())
+        # Never treat the transparent perimeter as an opaque full-monitor
+        # occluder. Both its native handle and owner must match this app.
+        if ($req.perimeter -and $req.owner) {
+          $edge = [IntPtr]([int64]$req.perimeter)
+          $owner = [uint32]0
+          [void][CuNative]::GetWindowThreadProcessId($edge, [ref]$owner)
+          if ($owner -eq $req.owner -and $edge -ne $foreground) {
+            $ordered = @($ordered | Where-Object { $_ -ne $edge })
+          }
+        }
         if ($front) {
           # EnumWindows returns top-level windows in Z order. Keep obscuring rectangles
           # for an independent thumbnail of the foreground application.
@@ -466,6 +515,12 @@ while ($true) {
             $el.Current.AutomationId -cne $entry.aid -or $el.Current.ControlType.ProgrammaticName -cne $entry.role) {
           throw 'Control identity changed. Inspect the screen again.'
         }
+        if ($entry.ContainsKey('link')) {
+          $currentLink = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+          if (!$currentLink -or $currentLink.Current.Value -cne $entry.link) {
+            throw 'Link destination changed. Inspect the result again.'
+          }
+        }
         if ($req.op -eq 'fillField') {
           if ($entry.dialog -or !$entry.label -or $el.Current.ControlType -ne [System.Windows.Automation.ControlType]::Edit -or
               $entry.owner.ToInt64() -ne [long]$req.expectedHwnd -or
@@ -497,22 +552,49 @@ while ($true) {
           Out-Json $id $true @{ verified = $matched } $null
           break
         }
-        # Browser file pickers require a user gesture. Deliver a real click on a visible
-        # button when its hit point belongs to the reviewed window.
-        $usePointer = $el.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button
-        if (!$usePointer -and $el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-          $pattern.Invoke()
-        } else {
-          $r = $el.Current.BoundingRectangle
-          if (-not (Test-RectUsable $r)) { throw 'Element has no measurable bounds.' }
-          $point = New-Object CuNative+POINT
-          $point.X = [int]($r.X + $r.Width/2)
-          $point.Y = [int]($r.Y + $r.Height/2)
-          if ([CuNative]::GetAncestor([CuNative]::WindowFromPoint($point),2) -ne $entry.owner) { throw 'Another window covers this control. Inspect the screen again.' }
-          [void][CuNative]::SetCursorPos($point.X,$point.Y)
-          [CuNative]::Send(@([CuNative]::Mouse(2,0), [CuNative]::Mouse(4,0)))
+        # Match the rounded rectangle in the observation, including odd widths.
+        $r = $entry.bounds
+        if (-not (Test-RectUsable $r)) { throw 'Element has no measurable bounds.' }
+        $cx = [int]$r.X + [Math]::Ceiling([int]$r.Width/2)
+        $cy = [int]$r.Y + [Math]::Ceiling([int]$r.Height/2)
+        $owner = Move-ReviewedPointer $cx $cy $entry.owner.ToInt64()
+        # Hover can open a flyout inside the same HWND. Require a hit on the
+        # reviewed control or a child such as its icon before pressing.
+        $pos = [System.Windows.Point]::new($cx,$cy)
+        # Chromium may return a cached control on the first accessibility hit
+        # after layout. Prime the provider, then require two consistent hits.
+        [void][System.Windows.Automation.AutomationElement]::FromPoint($pos)
+        foreach ($delay in 68,32) {
+          Start-Sleep -Milliseconds $delay
+          Assert-PointerPosition $cx $cy $owner
+          $hit = [System.Windows.Automation.AutomationElement]::FromPoint($pos)
+          for ($depth=0; $hit -and $depth -lt 12; $depth++) {
+            if ([System.Windows.Automation.Automation]::Compare($hit,$el)) { break }
+            if ($hit.Current.IsPassword -or $hit.Current.ControlType.ProgrammaticName -notmatch '^ControlType[.](Text|Image|Group|Pane)$') {
+              throw 'Another control covers the target. The visible action changed.'
+            }
+            $hit = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($hit)
+          }
+          if (!$hit -or $depth -ge 12) { throw 'Control changed under the pointer. Locate it again.' }
+          # Chromium can cache a stale destination when only the href changes.
+          # Focus after the first hit, then recheck the hit and value before pressing.
+          if ($delay -eq 68 -and $entry.ContainsKey('link') -and $el.Current.IsKeyboardFocusable) {
+            $el.SetFocus()
+            Start-Sleep -Milliseconds 80
+            Assert-PointerPosition $cx $cy $owner
+            if (!$el.Current.HasKeyboardFocus) { throw 'Link focus changed. Inspect the result again.' }
+          }
         }
-        Out-Json $id $true @{ ok = $true; note = 'invoked' } $null
+        if (!$r.Equals($el.Current.BoundingRectangle) -or $el.Current.IsOffscreen -or
+            !$el.Current.IsEnabled -or $el.Current.IsPassword -or
+            (Get-ControlName $el $entry.dialog) -cne $entry.label -or $el.Current.AutomationId -cne $entry.aid -or
+            $el.Current.ControlType.ProgrammaticName -cne $entry.role) { throw 'Control changed under the pointer. Locate it again.' }
+        if ($entry.ContainsKey('link') -and $currentLink.Current.Value -cne $entry.link) {
+          throw 'Link destination changed under the pointer. Inspect the result again.'
+        }
+        Assert-PointerTarget $cx $cy $owner
+        [CuNative]::Send(@([CuNative]::Mouse(2,0), [CuNative]::Mouse(4,0)))
+        Out-Json $id $true @{ ok = $true; note = 'Clicked visible control.' } $null
       }
       'focusWindow' {
         Assert-NotStopped
@@ -605,33 +687,32 @@ while ($true) {
         Out-Json $id $true $list $null
       }
       'move' {
-        Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.x, [int]$req.y)
+        [void](Move-ReviewedPointer $req.x $req.y $req.expectedHwnd)
         Out-Json $id $true @{ ok = $true } $null
       }
       'leftClick' {
-        Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.x, [int]$req.y)
+        $owner = Move-ReviewedPointer $req.x $req.y $req.expectedHwnd
+        Assert-PointerTarget $req.x $req.y $owner
         $seq = @([CuNative]::Mouse(2,0), [CuNative]::Mouse(4,0))
         if ($req.double) { $seq += @([CuNative]::Mouse(2,0), [CuNative]::Mouse(4,0)) }
         [CuNative]::Send($seq)
         Out-Json $id $true @{ ok = $true } $null
       }
       'rightClick' {
-        Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.x, [int]$req.y)
+        $owner = Move-ReviewedPointer $req.x $req.y $req.expectedHwnd
+        Assert-PointerTarget $req.x $req.y $owner
         [CuNative]::Send(@([CuNative]::Mouse(8,0), [CuNative]::Mouse(16,0)))
         Out-Json $id $true @{ ok = $true } $null
       }
       'middleClick' {
-        Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.x, [int]$req.y)
+        $owner = Move-ReviewedPointer $req.x $req.y $req.expectedHwnd
+        Assert-PointerTarget $req.x $req.y $owner
         [CuNative]::Send(@([CuNative]::Mouse(32,0), [CuNative]::Mouse(64,0)))
         Out-Json $id $true @{ ok = $true } $null
       }
       'scroll' {
-        Assert-NotStopped
-        [void][CuNative]::SetCursorPos([int]$req.x, [int]$req.y)
+        $owner = Move-ReviewedPointer $req.x $req.y $req.expectedHwnd
+        Assert-PointerTarget $req.x $req.y $owner
         [CuNative]::Send(@([CuNative]::Mouse(0x0800, [int]$req.amount)))
         Out-Json $id $true @{ ok = $true } $null
       }
@@ -800,6 +881,7 @@ interface HostResponse {
 }
 
 export class PowerShellDesktopHost implements DesktopHost {
+  constructor(private readonly perimeter?: () => number | undefined) {}
   #child: ChildProcessWithoutNullStreams | null = null
   #buffer = ''
   readonly #pending = new Map<string, { resolve: (value: HostResponse) => void; reject: (error: Error) => void }>()
@@ -822,7 +904,8 @@ export class PowerShellDesktopHost implements DesktopHost {
   }
 
   async listWindows(): Promise<readonly WindowInfo[]> {
-    const data = await this.#request<unknown>('listWindows', {})
+    const border = this.perimeter?.()
+    const data = await this.#request<unknown>('listWindows', border ? {perimeter:border, owner:process.pid} : {})
     return asWindows(data)
   }
 
@@ -885,20 +968,20 @@ export class PowerShellDesktopHost implements DesktopHost {
     })
   }
 
-  async move(point: Point): Promise<void> {
-    await this.#request('move', { ...point })
+  async move(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('move', { ...point, expectedHwnd })
   }
 
-  async leftClick(point: Point, double = false): Promise<void> {
-    await this.#request('leftClick', { ...point, double })
+  async leftClick(point: Point, double = false, expectedHwnd?: number): Promise<void> {
+    await this.#request('leftClick', { ...point, double, expectedHwnd })
   }
 
-  async rightClick(point: Point): Promise<void> {
-    await this.#request('rightClick', { ...point })
+  async rightClick(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('rightClick', { ...point, expectedHwnd })
   }
 
-  async middleClick(point: Point): Promise<void> {
-    await this.#request('middleClick', { ...point })
+  async middleClick(point: Point, expectedHwnd?: number): Promise<void> {
+    await this.#request('middleClick', { ...point, expectedHwnd })
   }
 
   async drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void> {
@@ -909,8 +992,8 @@ export class PowerShellDesktopHost implements DesktopHost {
     })
   }
 
-  async scroll(point: Point, amount: number): Promise<void> {
-    await this.#request('scroll', { x: point.x, y: point.y, amount: amount * 120 })
+  async scroll(point: Point, amount: number, expectedHwnd?: number): Promise<void> {
+    await this.#request('scroll', { x: point.x, y: point.y, amount: amount * 120, expectedHwnd })
   }
 
   async typeText(text: string, expectedHwnd?: number): Promise<void> {

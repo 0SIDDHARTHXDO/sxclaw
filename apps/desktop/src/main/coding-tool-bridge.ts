@@ -21,9 +21,10 @@ export function isCodingRegistryTool(name: string): boolean {
 const INSPECTION_TOOLS = new Set([
   'env_check', 'update_plan', 'read_file', 'list_dir', 'search_code', 'list_tasks',
   'code_diagnostics', 'code_symbols', 'code_definition', 'code_references', 'debug_status',
-  'coding_capabilities', 'web_search', 'web_fetch', 'project_dependencies'
+  'coding_capabilities', 'web_search', 'web_fetch', 'project_dependencies', 'workspace_insights'
 ])
 export function profileAllowsTool(profile: CodeAgentProfile, name: string): boolean {
+  if (name === 'parallel_develop') return profile === 'code'
   if (profile === 'plan' || profile === 'chat') return INSPECTION_TOOLS.has(name)
   return INSPECTION_TOOLS.has(name) || ['propose_patch', 'run_task', 'verify', 'browser_verify', 'browser_open', 'browser_read', 'request_project_setup', 'show_project_preview'].includes(name)
 }

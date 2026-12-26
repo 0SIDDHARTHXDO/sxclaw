@@ -50,7 +50,8 @@ export const codeAiSettingsSchema = z.object({
   planApprovalRequired: z.boolean(),
   /** AI10: ghost-text inline suggestions. Default OFF — typing must never start a
    *  billable model call the user did not opt into. */
-  inlineSuggestions: z.boolean()
+  inlineSuggestions: z.boolean(),
+  relatedSuggestions: z.boolean().optional()
 }).strict()
 
 /** Terminal surface (FR-CODE-068). defaultShellId null = the platform default resolved by the PTY pool. */

@@ -40,6 +40,9 @@ export const codeAgentActivitySchema = z.object({
 export const codeAgentStartInputSchema = z.object({
   sessionId: z.uuid().nullable(),
   verifyEdits: z.boolean().optional(),
+  workflow: z.enum(['standard', 'map', 'engineering', 'team']).optional(),
+  teamModelRef: z.string().min(3).max(600).optional(),
+  resumeCheckpoint: z.boolean().optional(),
   modelRef: z.string().min(3).max(600),
   message: z.string().min(1).max(40_000),
   profile: codingProfileSchema.optional(),
@@ -73,9 +76,21 @@ export const agentFileChangesSchema = z.object({
   messageId: z.uuid(),
   files: z.array(z.object({path: z.string().max(4096), addedLines: z.number().int().nonnegative(), removedLines: z.number().int().nonnegative()})).max(64)
 })
+const mapFile = z.string().min(1).max(1024).refine(path =>
+  !/[:\\\x00-\x1f]/.test(path) && path.split('/').every(part => part && !part.startsWith('.')))
+export const agentProjectMapSchema = z.object({
+  messageId: z.uuid(),
+  indexed: z.number().int().nonnegative(),
+  partial: z.boolean(),
+  matches: z.array(z.object({
+    path: mapFile, symbols: z.array(z.string().max(128)).max(6),
+    links: z.array(z.object({ path: mapFile, via: z.string().max(180) })).max(6)
+  })).max(6)
+})
 export const codeAgentAuditEventSchema = z.object({
   id: z.string().min(1).max(120),
   changes: agentFileChangesSchema.optional(),
+  projectMap: agentProjectMapSchema.optional(),
   seq: z.number().int().positive(),
   turnId: z.string().max(120),
   type: z.string().min(1).max(80),

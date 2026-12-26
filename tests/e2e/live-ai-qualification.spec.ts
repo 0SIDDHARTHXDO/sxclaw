@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, test } from 'playwright/test'
@@ -21,9 +21,11 @@ test('conservation across generated cases',()=>{for(let total=0;total<101;total+
 `
 
 const eko = process.env.SXCLAW_LIVE_EKOAHAM === '1'
-const providerLabel = eko ? 'ekoaham' : 'numes ai'
-const requestedModel = eko ? 'claude-sonnet-5-5' : 'deepseek/deepseek-v4.1-flash:free'
-test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real project through reviewed patch and task execution', async ({}, info) => {
+const mapOnly = process.env.SXCLAW_LIVE_AGENT_MAP === '1'
+const astra = mapOnly && process.env.SXCLAW_LIVE_CUSTOM_ASTRA === '1'
+const providerLabel = astra ? 'custom endpoint' : eko ? 'ekoaham' : 'numes ai'
+const requestedModel = astra ? 'gpt-6.3-astra' : eko ? 'claude-sonnet-5-5' : 'deepseek/deepseek-v4.1-flash:free'
+test(mapOnly ? 'configured ' + requestedModel + ' maps a synthetic project and proposes a fix' : 'configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real project through reviewed patch and task execution', async ({}, info) => {
   test.skip(!process.env.SXCLAW_LIVE_PROVIDER_PROFILE, 'Explicitly selected existing provider profile is required.')
   const languages = process.env.SXCLAW_LIVE_LANGUAGES?.split(',')
   test.setTimeout(languages ? 1800_000 : 900_000)
@@ -40,7 +42,8 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     // Seed ONLY the explicitly requested provider into an isolated test profile.
     // Ciphertext remains encrypted; keys and other user conversations are never read or logged.
     const source = new DatabaseSync(join(sourceProfile, 'db', 'app.db'), { readOnly: true })
-    const row = source.prepare('SELECT * FROM providers WHERE lower(label) = ?').get(providerLabel)
+    const matches = source.prepare('SELECT * FROM providers WHERE lower(label) = ? AND default_model = ? AND enabled = 1').all(providerLabel, requestedModel)
+    const row = matches.length === 1 ? matches[0] : undefined
     source.close()
     if (!row || row.default_model !== requestedModel || (eko && row.base_url !== 'https://ekoaham.com/v1') || !row.key_ref) throw new Error('The requested configured model was not found.')
     const columns = Object.keys(row)
@@ -64,11 +67,13 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     const selection = { id: String(row.id), model: String(row.default_model) }
     // Real coding is available for configured models without optional verification.
     // Qualify that actual user path; keep verification's independent result visible.
-    const verified = await page.evaluate(selection => window.desktopApi.providers.verifyModel(selection), selection)
-    await info.attach('provider-verification', { body: JSON.stringify(verified, null, 2), contentType: 'application/json' })
+    if (!mapOnly) {
+      const verified = await page.evaluate(selection => window.desktopApi.providers.verifyModel(selection), selection)
+      await info.attach('provider-verification', { body: JSON.stringify(verified, null, 2), contentType: 'application/json' })
+    }
     const selected = await page.evaluate(selection => window.desktopApi.providers.setDefaultModel(selection), selection)
     expect(selected.ok).toBe(true)
-    const reasoningMode = eko ? undefined : process.env.SXCLAW_LIVE_REASONING_MODE
+    const reasoningMode = eko || astra ? undefined : process.env.SXCLAW_LIVE_REASONING_MODE
     if (reasoningMode !== undefined && reasoningMode !== 'disabled' && reasoningMode !== 'low') throw new Error('Unsupported qualification reasoning mode')
     const reasoning = reasoningMode === 'disabled' ? { mode: 'disabled' as const }
       : reasoningMode === 'low' ? { mode: 'effort' as const, effort: 'low' as const } : undefined
@@ -91,6 +96,65 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     if (await trust.getAttribute('data-trust') !== 'trusted') await trust.click()
     await expect(trust).toHaveAttribute('data-trust', 'trusted')
     const modelRef = `${selection.id}/${selection.model}`
+    if (process.env.SXCLAW_LIVE_AGENT_MAP === '1') {
+      // Only the generated fixture can be inspected. Never run provider-generated source.
+      await writeFile(join(workspace, 'price.ts'), 'export function totalPrice(price: number, count: number) { return price + count }\n')
+      await writeFile(join(workspace, 'cart.ts'), 'import {totalPrice} from "./price"\nexport const total = totalPrice(6,7)\n')
+      const started = Date.now()
+      const selectedSource = process.env.SXCLAW_LIVE_SELECTED_FILE === '1' ? await readFile(join(workspace, 'price.ts'), 'utf8') : ''
+      const receipt = await page.evaluate(async ({ modelRef, reasoning, selectedSource }) => {
+        const agent = window.desktopApi.codeagent
+        const allowed = await agent.setPermission({ level: 'propose' })
+        if (!allowed.ok) return { outcome: allowed.error.code }
+        const measuredAt = performance.now()
+        const elapsed = () => Math.round(performance.now() - measuredAt)
+        const timings: Record<string, number> = {}
+        const result = new Promise<{outcome:string; id?:string; error?:string}>((resolve) => {
+          const off = agent.onEvent(event => {
+            if (event.type === 'activity' && event.activity.label.startsWith('Project map ·')) timings.mapMs ??= elapsed()
+            if (event.type === 'delta') timings.firstTextMs ??= elapsed()
+            if (event.type === 'proposal') timings.proposalMs ??= elapsed()
+            if (event.type === 'done') {
+              timings.doneMs = elapsed()
+              if (event.usage?.timing) Object.assign(timings, event.usage.timing)
+              if (event.usage?.inputTokens) timings.inputTokens = event.usage.inputTokens
+              off()
+              resolve({ outcome: event.outcome, id: event.patchIds[0], error: event.errorMessage ?? undefined })
+            }
+          })
+        })
+        const turn = await agent.start({ modelRef, sessionId: null, workflow: 'map', profile: 'code',
+          context: selectedSource ? [{type:'file', label:'price.ts', content:selectedSource}] : [],
+          ...(reasoning ? { reasoning } : {}),
+          message: selectedSource
+            ? 'The attached price.ts is the current complete source. totalPrice(6,7) must return 42 for a cart with six units priced at seven. Fix only the wrong operator. Use propose_patch once with one REPLACE_FILE for price.ts. Do not run commands.'
+            : 'Fix totalPrice so the cart computes unit price times count. Use workspace_insights for price.ts, then read_file and propose_patch with exactly one REPLACE_FILE on price.ts. Only replace the plus operator with a multiply operator. Do not run commands. Finish after proposing.' })
+        if (!turn.ok) return { outcome: turn.error.code }
+        const completed = await result
+        const audit = await agent.listAudit({ sessionId: turn.data.sessionId })
+        const review = completed.id ? await window.desktopApi.codepatch.review({ patchId: completed.id }) : undefined
+        const diff = review?.ok && review.data.files.length === 1 ? review.data.files[0] : undefined
+        const expected = 'export function totalPrice(price: number, count: number) { return price * count }'
+        const normalize = (s: string) => s.replace(/\s+/g, ' ').replace(/\s*([():,*{};+])\s*/g, '$1').replace(/;}/g, '}').trim()
+        return { outcome: completed.outcome, timings, http: completed.error?.match(/\b[45]\d\d\b/)?.[0],
+          reviewStatus: !review ? 'missing' : review.ok ? review.data.issues.map(issue => issue.code) : review.error.code,
+          fileMatch: diff?.path === 'price.ts', op: diff?.change, size: diff?.after.length,
+          hasSource: !!diff && normalize(diff.before) === normalize(expected.replace('*', '+')),
+          product: !!diff && /\breturn\s+price\s*\*\s*count\b/.test(diff.after),
+          reviewMessages: diff?.review?.map(issue => issue.severity) ?? [],
+          readyForReview: completed.outcome === 'completed' && !!diff,
+          failure: completed.error?.match(/(?:\b[45]\d\d\b|network|fetch|failed|unknown|provider|configuration|incomplete|stream|credential|unauthori[sz]ed|tool|timeout|could not|invalid|malformed|available|model|error|unsupported|rate limit|aborted|authenticat\w*|rejected|prohibited|forbidden|permission)+/gi)?.join(' '),
+          events: audit.ok ? audit.data.events.map(e => e.type) : [],
+          mapped: audit.ok && audit.data.events.some(e => e.type === 'map.refresh'),
+          proposed: !!review?.ok && review.data.clean && diff?.path === 'price.ts' && diff.change === 'modify'
+            && normalize(diff.before) === normalize(expected.replace('*', '+')) && normalize(diff.after) === normalize(expected) }
+      }, { modelRef, reasoning, selectedSource })
+      console.log('Live scoped agent receipt', JSON.stringify({ ...receipt, durationMs: Date.now() - started }))
+      expect(receipt).toMatchObject({ outcome: 'completed', mapped: true, proposed: true, reviewStatus: [], reviewMessages: [] })
+      if (selectedSource) expect(receipt).toMatchObject({timings:{focused:true, requests:1}})
+      expect(await readFile(join(workspace, 'price.ts'), 'utf8')).toContain('price + count')
+      return
+    }
     if (process.env.SXCLAW_LIVE_DESIGN_CHECK === '1') {
       await checkLiveDesign(page, workspace, modelRef, info)
       return
@@ -212,5 +276,8 @@ test('configured ' + (eko ? 'Ekoaham' : 'Numes DeepSeek') + ' repairs a real pro
     await expect.poll(() => readFile(join(workspace, 'allocate.cjs'), 'utf8')).toBe(original)
     expect(await readFile(join(workspace, 'allocation.test.cjs'), 'utf8')).toBe(projectTests)
     await info.attach('qualification', { body: JSON.stringify({ provider: providerLabel, model: selection.model, workspace, assertions: 8, mocked: false }), contentType: 'application/json' })
-  } finally { await closeApp(running) }
+  } finally {
+    await closeApp(running)
+    if (process.env.SXCLAW_LIVE_AGENT_MAP === '1') await rm(workspace, { recursive: true, force: true, maxRetries: 4 })
+  }
 })

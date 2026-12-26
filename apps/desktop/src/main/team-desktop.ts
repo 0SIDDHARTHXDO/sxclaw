@@ -1,4 +1,4 @@
-import { readPublicPage } from './operator-reader'
+import { OperatorPageBatch } from './operator-reader'
 import { createHash } from 'node:crypto'
 import { app, dialog } from 'electron'
 import { basename, join } from 'node:path'
@@ -143,6 +143,7 @@ export function teamDesktop(options: Options) {
         throw Error('Frame sharing declined.')
       return model
     }
+    const reader = new OperatorPageBatch()
     return teamWork(args, {
       stateDir: join(options.root, 'work-plans', scope),
       outputDir: join(app.getPath('documents'), 'SXCLAW', 'Deliveries'),
@@ -185,13 +186,13 @@ export function teamDesktop(options: Options) {
         await ready()
         return executeWorker(input, {
           model,
-          page: readPublicPage,
+          page: (url, stop) => reader.read(url, stop),
           media,
           vision,
           preferences: options.preferences(),
           search: options.search
         })
       }
-    })
+    }).finally(() => reader.close())
   }
 }

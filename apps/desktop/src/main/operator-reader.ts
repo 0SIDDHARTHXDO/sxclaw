@@ -45,22 +45,24 @@ async function fetchDocument(url: URL, signal: AbortSignal): Promise<string> {
   })
 }
 
-export async function renderPublicDocument(url: URL, html: string, signal: AbortSignal) {
+export async function launchReader(signal: AbortSignal): Promise<Browser> {
   const { chromium } = await import('playwright')
-  let browser: Browser | undefined
   for (const channel of ['msedge', 'chrome', undefined]) {
     signal.throwIfAborted()
     try {
-      browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true, timeout: 8000 })
-      break
+      return await chromium.launch({ ...(channel ? { channel } : {}), headless: true, timeout: 8000 })
     } catch { /* Try the next installed Chromium engine. */ }
   }
-  if (!browser) throw Error('Install Microsoft Edge or Chrome to use the isolated reader.')
-  const close = () => { void browser?.close().catch(() => {}) }
+  throw Error('Install Microsoft Edge or Chrome to use the isolated reader.')
+}
+
+async function render(browser: Browser, url: URL, html: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block', acceptDownloads: false })
+  const close = () => { void context.close().catch(() => {}) }
   signal.addEventListener('abort', close, { once: true })
   try {
     signal.throwIfAborted()
-    const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block', acceptDownloads: false })
     const page = await context.newPage()
     let served = false
     await context.route('**/*', async route => {
@@ -74,16 +76,66 @@ export async function renderPublicDocument(url: URL, html: string, signal: Abort
     await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 10000 })
     const content = (await page.locator('body').innerText({ timeout: 4000 })).trim()
     if (!served || page.url() !== url.href || !content) throw Error('No static text available. Review the page in a foreground browser.')
+    const title = await page.title()
     signal.throwIfAborted()
-    return [url.href, await page.title(), content.slice(0, 48000)].join('\n')
+    return [url.href, title, content.slice(0, 48000)].join('\n')
   } finally {
     signal.removeEventListener('abort', close)
-    await browser.close().catch(() => {})
+    await context.close().catch(() => {})
   }
 }
 
+// One engine per approved plan, never one profile. Each worker owns a
+// disposable context and can be cancelled without stopping its siblings.
+export class OperatorPageBatch {
+  private engine: Promise<Browser> | undefined
+  private readonly lifetime = new AbortController()
+
+  constructor(private readonly launch = launchReader) {}
+
+  async document(url: URL, html: string, signal: AbortSignal) {
+    const target = publicPage(url.href)
+    const stop = AbortSignal.any([signal, this.lifetime.signal])
+    for (let attempt = 0; ; attempt++) {
+      stop.throwIfAborted()
+      const pending = this.engine ??= this.launch(this.lifetime.signal)
+      const engine = await pending.catch(error => {
+        if (pending === this.engine) this.engine = undefined
+        throw error
+      })
+      try {
+        return await render(engine, target, html, stop)
+      } catch (error) {
+        stop.throwIfAborted()
+        if (engine.isConnected()) throw error
+        if (this.engine === pending) this.engine = undefined
+        // Replay only the already downloaded, static document after an engine crash.
+        if (attempt) throw error
+      }
+    }
+  }
+
+  async read(raw: string, signal: AbortSignal) {
+    const url = publicPage(raw)
+    const deadline = AbortSignal.any([signal, this.lifetime.signal, AbortSignal.timeout(45000)])
+    deadline.throwIfAborted()
+    return this.document(url, await fetchDocument(url, deadline), deadline)
+  }
+
+  async close() {
+    this.lifetime.abort()
+    await this.engine?.then(browser => browser.close()).catch(() => {})
+  }
+}
+
+export async function renderPublicDocument(url: URL, html: string, signal: AbortSignal) {
+  const batch = new OperatorPageBatch()
+  try { return await batch.document(url, html, signal) }
+  finally { await batch.close() }
+}
+
 export async function readPublicPage(raw: string, signal: AbortSignal) {
-  const url = publicPage(raw)
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(45000)])
-  return renderPublicDocument(url, await fetchDocument(url, deadline), deadline)
+  const batch = new OperatorPageBatch()
+  try { return await batch.read(raw, signal) }
+  finally { await batch.close() }
 }

@@ -69,11 +69,11 @@ html :is(.auth-gate,.app-shell) :is(button,summary,a):focus-visible {outline:2px
 }
 
 /* Computer Use workspace */
-html .operator-space {--op-accent:#d0bbff}
+
 html .operator-space .op-header {min-height:50px;padding-inline:20px;background:var(--bg-panel)}
-.op-version {font:600 11px/1.35 var(--font-mono);background:var(--op-highlight);color:var(--op-violet);border-radius:5px;padding:2px 6px}
+.op-version {font:600 11px/1.35 var(--font-mono);background:var(--op-highlight);color:var(--op-ink);border-radius:5px;padding:2px 6px}
 html .operator-space .op-main {
-  background:radial-gradient(ellipse 70% 66% at 50% 42%, color-mix(in srgb,var(--op-violet) 5%,var(--bg-stage)),transparent 90%),var(--bg-stage);
+  background:radial-gradient(ellipse 70% 66% at 50% 42%, color-mix(in srgb,var(--op-ink) 5%,var(--bg-stage)),transparent 90%),var(--bg-stage);
 }
 html .op-main .op-inner {width:min(100%,700px);gap:16px}
 html .op-main .op-welcome h2 {font-weight:620;letter-spacing:-.04em;font-size:clamp(24px,2vw,31px)}
@@ -82,13 +82,13 @@ html .op-inner .op-composer {
   padding:11px 13px; background:var(--bg-raised);border:1px solid var(--border-strong);border-radius:17px;
   box-shadow:var(--shell-edge),0 12px 28px #0002;
 }
-html .op-main .op-composer:focus-within {border-color:var(--op-violet);box-shadow:0 0 0 3px var(--op-highlight),var(--shell-float)}
+html .op-main .op-composer:focus-within {border-color:var(--op-ink);box-shadow:0 0 0 3px var(--op-highlight),var(--shell-float)}
 html .op-main .op-composer textarea {height:75px;line-height:1.55;padding:7px 5px;background:transparent;box-shadow:none}
 html .op-composer .op-toolbar {border:0;padding-top:1px;display:flex;align-items:center;flex-wrap:wrap}
 html .op-toolbar button {min-height:32px;font-size:12px}
-html .op-toolbar .op-start {font-weight:650;background:var(--op-accent);color:#221634;padding-inline:14px}
+html .op-toolbar .op-start {font-weight:650;background:var(--op-accent);color:#291112;padding-inline:14px}
 html .op-toolbar .op-team:not([aria-pressed=true]),html .op-toolbar .op-mic {border-color:transparent;background:transparent;color:var(--muted)}
-html .op-toolbar :is(.op-team,.op-mic):hover,html .op-toolbar .op-mic[aria-pressed=true] {background:var(--op-highlight);color:var(--op-violet)}
+html .op-toolbar :is(.op-team,.op-mic):hover,html .op-toolbar .op-mic[aria-pressed=true] {background:var(--op-highlight);color:var(--op-ink)}
 html .op-main .op-starters {gap:8px}
 html .op-main .op-starters[data-drafting=true] {display:none}
 html .op-main .op-starters button {
@@ -102,11 +102,11 @@ html .operator-space .computer-chat-task>header {position:sticky;top:0;margin:0 
 html .computer-chat-task .operator-preferences {gap:9px}
 html .operator-preferences .operator-background {border-radius:10px;background:transparent;padding:8px;border-color:transparent}
 html .operator-preferences .operator-background:hover {background:var(--bg-stage)}
-html .operator-preferences .operator-background:has(:checked) {background:var(--op-highlight);border-color:color-mix(in srgb,var(--op-violet) 30%,transparent)}
+html .operator-preferences .operator-background:has(:checked) {background:var(--op-highlight);border-color:color-mix(in srgb,var(--op-ink) 30%,transparent)}
 html .operator-preferences small {font-size:12px;line-height:1.48}
 html .operator-preferences h3 {padding-top:10px;border-top:1px solid var(--border);font-size:12px;letter-spacing:.025em;color:var(--muted)}
 html .operator-preferences details>summary {font-size:13px;font-weight:550;cursor:pointer}
-html .operator-preferences summary svg {display:inline;margin-right:7px;color:var(--op-violet)}
+html .operator-preferences summary svg {display:inline;margin-right:7px;color:var(--op-ink)}
 html .op-voice {position:relative}
 html .op-voice-box {position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(265px,65vw);display:grid;gap:9px;border:1px solid var(--border-strong);padding:14px;border-radius:12px;box-shadow:var(--shell-float);background:var(--bg-overlay);z-index:3;max-height:42vh;overflow:auto}
 html .op-voice-box small {color:var(--muted);font-size:12px}
@@ -128,7 +128,7 @@ html .op-live .op-controls button {min-height:34px}
   html[data-motion=full] .op-starters button:nth-child(n+4) {animation-delay:40ms}
   html[data-motion=full] .op-starters button:nth-child(n+7) {animation-delay:80ms}
 }
-html[data-motion=off] .op-fire {animation:none}
+
 html .op-main .computer-chat-status[data-outcome] {line-height:1.55}
 html .op-main .computer-chat-status[data-outcome=completed] {max-height:none;padding:16px 18px;overflow:visible}
 .op-health {display:grid;gap:10px;white-space:normal}
@@ -138,7 +138,7 @@ html .op-main .computer-chat-status[data-outcome=completed] {max-height:none;pad
 .op-health .op-reading small {display:block;color:var(--muted);font-size:12px}
 .op-health .op-reading meter {display:block;width:100%;height:6px;opacity:.8;margin:6px 0 1px;}
 .op-health ul {display:grid;gap:6px;margin:0;padding-left:18px}
-.op-health li::marker {color:var(--op-violet)}
+.op-health li::marker {color:var(--op-ink)}
 html .op-main .op-log {line-height:1.5}
 html .op-main .op-log pre {font-size:13px;line-height:1.65;padding:10px 0}
 html .op-main .op-log button {margin:6px 8px 0 0;padding:6px 10px;display:inline-flex;align-items:center;gap:6px}

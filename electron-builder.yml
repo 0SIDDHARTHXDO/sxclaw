@@ -27,6 +27,10 @@ files:
 # the manifest hash again before extracting anything, then probes/registers it.
 # The catalog stays available for optional/future toolchains.
 extraResources:
+  - from: third-party/operator-menus
+    to: ThirdPartyNotices/LibreOffice
+  - from: packages/shared-contracts/src/operator-menu-data.ts
+    to: ThirdPartyNotices/LibreOffice/operator-menu-data.ts
   # These npm packages declare MIT but omit the notice files from the tarballs.
   - from: docs/implementation/session-ag-evidence/onnxruntime-v1.29.0-LICENSE.txt
     to: ThirdPartyNotices/onnxruntime-node-and-common-MIT.txt

@@ -3099,7 +3099,13 @@ html, body,
 .code-changes-file-row {
   display: flex; align-items: center; gap: 8px;
   padding: 2px 4px; border-radius: 6px;
+  flex-wrap: wrap;
 }
+.code-changes-file-row .code-review-findings { flex: 1 0 100%; }
+.code-review-findings { min-width: 0; overflow-wrap: anywhere; color: var(--warning-text); font-size: 12px; line-height: 1.5; }
+.code-review-findings summary { cursor: pointer; padding: 3px 6px; }
+.code-review-findings ul { margin: 2px 0 6px; padding-left: 24px; overflow-wrap: anywhere; }
+.code-review-findings li[data-severity='error'] { color: var(--danger-text); }
 .code-changes-file-row[data-active='true'] { background: var(--surface-2); }
 .code-changes-file-row[data-issue='true'] { color: var(--danger, #d9534f); }
 .code-changes-file {
@@ -3696,6 +3702,16 @@ html, body,
 .code-usage-value { color: var(--fg); font-variant-numeric: tabular-nums; }
 .code-usage-value[data-available='false'] { color: var(--muted); font-style: italic; }
 .code-usage-sep { opacity: 0.4; }
+.code-turn-timing { width: 100%; min-width: 0; font-size: 12px; line-height: 1.5; }
+.code-turn-timing summary {
+  color: var(--text); cursor: pointer; border-radius: 5px; padding: 4px 6px;
+  transition: background .16s ease;
+}
+.code-turn-timing summary:hover { background: var(--surface-2); }
+.code-turn-timing summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.code-turn-timing dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; margin: 6px; }
+.code-turn-timing dd { margin: 0; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.code-turn-timing p { margin: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
 /* Session-total roll-up (FR-CODE-071): same strip, a subtle accent edge and a
    bold section label to set it apart from the last-turn meter above the composer. */
 .code-session-usage { border-left: 2px solid var(--accent-soft); }
@@ -5654,6 +5670,15 @@ html, body,
 .code-github-account p { flex-basis: 100%; margin: 0; }
 .code-git-author label { display: grid; gap: 3px; margin-block: 6px; }
 .code-agent-review-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ide-check-types {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0;
+  font-size: 12px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere;
+}
+.ide-check-types button { display: inline-flex; gap: 6px; align-items: center; min-height: 28px; }
+.ide-check-types small { font-size: 12px; color: var(--muted); }
+.ide-check-types ul { width: 100%; margin: 0; padding: 0; list-style: none; max-height: 10rem; overflow: auto; }
+.ide-check-types li { border-inline-start: 2px solid #cf9148; padding: 4px 9px; margin: 3px 0; }
+.ide-check-types strong { display: block; font-weight: 600; }
 
 .code-git-sync-row { flex-wrap: wrap; height: auto; row-gap: 4px; }
 .code-git-sync-row button { white-space: nowrap; }

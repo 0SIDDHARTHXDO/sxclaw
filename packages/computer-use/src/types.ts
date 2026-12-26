@@ -202,12 +202,12 @@ export interface DesktopHost {
   focusWindow(titleSubstring: string, expected?: Pick<WindowInfo, 'hwnd' | 'pid'>): Promise<{ ok: boolean; note: string }>
   openApplication(nameOrPath: string): Promise<{ ok: boolean; note: string }>
   listProcesses(): Promise<readonly ProcessInfo[]>
-  move(point: Point): Promise<void>
-  leftClick(point: Point, double?: boolean): Promise<void>
-  rightClick(point: Point): Promise<void>
-  middleClick(point: Point): Promise<void>
+  move(point: Point, expectedHwnd?: number): Promise<void>
+  leftClick(point: Point, double?: boolean, expectedHwnd?: number): Promise<void>
+  rightClick(point: Point, expectedHwnd?: number): Promise<void>
+  middleClick(point: Point, expectedHwnd?: number): Promise<void>
   drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void>
-  scroll(point: Point, amount: number): Promise<void>
+  scroll(point: Point, amount: number, expectedHwnd?: number): Promise<void>
   typeText(text: string, expectedHwnd?: number): Promise<void>
   key(combo: string, expectedHwnd?: number): Promise<void>
   releaseHeld(): Promise<void>

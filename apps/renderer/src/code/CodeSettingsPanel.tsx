@@ -380,6 +380,12 @@ export function CodeSettingsPanel({ text }: { text: LocalizedText }): React.JSX.
           <span className="code-settings-label">{text.codeSettingsInlineSuggestions}</span>
         </label>
         <span className="code-settings-hint">{text.codeSettingsInlineSuggestionsHint}</span>
+        <label className="code-settings-row code-settings-row-toggle">
+          <input type="checkbox" disabled={!ai.inlineSuggestions} checked={ai.relatedSuggestions === true}
+            onChange={event => setAi({ relatedSuggestions: event.target.checked })} />
+          <span className="code-settings-label">Use related symbols</span>
+        </label>
+        <span className="code-settings-hint">In trusted projects, include up to 24 exported names from directly imported, open JS and TS files in inline requests.</span>
       </div>
     )
   }

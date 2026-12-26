@@ -2,7 +2,7 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import type { ProjectRefactorInput } from '@openassist/shared-contracts'
-import { assertModulePath, isScript, planProjectChanges } from './project-refactor'
+import { assertModulePath, isScript, planProjectChanges, reviewScriptTypes } from './project-refactor'
 
 const ignored = new Set(['node_modules','dist','build','out','target','bin','obj','venv','vendor','coverage','__pycache__'])
 function run(root: string, input: ProjectRefactorInput) {
@@ -49,7 +49,8 @@ function run(root: string, input: ProjectRefactorInput) {
 
 try {
   const { root, input } = workerData as { root: string; input: ProjectRefactorInput }
-  parentPort?.postMessage({ok:true, changes:run(root,input)})
+  parentPort?.postMessage({ok:true, changes:workerData.kind === 'types'
+    ? reviewScriptTypes(workerData.sources) : run(root,input)})
 } catch (error) {
   parentPort?.postMessage({ok:false, error:error instanceof Error ? error.message : 'Project analysis failed.'})
 }

@@ -293,6 +293,7 @@ import {
   codePatchInputSchema,
   codePatchApplyInputSchema,
   codePatchIdInputSchema,
+  codePatchReviewInputSchema,
   codePatchListInputSchema,
   codePatchPreviewResultSchema,
   designerCapabilitiesResultSchema,
@@ -608,6 +609,7 @@ import {
   ideSessionIdSchema,
   cloudPairConfirmSchema,
   previewStartInputSchema,
+  previewPointSchema, previewElementSchema,
   previewStateSchema,
   type PreviewState,
   ideCancelQueryInputSchema,
@@ -4695,7 +4697,9 @@ function registerIpcHandlers(
       })
     }
     try {
-      return codeInlineCompletionResultSchema.parse({ ok: true, data: await inlineCompletion.complete(parsed.data) })
+      const inline = parsed.data
+      if (!codeSettings.current().ai.relatedSuggestions || readWorkspaceTrust(database) !== 'trusted') delete inline.relatedSymbols
+      return codeInlineCompletionResultSchema.parse({ ok: true, data: await inlineCompletion.complete(inline) })
     } catch (error) {
       const code = typeof error === 'object' && error !== null && 'code' in error
         ? String((error as { code: unknown }).code)
@@ -5027,12 +5031,15 @@ function registerIpcHandlers(
   })
 
   handle(IPC_CHANNELS.codePatchReview, async (_event, input: unknown) => {
-    const parsed = codePatchIdInputSchema.safeParse(input)
+    const parsed = codePatchReviewInputSchema.safeParse(input)
     if (!parsed.success) {
       return codePatchPreviewResultSchema.parse({ ok: false, error: { code: 'E-PATCH-INVALID', message: 'The patch id is invalid.' } })
     }
     try {
-      return codePatchPreviewResultSchema.parse({ ok: true, data: await codePatch.reviewExisting(parsed.data.patchId) })
+      const data = parsed.data.checkTypes
+        ? await codeAgent.reviewTypes(parsed.data.patchId)
+        : await codePatch.reviewExisting(parsed.data.patchId)
+      return codePatchPreviewResultSchema.parse({ ok: true, data })
     } catch (error) {
       return codePatchPreviewResultSchema.parse({ ok: false, error: codePatchError(error) })
     }
@@ -8614,6 +8621,7 @@ function registerIpcHandlers(
         getSearchBackend: () => search.backend
       })
       const codeAgent = new CodeAgentService({
+        indexWorkerFile: join(currentDirectory, 'code-project-worker.js'),
         onDraft: sendCodeEvent,
         database,
         keepDevPreview: (id, target) => {
@@ -10031,6 +10039,43 @@ if (!hasSingleInstanceLock) {
       ...(parsed.data.directory === undefined ? {} : { directory: parsed.data.directory })
     })
     return { ok: true as const, data: state }
+  })
+
+  handle(IPC_CHANNELS.previewInspect, async (event, input: unknown) => {
+    const point = previewPointSchema.safeParse(input)
+    const preview = activeWorkspaceRuntime?.current()?.services?.preview
+    const initialUrl = preview?.state.url
+    if (!point.success || !initialUrl || preview?.state.status !== 'running' ||
+        event.senderFrame !== event.sender.mainFrame) return null
+    const origin = new URL(initialUrl)
+    if (origin.protocol !== 'http:' || !origin.port || !['localhost','127.0.0.1','[::1]'].includes(origin.hostname)) return null
+    const matches = event.sender.mainFrame.frames.filter(frame => frame.name === 'sxclaw-site-preview' && frame.url.startsWith(origin.origin + '/'))
+    const frame = matches[0]
+    if (matches.length !== 1 || !frame) return null
+    const frameUrl = frame.url
+    // Only numeric coordinates enter the fixed script. Never read text, form
+    // values, attributes containing URLs, or nested browsing contexts.
+    try {
+      const raw: unknown = await frame.executeJavaScript(`(() => {
+        const el = document.elementFromPoint(${point.data.x},${point.data.y})
+        if (!el || el.closest('iframe,object,embed,input[type=password]')) return null
+        const parts = []
+        for (let node = el; node && parts.length < 5; node = node.parentElement) {
+          const tag = node.localName
+          if (/^[A-Za-z][a-zA-Z0-9_-]{0,39}$/.test(node.id) && document.querySelectorAll('#'+node.id).length === 1) {
+            parts.unshift(tag + '#' + node.id)
+            break
+          }
+          const index = node.parentElement ? Array.prototype.indexOf.call(node.parentElement.children,node) + 1 : 1
+          parts.unshift(tag + ':nth-child(' + index + ')')
+        }
+        const rect = el.getBoundingClientRect()
+        return { selector: parts.join(' > '), width: Math.round(rect.width), height: Math.round(rect.height),
+          fontSize: Math.round(parseFloat(getComputedStyle(el).fontSize)) }
+      })()`)
+      if (frame.url !== frameUrl || activeWorkspaceRuntime?.current()?.services?.preview !== preview || preview.state.url !== initialUrl) return null
+      return previewElementSchema.safeParse(raw).data ?? null
+    } catch { return null }
   })
 
   handle(IPC_CHANNELS.previewStop, async () => {

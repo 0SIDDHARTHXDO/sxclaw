@@ -295,9 +295,12 @@ it('project discovery cannot substitute for running an approved project',()=>{
   expect(mission.missing()).toBeNull()
 })
 
-it('distinguishes a draft from a delivery, and a blind wait from a checked receipt', () => {
-  const mission = new Mission('Send a message to the test contact')
+it.each(['Send a message to the test contact', 'Use my browser to send the message to the local test contact'])(
+  'distinguishes a draft from a delivery, and a blind wait from a checked receipt for %s', task => {
+  const mission = new Mission(task)
+  checkedAction(mission, 'element_click', {})
   checkedAction(mission, 'fill_field', {})
+  checkedAction(mission, 'read_text', {})
   expect(mission.missing('Message sent')).toMatch(/Delivery is unverified/)
   expect(mission.missing('Done')).toMatch(/Delivery is unverified/)
   checkedAction(mission, 'key', { combo:'ctrl+enter' })

@@ -43,6 +43,23 @@ describe('Computer Use startup', () => {
     expect(requests).toHaveLength(1)
   })
 
+  it('reuses a recent tools-only test without probing pixels again', async () => {
+    const {startup,input,requests} = setup()
+    const verification = {modelId:'model', capabilities:['tools'], checks:{tools:'ok',vision:'failed'}, verifiedAt:Date.now()}
+    expect(await startup.resolve({...input,verification})).toEqual({vision:false,actions:'native'})
+    expect(input.challenge).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
+  })
+
+  it('rejects malformed probe results without exposing a screenshot', async () => {
+    const { startup, input } = setup()
+    input.adapter.streamChat = async function* () {
+      yield {type:'tool_call_delta',index:0,name:'report_probe',id:'test',argumentsDelta:'{"code":'}
+      yield {type:'finish',reason:'tool_calls'}
+    }
+    expect(await startup.resolve(input)).toEqual({actions:'json',vision:false})
+  })
+
   it('wrong digits and background tasks never qualify pixel control', async () => {
     const { startup, input } = setup('1234')
     expect(await startup.resolve({...input,background:true})).toEqual({vision:false,actions:'native'})
@@ -80,6 +97,7 @@ describe('Computer Use startup', () => {
   it('limits no-timer mode to interactive sessions including one and multiple tasks', () => {
     const task = { task:'Open Paint', effort:'fast', untilStopped:true, allApps:true }
     expect(computerUseTaskSchema.safeParse(task).success).toBe(true)
+    expect(computerUseTaskSchema.safeParse({...task,effort:'auto'}).success).toBe(true)
     expect(computerUseTaskSchema.safeParse({...task, liveMode:true, liveId:crypto.randomUUID(), effort:'ultra'}).success).toBe(true)
     for (const extra of [{maxDurationMs:30_000},{backgroundOnly:true,allApps:false},{effort:'other'}]) {
       expect(computerUseTaskSchema.safeParse({...task,...extra}).success).toBe(false)
@@ -90,6 +108,9 @@ describe('Computer Use startup', () => {
     const caps: ModelReasoningCapabilities = {protocol:'openai',modes:['effort'],efforts:['high','minimal','low']}
     expect(operatorReasoning(caps,'fast')).toEqual({mode:'effort',effort:'minimal'})
     expect(operatorReasoning(caps,'ultra')).toEqual({mode:'effort',effort:'high'})
+    expect(operatorReasoning(caps,'review')).toEqual({mode:'effort',effort:'low'})
+    expect(operatorReasoning({...caps, efforts:['medium','high']},'review')).toEqual({mode:'effort',effort:'medium'})
+    expect(operatorReasoning({protocol:'anthropic',modes:['budget']},'review')).toEqual({mode:'budget',budgetTokens:2048})
     expect(operatorReasoning({...caps,modes:['disabled','effort']},'fast')).toEqual({mode:'disabled'})
     expect(operatorReasoning({...caps,efforts:['high']},'fast')).toEqual({mode:'providerDefault'})
     expect(operatorReasoning(undefined,'ultra')).toEqual({mode:'providerDefault'})

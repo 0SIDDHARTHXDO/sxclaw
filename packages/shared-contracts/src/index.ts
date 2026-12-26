@@ -152,6 +152,8 @@ export * from './app-settings'
 export * from './quiet-hours'
 export * from './auth'
 export * from './computer-use'
+export * from './operator-menus'
+export { operatorStrategy, youtubeTask, wantsPlayback } from './operator-strategy'
 export * from './operator-mic'
 export * from './chat'
 export * from './flutter'
@@ -648,6 +650,7 @@ import {
   type CodePatchUndoInput,
   type CodePatchApplyInput,
   type CodePatchIdInput,
+  type CodePatchReviewInput,
   type CodePatchInput,
   type CodePatchListInput
 } from './ide-patch'
@@ -873,6 +876,7 @@ export const IPC_CHANNELS = {
   ideDocumentChange: 'ide:document-change',
   ideCancelQuery: 'ide:cancel-query',
   previewStart: 'preview:start',
+  previewInspect: 'preview:inspect',
   previewStop: 'preview:stop',
   previewState: 'preview:state',
   previewEvent: 'preview:event',
@@ -2163,13 +2167,14 @@ export type { CloudStore, CloudSecrets } from './cloud-store'
 import type { CloudStatus, CloudPairingCode, CloudPairConfirm } from './cloud'
 export {
   previewStartInputSchema,
+  previewPointSchema, previewElementSchema, type PreviewPoint, type PreviewElement,
   previewStateSchema,
   previewStatusSchema,
   type PreviewStartInput,
   type PreviewState,
   type PreviewStatus
 } from './preview'
-import type { PreviewStartInput, PreviewState } from './preview'
+import type { PreviewStartInput, PreviewState, PreviewPoint, PreviewElement } from './preview'
 export type { ComputerUseEngineReport }
 
 export interface DesktopApi {
@@ -2483,6 +2488,7 @@ export interface DesktopApi {
     >
   }
   readonly preview: {
+    inspect: (point: PreviewPoint) => Promise<PreviewElement | null>
     start: (input?: PreviewStartInput) => Promise<
       | { readonly ok: true; readonly data: PreviewState }
       | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } }
@@ -2765,7 +2771,7 @@ export interface DesktopApi {
   readonly codepatch: {
     preview: (input: CodePatchInput) => Promise<ReturnType<typeof codePatchPreviewResultSchema.parse>>
     /** Recompute an EXISTING proposal's diff against current disk; never inserts a duplicate. */
-    review: (input: CodePatchIdInput) => Promise<ReturnType<typeof codePatchPreviewResultSchema.parse>>
+    review: (input: CodePatchReviewInput) => Promise<ReturnType<typeof codePatchPreviewResultSchema.parse>>
     apply: (input: CodePatchApplyInput) => Promise<ReturnType<typeof codePatchApplyResultOkSchema.parse>>
     reviewHunks: (input: CodePatchHunkReviewInput) => Promise<ReturnType<typeof codePatchHunkReviewResultSchema.parse>>
     setHunk: (input: CodePatchHunkDecisionInput) => Promise<ReturnType<typeof codePatchHunkReviewResultSchema.parse>>

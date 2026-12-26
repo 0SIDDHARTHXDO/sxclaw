@@ -39,6 +39,18 @@ async function setup() {
   return { host, input, front, wait, progress, sleep, controller }
 }
 
+it('reacts promptly on a long deadline and backs off if the window stays idle', async () => {
+  const {host, input, front, sleep, progress} = await setup()
+  const watch = () => waitForDesktop({...input, maxDurationMs: 3600000}, front,
+    {ms: 3600000, until_text:'Ready'}, sleep, progress)
+  const scan = vi.spyOn(host,'readText').mockImplementation(async () => Date.now() >= 90 ? 'Ready' : 'Pending')
+  expect((await watch()).ok).toBe(true)
+  expect(Date.now()).toBe(100)
+  scan.mockClear().mockImplementation(async () => Date.now() > 60000 ? 'Ready' : 'Pending')
+  expect((await watch()).ok).toBe(true)
+  expect(scan.mock.calls.length).toBeLessThan(24)
+})
+
 it('recovers the pinned browser on a same-title focus switch without replaying input', async () => {
   const {host, input, front} = await setup()
   const other = {...front, hwnd: 27, pid: 270}

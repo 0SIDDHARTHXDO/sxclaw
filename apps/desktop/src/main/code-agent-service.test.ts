@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import type { ChatRequest, ModelAdapter, ModelMetadata, StreamEvent } from '@openassist/providers'
@@ -232,6 +233,146 @@ afterEach(async () => {
 })
 
 describe('CodeAgentService (real subsystems, deterministic transport)', () => {
+  it('limits project metadata to an explicit trusted request and updates a path query', async () => {
+    const adapter = new ScriptedModelAdapter([
+      { kind: 'finish' },
+      { kind: 'tool', id: 'inspect', name: 'workspace_insights', args: { path: 'ledger.ts' } },
+      { kind: 'finish' }
+    ])
+    let trust: 'trusted' | 'untrusted' = 'untrusted'
+    const { service, events } = createHarness(adapter, {
+      'ledger.ts': 'export class PaymentLedger { total() { return "do-not-include-body" } }',
+      'cart.ts': 'import "./ledger"',
+      '.gitignore': 'internal.ts',
+      'internal.ts': 'export const HiddenPaymentLedger = 2'
+    }, { getWorkspaceTrust: () => trust })
+    const input = startInput('Where is PaymentLedger used?')
+    expect(() => service.start({ ...input, workflow: 'map' })).toThrow(/Trust/)
+    trust = 'trusted'
+    expect(() => service.start({ ...input, workflow: 'team' })).toThrow(/Execute/)
+    const standard = service.start(input)
+    await waitFor(() => findDone(events, standard.turnId))
+    expect(adapter.requests[0]?.tools?.some(t => t.name === 'workspace_insights')).toBe(false)
+    expect(JSON.stringify(adapter.requests[0]?.messages)).not.toContain('ledger.ts')
+    const { turnId } = service.start({ ...input, workflow: 'map' })
+    await waitFor(() => findDone(events, turnId))
+    const prompt = JSON.stringify(adapter.requests[1]?.messages)
+    expect(prompt).toContain('ledger.ts')
+    expect(prompt).toContain('cart.ts')
+    expect(prompt).not.toMatch(/do-not-include-body|HiddenPaymentLedger/)
+    expect(adapter.requests[2]?.messages.find(m => m.role === 'tool')?.content).toContain('impact')
+  })
+
+  it('restores the interrupted plan for the same session and reports missing verification honestly', async () => {
+    const adapter = new ScriptedModelAdapter([
+      { kind: 'tool', id: 'plan', name: 'update_plan', args: { items: [{ title: 'Check the route contract', status: 'running' }] } },
+      { kind: 'finish' }, { kind: 'finish' }
+    ], async (index, signal) => { if (index === 1) await waitForAbort(signal) })
+    const { service, events } = createHarness(adapter, {}, { getOwnerIdentity: () => 'alice', getWorkspaceTrust: () => 'trusted' })
+    service.setPermission('execute')
+    const { turnId, sessionId } = service.start({ ...startInput('Repair billing'), workflow: 'engineering' })
+    await waitFor(() => adapter.requests[1])
+    service.stop(turnId)
+    await waitFor(() => findDone(events, turnId))
+    expect(service.reconnect().activeTurn).toBeUndefined()
+    const resumed = service.start({ ...startInput('Continue'), workflow: 'engineering', sessionId, resumeCheckpoint: true })
+    const done = await waitFor(() => findDone(events, resumed.turnId))
+    expect(String(adapter.requests[2]?.messages.at(-1)?.content)).toContain('Check the route contract')
+    expect(done.summary).toContain('0/1 steps')
+    expect(done.summary).toContain('No completed verification')
+  })
+
+  it.each([false, true])('reviews, tests and undoes parallel worktree edits with a new file = %s', async (create) => {
+    const jobs = [{ path: 'left.cjs', task: 'Use six' }, { path: 'right.cjs', task: 'Use seven', create }]
+    const coordinator = new ScriptedModelAdapter([{ kind: 'tool', name: 'parallel_develop', id: 'parallel', args: { jobs } }, { kind: 'finish' }])
+    const requests: ChatRequest[] = []
+    const ready = defer<void>()
+    let worktrees = ''
+    const adapter: ModelAdapter = {
+      id: coordinator.id, baseUrl: coordinator.baseUrl, label: coordinator.label, listModels: () => coordinator.listModels(),
+      async *streamChat(input) {
+        if (input.model !== 'worker') { yield* coordinator.streamChat(input); return }
+        requests.push(input)
+        if (requests.length === 2) {
+          worktrees = git('worktree', 'list', '--porcelain')
+          ready.resolve()
+        }
+        await ready.promise
+        const file = JSON.parse(String(input.messages.at(-1)!.content)) as { path: string }
+        const result = create && file.path === 'right.cjs' ? { content: 'module.exports = 7\n' }
+          : { edits: [{ find: '= 0', replace: file.path === 'left.cjs' ? '= 6' : '= 7' }] }
+        yield { type: 'text_delta', text: JSON.stringify(result) }
+        yield { type: 'usage', inputTokens: 5, outputTokens: 3, totalTokens: 8 }
+        yield { type: 'finish', reason: 'stop' }
+      }
+    }
+    const request = vi.fn(async () => true)
+    const fixture = createHarness(adapter, {
+      'left.cjs': 'module.exports = 0\n', ...(create ? {} : { 'right.cjs': 'module.exports = 0\n' }),
+      'package.json': JSON.stringify({ name: 'team-testing', private: true, scripts: { test: 'node verify.cjs' } }),
+      'verify.cjs': "require('node:assert').equal(require('./left.cjs') * require('./right.cjs'),42);require('node:fs').writeFileSync('checked.txt','42')"
+    }, { approvals: { request } as unknown as ApprovalGateway, getWorkspaceTrust: () => 'trusted' })
+    const { root, service, patchService, events } = fixture
+    const git = (...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'core.hooksPath=NUL', ...args], { encoding: 'utf8', windowsHide: true })
+    git('init', '-q')
+    git('add', '.')
+    git('commit', '--no-gpg-sign', '-qm', 'Test')
+    service.setPermission('execute')
+    const { turnId } = service.start({ ...startInput('Fix the pair'), workflow: 'team', teamModelRef: 'scripted-provider/worker' })
+    await waitFor(() => events.find(e => e.type === 'proposal' || e.type === 'done'), 35_000)
+    const proposal = events.find(e => e.type === 'proposal')
+    if (!proposal) throw new Error(String(coordinator.requests.at(-1)?.messages.at(-1)?.content))
+    expect(requests).toHaveLength(2)
+    expect(worktrees.match(/^worktree /gm)).toHaveLength(3)
+    expect(git('worktree', 'list', '--porcelain').match(/^worktree /gm)).toHaveLength(1)
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({ paths: ['left.cjs', 'right.cjs'] }), expect.anything())
+    expect(readFileSync(join(root, 'left.cjs'), 'utf8')).toContain('= 0')
+    expect((await patchService.apply({ patchId: proposal.patchId, dirtyPaths: [] })).status).toBe('applied')
+    const done = await waitFor(() => findDone(events, turnId), 35_000)
+    expect(readFileSync(join(root, 'checked.txt'), 'utf8')).toBe('42')
+    expect(done.summary).toContain('test — passed')
+    expect(done.usage?.totalTokens).toBe(16)
+    await patchService.undo({ patchId: proposal.patchId })
+    for (const job of jobs) {
+      if (job.create) expect(existsSync(join(root, job.path))).toBe(false)
+      else expect(readFileSync(join(root, job.path), 'utf8')).toEqual('module.exports = 0\n')
+    }
+  }, 85_000)
+
+  it('checks both modified packages after one reviewed engineering patch without running sibling scripts', async () => {
+    const agent = new ScriptedModelAdapter([{ kind: 'tool', id: 'pair', name: 'propose_patch', args: {
+      ops: ['client', 'server'].map(dir => ({ op: 'CREATE_FILE', path: dir + '/contract.cjs', content: 'module.exports = 42\n' }))
+    } }])
+    const fixture: Record<string,string> = {}
+    for (const name of ['client', 'server', 'unrelated']) {
+      fixture[name + '/package.json'] = JSON.stringify({ name, private: true, scripts: { test: 'node check.cjs' } })
+      fixture[name + '/check.cjs'] = "require('node:fs').writeFileSync('ran.txt','ran');require('node:assert').equal(require('./contract.cjs'),42)"
+    }
+    const request = vi.fn(async () => true)
+    const { root, service, patchService, events } = createHarness(agent, fixture, {
+      getWorkspaceTrust: () => 'trusted', approvals: { request } as unknown as ApprovalGateway
+    })
+    service.setPermission('execute')
+    const { turnId } = service.start({ ...startInput('Align client and server contracts'), workflow: 'engineering' })
+    const patchId = await waitFor(() => events.find(e => e.type === 'proposal')?.patchId)
+    expect((await patchService.apply({ patchId, dirtyPaths: [] })).status).toBe('applied')
+    const done = await waitFor(() => findDone(events, turnId), 45_000)
+    expect(done.summary).toContain('client · test — passed')
+    expect(done.summary).toContain('server · test — passed')
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(existsSync(join(root, 'unrelated', 'ran.txt'))).toBe(false)
+  }, 55_000)
+
+  it('blocks worker calls when approval is declined', async () => {
+    const jobs = [{ path: 'file.ts', task: 'One' }, { path: 'other.ts', task: 'Two' }]
+    const adapter = new ScriptedModelAdapter([{ kind: 'tool', name: 'parallel_develop', id: 'no', args: { jobs } }])
+    const { service, events } = createHarness(adapter, {}, { getWorkspaceTrust: () => 'trusted', approvals: { request: async () => false } as unknown as ApprovalGateway })
+    service.setPermission('execute')
+    const { turnId } = service.start({ ...startInput('Parallel'), workflow: 'team' })
+    const done = await waitFor(() => findDone(events, turnId))
+    expect(done.patchIds).toEqual([])
+    expect(adapter.requests[1]?.messages.at(-1)?.content).toContain('declined')
+  })
   it.each(['plan', 'chat'] as const)('hard-filters writes and task/browser execution in %s profile even at execute level', async profile => {
     const adapter = new ScriptedModelAdapter([{ kind: 'tool', id: 'forged-write', name: 'propose_patch', args: { ops: [{ op: 'CREATE_FILE', path: 'bad.ts', content: 'x' }] } }])
     const { service, events, root } = createHarness(adapter)
@@ -395,7 +536,9 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     const { BrowserWorker } = await import('@openassist/browser')
     const server = createServer((_req, res) => {
       res.setHeader('Content-Type', 'text/html')
-      res.end('<title>Loading</title><script>document.title="Workspace demo"</script><main>Dashboard</main>')
+      res.end('<title>Loading</title><script>document.title="Workspace demo"</script><main>Dashboard</main>' +
+        '<input id="title" aria-label="Task"><button id="add">Add</button><p hidden id="result">Saved</p>' +
+        '<script>document.querySelector("#add").onclick=()=>{if(document.querySelector("#title").value==="Review release notes")setTimeout(()=>document.querySelector("#result").hidden=false,100)}</script>')
     })
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const address = server.address()
@@ -410,18 +553,31 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
       stop
     } as unknown as CodeTaskService
     try {
-      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'demo',name:'browser_verify',args:{taskId:task.id,path:'/dashboard',layout:true,showPreview:true,expect:[{kind:'title_contains',value:'Workspace demo'}]}}])
+      const journey = [{action:'fill',id:'title'},{action:'click',id:'add'},{action:'visible',id:'result'}]
+      const adapter = new ScriptedModelAdapter([{kind:'tool',id:'demo',name:'browser_verify',args:{taskId:task.id,path:'/dashboard',journey,layout:true,showPreview:true,expect:[{kind:'title_contains',value:'Workspace demo'}]}}])
       const {service, events} = createHarness(adapter, {}, {taskService,keepDevPreview:keep,createBrowserWorker:() => new BrowserWorker(),approvals:{request:async () => true} as unknown as ApprovalGateway})
       service.setPermission('execute')
       const {turnId} = service.start(startInput('Show my project dashboard'))
       await waitFor(() => findDone(events,turnId), 100_000)
       const result = String(adapter.requests[1]?.messages.find(m => m.role === 'tool')?.content)
       expect(result).toContain('running in the project Preview')
+      expect(result).toContain('Interaction passed')
       for (const width of [390,768,1440]) expect(result).toContain(width + 'px')
       expect(keep).toHaveBeenCalledWith('web-demo', 'http://localhost:' + address.port + '/dashboard')
       expect(stop).not.toHaveBeenCalled()
     } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) }
   }, 120_000)
+
+  it('refuses browser interactions at explicit URLs before any action', async () => {
+    const adapter = new ScriptedModelAdapter([{kind:'tool',id:'unsafe',name:'browser_verify',args:{url:'https://example.org',journey:[{action:'click',id:'add'},{action:'visible',id:'result'}]}}])
+    const createBrowserWorker = vi.fn()
+    const {service,events} = createHarness(adapter, {}, {createBrowserWorker})
+    service.setPermission('execute')
+    const {turnId} = service.start(startInput('Test page'))
+    await waitFor(() => findDone(events,turnId))
+    expect(adapter.requests[1]?.messages.find(m => m.role === 'tool')?.content).toContain('local dev taskId')
+    expect(createBrowserWorker).not.toHaveBeenCalled()
+  })
 
   it.each(['mismatch', 'captcha', 'navigation-error'])('does not call HTTP-only success VERIFIED after %s', async scenario => {
     const adapter = new ScriptedModelAdapter([{ kind: 'tool', id: 'browser', name: 'browser_verify', args: { url: 'http://localhost:5173', expect: [{ kind: 'title_contains', value: 'Expected app' }] } }])
@@ -572,6 +728,81 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(ledger?.events.map((event) => event.type)).toEqual(expect.arrayContaining(['tool.started', 'tool.completed']))
     const toolEvent = ledger?.events.find((event) => event.type === 'tool.completed')
     expect(toolEvent).toBeDefined()
+  })
+
+  it('uses a compact request for an attached file and preserves tools for broader tasks', async () => {
+    const source = 'export const total = 6 + 7'
+    const adapter = new ScriptedModelAdapter([{kind:'tool', id:'focused-edit', name:'propose_patch', args:{ops:[
+      {op:'REPLACE_FILE', path:'price.ts', content:'export const total = 6 * 7'}
+    ]}}, {kind:'finish',reason:'stop'}])
+    const {service, root, events} = createHarness(adapter, {'price.ts':source}, {getWorkspaceTrust: () => 'trusted'})
+    service.setPermission('propose')
+    const run = (message:string) => {
+      const {turnId} = service.start({...startInput(message), profile:'code', workflow:'map',
+        context:[{type:'file', label:'price.ts', content:source}]})
+      return waitFor(() => findDone(events, turnId))
+    }
+    const fast = await run('Fix only the wrong operator. Do not run commands.')
+    expect(fast.outcome).toBe('completed')
+    expect(fast.usage?.timing).toMatchObject({requests:1, focused:true, proposalMs:expect.any(Number)})
+    expect(adapter.requests[0]?.tools?.map(tool => tool.name).sort()).toEqual(
+      ['list_dir','propose_patch','read_file','search_code','workspace_insights'])
+    expect(readFileSync(join(root,'price.ts'), 'utf8')).toBe(source)
+    const full = await run('Fix this file and run tests')
+    expect(full.usage?.timing?.focused).toBe(false)
+    expect(JSON.stringify(adapter.requests[0]!.tools).length).toBeLessThan(JSON.stringify(adapter.requests[1]!.tools).length)
+  })
+
+  it('previews a unique literal edit locally and never falls back to a model for ambiguous input', async () => {
+    const source = 'export function totalPrice(price: number, count: number) { return price + count }'
+    const adapter = new ScriptedModelAdapter([])
+    const {service,events,root} = createHarness(adapter, {'price.ts':source}, {getWorkspaceTrust: () => 'trusted'})
+    service.setPermission('propose')
+    const run = (message:string) => {
+      const {turnId} = service.start({...startInput(message), profile:'code', workflow:'map',
+        context:[{type:'file', label:'price.ts', content:source}]})
+      return waitFor(() => findDone(events, turnId))
+    }
+    const done = await run('/replace "price + count" "price * count"')
+    expect(done.outcome).toBe('completed')
+    expect(done.patchIds).toHaveLength(1)
+    expect(done.usage?.timing).toMatchObject({requests:0,focused:true,proposalMs:expect.any(Number)})
+    console.log('Local replacement to review (ms)',done.usage?.timing?.proposalMs)
+    expect((await run('/replace "number" "string"')).outcome).toBe('failed')
+    expect((await run('/replace "not here" "string"')).outcome).toBe('failed')
+    expect(readFileSync(join(root,'price.ts'), 'utf8')).toBe(source)
+    expect(adapter.requests).toHaveLength(0)
+  })
+
+  it('refuses stale focused attachments without contacting the model', async () => {
+    const adapter = new ScriptedModelAdapter([])
+    const {service,events} = createHarness(adapter, {'price.ts':'const x = 1'}, {getWorkspaceTrust: () => 'trusted'})
+    service.setPermission('propose')
+    const {turnId} = service.start({...startInput('Fix the attached file'), profile:'code', workflow:'map',
+      context:[{type:'file', label:'price.ts', content:'const x = 2'}]})
+    const done = await waitFor(() => findDone(events, turnId))
+    expect(done.outcome).toBe('failed')
+    expect(done.errorMessage).toContain('differs from disk')
+    expect(adapter.requests).toHaveLength(0)
+  })
+
+  it('ends a map proposal at review without waiting for an extra model call or writing files', async () => {
+    const adapter = new ScriptedModelAdapter([{kind:'tool', id:'map-edit', name:'propose_patch', args:{ops:[
+      {op:'REPLACE_FILE', path:'price.ts', content:'export const total = 6 * 7'}
+    ]}}])
+    const {service, root, events} = createHarness(adapter, {'price.ts':'export const total = 6 + 7'}, {getWorkspaceTrust: () => 'trusted'})
+    service.setPermission('propose')
+    const {turnId} = service.start({...startInput('Fix total'), profile:'code', workflow:'map'})
+    const done = await waitFor(() => findDone(events, turnId))
+    expect(done.outcome).toBe('completed')
+    expect(done.summary).toContain('Ready for review')
+    const tool = adapter.requests[0]?.tools?.find(candidate => candidate.name === 'propose_patch')
+    expect(tool?.inputSchema).toMatchObject({ properties: { ops: { maxItems: 64, items: { properties: {
+      op: { enum: expect.arrayContaining(['REPLACE_FILE', 'REPLACE_RANGE', 'CREATE_FILE']) },
+      start: { required: ['line', 'column'] }
+    } } } } })
+    expect(adapter.requests).toHaveLength(1)
+    expect(readFileSync(join(root,'price.ts'), 'utf8')).toContain('6 + 7')
   })
 
   it('drives a real multi-file propose_patch, persists an intact audit chain, then applies to disk', async () => {

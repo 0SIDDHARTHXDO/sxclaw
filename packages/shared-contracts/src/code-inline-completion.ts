@@ -14,6 +14,7 @@ export const codeInlineCompletionInputSchema = z.object({
   modelRef: z.string().min(3).max(440),
   reasoning: modelReasoningOptionsSchema.optional(),
   language: z.string().min(1).max(40),
+  relatedSymbols: z.array(z.string().regex(/^[a-zA-Z_$][\w$]{1,79}$/)).max(24).optional(),
   prefix: z.string().max(8_000),
   suffix: z.string().max(2_000)
 }).strict()

@@ -54,6 +54,30 @@ function Install-Candidate([string]$version) {
     Record-Step "Installed $version. Files, shell and shortcut OK"
     return $exe
 }
+function Save-GuestEvidence([string]$tag) {
+    # The Sandbox display can reconnect while a new Electron window is appearing.
+    # Recreate the graphics context each time and report missing evidence separately.
+    for ($attempt=1; $attempt -le 4; $attempt++) {
+        $image=$null
+        $graphics=$null
+        try {
+            $bounds=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $image=New-Object System.Drawing.Bitmap($bounds.Width,$bounds.Height)
+            $graphics=[System.Drawing.Graphics]::FromImage($image)
+            $graphics.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size)
+            $image.Save((Join-Path $results.FullName "$tag.png"),[System.Drawing.Imaging.ImageFormat]::Png)
+            return
+        } catch {
+            Record-Step "$tag screenshot attempt $attempt failed. $($_.Exception.GetBaseException().Message)"
+        } finally {
+            if ($graphics) { $graphics.Dispose() }
+            if ($image) { $image.Dispose() }
+        }
+        if ($attempt -lt 4) { Start-Sleep -Seconds 2 }
+    }
+    $script:missingScreenshots += $tag
+}
+$script:missingScreenshots = @()
 function Check-Launch([string]$exe,[string]$tag) {
     $p=Start-Process -FilePath $exe -PassThru -WindowStyle Normal
     for($i=0;$i -lt (2 * $launchSeconds);$i++){
@@ -66,19 +90,11 @@ function Check-Launch([string]$exe,[string]$tag) {
     $p.Refresh()
     if($p.HasExited -or !$p.Responding -or $p.MainWindowHandle -eq 0){throw 'No responsive app window'}
     Record-Step "$tag window = $($p.MainWindowTitle)"
-    $bounds=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $image=New-Object System.Drawing.Bitmap($bounds.Width,$bounds.Height)
-    $g=[System.Drawing.Graphics]::FromImage($image)
-    $g.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size)
-    $image.Save((Join-Path $results.FullName "$tag.png"),[System.Drawing.Imaging.ImageFormat]::Png)
-    $g.Dispose()
-    $image.Dispose()
-    [void]$p.CloseMainWindow()
-    if(!$p.WaitForExit(12000)){
-        if($p.Path -ne $exe){throw 'Unexpected app path'}
-        $p.Kill()
-        Record-Step 'Closed background process inside isolated guest'
+    Save-GuestEvidence $tag
+    if(!$p.CloseMainWindow() -or !$p.WaitForExit(30000) -or $p.ExitCode -ne 0){
+        throw "$tag application did not exit normally"
     }
+    Record-Step "$tag exited normally"
     Start-Sleep -Seconds 3
 }
 function Wait-GuestRemoval([string]$exe,[int]$seconds) {
@@ -137,5 +153,8 @@ try{
     if((Get-Content $sentinel) -ne $value){throw 'Profile sentinel changed on reinstall'}
     Record-Step 'Previous version relaunched with profile sentinel after manual reinstall'
     Remove-GuestApp $restored
+    if ($script:missingScreenshots.Count) {
+        throw "Functional checks passed but missing screenshots for $($script:missingScreenshots -join ', ')"
+    }
     Record-Step 'INSTALLER TEST PASSED'
 } catch {Record-Step ("FAILED "+$_+" "+$_.ScriptStackTrace);exit 1}

@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { publicPage, readPublicPage, renderPublicDocument } from './operator-reader'
+import { launchReader, OperatorPageBatch, publicPage, readPublicPage, renderPublicDocument } from './operator-reader'
 
 it('refuses credentials, raw addresses, queries and local destinations', async () => {
   for (const url of ['http://site.test', 'https://a:b@site.test/', 'https://site.test/?key=secret',
@@ -15,6 +15,33 @@ it.skipIf(process.env.SXCLAW_BROWSER_QA !== '1')('reads two independent document
   expect(checks[1]).not.toContain('First')
   expect(checks[1]).not.toContain('Executed')
 }, 60000)
+
+it.skipIf(process.env.SXCLAW_BROWSER_QA !== '1')('pools the engine, isolates documents and recovers from a disconnect', async () => {
+  const engines: import('playwright').Browser[] = []
+  const reader = new OperatorPageBatch(async signal => {
+    const engine = await launchReader(signal)
+    engines.push(engine)
+    return engine
+  })
+  const url = publicPage('https://example.org/doc')
+  const one = new AbortController()
+  const two = new AbortController()
+  const doc = (title: string, signal = two.signal) => reader.document(url,
+    '<title>'+title+'</title><main>'+title+'</main><script>document.body.textContent="leak"</script>', signal)
+  try {
+    const cancelled = doc('cancelled', one.signal).catch(error=>error.name)
+    const other = Promise.all([doc('one'), doc('two')])
+    one.abort()
+    expect(await Promise.all([cancelled, other])).toEqual(['AbortError', [url.href+'\none\none',url.href+'\ntwo\ntwo']])
+    expect(engines).toHaveLength(1)
+    expect(engines[0]!.contexts()).toHaveLength(0)
+    await engines[0]!.close()
+    expect(await doc('recovered')).toContain('recovered')
+    expect(engines).toHaveLength(2)
+  } finally { await reader.close() }
+  expect(engines.every(engine => !engine.isConnected())).toBe(true)
+  await expect(doc('closed')).rejects.toMatchObject({name:'AbortError'})
+},60000)
 
 it.skipIf(process.env.SXCLAW_LIVE_PAGE_QA !== '1')('reads a public HTTPS document from the live network', async()=>{
   const result = await readPublicPage('https://example.com/',new AbortController().signal)

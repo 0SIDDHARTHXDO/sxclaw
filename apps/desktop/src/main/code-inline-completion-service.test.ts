@@ -6,7 +6,29 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { ModelAdapter, StreamEvent } from '@openassist/providers'
 import type { ProviderRecord } from '@openassist/database'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
-import { CodeInlineCompletionService, InlineCompletionError } from './code-inline-completion-service'
+import { CodeInlineCompletionService, InlineCompletionError, cleanContinuation } from './code-inline-completion-service'
+import { relatedExports } from '../../../renderer/src/code/related-exports'
+
+it('uses direct imports only and sends bounded export names without private values', () => {
+  const unseen = vi.fn(() => 'export const unseen = 99')
+  const opened = new Map([
+    ['shared/index.ts', () => 'export function price() {}\nexport const apiKey = 3\nexport interface Cart {}'],
+    ['src/b.ts', () => 'export async function pay() {}\nexport const price = 3'],
+    ['src/c.ts', unseen]
+  ])
+  const prefix = 'import { price } from "../shared"\nimport { pay } from "./b.js"\nimport "lib"'
+  expect(relatedExports('src/a.ts', prefix, opened)).toEqual(['price','Cart','pay'])
+  expect(relatedExports('src/a.ts', 'import "../../src/c"', opened)).toEqual([])
+  expect(unseen).not.toHaveBeenCalled()
+})
+
+it('keeps multi-line completions but removes echoed source and existing closing text', () => {
+  const prefix = 'function sum() {\n  const total = '
+  const answer = 'prices.reduce(add)\n  return total'
+  expect(cleanContinuation(prefix + answer + '\n}', prefix, '\n}')).toBe(answer)
+  expect(cleanContinuation('const total = 3', prefix, '')).toBe('3')
+  expect(cleanContinuation('<CURSOR>42', prefix, '')).toBe('')
+})
 
 const temporaryDirectories: string[] = []
 const openDatabases: OpenAssistDatabase[] = []

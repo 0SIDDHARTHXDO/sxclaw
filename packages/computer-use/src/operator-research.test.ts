@@ -71,3 +71,32 @@ it('captures a fresh observation immediately after a read-only action', async ()
   expect(observe).toHaveBeenCalledTimes(1)
   expect(sleep).not.toHaveBeenCalled()
 })
+
+it('ignores operator counters while still waiting for a real export and stable pixels', async () => {
+  const host = new FixtureDesktopHost({id:'settle',description:'Test',width:40,height:40,windows:[]})
+  const frame = await host.capturePrimary()
+  const window = {
+    hwnd: 2, pid: 1, exe: 'export.exe', className: 'Export', tier: 'full' as const,
+    elevated:false, visible:true, cloaked:false, rect:{x:0,y:0,width:40,height:40}
+  }
+  const sample = (title:string, changedPercent:number): Observation => ({
+    at:0,frame,cursor:{x:0,y:0},worldRevision:1,
+    stateText:'step 1/40 · 35% changed',
+    focused:{...window,title},
+    windows:[{...window,title},{...window,hwnd:4,title:'Other app (not responding)'}],
+    diff:{changedPercent,dirtyRect:null,note:''}
+  })
+  const frames = [sample('Exporting 10%',3),sample('Saved',80),sample('Saved',0)]
+  const sleep = vi.fn()
+  let count = 0
+  const settled = await settleAfterAction({
+    host, beforeWindows:[frames[2]!.focused!], actionName:'element_click',sleep,
+    observe:async () => {
+      if(count >= frames.length) throw Error('Unexpected wait on idle frame')
+      return frames[count++]!
+    },
+    signal:new AbortController().signal
+  })
+  expect(settled).toBe(frames[2])
+  expect(sleep).toHaveBeenCalledTimes(3)
+})

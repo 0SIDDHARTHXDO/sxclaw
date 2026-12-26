@@ -13,6 +13,7 @@
 
 import type {
   CodeAgentActivity,
+  CodeAgentStartInput,
   CodeAgentAuditEvent,
   CodeAgentPlanItem,
   CodeAgentTurnState,
@@ -89,7 +90,7 @@ interface AgentState {
 
   readonly hydrate: () => Promise<void>
   readonly setPermission: (level: CodePermissionLevel) => Promise<void>
-  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions }) => Promise<void>
+  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions } & Pick<CodeAgentStartInput, 'workflow' | 'teamModelRef' | 'resumeCheckpoint'>) => Promise<void>
   readonly stop: () => Promise<void>
   readonly pause: () => Promise<void>
   readonly resume: () => Promise<void>
@@ -149,7 +150,14 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     try {
       const result = await window.desktopApi.codechat.listMessagesPage({ sessionId: id, limit: 50, ...(more && get().messagesCursor ? { cursor: get().messagesCursor } : {}) })
       if (request !== historyRequest || get().sessionId !== id) return
-      if (result.ok) set(state => ({ messages: more ? mergeById(result.data.items, state.messages) : result.data.items, messagesCursor: result.data.nextCursor, lastUsage: result.data.items.at(-1)?.usage ?? state.lastUsage }))
+      if (result.ok) set(state => ({
+        messages: more ? mergeById(result.data.items, state.messages) : result.data.items,
+        messagesCursor: result.data.nextCursor,
+        // The SQLite summary lacks stream timings. Keep the detailed live
+        // result until a new turn starts or the selected conversation changes.
+        lastUsage: more || state.lastUsage?.timing || state.turnId
+          ? state.lastUsage : result.data.items.at(-1)?.usage ?? state.lastUsage
+      }))
       else set({ error: opError('turn', result.error) })
     } catch (cause) { if (request === historyRequest) set({ error: opError('turn', cause) }) }
     finally { if (request === historyRequest) set({ historyLoading: false }) }
@@ -280,7 +288,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ permissionLevel: result.data.level })
   },
 
-  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits }) => {
+  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, teamModelRef, resumeCheckpoint }) => {
     if (isAgentActive(get().turnState) || starting) return
     const generation = workspaceGeneration
     starting = true; queuedEvents = []
@@ -299,6 +307,9 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         sessionId: get().sessionId,
         modelRef, message, context: [...context],
         ...(verifyEdits ? { verifyEdits } : {}),
+        ...(workflow && workflow !== 'standard' ? { workflow } : {}),
+        ...(workflow === 'team' && teamModelRef ? { teamModelRef } : {}),
+        ...(resumeCheckpoint ? { resumeCheckpoint } : {}),
         ...(profile === undefined ? {} : { profile }),
         ...(reasoning === undefined ? {} : { reasoning })
       })

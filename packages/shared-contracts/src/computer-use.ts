@@ -2,6 +2,13 @@ import { z } from 'zod'
 
 export const MAX_OPERATOR_GOALS = 32
 
+/** A local effort hint only. Never interprets an instruction as a permission. */
+export function operatorNeedsReview(task: string): boolean {
+  const goal = task.replace(/https?:\/\/\S+|"[^"]*"/giu,' ')
+  return operatorGoals(goal).length > 1 || goal.length > 320 ||
+    /\b(?:troubleshoot|diagnose|debug|repair|migrate|reconcile|compare|audit|investigate|research|batch|bulk|dependencies|refactor|analyse|analyze|fix|thik|theek|kharab|dikkat)\b|ठीक|समस्या/iu.test(goal)
+}
+
 export function operatorGoals(task: string): string[] {
   // Split only explicit ordering, never comma-separated data, URLs or quoted instructions.
   const parts: string[] = []
@@ -113,10 +120,11 @@ export const PC_HEALTH_TASK = 'Run a PC health check. Explain any issues and ski
 export const computerUseTaskSchema = z.object({
   /** Bound to an explicit, in-memory live session. No permissions carry over. */
   liveMode: z.boolean().optional(),
-  effort: z.enum(['fast', 'ultra']).optional(),
+  effort: z.enum(['fast', 'auto', 'ultra']).optional(),
   untilStopped: z.boolean().optional(),
   liveId: z.uuid().optional(),
   followDisplays: z.boolean().optional(),
+  pulseBorder: z.boolean().optional(),
   // A fresh, interactive grant. Never inferred from saved launch preferences.
   allApps: z.boolean().optional(),
   appAccessMode: computerUseAppAccessModeSchema.optional(),

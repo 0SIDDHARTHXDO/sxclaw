@@ -15,6 +15,14 @@
 import { z } from 'zod'
 
 export const codeTurnUsageSchema = z.object({
+  timing: z.object({
+    requests: z.number().int().nonnegative(),
+    modelMs: z.number().int().nonnegative(),
+    firstOutputMs: z.number().int().nonnegative().nullable(),
+    proposalMs: z.number().int().nonnegative().nullable(),
+    mapMs: z.number().int().nonnegative(),
+    focused: z.boolean()
+  }).strict().optional(),
   /** Prompt tokens the provider reported, or null when it reported none. */
   inputTokens: z.number().int().nonnegative().nullable(),
   /** Completion tokens the provider reported, or null when it reported none. */

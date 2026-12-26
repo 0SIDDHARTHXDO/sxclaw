@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -75,6 +75,47 @@ const read = (root: string, path: string): string => readFileSync(join(root, ...
 const sha = (content: string): string => createHash('sha256').update(content).digest('hex')
 
 describe('CodePatchService — proposals', () => {
+  it('honours rules again at file and hunk acceptance, including moved destinations', async () => {
+    const { root, service } = createFixture()
+    const path = 'src/a.ts'
+    const metadata = {turnId: randomUUID(), sessionId: null, baseHashes: {}}
+    const original = 'export const total = 1\n'
+    write(root, path, original)
+    const patch = await service.preview({...metadata, ops: [
+      {op:'REPLACE_FILE', path, content: 'export const total = 10\ndebugger\n'}
+    ]})
+    expect(patch.files[0]?.review).toMatchObject([{line: 2, severity: 'warning'}])
+    const decision = {patchId: patch.patchId, path}
+    const hunks = await service.reviewHunks(decision)
+    for (const hunk of hunks.hunks) await service.setHunkDecision({...decision, hunkId: hunk.id, status:'accepted'})
+    write(root, '.sxclaw/rules.json', JSON.stringify({protectedPaths: ['SRC/']}))
+    await expect(service.applyHunkDecisions({...decision, dirtyPaths: []})).rejects.toThrow(/protected/)
+    await expect(service.apply({patchId: patch.patchId, dirtyPaths: []})).rejects.toThrow(/protected/)
+    await expect(service.preview({...metadata, ops: [{op: 'MOVE_FILE', path: 'lib.ts', toPath: 'src/b.ts'}]})).rejects.toThrow(/protected/)
+    await expect(service.preview({...metadata, ops: [{op: 'DELETE_FILE', path: '.sxclaw/rules.json'}]})).rejects.toThrow(/protected/)
+    expect(read(root, path)).toBe(original)
+  })
+
+  it('rejects invalid rules and guards test pairing, deletion and patch limits', async () => {
+    const { root, service } = createFixture()
+    const metadata = {turnId: randomUUID(), sessionId: null, baseHashes: {}}
+    const source = {op:'CREATE_FILE' as const, path:'src/order.ts', content:'export const order = 1'}
+    const test = {op:'CREATE_FILE' as const, path:'test/order.test.ts', content:'test("order", () => {})'}
+    for (const invalid of ['{', '{"protectedPaths":["../secret"]}', '{"approval":"always"}', ' '.repeat(17000)]) {
+      write(root, '.sxclaw/rules.json', invalid)
+      await expect(service.preview({...metadata, ops: [source]})).rejects.toThrow(/Project rules/)
+    }
+    write(root, '.sxclaw/rules.json', JSON.stringify({maxFilesPerPatch: 2, allowDelete: false, requireTestsFor: ['src']}))
+    await expect(service.preview({...metadata, ops: [source]})).rejects.toThrow(/test file/)
+    await expect(service.preview({...metadata, ops: [source, test, {...test, path:'third.ts'}]})).rejects.toThrow(/Limit/)
+    await expect(service.preview({...metadata, ops: [{op:'DELETE_FILE', path:'unprotected.ts'}]})).rejects.toThrow(/deletion/)
+    const result = await service.preview({...metadata, ops: [source, test]})
+    expect(result.clean).toBe(true)
+    await expect(service.apply({patchId: result.patchId, onlyPaths: [source.path], dirtyPaths: []})).rejects.toThrow(/test file/)
+    await service.rejectFile({patchId: result.patchId, path: test.path})
+    await expect(service.apply({patchId: result.patchId, dirtyPaths: []})).rejects.toThrow(/test file/)
+  })
+
   it('keeps in-flight hunk application and undo bound to the original workspace', async () => {
     const fixture = createFixture()
     write(fixture.root, 'src/a.ts', 'const answer = 1\n')

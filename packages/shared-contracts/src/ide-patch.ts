@@ -154,6 +154,11 @@ export const codePatchFileDiffSchema = z.object({
   binary: z.boolean(),
   addedLines: z.number().int().nonnegative(),
   removedLines: z.number().int().nonnegative(),
+  review: z.array(z.object({
+    line: z.number().int().positive(),
+    severity: z.enum(['warning', 'error']),
+    message: z.string().min(1).max(180)
+  }).strict()).max(12).optional(),
   /** Present when the review surface asked for hunk-level decisions. */
   hunks: z.array(codePatchHunkSchema).max(500).optional()
 }).strict()
@@ -178,7 +183,19 @@ export const codePatchInputSchema = z.object({
   baseHashes: z.record(relPath, sha256Hex).default({})
 }).strict()
 
+export const patchTypeReportSchema = z.object({
+  checked: z.number().int().min(0).max(32),
+  added: z.number().int().nonnegative(),
+  unresolved: z.number().int().nonnegative(),
+  findings: z.array(z.object({
+    path: relPath, line: z.number().int().positive(), code: z.number().int().positive(),
+    message: z.string().min(1).max(240)
+  }).strict()).max(12)
+}).strict()
+export type PatchTypeReport = z.infer<typeof patchTypeReportSchema>
+
 export const codePatchPreviewSchema = z.object({
+  typeReport: patchTypeReportSchema.optional(),
   patchId: z.uuid(),
   files: z.array(codePatchFileDiffSchema).max(64),
   issues: z.array(codePatchIssueSchema).max(128),
@@ -189,6 +206,9 @@ export const codePatchPreviewSchema = z.object({
 export const codePatchIdInputSchema = z.object({
   patchId: z.uuid()
 }).strict()
+
+export const codePatchReviewInputSchema = codePatchIdInputSchema.extend({checkTypes: z.boolean().optional()})
+export type CodePatchReviewInput = z.infer<typeof codePatchReviewInputSchema>
 
 /** Apply may be scoped to a subset of the patch's files (file-level accept). */
 export const codePatchApplyInputSchema = z.object({

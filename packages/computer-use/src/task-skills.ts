@@ -1,4 +1,5 @@
 import type { ChatMessage } from '@openassist/providers'
+import { desktopHints } from '@openassist/shared-contracts'
 import { applicableWorkflows } from './workflow-learning'
 import { batchKind } from './batch-intent'
 
@@ -90,7 +91,7 @@ const recipes: Recipe[] = [
 function select(goal: string) {
   // Avoid matching incidental words in URLs and pasted literal content.
   const text = goal.normalize('NFKC').replace(/https?:\/\/\S+|"[^"]*"|“[^”]*”/gu, ' ').replace(/\s+/gu, ' ').trim()
-  return { recipes: recipes.filter(r => r.match.test(text)), guides: applicableWorkflows(text) }
+  return { recipes: recipes.filter(r => r.match.test(text)), guides: applicableWorkflows(text), menus: desktopHints(text) }
 }
 
 export class TaskSkills {
@@ -123,6 +124,14 @@ export class TaskSkills {
       this.key = key
     }
     const lines: string[] = []
+    if (this.available.has('element_click') && this.available.has('find_element')) {
+      lines.push('For visible controls, prefer find_element and element_click. Confirm the foreground app, label and selection, click once, then check the visible effect before continuing. Never use a shell to simulate a click.')
+      if (this.active.menus.length) {
+        lines.push('LibreOffice menu hints, only for the requested operation: ' +
+          this.active.menus.map(row => row.join(' › ')).join(' or ') +
+          '. Inspect each level before clicking. If a menu differs, check Help › Search Commands. Stop if the target is disabled, uncertain or already set. Keep all approvals.')
+      }
+    }
     if (total > 1) {
       lines.push('Current goal ' + index + ' of ' + total + '. Finish this goal before moving on.')
       if (index > 1 && this.available.has('goal_results'))

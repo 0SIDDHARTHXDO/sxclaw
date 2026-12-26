@@ -62,7 +62,12 @@ zipStorePath=wrapper/dists`)
 class MainActivity : android.app.Activity() {
     override fun onCreate(state: android.os.Bundle?) {
         super.onCreate(state)
-        setContentView(android.widget.TextView(this).apply { text = "Inventory: " + Inventory.units(42) })
+        // Keep the output clear of the action and status bars on API 35.
+        setContentView(android.widget.TextView(this).apply {
+            gravity = android.view.Gravity.CENTER
+            textSize = 24f
+            text = "Inventory: " + Inventory.units(42)
+        })
     }
 }`)
   if (defect) {

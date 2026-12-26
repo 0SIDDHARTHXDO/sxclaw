@@ -21,15 +21,15 @@
   color: var(--text);
   background: var(--bg-canvas);
   font: 13px/1.45 var(--font-ui);
-  --op-violet: #c6a5ff;
-  --op-highlight: #bba2ff17;
-  --op-accent: #c4a8ff;
+  --op-ink: #ff9994;
+  --op-highlight: #f8726d15;
+  --op-accent: #ff928a;
   --op-success: #81dab9;
   --op-danger: #ffaaaa;
 }
 :root[data-theme='light'] .operator-space {
-  --op-violet: #6837ba;
-  --op-highlight: #8d5ce911;
+  --op-ink: #ac2434;
+  --op-highlight: #d72d3b10;
   --op-success: #096440;
   --op-danger: #b62626;
 }
@@ -67,14 +67,14 @@
     box-shadow 0.17s;
 }
 .operator-space button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--op-violet) 10%, var(--bg-stage));
-  border-color: color-mix(in srgb, var(--op-violet) 60%, var(--border));
+  background: color-mix(in srgb, var(--op-ink) 10%, var(--bg-stage));
+  border-color: color-mix(in srgb, var(--op-ink) 60%, var(--border));
 }
 .operator-space button:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
 }
 .operator-space :focus-visible {
-  outline: 2px solid var(--op-violet);
+  outline: 2px solid var(--op-ink);
   outline-offset: 2px;
 }
 .operator-space button:disabled {
@@ -178,33 +178,25 @@
   margin: 0 auto 6px;
   width: clamp(90px, 14vh, 124px);
   height: auto;
-  color: var(--op-violet);
-  filter: drop-shadow(0 6px 18px #8232ef50);
+  color: var(--op-ink);
+  filter: drop-shadow(0 6px 18px #fa332642);
 }
-.op-fire {
-  transform-origin: 50% 55%;
-  animation: operator-flame 2.15s ease-in-out infinite alternate;
-}
-@keyframes operator-flame {
-  to {
-    transform: rotate(-5deg) scale(0.96, 1.08);
-  }
-}
+
 .op-composer {
   background: var(--bg-stage);
   padding: 10px;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--op-violet) 28%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--op-ink) 28%, var(--border));
   box-shadow: 0 14px 36px #0001;
   transition:
     border-color 0.24s,
     box-shadow 0.24s;
 }
 .op-composer:focus-within {
-  border-color: var(--op-violet);
+  border-color: var(--op-ink);
   box-shadow:
     0 0 0 3px var(--op-highlight),
-    0 14px 42px #180d320f;
+    0 14px 42px #150a0a0f;
 }
 .op-composer textarea {
   display: block;
@@ -234,14 +226,14 @@
 }
 .op-team[aria-pressed='true'] {
   background: var(--op-highlight);
-  color: var(--op-violet);
-  border-color: var(--op-violet);
+  color: var(--op-ink);
+  border-color: var(--op-ink);
 }
 .op-toolbar .model-menu-trigger {
   flex: 0 1 260px;
 }
 .op-toolbar .op-setup {
-  color: var(--op-violet);
+  color: var(--op-ink);
 }
 .op-toolbar button {
   font-size: 12px;
@@ -259,14 +251,14 @@
 }
 .op-toolbar .op-start {
   background: var(--op-accent);
-  color: #200f39;
+  color: #271011;
   margin-left: auto;
   border-color: transparent;
   padding: 6px 12px;
 }
 .op-toolbar .op-start:hover:not(:disabled) {
-  background: #d5bfff;
-  box-shadow: 0 3px 16px #844bec2b;
+  background: #ffa6a0;
+  box-shadow: 0 3px 16px #fa494427;
 }
 .op-starters,
 .computer-task-actions {
@@ -315,7 +307,7 @@
 .op-info svg,
 .op-live svg,
 .op-brief strong {
-  color: var(--op-violet);
+  color: var(--op-ink);
 }
 .computer-chat-task {
   padding: 12px 14px 18px;
@@ -357,7 +349,7 @@
   font-size: 12px;
 }
 .computer-chat-task .model-capability-check button {
-  color: var(--op-violet);
+  color: var(--op-ink);
   background: none;
   border: 0;
   min-height: 30px;
@@ -371,7 +363,7 @@
 .computer-chat-task input[type='checkbox'] {
   padding: 0;
   margin: 2px 0;
-  accent-color: var(--op-violet);
+  accent-color: var(--op-ink);
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -395,7 +387,7 @@
 .operator-background:has(:checked),
 .op-apps label:has(:checked) {
   background: var(--op-highlight);
-  border-color: var(--op-violet);
+  border-color: var(--op-ink);
 }
 .operator-preferences h3 {
   margin-top: 8px;
@@ -409,6 +401,14 @@
   border: 1px solid var(--border);
   border-radius: 11px;
 }
+.op-scope.op-effort {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.op-scope.op-effort button {
+  min-width: 0;
+  gap: 4px;
+  padding-inline: 4px;
+}
 .op-scope button {
   background: transparent;
   border-color: transparent;
@@ -416,8 +416,8 @@
 }
 .op-scope button[aria-pressed='true'] {
   background: var(--op-highlight);
-  color: var(--op-violet);
-  border-color: color-mix(in srgb, var(--op-violet) 46%, var(--border));
+  color: var(--op-ink);
+  border-color: color-mix(in srgb, var(--op-ink) 46%, var(--border));
 }
 .op-scope-detail {
   display: grid;
@@ -436,7 +436,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--op-violet);
+  color: var(--op-ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -456,7 +456,7 @@
 }
 .op-apps label:hover,
 .operator-background:hover {
-  border-color: var(--op-violet);
+  border-color: var(--op-ink);
 }
 .computer-chat-task form {
   display: flex;
@@ -489,7 +489,7 @@
   gap: 12px;
 }
 .op-live-title {
-  color: var(--op-violet);
+  color: var(--op-ink);
   font-weight: 600;
 }
 .op-live-title span {
@@ -610,9 +610,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .op-fire {
-    animation: none;
-  }
+
   .operator-space button,
   .op-composer {
     transition: none;

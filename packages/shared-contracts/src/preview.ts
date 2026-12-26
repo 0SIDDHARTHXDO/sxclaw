@@ -30,3 +30,16 @@ export const previewStartInputSchema = z.object({
 export type PreviewStatus = z.infer<typeof previewStatusSchema>
 export type PreviewState = z.infer<typeof previewStateSchema>
 export type PreviewStartInput = z.infer<typeof previewStartInputSchema>
+
+export const previewPointSchema = z.object({
+  x: z.number().int().min(0).max(32767),
+  y: z.number().int().min(0).max(32767)
+}).strict()
+export const previewElementSchema = z.object({
+  selector: z.string().max(240).regex(/^[a-z][\w-]*(?:#[a-zA-Z][\w-]*|:nth-child\(\d+\))?(?: > [a-z][\w-]*(?:#[a-zA-Z][\w-]*|:nth-child\(\d+\))?)*$/),
+  width: z.number().int().min(0).max(100000),
+  height: z.number().int().min(0).max(100000),
+  fontSize: z.number().int().min(0).max(10000)
+}).strict()
+export type PreviewElement = z.infer<typeof previewElementSchema>
+export type PreviewPoint = z.infer<typeof previewPointSchema>

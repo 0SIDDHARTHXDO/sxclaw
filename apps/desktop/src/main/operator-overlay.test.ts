@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { OperatorOverlay } from './operator-overlay'
+import { OperatorOverlay, pointerHtml } from './operator-overlay'
+import { OperatorPaletteCycle, operatorPalettes } from './operator-palette'
 
 const windows = vi.hoisted(
   () =>
@@ -14,7 +15,8 @@ const windows = vi.hoisted(
 
 vi.mock('electron', () => ({
   screen: {
-    getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1280, height: 720 } }),
+    getCursorScreenPoint: () => ({ x: 44, y: 55 }),
+    getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1280, height: 720 }, bounds: { x: 0, y: 0, width: 1280, height: 720 } }),
     screenToDipPoint: ({ x, y }: { x: number; y: number }) => ({ x: x / 2, y: y / 2 }),
     getDisplayNearestPoint: () => ({scaleFactor:2, bounds:{x:-1280,y:0,width:1280,height:720}})
   },
@@ -64,6 +66,27 @@ afterEach(() => {
   windows.length = 0
 })
 
+it('outlines only controlled monitors, follows DPI changes and clears all four edges', () => {
+  const overlay = new OperatorOverlay()
+  const show = (state: string) => overlay.update(state, null, undefined, undefined, undefined, true)
+  overlay.update('running', null)
+  expect(windows).toHaveLength(2)
+  show('planning')
+  expect(windows).toHaveLength(3)
+  const perimeter = windows[2]!
+  expect(perimeter).toMatchObject({visible:true, ignore:true, position:[0,0,1280,720]})
+  overlay.followDisplay({x:-2560,y:0,width:2560,height:1440})
+  expect(perimeter.position).toEqual([-1280,0,1280,720])
+  show('paused')
+  expect(perimeter.scripts.at(-1)).toContain("'paused',true")
+  show('running')
+  expect(perimeter.scripts.at(-1)).toContain("'paused',false")
+  show('idle')
+  expect(perimeter.visible).toBe(false)
+  overlay.close()
+  expect(windows.every(w => w.disposed)).toBe(true)
+})
+
 it('highlights a target on a left-hand screen at 200% and drops the marker on pause', () => {
   vi.useFakeTimers()
   const overlay = new OperatorOverlay()
@@ -77,7 +100,27 @@ it('highlights a target on a left-hand screen at 200% and drops the marker on pa
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it('aligns the flame tip to physical clicks at 200% scale, stays click-through and clears on pause', () => {
+it('tracks only live input and releases timers on abort or pause', () => {
+  vi.useFakeTimers()
+  const overlay = new OperatorOverlay()
+  const cursor = windows[1]!
+  expect(pointerHtml).toContain('#f32536')
+  expect(pointerHtml).not.toMatch(/flame|plume/)
+  overlay.beginTravel()
+  vi.advanceTimersByTime(48)
+  expect(cursor.position).toEqual([22,33])
+  expect(cursor.visible).toBe(true)
+  overlay.endTravel()
+  expect(cursor.visible).toBe(false)
+  overlay.beginTravel()
+  overlay.update('paused', null)
+  vi.advanceTimersByTime(64)
+  expect(cursor.visible).toBe(false)
+  overlay.close()
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('aligns the pointer tip to physical clicks at 200% scale, stays click-through and clears on pause', () => {
   vi.useFakeTimers()
   const overlay = new OperatorOverlay()
   const cursor = windows[1]!
@@ -126,4 +169,48 @@ it('never presents a step limit as progress for a single task', () => {
   expect(frame).toContain('"Clicking","","SXCLAW Operator"')
   expect(frame).not.toMatch(/\d+\s*\/\s*\d+|of 1 verified/)
   overlay.close()
+})
+
+it('keeps all four surfaces in sync through live tasks, pauses and wraparound', () => {
+  vi.useFakeTimers()
+  const overlay = new OperatorOverlay()
+  const show = (state: string) => overlay.update(state, null, undefined, undefined, undefined, true)
+  for (const { name } of [...operatorPalettes, operatorPalettes[0]]) {
+    show('planning')
+    overlay.guide({x:-600,y:300,width:100,height:50}, 'find_element')
+    show('running')
+    show('paused')
+    show('recovering')
+    show('awaiting_user')
+    show('running')
+    expect(windows).toHaveLength(4)
+    for (const win of windows) {
+      expect(win.scripts.findLast(s => s.includes('dataset.palette'))).toBe('document.body.dataset.palette = "' + name + '"')
+    }
+    show('completed')
+    show('idle')
+  }
+  overlay.close()
+})
+
+it('rotates when single tasks recreate the windows and persists the last theme across restarts', () => {
+  let last: unknown
+  const storage = {
+    get<T>(_key: string, schema: { parse(value: unknown): T }) { return schema.parse(last) },
+    set(_key: string, value: unknown) { last = value }
+  }
+  const colors = new OperatorPaletteCycle(storage)
+  const run = (cycle: OperatorPaletteCycle, desktop = true) => {
+    const overlay = new OperatorOverlay(cycle)
+    overlay.update('running', null, undefined, undefined, undefined, desktop)
+    overlay.close()
+  }
+  run(colors, false)
+  expect(last).toBeUndefined()
+  run(colors)
+  expect(last).toBe('crimson')
+  run(colors)
+  expect(last).toBe('emerald')
+  run(new OperatorPaletteCycle(storage))
+  expect(last).toBe('sapphire')
 })

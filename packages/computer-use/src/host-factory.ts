@@ -32,10 +32,10 @@ export interface HostSelection {
  * `platform` is injectable purely so the selection logic is testable off the
  * target machine; the product always calls it with the default.
  */
-export function createDesktopHost(platform: NodeJS.Platform = process.platform): HostSelection {
+export function createDesktopHost(platform: NodeJS.Platform = process.platform, perimeter?: () => number | undefined): HostSelection {
   switch (platform) {
     case 'win32':
-      return { host: new PowerShellDesktopHost(), platform: 'win32', unsupportedReason: null }
+      return { host: new PowerShellDesktopHost(perimeter), platform: 'win32', unsupportedReason: null }
     case 'darwin':
       // Constructing the macOS host on a Mac yields a working host; elsewhere
       // it carries its own refusal. Either way the caller gets a DesktopHost.

@@ -33,6 +33,7 @@ import { RenameReview } from './RenameReview'
 import { loadMonaco, type MonacoApi } from './monaco-setup'
 import { registerLspProviders } from './lsp-monaco'
 import { registerInlineCompletionProvider } from './inline-completion'
+import { relatedExports } from './related-exports'
 import { normalizePath, samePath } from './code-breakpoints'
 import { isSecretPath } from './editor-language'
 import { detectLanguageFromContent } from './detect-content-language'
@@ -633,6 +634,25 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
     // AI10: ghost-text suggestions remain explicitly opt-in.
     inlineCompletionDisposable.current = registerInlineCompletionProvider(api.monaco, {
       enabled: () => useCodeSettings.getState().settings.ai.inlineSuggestions,
+      eligible: model => {
+        const state = useCodeStore.getState()
+        const path = state.openTabs.find(path => modelsRef.current.get(path) === model)
+        return !!path && !isSecretPath(path) && state.fileCache[path]?.secretGuarded === false
+      },
+      symbols: (model, prefix) => {
+        if (!useCodeSettings.getState().settings.ai.relatedSuggestions) return []
+        const state = useCodeStore.getState()
+        const path = state.openTabs.find(path => modelsRef.current.get(path) === model)
+        if (!path) return []
+        const files = new Map<string, () => string>()
+        for (const other of state.openTabs) {
+          const tab = modelsRef.current.get(other)
+          if (!tab || tab === model || tab.isDisposed() || tab.getValueLength() > 256_000 || isSecretPath(other) ||
+            state.fileCache[other]?.secretGuarded !== false || !/\.[cm]?[jt]sx?$/i.test(other) || /(^|[\\/])\.|secret|credential|password/i.test(other)) continue
+          files.set(other.replaceAll('\\', '/'), () => tab.getValue())
+        }
+        return relatedExports(path, prefix, files)
+      },
       modelRef: () => {
         const configured = useCodeSettings.getState().settings.ai.defaultModelRef
         return configured ?? useAIDockStore.getState().modelRef

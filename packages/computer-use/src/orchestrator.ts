@@ -1,7 +1,8 @@
 import { Mission, type MissionProgress } from './mission'
 import { planningHistory } from './planning-history'
 import { ensureReviewFocus, sameWindow, waitForDesktop } from './control-wait'
-import { browserExecutables, searchYoutube, wantsPlayback, youtubePlaying, youtubeTask } from './browser-playback'
+import { browserExecutables, chooseVideo, searchYoutube, wantsPlayback, youtubePlaying, youtubeResults, youtubeTask } from './browser-playback'
+import { fastDecision, songRequest, strategyHint } from './fast-decisions'
 import { assistedPredicates, assistedSchema, assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
 import type { WorkflowPractice } from './workflow-learning'
 import { TaskSkills } from './task-skills'
@@ -115,6 +116,7 @@ export interface OperatorLoopInput {
   readonly model: string
   readonly contextWindowTokens?: number
   readonly reasoning?: import('@openassist/shared-contracts').ModelReasoningOptions
+  readonly adaptive?: { complex: boolean; review: import('@openassist/shared-contracts').ModelReasoningOptions }
   readonly reasoningCapabilities?: import('@openassist/shared-contracts').ModelReasoningCapabilities
   readonly advertisedCapabilities?: readonly string[]
   readonly host: DesktopHost
@@ -147,11 +149,13 @@ export interface OperatorLoopInput {
   /** MAIN checks that the capture/display coordinate scope is still the one consented to. */
   readonly assertCaptureScope?: () => void
   readonly onPointer?: (point: Point, action: string) => void
+  readonly onPointerTravel?: (moving: boolean) => void
   readonly onGuide?: (bounds: import('./types').Rect, action: string) => void
   readonly guidanceWaiting?: () => boolean
   readonly onStatus: (status: OperatorStatus) => void
   readonly sessionApps?: readonly string[]
   readonly allApps?: boolean
+  readonly defaultBrowser?: string
   readonly askClarification?: (question: string, signal: AbortSignal) => Promise<string | null>
   readonly askUser?: (question: string, signal: AbortSignal) => Promise<string | null>
   readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
@@ -511,11 +515,15 @@ export class OperatorLoop {
     const history: { name: string; signature: string; ok: boolean }[] = []
     const found = new Map<string, UiElement>()
     let reviewedWindow: WindowInfo | null = null
+    let searchOwner: WindowInfo | null = null
     let lastAnchor = false
     let noProgress = 0
     let recoveryIndex = 0
     let step = 0
-    const skills = new TaskSkills(new Set(tools.map(t => t.name)))
+    const available = new Set(tools.map(t => t.name))
+    const skills = new TaskSkills(available)
+    let direct = input.effort === 'fast' && !input.resumeProgress && !input.standingNote?.trim() && mission.goals.length === 1
+    let lastFailure = ''
     let skillCorrection = ''
     const corrections: string[] = []
     const outcomes = new OutcomeJournal()
@@ -675,6 +683,7 @@ export class OperatorLoop {
         if (input.signal.aborted) continue
 
         if (resumed) {
+          direct = false
           reviewedWindow = null
           probes.reset()
           found.clear()
@@ -685,6 +694,8 @@ export class OperatorLoop {
         }
         const revision = input.pauseRevision?.()
         for (const text of input.takeGuidance?.() ?? []) {
+          direct = false
+          searchOwner = null
           reviewedWindow = null
           probes.reset()
           corrections.push(text)
@@ -696,7 +707,10 @@ export class OperatorLoop {
         }
 
         state = 'planning'
-        currentAction = input.effort === 'ultra' ? 'Reviewing the next step' : 'Choosing the next action'
+        const review = !!input.adaptive && (!!lastFailure || noProgress > 0 || invalidResponses > 0 ||
+          (input.adaptive.complex && !history.length))
+        const reasoning = review ? input.adaptive!.review : input.reasoning
+        currentAction = input.effort === 'ultra' || review ? 'Reviewing the next step' : 'Choosing the next action'
         emit()
         pruneImages(messages)
         if (!breaker.allow()) {
@@ -708,15 +722,27 @@ export class OperatorLoop {
         }
         const planningSignal = input.planningSignal?.()
         if (revision !== input.pauseRevision?.() || input.isPaused()) continue
-        const historyWindow = planningHistory(messages, {
+        const local = direct && !corrections.length && !planningSignal?.aborted ? fastDecision({
+          goal: mission.current, tools: available, apps: input.sessionApps ?? [], allApps: input.allApps === true,
+          observation, previous: history, defaultBrowser: input.defaultBrowser,
+          verifiedSearch: sameWindow(searchOwner, observation.focused),
+          resultLink: found.size === 1 ? found.values().next().value : undefined
+        }) : undefined
+        const historyWindow = local ? [] : planningHistory(messages, {
           task: input.task, contextWindowTokens: input.contextWindowTokens,
           receipts: mission.receipts, summaries: mission.summaries, corrections
         })
-        const context = skills.attach(historyWindow, skills.guide(
+        const advice = local ? '' : skills.guide(
           mission.current, mission.actions, skillCorrection, mission.receipts.length + 1,
           mission.goals.length, input.maxSteps - step
-        ))
-        const turn = await runner.run({
+        )
+        const context = local ? [] : skills.attach(historyWindow, [strategyHint(mission.current, lastFailure, available), advice].filter(Boolean).join('\n'))
+        // Hand off permanently on the first ambiguity or failed local action.
+        // Every proposal still goes through the ordinary validated dispatch path.
+        if (!local) direct = false
+        const turn = local ? {
+          status: 'local' as const, text: '', toolCalls: [{...local, id:'local-' + step}]
+        } : await runner.run({
           model: input.model,
           messages: context,
           tools,
@@ -725,49 +751,54 @@ export class OperatorLoop {
           // a user answer or another observable result without spending model calls.
           timeoutMs: input.effort === 'ultra' ? 180_000 : 60_000,
           idleTimeoutMs: input.effort === 'ultra' ? 90_000 : 30_000,
-          maxTokens: (input.effort === 'ultra' ? 4096 : 1024) +
-            (input.reasoning?.mode === 'budget' ? input.reasoning.budgetTokens : 0),
+          maxTokens: (input.effort === 'ultra' ? 4096 : review ? 2048 : 1024) +
+            (reasoning?.mode === 'budget' ? reasoning.budgetTokens : 0),
           ...(input.contextWindowTokens === undefined ? {} : { contextWindowTokens: input.contextWindowTokens }),
-          ...(input.reasoning === undefined ? {} : { reasoning: input.reasoning }),
+          ...(reasoning === undefined ? {} : { reasoning }),
           ...(input.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: input.reasoningCapabilities }),
           signal: planningSignal ? AbortSignal.any([input.signal, planningSignal]) : input.signal
         })
-        ledger.record({
-          modelId: input.model,
-          inputTokens: turn.usage.inputTokens,
-          outputTokens: turn.usage.outputTokens,
-          usdEstimate: 0
-        })
-        // Egress alongside cost. These answer different questions — "what did
-        // this cost" and "what left the machine" — and only the second one is a
-        // privacy claim, so it is recorded from the actual message content
-        // rather than from a flag a caller could set wrongly. A message with an
-        // image part means the screen went to a provider, which is the fact the
-        // user is entitled to see stated plainly.
-        egress.record({
-          destination: `model:${input.model}`,
-          direction: 'outbound',
-          ...categorizeModelCall(
-            context.flatMap((message) => {
-              if (typeof message.content === 'string') {
-                return [{ kind: 'text', bytes: Buffer.byteLength(message.content, 'utf8') }]
-              }
-              return message.content.map((part) =>
-                part.type === 'image'
-                  ? { kind: 'image', bytes: Math.round((part.data.length * 3) / 4) }
-                  : { kind: 'text', bytes: Buffer.byteLength(part.text, 'utf8') }
-              )
-            })
-          ),
-          modelId: input.model,
-          note: `operator turn ${step}`
-        })
-        input.audit.append('model_turn', input.sessionId, {
-          compressed: messages.length - context.length,
-          status: turn.status,
-          toolCalls: turn.toolCalls.length,
-          tokens: turn.usage.totalTokens
-        })
+        if (turn.status === 'local') {
+          input.audit.append('local_decision', input.sessionId, {step, name:local?.name})
+          direct = false
+        } else {
+          ledger.record({
+            modelId: input.model,
+            inputTokens: turn.usage.inputTokens,
+            outputTokens: turn.usage.outputTokens,
+            usdEstimate: 0
+          })
+          // Egress alongside cost. These answer different questions — "what did
+          // this cost" and "what left the machine" — and only the second one is a
+          // privacy claim, so it is recorded from the actual message content
+          // rather than from a flag a caller could set wrongly. A message with an
+          // image part means the screen went to a provider, which is the fact the
+          // user is entitled to see stated plainly.
+          egress.record({
+            destination: `model:${input.model}`,
+            direction: 'outbound',
+            ...categorizeModelCall(
+              context.flatMap((message) => {
+                if (typeof message.content === 'string') {
+                  return [{ kind: 'text', bytes: Buffer.byteLength(message.content, 'utf8') }]
+                }
+                return message.content.map((part) =>
+                  part.type === 'image'
+                    ? { kind: 'image', bytes: Math.round((part.data.length * 3) / 4) }
+                    : { kind: 'text', bytes: Buffer.byteLength(part.text, 'utf8') }
+                )
+              })
+            ),
+            modelId: input.model,
+            note: `operator turn ${step}`
+          })
+          input.audit.append('model_turn', input.sessionId, {
+            compressed: messages.length - context.length,
+            status: turn.status,
+            toolCalls: turn.toolCalls.length,
+            tokens: turn.usage.totalTokens
+          })
+        }
 
         const superseded = !input.signal.aborted &&
           (input.isPaused() || revision !== input.pauseRevision?.() || planningSignal?.aborted)
@@ -829,7 +860,7 @@ export class OperatorLoop {
           emit()
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
-        breaker.success()
+        if (!local) breaker.success()
         retriedEmptyPlan = false
 
         if (turn.toolCalls.length === 0) {
@@ -1019,6 +1050,7 @@ export class OperatorLoop {
         let dispatched = false
         const result: ActionResult = targetChanged ? fail(parsed, observation, 'Active window changed while planning. No input was sent. Recheck the target.')
           : await this.#execute({
+              videoLookup: local?.name === 'find_element' && searchOwner ? songRequest(mission.current) : undefined,
               reviewedWindow,
               duplicateReview: outcomes.review(key, parsed.name),
               onDispatch: () => { dispatched = true },
@@ -1041,6 +1073,13 @@ export class OperatorLoop {
               step
             })
         if (dispatched) outcomes.record(key, result)
+        lastFailure = result.ok ? '' : parsed.name
+        if (local && result.ok && !input.isPaused() && revision === input.pauseRevision?.()) {
+          if (parsed.name === 'youtube_search') searchOwner = result.observation.focused
+          direct = parsed.name === 'focus_window' || parsed.name === 'open_application' ||
+            (!!searchOwner && sameWindow(searchOwner, result.observation.focused) &&
+              ['youtube_search','find_element','element_click'].includes(parsed.name))
+        }
         if (parsed.name === 'focus_window') {
           reviewedWindow = result.ok ? result.observation.focused : null
         } else if (reviewedWindow && result.ok && dispatched && (parsed.name === 'type' || parsed.name === 'element_click')) {
@@ -1082,12 +1121,35 @@ export class OperatorLoop {
 
         if (parsed.name === 'task_complete') {
           const playback = wantsPlayback(mission.current) ||
-            (wantsPlayback(input.task) && /\b(?:play|chalao|bajao)\b/iu.test(mission.current))
+            (wantsPlayback(input.task) && wantsPlayback('YouTube ' + mission.current))
           if (playback && input.backgroundOnly) throw Error('Playing a video requires foreground Computer Use.')
           if (playback) {
             observation = await observe()
             focused = observation.focused
-            if (!await youtubePlaying(input.host, focused).catch(() => false)) {
+            const requested = songRequest(mission.current)
+            const owner = searchOwner ?? focused
+            const validTarget = () => !!focused && sameWindow(owner, focused) &&
+              (!requested?.browser || requested.browser === focused.exe.toLowerCase())
+            let playing = false
+            // Let the watch page populate its controls without sending a second click.
+            for (const ms of local ? [0, 180, 360, 700, 1200, 1600] : [0]) {
+              if (!validTarget() || input.isPaused() || revision !== input.pauseRevision?.() || planningSignal?.aborted) break
+              if (ms) {
+                emit({state:'running',currentAction:'Checking playback'})
+                await sleep(ms, input.signal)
+                if (input.isPaused() || revision !== input.pauseRevision?.() || planningSignal?.aborted) break
+                const front = (await input.host.listWindows()).find(w => w.visible && !w.cloaked)
+                focused = front ? input.acl.applyToWindow(front) : null
+                if (!validTarget()) break
+              }
+              if (await youtubePlaying(input.host, focused, requested?.title).catch(() => false)) {
+                playing = true
+                break
+              }
+            }
+            if (!playing) {
+              observation = await observe()
+              focused = observation.focused
               input.audit.append('completion_refused', input.sessionId, { reason: 'player_not_verified' })
               if (skills.refuse()) throw Error('No playback evidence after repeated completion claims. Check the active player before continuing.')
               appendToolTurn(messages, turn.text, call, 'Playback unverified. Check the active YouTube watch tab and Pause (k) button. If paused use Play (k) once. Ask for help if the player is inaccessible.')
@@ -1107,7 +1169,7 @@ export class OperatorLoop {
             }
             continue
           }
-          const missing = playback ? null : mission.missing(result.note) ??
+          const missing = mission.missing(result.note, playback) ??
             (mission.actions.has('team_work') ? null : sources.citationProblem(mission.current, result.note))
           if (missing || !verifier.taskHasStrongEvidence(evidenceTiers.slice(completionEvidenceStart))) {
             // Audited, not just messaged. A model claiming completion without
@@ -1132,6 +1194,7 @@ export class OperatorLoop {
             continue
           }
           mission.finish(result.note, playback)
+          searchOwner = null
           skills.reset()
           skillCorrection = ''
           graph.checkpoint('act', 'Goal ' + mission.receipts.length + ' verified by ' + mission.receipts.at(-1), world.revision)
@@ -1338,6 +1401,7 @@ export class OperatorLoop {
   }
 
   async #execute(ctx: {
+    readonly videoLookup: ReturnType<typeof songRequest>
     readonly reviewedWindow: WindowInfo | null
     readonly observe: () => Promise<Observation>
     readonly duplicateReview: string | null
@@ -1538,7 +1602,7 @@ export class OperatorLoop {
       if (input.signal.aborted || input.isPaused() || ctx.revision !== input.pauseRevision?.())
         return fail(parsed, observation, 'The request changed during review. Inspect the current state before acting.')
       if (routesThroughObserve(parsed.name)) {
-        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources, ctx.progress, ctx.baselines, ctx.mission, ctx.reviewedWindow)
+        const observed = await this.#runObserve(parsed, input, observation, found, ctx.sources, ctx.progress, ctx.baselines, ctx.mission, ctx.reviewedWindow, ctx.videoLookup)
         if (!observed.ok) return fail(parsed, observation, observed.note)
         ctx.onDispatch()
         usedAccessibility = observed.usedAccessibility
@@ -1589,6 +1653,8 @@ export class OperatorLoop {
             target.pid !== observation.focused.pid || target.pid !== focusedField?.pid || !focusedField.enabled || focusedField.offscreen)) {
           return fail(parsed, observation, 'The control is no longer in the active window. Locate it again.')
         }
+        const pointerAction = usedCoordinates || parsed.name === 'element_click'
+        if (pointerAction && parsed.name !== 'drag') input.onPointerTravel?.(true)
         if (parsed.name === 'fill_field') {
           const id = String(parsed.arguments.element_id)
           if (!sameWindow(observation.focused, (await host.listWindows()).find(w => w.visible && !w.cloaked)) ||
@@ -1616,6 +1682,7 @@ export class OperatorLoop {
         } else if (parsed.name === 'youtube_search') {
           await searchYoutube({
             host, window: observation.focused, task: input.task, query: parsed.arguments.query,
+            onDispatch: ctx.onDispatch,
             delay: ms => sleep(ms, input.signal),
             check: () => {
               input.signal.throwIfAborted()
@@ -1627,12 +1694,12 @@ export class OperatorLoop {
           note = 'Submitted a YouTube search in a new tab. Wait for the results, then inspect the requested video.'
         } else if (parsed.name === 'left_click') {
           ctx.onDispatch()
-          await host.leftClick(clickPoint.point, parsed.arguments.double === true)
+          await host.leftClick(clickPoint.point, parsed.arguments.double === true, target?.hwnd)
         }
-        else if (parsed.name === 'right_click') await host.rightClick(clickPoint.point)
-        else if (parsed.name === 'middle_click') await host.middleClick(clickPoint.point)
-        else if (parsed.name === 'move') await host.move(clickPoint.point)
-        else if (parsed.name === 'scroll') await host.scroll(clickPoint.point, clampNumber(parsed.arguments.amount, -10, 10))
+        else if (parsed.name === 'right_click') await host.rightClick(clickPoint.point, target?.hwnd)
+        else if (parsed.name === 'middle_click') await host.middleClick(clickPoint.point, target?.hwnd)
+        else if (parsed.name === 'move') await host.move(clickPoint.point, target?.hwnd)
+        else if (parsed.name === 'scroll') await host.scroll(clickPoint.point, clampNumber(parsed.arguments.amount, -10, 10), target?.hwnd)
         else if (parsed.name === 'drag') {
           const to = mapScreenshotPoint(coordFrame, clampNumber(parsed.arguments.to_x, 0, frame.width), clampNumber(parsed.arguments.to_y, 0, frame.height))
           // A safe start does not authorize dropping/dragging into a blocked app.
@@ -1647,6 +1714,7 @@ export class OperatorLoop {
           input.assertCaptureScope?.()
           if (input.isPaused() || ctx.revision !== input.pauseRevision?.()) return fail(parsed, observation, 'Drag cancelled after pause.')
           if (!target || !destination) return fail(parsed, observation, 'Unable to verify the drag endpoints.')
+          input.onPointerTravel?.(true)
           await host.drag(clickPoint.point, to, clampNumber(parsed.arguments.duration_ms, 100, 2_000), {
             from: target, to: destination
           })
@@ -1693,7 +1761,7 @@ export class OperatorLoop {
         } else {
           return fail(parsed, observation, `Unknown Computer Use action: ${parsed.name}`)
         }
-        if (usedCoordinates || usedAccessibility) {
+        if (pointerAction) {
           ctx.world.rememberCursor(finalPoint)
           input.onPointer?.(finalPoint, parsed.name)
         }
@@ -1701,6 +1769,8 @@ export class OperatorLoop {
       }
     } catch (caught) {
       return fail(parsed, observation, caught instanceof Error ? caught.message : 'The Computer Use action failed.')
+    } finally {
+      input.onPointerTravel?.(false)
     }
 
     let settled = input.backgroundOnly ? await ctx.observe() : await settleAfterAction({
@@ -1755,6 +1825,27 @@ export class OperatorLoop {
       if (!visible(settled)) {
         return { ...fail(parsed, settled, 'Bring the selected window onto the primary screen, then continue. SXCLAW will inspect the screen again before sending input.'), name: 'need_user' }
       }
+    }
+    if (parsed.name === 'youtube_search') {
+      const sameBrowser = () => sameWindow(observation.focused, settled.focused) && settled.focused?.tier === 'full' && !settled.focused.elevated
+      // A slow network should cost short local observations, not new searches or model turns.
+      for (const ms of [120, 250, 500, 850, 1250, 2000, 2500]) {
+        if (!sameBrowser() || youtubeResults(settled.focused, parsed.arguments.query)) break
+        ctx.progress('Waiting for YouTube results')
+        await sleep(ms, input.signal)
+        if (input.isPaused() || ctx.revision !== input.pauseRevision?.() || input.guidanceWaiting?.()) break
+        input.lease.assert(input.sessionId)
+        input.assertCaptureScope?.()
+        const front = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+        const active = front ? input.acl.applyToWindow(front) : null
+        if (!sameWindow(active, observation.focused) || active?.tier !== 'full' || active.elevated ||
+            youtubeResults(active, parsed.arguments.query) || ms === 2500) {
+          settled = await ctx.observe()
+          break
+        }
+      }
+      if (!sameBrowser() || !youtubeResults(settled.focused, parsed.arguments.query))
+        return fail(parsed, settled, 'Search submitted but its results are unverified. Recheck the original tab. Do not open another tab.')
     }
     let verification = verifiedManagedResult && !parsed.expectedState.predicates.length
       ? { passed: true, tier: 'A' as const, notes: ['The managed operation returned its verified result.'], failedPredicates: [] }
@@ -1816,7 +1907,8 @@ export class OperatorLoop {
     progress: (label: string) => void,
     baselines: Map<string, string>,
     mission: Mission,
-    reviewedWindow: WindowInfo | null
+    reviewedWindow: WindowInfo | null,
+    videoLookup: ReturnType<typeof songRequest>
   ): Promise<{ ok: boolean; note: string; usedAccessibility: boolean; exportReceipt?: ActionResult['exportReceipt']; batchReceipt?: BatchReceipt }> {
     const host = input.host
     const foreground = observation.focused
@@ -1876,8 +1968,14 @@ export class OperatorLoop {
       let elements = await host.findElements(description, foreground?.hwnd)
       // Chrome can expose an empty accessibility subtree for a frame after
       // a form edit. Retry the lookup only, never the click or submission.
-      if (elements.length === 0 && description.trim() && foreground && browserExecutables.has(foreground.exe.toLowerCase())) {
-        await (input.sleep ?? delay)(240, input.signal)
+      for (const ms of videoLookup ? [140, 300, 650, 1100] : [240]) {
+        if (!description.trim() || !foreground || !browserExecutables.has(foreground.exe.toLowerCase()) ||
+            (videoLookup ? elements.some(e => !e.offscreen && e.enabled && /Hyperlink$/i.test(e.role) &&
+                (videoLookup.title || /watch\?v=/i.test(e.value))) : elements.length)) break
+        await (input.sleep ?? delay)(ms, input.signal)
+        input.lease.assert(input.sessionId)
+        input.assertCaptureScope?.()
+        if (input.guidanceWaiting?.()) return {ok:false,note:'Task changed. Check the request.',usedAccessibility:false}
         const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
         input.signal.throwIfAborted()
         if (!active || !sameWindow(active, foreground) || active.title !== foreground.title ||
@@ -1886,6 +1984,16 @@ export class OperatorLoop {
           return {ok:false, note:'Browser focus or task changed. Locate the control again.', usedAccessibility:false}
         }
         elements = await host.findElements(description, foreground.hwnd)
+      }
+      if (videoLookup) {
+        const match = chooseVideo(elements, videoLookup.title)
+        if (!match) {
+          const labels = elements.filter(e => !e.offscreen && e.enabled && !e.isPassword && /Hyperlink$/i.test(e.role))
+            .slice(0, 10).map(e => e.name.slice(0, 150))
+          return { ok: false, note: 'No unambiguous direct watch link. Check the results before selecting anything. ' +
+            fenceUntrusted(JSON.stringify(labels), 'visible links'), usedAccessibility: true }
+        }
+        elements = [match]
       }
       const resolved = resolveElement(elements, description)
       if (!resolved.ok) {
@@ -2490,7 +2598,17 @@ function pruneImages(messages: ChatMessage[]): void {
     if (message.role !== 'user' || !Array.isArray(message.content)) continue
     if (message.content.some((part) => part.type === 'image')) imageIndexes.push(index)
   }
-  const keep = new Set(imageIndexes.slice(-LOOP_CAPS.maxImagesInContext))
+  // Every input still uses a fresh capture. When the last frames are byte
+  // identical, send only the newest copy and retain each observation's text.
+  const keep = new Set<number>()
+  const sent = new Set<string>()
+  for (const index of imageIndexes.slice(-LOOP_CAPS.maxImagesInContext).reverse()) {
+    const content = messages[index]!.content
+    if (!Array.isArray(content)) continue
+    const images = content.filter(part => part.type === 'image')
+    if (images.length !== 1 || !sent.has(images[0]!.data)) keep.add(index)
+    if (images.length === 1) sent.add(images[0]!.data)
+  }
   for (const index of imageIndexes) {
     if (keep.has(index)) continue
     const message = messages[index]

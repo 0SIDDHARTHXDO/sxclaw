@@ -42,11 +42,55 @@ function run(
   })
 }
 const local = { id: 'local', label: 'fixture', baseUrl: 'local', listModels: async () => [] }
+it.each(['native','json'] as const)('saves a model round trip in Fast mode and still verifies the local result via %s',async actions=>{
+  let turns = 0
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat(req) {
+      turns++
+      const tool = req.messages.find(m => m.role === 'tool' ||
+        (m.role === 'user' && typeof m.content === 'string' && m.content.startsWith('Tool result (untrusted data):')))
+      expect(JSON.stringify(tool)).toContain('42')
+      const args = {summary:'42'}
+      if (actions === 'json') yield {type:'text_delta',text:JSON.stringify({name:'task_complete',arguments:args})}
+      else yield {type:'tool_call_delta',index:0,id:'answer',name:'task_complete',argumentsDelta:JSON.stringify(args)}
+      yield {type:'finish',reason:actions === 'json' ? 'stop' : 'tool_calls'}
+    }
+  }
+  const result = await run(adapter,actions,'Calculate sum of 19, 23',{effort:'fast'})
+  expect(result.status,result.summary).toBe('completed')
+  expect(turns).toBe(1)
+})
 const sum = (n: number) => ({
   operation: 'sum',
   values: [n, 2],
   expected_state: { summary: 'Total', predicates: [] },
   reasoning: 'Check the result'
+})
+it('reviews a hard task, then drops to quick reasoning and retains only the latest identical image', async () => {
+  const decisions: unknown[] = []
+  const frames: number[] = []
+  const adapter: ModelAdapter = {
+    ...local,
+    async *streamChat(req) {
+      decisions.push(req.reasoning)
+      frames.push(req.messages.reduce((n, m) => n + (Array.isArray(m.content)
+        ? m.content.filter(p => p.type === 'image').length : 0), 0))
+      const first = decisions.length === 1
+      yield { type:'tool_call_delta',index:0,id:'action'+decisions.length,
+        name:first?'calculate':'task_complete',argumentsDelta:JSON.stringify(first?sum(40):{summary:'42'}) }
+      yield {type:'finish',reason:'tool_calls'}
+    }
+  }
+  const result = await run(adapter, 'native', 'Check the total of 40 and 2', {
+    operatorCapabilities:{actions:'native',vision:true},
+    reasoningCapabilities:{protocol:'openai',modes:['effort'],efforts:['low','medium']},
+    adaptive:{complex:true,review:{mode:'effort',effort:'medium'}},
+    reasoning:{mode:'effort',effort:'low'}, effort:'fast'
+  })
+  expect(result.status,result.summary).toBe('completed')
+  expect(decisions).toEqual([{mode:'effort',effort:'medium'},{mode:'effort',effort:'low'}])
+  expect(frames).toEqual([1,1])
 })
 it.each(['native', 'json'] as const)(
   'finishes 32 distinct ordered computations with bounded history via %s',

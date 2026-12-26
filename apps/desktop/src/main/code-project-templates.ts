@@ -17,6 +17,7 @@
 
 import { windowsProfileHeader } from './windows-profile-header'
 import { timingHeader } from './cpp-timing'
+import { fullStackFiles } from './code-fullstack-template'
 import type { CodeProjectTemplate } from '@openassist/shared-contracts'
 
 export interface TemplateFile {
@@ -862,6 +863,7 @@ const PROVIDER_HINTS: Readonly<Record<CodeProjectTemplate, { build: string | nul
   'php-composer': { build: 'composer', run: 'php', debug: null },
   'ruby-bundler': { build: 'bundler', run: 'ruby', debug: null },
   'web-static': { build: null, run: null, debug: null },
+  'web-fullstack': { build: 'node', run: 'node', debug: 'node' },
   empty: { build: null, run: null, debug: null }
 }
 
@@ -922,7 +924,7 @@ const projectMetadataFile = (template: CodeProjectTemplate, projectName: string)
 /** Runtime guard for journal values read back from the database. */
 const TEMPLATE_IDS: ReadonlySet<string> = new Set([
   'node-ts', 'python', 'csharp-console', 'csharp-framework', 'cpp-cmake', 'java-maven',
-  'android-kotlin', 'flutter-app', 'go-mod', 'rust-cargo', 'php-composer', 'ruby-bundler', 'web-static', 'empty'
+  'android-kotlin', 'flutter-app', 'go-mod', 'rust-cargo', 'php-composer', 'ruby-bundler', 'web-static', 'web-fullstack', 'empty'
 ])
 export const isProjectTemplate = (value: string): value is CodeProjectTemplate => TEMPLATE_IDS.has(value)
 
@@ -955,6 +957,8 @@ export const projectTemplateFiles = (template: CodeProjectTemplate, projectName:
         return rubyBundlerFiles(projectName)
       case 'web-static':
         return webStaticFiles(projectName)
+      case 'web-fullstack':
+        return fullStackFiles(toPackageName(projectName))
       case 'empty':
         return emptyFiles(projectName)
     }

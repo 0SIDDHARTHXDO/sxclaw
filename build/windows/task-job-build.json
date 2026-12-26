@@ -1,8 +1,8 @@
 {
-  "recordedAt": "2026-12-17T15:53:55.346Z",
+  "recordedAt": "2026-12-26T17:47:59.934Z",
   "compiler": "Framework64/v4.0.30319/csc.exe",
   "compilerSha256": "aae1db57f898ca8bda18590c56f86ced6d0ead80c22033b76fdfe9119706f116",
   "source": "build/windows/task-job.cs",
   "sourceSha256": "8cf0d7785bd82d7c4d64411ee8ee6c0612f449f305e602cc2ddab1ce3a4475c5",
-  "artifactSha256": "01a1c0a75bc3fc65278c426b9470d7bab261c96735c27f6804bb36b885e3e231"
+  "artifactSha256": "8bcfdc935cabb19df9d6d85590e5332c7721cde1d1840f24d5ffceb0bb50c327"
 }

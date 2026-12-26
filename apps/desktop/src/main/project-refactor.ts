@@ -2,6 +2,8 @@ import { libFileMap } from 'monaco-editor/languages/features/typescript/lib/lib'
 import { posix } from 'node:path'
 import { typescript as ts, type CompilerService, type FileChange } from 'monaco-editor/languages/features/typescript/lib/typescriptServices'
 import type { ProjectRefactorInput } from '@openassist/shared-contracts'
+import type { PatchTypeReport } from '@openassist/shared-contracts'
+import type { ReviewSources } from './code-type-review'
 import { sourceHash } from './rename-transaction'
 import { applyTextEdits, firstChangedLinePreview, type NormalizedTextEdit } from './lsp-workspace-edit'
 
@@ -26,7 +28,7 @@ export function assertModulePath(path: string): void {
 
 // All filenames in the compiler are virtual. No workspace plugins, scripts,
 // dependency executables or file system fallback enter this language service.
-function compiler(files: ReadonlyMap<string, string>, config?: string): CompilerService {
+function compiler(files: ReadonlyMap<string, string>, config?: string, defaultLib = 'lib.es2022.d.ts'): CompilerService {
   const libRoot = '/.compiler/'
   const read = (path: string) => path.startsWith(libRoot) && Object.hasOwn(libFileMap, path.slice(libRoot.length))
     ? libFileMap[path.slice(libRoot.length)] : files.get(path)
@@ -56,7 +58,7 @@ function compiler(files: ReadonlyMap<string, string>, config?: string): Compiler
       const text = read(name)
       return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text)
     },
-    getDefaultLibFileName: () => libRoot + 'lib.es2022.d.ts', getCurrentDirectory: () => '/',
+    getDefaultLibFileName: () => libRoot + defaultLib, getCurrentDirectory: () => '/',
     useCaseSensitiveFileNames: () => true, fileExists: (path: string) => read(path) !== undefined,
     readFile: read, directoryExists: (path: string) => dirs.has(path),
     getDirectories: () => [], readDirectory: () => []
@@ -76,6 +78,41 @@ function render(change: FileChange, before: string): { next: string; edits: Norm
     b.endLine - a.endLine || b.endCharacter - a.endCharacter)
   if (!edits.length || edits.length > 500) throw new Error('The compiler returned an empty or oversized edit set.')
   return { edits, next: applyTextEdits(before, edits) }
+}
+
+/** Compare diagnostics as multisets. Moving an existing error down a line
+ * should not count twice, but introducing another occurrence should. */
+export function reviewScriptTypes({before, after, renames}: ReviewSources): PatchTypeReport {
+  // Include the browser library in reviews. Without it ordinary JS like
+  // console.log or document.querySelector is spuriously reported as invalid.
+  const original = compiler(before, undefined, 'lib.es2022.full.d.ts')
+  const updated = compiler(after, undefined, 'lib.es2022.full.d.ts')
+  const report: PatchTypeReport = {checked:after.size, added:0, unresolved:0, findings:[]}
+  try {
+    for (const [path, source] of after) {
+      const old = renames.get(path) ?? path
+      const prior = new Map<string, number>()
+      if (before.has(old)) {
+        for (const text of diagnostics(original, old)) prior.set(text, (prior.get(text) ?? 0) + 1)
+      }
+      for (const d of [...updated.getSyntacticDiagnostics(path), ...updated.getSemanticDiagnostics(path)]) {
+        const message = ts.flattenDiagnosticMessageText(d.messageText, ' ')
+        const key = 'TS' + d.code + ' ' + message
+        const count = prior.get(key) ?? 0
+        if (d.code === 2307 || d.code === 7016) report.unresolved++
+        if (count) { prior.set(key, count - 1); continue }
+        report.added++
+        if (report.findings.length < 12) report.findings.push({
+          path: path.slice(1), code:d.code, line:source.slice(0,d.start ?? 0).split(/\r\n?|\n/).length,
+          message:message.slice(0,240)
+        })
+      }
+    }
+    return report
+  } finally {
+    original.dispose()
+    updated.dispose()
+  }
 }
 
 function diagnostics(service: CompilerService, path: string): string[] {

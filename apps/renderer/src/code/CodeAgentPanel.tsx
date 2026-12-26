@@ -28,14 +28,34 @@ import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
 import { agentErrorToSx } from './codeErrorModel'
 import { useAIDockStore } from './ai-store'
+import { useCodeStore } from './code-store'
+import type { CodeAgentStartInput } from '@openassist/shared-contracts'
 import { useShellStore } from '../store'
 import { useAgentStore, isAgentActive } from './agent-store'
 import { usePatchStore } from './patch-store'
+import { CodeReviewFindings, PatchTypeCheck } from './CodeReviewFindings'
 import { CodeUsageMeter } from './CodeUsageMeter'
 import { CodeSessionDetail } from './CodeSessionDetail'
 import { summarizeAudit } from './session-summary'
 
 type LocalizedText = Record<keyof typeof en, string>
+
+function AgentProjectMap({ map }: { map: NonNullable<CodeAgentAuditEvent['projectMap']> }) {
+  const [error, setError] = useState<string | null>(null)
+  const open = async (path: string) => setError(await useCodeStore.getState().openFile(path))
+  return <details className="ide-impact">
+    <summary>Project map · {map.indexed.toLocaleString()} files{map.partial ? ' · partial' : ''}</summary>
+    <p>{map.matches.length ? 'Likely connections when this task started. Open a file to inspect it.' : 'No matching symbols or paths found.'}</p>
+    {map.matches.map(file => <div key={file.path}>
+      <button type="button" onClick={() => void open(file.path)}>{file.path}</button>
+      {file.symbols.length > 0 && <span>{file.symbols.join(' · ')}</span>}
+      {file.links.map(link => <button type="button" className="ide-impact-link" key={link.path} onClick={() => void open(link.path)}>
+        {link.path}<span>{link.via}</span>
+      </button>)}
+    </div>)}
+    {error && <p role="alert">{error}</p>}
+  </details>
+}
 
 const PERMISSION_ORDER: readonly CodePermissionLevel[] = ['read-only', 'propose', 'edit', 'execute']
 
@@ -160,7 +180,16 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   const composerElement = useRef<HTMLTextAreaElement>(null)
   const [checkEdits, setCheckEdits] = useState(false)
   const canVerify = profile === 'code' && permissionLevel === 'execute'
-  const verifyEdits = canVerify && checkEdits
+  const models = useAIDockStore(state => state.models)
+  const workspacePath = useCodeStore(state => state.workspace?.path)
+  type Workflow = NonNullable<CodeAgentStartInput['workflow']>
+  const [choice, setChoice] = useState<Workflow>('standard')
+  const [worker, setWorker] = useState('')
+  useEffect(() => { setChoice('standard'); setWorker('') }, [workspacePath])
+  const workflow = !canVerify && (choice === 'team' || choice === 'engineering') ? 'standard' : choice
+  const engineering = workflow === 'team' || workflow === 'engineering'
+  const teamModelRef = workflow === 'team' && models.some(m => m.ref === worker) ? worker : undefined
+  const verifyEdits = canVerify && (checkEdits || engineering)
   const [composer, setComposer] = useState('')
   const [showTimeline, setShowTimeline] = useState(false)
 
@@ -202,8 +231,8 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (message.length === 0 || active || modelRef === null) return
     voice.stopListening()
     setComposer('')
-    void start({ modelRef, message, context, profile, reasoning, verifyEdits })
-  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, start, voice.stopListening])
+    void start({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, teamModelRef })
+  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, workflow, teamModelRef, start, voice.stopListening])
 
   const stateLabel = ((): string => {
     switch (turnState) {
@@ -263,13 +292,15 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
           {message.role === 'user' ? <p className="ide-user-text">{message.content}</p> :
             renderMarkdown((choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : ''), text)}
 
+          {message.role === 'assistant' && auditIntegrity?.ok && auditEvents.filter(event => event.projectMap?.messageId === message.id).slice(0, 1).map(event =>
+            <AgentProjectMap key={event.id} map={event.projectMap!} />)}
           {message.role === 'assistant' && auditEvents.filter(event => event.changes?.messageId === message.id).map(event =>
             <FileChanges key={event.id} files={event.changes!.files} />)}
           {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
             <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
           </div>}
-          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits })}>Continue task</button>}
+          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits, workflow, teamModelRef, resumeCheckpoint: true })}>Continue task</button>}
           {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
         </article>})}
       </section>
@@ -299,6 +330,10 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
         )}
         {!active && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
         {active && inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.length > 0 && <FileChanges files={inlineFiles} />}
+        {inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.map((file, index) =>
+          <CodeReviewFindings key={file.path + index} file={file} showPath />)}
+        {inlinePatchId && lastPatchIds.includes(inlinePatchId) &&
+          <PatchTypeCheck key={inlinePatchId} patchId={inlinePatchId} files={inlineFiles}/>}
         {lastPatchIds.length > 0 && (
           <div className="code-agent-review-actions">
           <button className="code-primary-button" onClick={() => void usePatchStore.getState().previewInline(lastPatchIds[lastPatchIds.length - 1]!, true)}>Review in editor</button>
@@ -342,6 +377,18 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
           </>
         ) : (
           <div className="code-agent-composer">
+            {workflow !== 'standard' && <div className="ide-run-policy">
+              {workflow === 'team' && <NativeSelect aria-label="Worker model" value={teamModelRef ?? ''} onChange={e => setWorker(e.target.value)}>
+                <option value="">Workers · same model</option>
+                {models.filter(m => m.ref !== modelRef).map(m => <option key={m.ref} value={m.ref}>{m.providerLabel} · {m.modelName ?? m.modelId}</option>)}
+              </NativeSelect>}
+              <span>{workflow === 'map' && permissionLevel === 'propose' && profile === 'code'
+                ? 'Attach one file for /replace "old" "new" locally. AI requests share matching names.'
+                : 'Shares matching file and symbol names with your model.'}
+                {engineering && ' Saves progress and checks reviewed edits. 30 min limit.'}
+                {workflow === 'team' && ' Review up to 8 file requests, including shared prerequisites. Up to 4 run at once.'}
+              </span>
+            </div>}
             <textarea ref={composerElement}
               className="code-ai-input"
               value={composer}
@@ -358,7 +405,14 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
               }}
             />
             <div className="code-agent-composer-actions">
-              {canVerify && <label className="ide-verify-choice" title="Wait for your patch review, then request approval to run detected project checks.">
+              <NativeSelect aria-label="Coding workflow" className="ide-workflow" value={workflow} onChange={e => setChoice(e.target.value as Workflow)}
+                title={canVerify ? 'Choose how the agent works' : 'Switch to Code with Execute permission to enable Engineering and Team'}>
+                <option value="standard">Standard</option>
+                <option value="map">Project map</option>
+                <option value="engineering" disabled={!canVerify}>Engineering</option>
+                <option value="team" disabled={!canVerify}>Team</option>
+              </NativeSelect>
+              {canVerify && !engineering && <label className="ide-verify-choice" title="Wait for your patch review, then request approval to run detected project checks.">
                 <input type="checkbox" checked={checkEdits} onChange={event => setCheckEdits(event.target.checked)} />
                 Verify edits
               </label>}

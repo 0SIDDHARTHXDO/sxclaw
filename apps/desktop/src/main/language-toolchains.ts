@@ -188,6 +188,7 @@ export const LANGUAGE_CATALOG: readonly LanguageCatalogEntry[] = [
 /** Project templates → the toolchains that template needs to build. */
 export const TEMPLATE_TOOLCHAINS: Readonly<Record<string, readonly LanguageId[]>> = {
   'node-ts': ['node'],
+  'web-fullstack': ['node'],
   python: ['python'],
   'csharp-console': ['dotnet'],
   'csharp-framework': ['dotnet'],

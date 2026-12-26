@@ -47,28 +47,28 @@ export class CompositeDesktopHost implements DesktopHost {
     return this.#inner.listProcesses()
   }
 
-  move(point: Point): Promise<void> {
-    return this.#inner.move(point)
+  move(point: Point, expectedHwnd?: number): Promise<void> {
+    return this.#inner.move(point, expectedHwnd)
   }
 
-  leftClick(point: Point, double?: boolean): Promise<void> {
-    return this.#inner.leftClick(point, double)
+  leftClick(point: Point, double?: boolean, expectedHwnd?: number): Promise<void> {
+    return this.#inner.leftClick(point, double, expectedHwnd)
   }
 
-  rightClick(point: Point): Promise<void> {
-    return this.#inner.rightClick(point)
+  rightClick(point: Point, expectedHwnd?: number): Promise<void> {
+    return this.#inner.rightClick(point, expectedHwnd)
   }
 
-  middleClick(point: Point): Promise<void> {
-    return this.#inner.middleClick(point)
+  middleClick(point: Point, expectedHwnd?: number): Promise<void> {
+    return this.#inner.middleClick(point, expectedHwnd)
   }
 
   drag(from: Point, to: Point, durationMs: number, expected?: { from: WindowInfo; to: WindowInfo }): Promise<void> {
     return this.#inner.drag(from, to, durationMs, expected)
   }
 
-  scroll(point: Point, amount: number): Promise<void> {
-    return this.#inner.scroll(point, amount)
+  scroll(point: Point, amount: number, expectedHwnd?: number): Promise<void> {
+    return this.#inner.scroll(point, amount, expectedHwnd)
   }
 
   typeText(text: string, expectedHwnd?: number): Promise<void> {

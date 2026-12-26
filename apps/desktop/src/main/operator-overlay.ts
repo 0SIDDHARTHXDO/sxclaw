@@ -1,3 +1,5 @@
+import { OperatorPaletteCycle } from './operator-palette'
+import { head, perimeterHtml, perimeterScript } from './operator-perimeter'
 import type { DesktopAssistant } from '@openassist/shared-contracts'
 import { BrowserWindow, screen } from 'electron'
 
@@ -56,56 +58,45 @@ export function activityLabel(state: string, action: string | null): string {
   return (action.charAt(0).toUpperCase() + action.slice(1).replaceAll('_', ' ')).slice(0, 70)
 }
 
-const head = `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><style>
-*{box-sizing:border-box}body{margin:0;background:transparent;overflow:hidden;color:#faf9ff;font:500 13px/1.4 "Segoe UI",system-ui,sans-serif}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-`
-
 export const statusHtml =
   head +
   `
-main{margin:5px;padding:5px 10px;background:linear-gradient(115deg,#2b2931,#1b1b1e 75%);border:1px solid #c8b7ea50;border-radius:11px;box-shadow:0 3px 5px #0006,inset 0 1px 0 #ffffff06}
+main{margin:5px;padding:5px 10px;background:linear-gradient(115deg,color-mix(in srgb,var(--cursor-accent) 14%,#302b2c),#1b1b1e 75%);border:1px solid color-mix(in srgb,var(--cursor-accent) 35%,transparent);border-radius:11px;box-shadow:0 3px 5px #0006,inset 0 1px 0 #ffffff06}
 header{display:flex;align-items:center;gap:8px;height:22px}
-footer{display:flex;gap:12px;align-items:center;color:#cbb7fa;font-size:12px;line-height:18px;margin:3px 0 0}
+footer{display:flex;gap:12px;align-items:center;color:color-mix(in srgb,var(--cursor-accent) 38%,#faf9ff);font-size:12px;line-height:18px;margin:3px 0 0}
 footer span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 kbd{font:inherit;color:#eeeaf6;white-space:nowrap}
 svg{flex:none}#action{flex:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#goals:empty{display:none}#goals{color:#d5cff6;border-left:1px solid #ffffff22;padding-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
-i{flex:none;width:6px;height:6px;border-radius:50%;background:#87dfbe;animation:pulse 1.8s ease-in-out infinite}
-[data-state="idle"] i{background:#c0a5ff;animation:none}
-[data-state="paused"] i,[data-state="awaiting_user"] i,[data-state="consent"] i{background:#f4c283;animation:none}
-@keyframes pulse{50%{box-shadow:0 0 0 4px #87dfbe20}}
+#goals:empty{display:none}#goals{color:color-mix(in srgb,var(--cursor-accent) 45%,#faf9ff);border-left:1px solid #ffffff22;padding-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--cursor-accent);animation:pulse 1.8s ease-in-out infinite}
+[data-state="idle"] i{background:var(--cursor-accent);animation:none}
+[data-state="paused"] i,[data-state="awaiting_user"] i,[data-state="consent"] i{background:var(--cursor-paused);animation:none}
+@keyframes pulse{50%{box-shadow:0 0 0 4px var(--cursor-soft)}}
 </style><body><main role="status"><header>
 <svg viewBox="0 0 64 64" width="22" height="22" aria-label="SXCLAW">
 <path fill="#F4F1EA" d="M48 14H27c-4 0-6 1-9 5l-5 7c-2 3-1 6 3 7l18 5-4 5H14l-6 8h23c4 0 6-1 9-5l6-8c2-3 1-6-3-7l-18-5 4-5h14z"/>
-<path fill="#B4A0E5" d="m48 23 9-8-8 18-5-5z"/></svg>
+<path fill="var(--cursor-accent)" d="m48 23 9-8-8 18-5-5z"/></svg>
 <i></i><span id="action">Starting</span><span id="goals"></span></header><footer><span id="crew">Operator ready</span><kbd>F4 to stop</kbd></footer></main></body></html>`
 
 export const pointerHtml =
   head +
   `
-svg{position:absolute;inset:0;filter:drop-shadow(0 1px 3px #21004899)}
-.flame{transform-origin:33px 35px;animation:flare .52s ease-in-out infinite alternate}
-.core{animation-duration:.32s;animation-direction:alternate-reverse}
-i{position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:50%;border:2px solid #dbc7ff;background:#bba5ff24;opacity:0}
-i.hit{animation:tap .55s ease-out both}
-@keyframes flare{to{transform:scale(.94,1.1) rotate(-7deg)}}
-@keyframes tap{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
-@media(prefers-reduced-motion:reduce){i.hit{opacity:.8}}
+svg{position:absolute;inset:0;filter:drop-shadow(0 1px 1px color-mix(in srgb,var(--cursor-dark) 78%,transparent)) drop-shadow(0 3px 4px color-mix(in srgb,var(--cursor-dark) 40%,transparent))}
+i{position:absolute;left:8px;top:8px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--cursor-border);box-shadow:0 0 0 1px #fff9;background:var(--cursor-soft);opacity:0}
+i.hit{animation:tap .44s cubic-bezier(.22,.72,.28,1) both}
+@keyframes tap{from{transform:scale(.4);opacity:1}to{transform:scale(1.44);opacity:0}}
+@media(prefers-reduced-motion:reduce){i.hit{animation:none;opacity:.8}}
 </style><body><i></i><svg width="72" height="76" viewBox="0 0 72 76">
-<defs><linearGradient id="plume" x2=".75" y2="1"><stop stop-color="#f1e0ff"/><stop offset=".35" stop-color="#c081ff"/><stop offset=".75" stop-color="#7421ef"/><stop offset="1" stop-color="#230452"/></linearGradient></defs>
-<path class="flame" fill="url(#plume)" d="M28 32Q47 31 47 17C54 25 46 33 55 38L58 30C66 43 54 51 60 62Q42 58 38 47L36 55Z"/>
-<path class="flame core" fill="#160928" d="M33 32Q47 42 50 32Q49 46 56 56Q39 50 33 32"/>
-<path fill="#160f22" stroke="#f2eaff" stroke-width="1.8" stroke-linejoin="round" d="M22 22L47 36L36 38L31 49Z"/>
-<path fill="#be94ff" d="M25 26L33 38L31 43Z"/></svg></body></html>`
+<defs><linearGradient id="cursor" x2=".55" y2="1"><stop class="cursor-start" offset="0"/><stop class="cursor-middle" offset=".52"/><stop class="cursor-end" offset="1"/></linearGradient></defs>
+<style>.cursor-start{stop-color:var(--cursor-start)}.cursor-middle{stop-color:var(--cursor-middle)}.cursor-end{stop-color:var(--cursor-end)}.cursor-shell{fill:url(#cursor);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}</style>
+<path class="cursor-shell" d="M22 22 Q22.85 21.4 24.1 22.25 L53.7 41.1 C55.7 42.4 55.1 44.95 52.8 44.85 L35.4 44.1 Q34.7 44.05 34.35 44.8 L26.8 60.05 C26.05 61.55 24.3 61.2 24.15 59.35 L21.55 24.15 Q21.35 22.6 22 22Z"/></svg></body></html>`
 
-const guideHtml = head + `
-main{position:absolute;inset:6px;border-radius:50%;background:#201731;border:1px solid #e3d2ff;box-shadow:0 0 5px #b08cff}
-main:after{content:"";position:absolute;inset:4px;background:#e6d9ff;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
-@media(prefers-reduced-motion:no-preference){main{animation:signal 1s ease-in-out infinite alternate}}
-@keyframes signal{to{box-shadow:0 0 0 3px #bf9afa66,0 0 6px #b08cff}}
+export const guideHtml = head + `
+main{position:absolute;inset:6px;border-radius:50%;background:var(--cursor-soft);border:1.5px solid var(--cursor-border);box-shadow:0 0 0 1px #fffc}
+main:after{content:"";position:absolute;inset:30%;background:var(--cursor-accent);border-radius:50%;box-shadow:0 0 0 1px white}
+@media(prefers-reduced-motion:no-preference){main{animation:signal 1.3s ease-in-out infinite alternate}}
+@keyframes signal{to{box-shadow:0 0 0 3px var(--cursor-soft),0 0 6px var(--cursor-accent)}}
 </style><body><main></main></body></html>`
-
 function surface(width: number, height: number, html: string): BrowserWindow {
   const w = new BrowserWindow({
     width,
@@ -123,27 +114,39 @@ function surface(width: number, height: number, html: string): BrowserWindow {
   })
   w.setIgnoreMouseEvents(true)
   w.setAlwaysOnTop(true, 'screen-saver')
-  w.setContentProtection(true)
+  // Protect overlays that have content. A full-screen protected window can
+  // black out the entire desktop for capture on older Windows versions.
+  if (html !== perimeterHtml) w.setContentProtection(true)
   void w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {})
   return w
 }
 
 export class OperatorOverlay {
+  #edge?: BrowserWindow
+  #outline = ''
+  #display: Electron.Rectangle | undefined
+  #tone: 'active' | 'paused' | 'off' = 'off'
+  #pulse = true
+  #palette: OperatorPaletteCycle['upcoming']
   #marker?: BrowserWindow
   #clearMarker?: ReturnType<typeof setTimeout>
   readonly #bar = surface(326, 66, statusHtml)
   readonly #pointer = surface(72, 76, pointerHtml)
+  #travel: ReturnType<typeof setInterval> | undefined
   #hide?: ReturnType<typeof setTimeout>
   #last = ''
   #loaded = false
   #latest = ''
 
-  constructor() {
+  constructor(private readonly colors = new OperatorPaletteCycle()) {
+    this.#palette = colors.upcoming
     const { workArea } = screen.getPrimaryDisplay()
     this.#bar.setPosition(Math.round(workArea.x + (workArea.width - 326) / 2), workArea.y + 9)
+    this.#pointer.webContents.once('did-finish-load', () => this.#paintPalette(this.#pointer))
     this.#bar.webContents.once('did-finish-load', () => {
       if (this.#bar.isDestroyed()) return
       this.#loaded = true
+      this.#paintPalette(this.#bar)
       this.#paint()
       this.#bar.showInactive()
     })
@@ -154,10 +157,25 @@ export class OperatorOverlay {
     action: string | null,
     assistants?: DesktopAssistant[],
     goal?: { completed: number; total: number },
-    live?: { tasks: number; shortcut: string | null }
+    live?: { tasks: number; shortcut: string | null },
+    desktop = false,
+    pulse = true
   ): void {
     if (this.#bar.isDestroyed()) return
-    if (state !== 'running') {
+    this.#pulse = pulse
+    const wasActive = this.#tone !== 'off'
+    this.#tone = !desktop ? 'off' : ['running','recovering','planning'].includes(state) ? 'active'
+      : ['paused','awaiting_user'].includes(state) ? 'paused' : 'off'
+    if (this.#tone !== 'off' && !wasActive) {
+      const next = this.colors.take()
+      if (next !== this.#palette) {
+        this.#palette = next
+        for (const surface of [this.#bar, this.#pointer, this.#edge, this.#marker]) this.#paintPalette(surface)
+      }
+    }
+    this.#paintOutline()
+    if (state !== 'running' && !(state === 'planning' && desktop)) {
+      this.endTravel()
       clearTimeout(this.#hide)
       clearTimeout(this.#clearMarker)
       this.#pointer.hide()
@@ -191,6 +209,50 @@ export class OperatorOverlay {
     this.#paint()
   }
 
+  // Only the border is empty. The status, pointer and other windows must
+  // keep their normal occlusion and privacy protections.
+  perimeterHandle(): number | undefined {
+    if (!this.#edge || this.#edge.isDestroyed() || process.platform !== 'win32') return
+    return this.#edge.getNativeWindowHandle().readUInt32LE()
+  }
+
+  followDisplay(physical: Electron.Rectangle | undefined): void {
+    this.#display = physical ? screen.getDisplayNearestPoint(screen.screenToDipPoint({
+      x: Math.round(physical.x + physical.width / 2),
+      y: Math.round(physical.y + physical.height / 2)
+    })).bounds : undefined
+    this.#paintOutline()
+  }
+
+  #paintOutline(): void {
+    if (this.#tone === 'off') {
+      if (this.#edge && !this.#edge.isDestroyed()) this.#edge.hide()
+      this.#outline = ''
+      this.#display = undefined
+      return
+    }
+    const { x, y, width, height } = this.#display ?? screen.getPrimaryDisplay().bounds
+    const key = [this.#tone, this.#pulse, x, y, width, height].join('/')
+    if (this.#outline === key) return
+    this.#outline = key
+    if (!this.#edge || this.#edge.isDestroyed()) {
+      this.#edge = surface(width, height, perimeterHtml)
+      this.#edge.webContents.once('did-finish-load', () => this.#paintPalette(this.#edge))
+    }
+    const edge = this.#edge
+    edge.setBounds({ x, y, width, height })
+    const paint = () => {
+      if (edge.isDestroyed() || key !== this.#outline || this.#tone === 'off') return
+      void edge.webContents.executeJavaScript(
+        perimeterScript + ";document.body.classList.toggle('pulse'," + String(this.#pulse) +
+          ");document.body.classList.toggle('paused'," + String(this.#tone === 'paused') + ")"
+      ).catch(() => {})
+      edge.showInactive()
+    }
+    if (edge.webContents.isLoading()) edge.webContents.once('did-finish-load', paint)
+    else paint()
+  }
+
   #paint(): void {
     if (!this.#loaded || !this.#latest || this.#bar.isDestroyed()) return
     const data = this.#latest
@@ -207,6 +269,12 @@ export class OperatorOverlay {
     })()`
       )
       .catch(() => {})
+  }
+
+  #paintPalette(window: BrowserWindow | undefined): void {
+    if (!window || window.isDestroyed()) return
+    const script = 'document.body.dataset.palette = ' + JSON.stringify(this.#palette)
+    void window.webContents.executeJavaScript(script).catch(() => {})
   }
 
   guide(bounds: { x:number; y:number; width:number; height:number }, _action: string): void {
@@ -227,14 +295,45 @@ export class OperatorOverlay {
     const above = start.y - gap - size
     const y = above >= area.y ? above : end.y + gap
     if (y + size > area.y + area.height) return
-    const marker = this.#marker ??= surface(size, size, guideHtml)
+    if (!this.#marker || this.#marker.isDestroyed()) {
+      this.#marker = surface(size, size, guideHtml)
+      this.#marker.webContents.once('did-finish-load', () => this.#paintPalette(this.#marker))
+    }
+    const marker = this.#marker
     marker.setBounds({x, y, width:size, height:size})
     marker.showInactive()
     clearTimeout(this.#clearMarker)
     this.#clearMarker = setTimeout(() => { if (!marker.isDestroyed()) marker.hide() }, 1800)
   }
 
+  // Follow only during a reviewed input. Electron reports the live position in
+  // DIP, whereas the host reports the final click in physical screen pixels.
+  beginTravel(): void {
+    this.endTravel()
+    const pointer = this.#pointer
+    if (pointer.isDestroyed() || pointer.webContents.isLoading()) return
+    clearTimeout(this.#hide)
+    const follow = () => {
+      const { x, y } = screen.getCursorScreenPoint()
+      pointer.setPosition(x - 22, y - 22)
+    }
+    follow()
+    pointer.showInactive()
+    void pointer.webContents.executeJavaScript("document.querySelector('i').className = ''").catch(() => {})
+    this.#travel = setInterval(follow, 16)
+    this.#hide = setTimeout(() => this.endTravel(), 3000)
+  }
+
+  endTravel(): void {
+    if (!this.#travel) return
+    clearInterval(this.#travel)
+    this.#travel = undefined
+    clearTimeout(this.#hide)
+    if (!this.#pointer.isDestroyed()) this.#pointer.hide()
+  }
+
   point(point: { x: number; y: number }, action: string): void {
+    this.endTravel()
     if (this.#pointer.isDestroyed() || this.#pointer.webContents.isLoading()) return
     const { x, y } = screen.screenToDipPoint(point)
     this.#pointer.setPosition(Math.round(x) - 22, Math.round(y) - 22)
@@ -256,6 +355,8 @@ export class OperatorOverlay {
   }
 
   close(): void {
+    this.endTravel()
+    if (this.#edge && !this.#edge.isDestroyed()) this.#edge.destroy()
     clearTimeout(this.#clearMarker)
     if (this.#marker && !this.#marker.isDestroyed()) this.#marker.destroy()
     clearTimeout(this.#hide)

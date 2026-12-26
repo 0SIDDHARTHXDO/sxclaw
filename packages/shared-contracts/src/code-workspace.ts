@@ -182,6 +182,7 @@ export const codeProjectTemplateSchema = z.enum([
   'php-composer',
   'ruby-bundler',
   'web-static',
+  'web-fullstack',
   'empty'
 ])
 

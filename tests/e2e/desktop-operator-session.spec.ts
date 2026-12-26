@@ -121,11 +121,19 @@ test('desktop operator receives frames, asks a question and focuses a test brows
       name = 'need_user'
       args = { question: 'Which test browser should I focus?\n```choose\nUse the local test browser\nUse another window\n```', reasoning: 'Ask for the target.' }
     } else if (exerciseTyping && focusProbe && (turns === 3 || turns === 4)) {
-      // Keep the reviewed window for the later reply interruption. The normal
-      // run separately exercises failed focus and premature completion.
-      name = turns === 3 ? 'read_text' : 'wait'
-      const condition = turns === 3 ? {mode:'controls', query:'Demo Contact'} : {ms:5000,until_control:'Send message to Demo Contact'}
-      args = {...condition, reasoning:'Check the recipient before typing.',expected_state:{summary:'Recipient visible',predicates:[]}}
+      // Restoring the browser does not guarantee the input kept keyboard
+      // focus. Locate and click it through the actual operator, then require
+      // both document and input focus before the typing turn below.
+      if (turns === 3) {
+        name = 'wait'
+        args = {ms:8000,until_control:'Test entry',stable_ms:350,reasoning:'Locate the local draft field.',
+          expected_state:{summary:'Draft field available',predicates:[{kind:'window_title',target:title}]}}
+      } else {
+        const id = /Use element_id "(\d+)"/u.exec(String(previousTool?.content))?.[1]
+        name = 'element_click'
+        args = {element_id:id ?? '',reasoning:'Focus the reviewed draft field.',
+          expected_state:{summary:'Local draft selected',predicates:[{kind:'window_title',target:title}]}}
+      }
     } else if (turns === 2 || (exerciseTyping && turns === 3)) {
       const target = turns === 2 ? title : 'SXCLAW nonexistent qualification window'
       name = 'focus_window'
@@ -246,6 +254,8 @@ test('desktop operator receives frames, asks a question and focuses a test brows
     const draft = page.locator('.op-composer textarea')
     await page.getByRole('button',{name:'Computer Use',exact:true}).click()
     const panel = page.getByRole('region', { name: 'Desktop task' })
+    await panel.getByRole('button', { name:'Auto', exact:true }).click()
+    await expect(panel.getByRole('button', {name:'Auto',exact:true})).toHaveAttribute('aria-pressed','true')
     await panel.getByRole('button', {name:'Selected apps',exact:true}).click()
     await panel.getByText('More settings',{exact:true}).click()
     await panel.getByText('Limits & instructions',{exact:true}).click()

@@ -438,6 +438,8 @@ export interface AgentLoopInput extends SingleTurnChatInput {
 }
 
 export interface AgentLoopCallbacks extends ChatRunCallbacks {
+  /** End at a host-defined review boundary only after the whole tool batch succeeded. */
+  readyForReview?(requests: readonly ToolCallRequest[]): boolean
   onIterationStart?(iteration: number): void
   onToolCall?(call: ToolCallRequest): void
   onToolResult?(call: ToolCallRequest, outcome: ToolCallOutcome): void
@@ -642,6 +644,7 @@ export class AgentLoopRunner {
         }
       }
 
+      let batchSucceeded = true
       for (const group of this.#groupCalls(requests)) {
         if (input.signal?.aborted === true) {
           return { status: 'aborted', text, iterations, toolCallCount, usage, abortReason: 'parent' }
@@ -662,10 +665,14 @@ export class AgentLoopRunner {
 
         for (const [index, request] of group.entries()) {
           const outcome = outcomes[index]
+          if (!outcome || outcome.isError) batchSucceeded = false
           if (outcome === undefined) continue
           callbacks.onToolResult?.(request, outcome)
           messages.push({ role: 'tool', content: outcome.content, toolCallId: request.id })
         }
+      }
+      if (batchSucceeded && !signal.aborted && callbacks.readyForReview?.(requests)) {
+        return { status: 'completed', text, iterations, toolCallCount, usage, finishReason: 'pending_review' }
       }
     }
 

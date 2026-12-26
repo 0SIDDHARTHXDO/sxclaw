@@ -124,11 +124,11 @@ html[data-motion="full"] .launch-screen[data-animate="true"] .launch-spinner { a
   gap:7px; transition:border-color .16s, background .16s;
 }
 :is(.composer-model, .op-toolbar) .model-menu-trigger .ap-select-prefix {
-  font-size:12px; font-weight:600; color:var(--op-violet,var(--text-secondary)); padding-right:7px;
+  font-size:12px; font-weight:600; color:var(--op-ink,var(--text-secondary)); padding-right:7px;
   border-right:1px solid var(--border);
 }
 :is(.composer-model, .op-toolbar) .model-menu-trigger > .ap-select-trigger:is(:hover,.is-open) {
-  border-color:var(--op-violet,var(--accent)); background:var(--surface-hover);
+  border-color:var(--op-ink,var(--accent)); background:var(--surface-hover);
 }
 @container (max-width:510px) {
   .chat-pane .composer-model .model-menu-trigger { max-width: 195px; }

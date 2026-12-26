@@ -23,6 +23,7 @@ export const TEMPLATE_WORKFLOW: Record<CodeProjectTemplate, { family: ProjectFam
   'php-composer': { family: 'general', language: 'PHP', tools: 'PHP · Composer', entry: 'src/index.php' },
   'ruby-bundler': { family: 'general', language: 'Ruby', tools: 'Ruby · Bundler', entry: 'lib/app.rb' },
   'web-static': { family: 'general', language: 'HTML · CSS · JavaScript', tools: 'Built-in preview · optional HTML/CSS language servers', entry: 'index.html' },
+  'web-fullstack': { family: 'general', language: 'JavaScript · SQL', tools: 'Node.js 24+ · SQLite · npm', entry: 'server.cjs' },
   empty: { family: 'general', language: '—', tools: '—', entry: 'README.md' }
 }
 
@@ -40,6 +41,7 @@ export const TEMPLATE_ORDER: readonly CodeProjectTemplate[] = [
   'php-composer',
   'ruby-bundler',
   'web-static',
+  'web-fullstack',
   'empty'
 ]
 
@@ -71,6 +73,8 @@ export function templateCopy(template: CodeProjectTemplate, text: LocalizedText)
       return { name: text.codeTemplateRubyName, desc: text.codeTemplateRubyDesc }
     case 'web-static':
       return { name: text.codeTemplateWebName, desc: text.codeTemplateWebDesc }
+    case 'web-fullstack':
+      return { name: 'Full-stack web app', desc: 'A responsive project board with a Node API, SQLite, tests, CI and a Dockerfile. Run npm run dev for a local preview.' }
     case 'empty':
       return { name: text.codeTemplateEmptyName, desc: text.codeTemplateEmptyDesc }
   }

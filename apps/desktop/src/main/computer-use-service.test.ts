@@ -22,6 +22,7 @@ vi.mock('electron', () => {
       once: (_event: string, ready: () => void) => ready()
     }
     setPosition(): void {}
+    setBounds(): void {}
     hide(): void {}
     showInactive(): void {}
     isDestroyed(): boolean { return false }
@@ -43,7 +44,7 @@ vi.mock('electron', () => {
       unregister: () => true
     },
     screen: {
-      getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1280, height: 720 } })
+      getPrimaryDisplay: () => ({ bounds: { x: 0, y: 0, width: 1280, height: 720 }, workArea: { x: 0, y: 0, width: 1280, height: 720 } })
     }
   }
 })

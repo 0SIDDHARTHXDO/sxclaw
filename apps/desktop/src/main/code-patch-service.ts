@@ -23,6 +23,8 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto'
+import { checkProjectRules, readProjectRules } from './code-project-rules'
+import { reviewDiff } from './code-review'
 import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import type { OpenAssistDatabase, CodePatchRow } from '@openassist/database'
@@ -121,7 +123,10 @@ export class CodePatchService {
 
   async preview(input: CodePatchInput): Promise<CodePatchPreview> {
     const root = this.#requireRoot()
-    const patch = this.#persist(input, root)
+    const row = this.#proposalRow(input, root)
+    const patch = this.#rowToPatch(row)
+    if (patch.turnId !== null) await this.#checkRules(patch, root)
+    this.#options.database.codePatches.insert(row)
     const { files, issues } = await this.#computePreview(patch)
     return codePatchPreviewSchema.parse({
       patchId: patch.id,
@@ -272,6 +277,7 @@ export class CodePatchService {
     if (this.#applying.has(patch.id)) throw new CodePatchError('E-PATCH-BUSY', 'This patch is already being applied.')
     this.#applying.add(patch.id)
     try {
+      if (patch.turnId !== null) await this.#checkRules(patch, this.#patchRoot(patch), new Set([input.path]))
       const review = await this.reviewHunks({ patchId: patch.id, path: input.path })
       if (review.hunks.some((hunk) => hunk.status === 'pending')) {
         throw new CodePatchError('E-PATCH-HUNKS-PENDING', 'Decide every hunk before applying; pending hunks are never applied implicitly.')
@@ -358,6 +364,9 @@ export class CodePatchService {
         (fileStatuses[entry.relPath] ?? 'proposed') === 'proposed' &&
         (only === null || only.has(entry.relPath) || (entry.relToPath !== null && only.has(entry.relToPath)))
       )
+      if (patch.turnId !== null && selected.length) {
+        await this.#checkRules(patch, root, new Set(selected.map(entry => entry.relPath)))
+      }
       if (selected.length === 0) {
         return codePatchApplyResultSchema.parse({
           patchId: patch.id,
@@ -606,7 +615,8 @@ export class CodePatchService {
         issues.push(result.issue)
         continue
       }
-      files.push(result.file)
+      const review = reviewDiff(result.file)
+      files.push(review.length ? { ...result.file, review } : result.file)
     }
     return { files, issues }
   }
@@ -860,10 +870,9 @@ export class CodePatchService {
     return row.workspacePath
   }
 
-  #resolveOps(patch: CodePatch): ResolvedOp[] {
+  #resolveOps(patch: CodePatch, root = this.#patchRoot(patch)): ResolvedOp[] {
     // Async work may outlive a workspace switch. Entry points validate the
     // active workspace; every subsequent path stays bound to the persisted one.
-    const root = this.#patchRoot(patch)
     return patch.ops.map((op, index) => {
       const absolutePath = this.#confine(root, op.path)
       let relToPath: string | null = null
@@ -923,7 +932,22 @@ export class CodePatchService {
     }
   }
 
-  #persist(input: CodePatchInput, root: string): CodePatch {
+  async #checkRules(patch: CodePatch, root: string, selected?: ReadonlySet<string>) {
+    const targets = this.#resolveOps(patch, root).filter(entry =>
+      !selected || selected.has(entry.relPath) || patch.fileStatuses[entry.relPath] === 'applied'
+    ).map(entry => ({
+      path: toWorkspaceRelative(root, entry.absolutePath),
+      to: entry.relToPath, remove: entry.op.op === 'DELETE_FILE'
+    }))
+    try {
+      checkProjectRules(await readProjectRules(root), targets)
+    } catch (error) {
+      throw new CodePatchError('E-PATCH-RULES', error instanceof Error ? error.message : 'Cannot validate project rules.')
+    }
+    if (this.#requireRoot() !== root) throw new CodePatchError('E-PATCH-WORKSPACE', 'Workspace changed while checking rules.')
+  }
+
+  #proposalRow(input: CodePatchInput, root: string): CodePatchRow {
     const fileStatuses: Record<string, FileStatus> = {}
     for (const op of input.ops) fileStatuses[op.path] = 'proposed'
     const row: CodePatchRow = {
@@ -938,8 +962,7 @@ export class CodePatchService {
       createdAt: Date.now(),
       appliedAt: null
     }
-    this.#options.database.codePatches.insert(row)
-    return this.#rowToPatch(row)
+    return row
   }
 
   #load(patchId: string): CodePatch {

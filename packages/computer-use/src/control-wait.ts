@@ -84,6 +84,8 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
   let candidate = ''
   let since = start
   let seen = false
+  let misses = 0
+  const backoff = [100, 200, 350, 600, 1000, 2000, 3500, 5000]
   let nextUpdate = 0
   let previous = ''
   const report = (label: string) => {
@@ -103,11 +105,13 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     signal.throwIfAborted()
     if (input.guidanceWaiting?.()) return fail('The user supplied a correction. Read it before continuing.')
     if (revision !== input.pauseRevision?.()) {
+      misses = 0
       recoverable = false
       revision = input.pauseRevision?.()
       candidate = ''
     }
     if (input.isPaused()) {
+      misses = 0
       recoverable = false
       candidate = ''
       report('Paused')
@@ -130,6 +134,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     if (!foreground || foreground.tier === 'blocked' || foreground.elevated) return fail('Focus a permitted window before waiting.')
     const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
     if (!active || !sameWindow(active, foreground)) {
+      if (!sameWindow(active, obscuredBy) && active) misses = 0
       candidate = ''
       report('Waiting for focus')
       if (recoverable && active && sameWindow(active, obscuredBy) && active.title === obscuredBy?.title &&
@@ -140,6 +145,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
       }
       obscuredBy = active
     } else {
+      if (obscuredBy) misses = 0
       obscuredBy = undefined
       if (active.title !== foreground.title) recoverable = false
       if (active.elevated || input.acl.applyToWindow(active).tier === 'blocked' || await host.isWorkstationLocked())
@@ -195,7 +201,10 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
           if (exact.some(e => e.isPassword)) return fail('Handle secure fields manually.')
           if (exact.length > 1 || elements.length >= 40) return fail('Control is ambiguous. Use a unique automation ID.')
           const control = exact[0]
-          if (control) seen = true
+          if (control && !seen) {
+            seen = true
+            misses = 0
+          }
           // A misspelled label must never count as a disappearing progress bar.
           const key = mode === 'until_gone' ? (!control && seen ? 'gone' : '')
             : control?.enabled && control.rect.width > 0 && control.rect.height > 0 ? controlKey(control) : ''
@@ -212,8 +221,12 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
         candidate = ''
       }
     }
+    // A long deadline needn't make a fast response wait five seconds.
+    // Back off only while idle. A moving control still needs stability checks.
+    if (candidate) misses = 0
+    const ceiling = remaining > 60000 ? 5000 : remaining > 15000 ? 750 : 250
     const interval = candidate ? Math.max(40, Math.min(300, stableMs - (Date.now() - since)))
-      : remaining > 60000 ? 5000 : remaining > 15000 ? 750 : 250
+      : ms <= 15000 ? 250 : Math.min(ceiling, backoff[Math.min(misses++, backoff.length - 1)]!)
     await sleep(Math.min(interval, Math.max(1, instant - Date.now())), signal)
   }
 }

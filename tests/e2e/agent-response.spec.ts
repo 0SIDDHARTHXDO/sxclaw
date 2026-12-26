@@ -13,12 +13,13 @@ import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from 'playwright/test'
 import { closeApp, enterApp, enterCode, openFolder, launchApp } from './harness'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { chooseCustomOption } from './custom-select'
+import { fullStackFiles } from '../../apps/desktop/src/main/code-fullstack-template'
 
 /** A reply that exercises headings, a list, a fenced block and a table. */
 const RICH_REPLY = [
@@ -88,13 +89,34 @@ async function startFixtureProvider(streamReadingTest?: (response: ServerRespons
         'cache-control': 'no-cache',
         connection: 'keep-alive'
       })
+      if (lastMessage.includes('Inspect DeliveryRoute') && body.includes('"tools"')) {
+        const ok = lastMessage.includes('delivery.ts') && lastMessage.includes('shipping.ts') &&
+          !lastMessage.includes('never-in-map') && !lastMessage.includes('private.ts') && body.includes('workspace_insights')
+        response.end(sseChunk(ok ? 'Received scoped route impact.' : 'Project index was incomplete.') + 'data: [DONE]\n\n')
+        return
+      }
       if (body.includes('Preview the running dashboard') && body.includes('"tools"')) {
         const history = JSON.parse(body).messages as {role:string}[]
         if (history.some(row => row.role === 'tool')) response.end(sseChunk('Dashboard check complete.') + 'data: [DONE]\n\n')
         else {
-          const args = {taskId:'npm:dev', path:'/dashboard', layout:true, showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}]}
+          const args = body.includes('Orbit starter')
+            ? {taskId:'npm:dev',path:'/',layout:true,showPreview:true,expect:[{kind:'title_contains',value:'Orbit'}]}
+            : {taskId:'npm:dev', path:'/dashboard', layout:true, showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}],
+            journey:[{action:'fill',id:'filter'},{action:'click',id:'search'},{action:'visible',id:'found'}]}
           const call = {index:0,id:'preview-task',type:'function',function:{name:'browser_verify',arguments:JSON.stringify(args)}}
           response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
+        }
+        return
+      }
+      if (body.includes('Check local review before writing') && body.includes('"tools"')) {
+        const history = JSON.parse(body).messages as {role: string}[]
+        if (history.some(row => row.role === 'tool')) {
+          response.end(sseChunk(body.includes('Remove the debugger statement') ? 'Review received.' : 'Review missing.') + 'data: [DONE]\n\n')
+        } else {
+        const ops = [{op:'REPLACE_FILE', path:'delivery.ts', content:'export function deliver(): string {\n  debugger;\n  return 1\n}\n'}]
+          const call = {index:0, id:'call_review', type:'function', function:{name:'propose_patch', arguments:JSON.stringify({ops})}}
+          response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) +
+            '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
         }
         return
       }
@@ -513,7 +535,7 @@ test('Code chat streams a tool edit into the editor, shows file counts and opens
   const fixture = await startFixtureProvider()
   const running = await launchApp()
   try {
-    await writeFile(join(root,'index.html'), '<!doctype html><title>Website fixture</title><h1>Project website</h1>')
+    await writeFile(join(root,'index.html'), '<!doctype html><title>Website fixture</title><h1 id="hero">Project website</h1>')
     const {page} = running
     await configureProvider(page, fixture.baseUrl, 'fixture-ok')
     await enterCode(page)
@@ -534,11 +556,103 @@ test('Code chat streams a tool edit into the editor, shows file counts and opens
     await expect(page.frameLocator('iframe[title="Project website"]').getByRole('heading')).toHaveText('Project website')
     await expect(page.locator('.code-editor-shell .monaco-editor').first()).toBeVisible()
     await page.screenshot({path:info.outputPath('chat-edit-and-preview.png')})
+    await page.getByRole('button',{name:'Pick element',exact:true}).click()
+    await page.getByRole('button',{name:'Pick a page element'}).click({position:{x:54,y:36}})
+    await expect(page.getByLabel('Selected preview element')).toContainText('h1#hero')
+    await page.screenshot({path:info.outputPath('inspect-preview.png')})
+    await page.getByRole('button',{name:'Ask Code',exact:true}).click()
+    await expect(panel.locator('textarea')).toHaveValue(/h1#hero.*Requested change:/)
+    await expect(panel.locator('textarea')).not.toHaveValue(/Project website/)
   } finally {
     await closeApp(running)
     fixture.server.closeAllConnections()
     await new Promise<void>(done => fixture.server.close(() => done()))
     await rm(root,{recursive:true,force:true})
+  }
+})
+
+test('Project intelligence in Electron sends scoped impact and shows the engineering report', async ({}, info) => {
+  test.setTimeout(150_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-engineering-'))
+  const fixture = await startFixtureProvider()
+  const running = await launchApp()
+  try {
+    await mkdir(join(root, '.sxclaw'))
+    await writeFile(join(root, '.sxclaw/rules.json'), JSON.stringify({ protectedPaths: ['private.ts'], maxFilesPerPatch: 2 }))
+    await writeFile(join(root, 'delivery.ts'), 'export class DeliveryRoute { label = "never-in-map" }')
+    await writeFile(join(root, 'shipping.ts'), 'import { DeliveryRoute } from "./delivery"\nexport const route = new DeliveryRoute()')
+    await writeFile(join(root, 'route.test.ts'), 'import "./shipping"')
+    await writeFile(join(root, 'private.ts'), 'export class DeliveryRoutePrivate {}')
+    await writeFile(join(root, '.gitignore'), 'private.ts')
+    const { page } = running
+    await configureProvider(page, fixture.baseUrl, 'fixture-ok')
+    await enterCode(page)
+    await openFolder(page, root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({ trust: 'trusted' }))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button', { name: 'Toggle AI dock' }).click()
+    const mode = dock.getByRole('button', { name: 'Mode', exact: true })
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page, mode, 'code')
+    const access = dock.getByRole('button', { name: 'Permission', exact: true })
+    if (await access.getAttribute('data-value') !== 'execute') await chooseCustomOption(page, access, 'execute')
+    const panel = dock.locator('.code-agent-panel')
+    const flow = panel.getByRole('button', { name: 'Coding workflow', exact: true })
+    await expect(flow).toHaveAttribute('data-value', 'standard')
+    await chooseCustomOption(page, flow, 'team')
+    await expect(panel.getByRole('button', { name: 'Worker model', exact: true })).toBeVisible()
+    await page.screenshot({ path: info.outputPath('team-controls.png') })
+    await chooseCustomOption(page, flow, 'engineering')
+    await panel.locator('textarea').fill('Inspect DeliveryRoute')
+    await panel.locator('.code-agent-run').click()
+    await expect(panel.locator('.code-agent-history')).toContainText('Received scoped route impact.', { timeout: 35_000 })
+    await expect(panel.locator('.code-agent-history')).toContainText('Engineering report')
+    const map = panel.locator('.ide-impact')
+    await map.locator('summary').click()
+    await expect(map).toContainText('shipping.ts')
+    await expect(map).toContainText('route.test.ts')
+    await map.getByRole('button', {name:/shipping\.ts/}).first().click()
+    await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('route')
+    await map.getByRole('button', { name: 'delivery.ts', exact: true }).first().click()
+    await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('DeliveryRoute')
+    await page.screenshot({ path: info.outputPath('engineering-report.png') })
+    await chooseCustomOption(page, flow, 'standard')
+    await panel.locator('textarea').fill('Check local review before writing')
+    await panel.locator('.code-agent-run').click()
+    await expect(panel.locator('.code-agent-history')).toContainText('Review received.', {timeout:35_000})
+    const findings = panel.locator('.code-review-findings')
+    await findings.locator('summary').click()
+    await expect(findings).toContainText('Line 2')
+    await expect(findings).toContainText('Remove the debugger statement')
+    const timing = panel.locator('.code-turn-timing')
+    await timing.locator('summary').click()
+    await expect(timing).toContainText('2 model requests')
+    await expect(timing).toContainText('First proposal')
+    const types = panel.locator('.ide-check-types')
+    await types.getByRole('button',{name:'Check types'}).click()
+    await expect(types).toContainText('TS2322', {timeout:20_000})
+    await expect(types).toContainText('shipping.ts')
+    await expect(types).toContainText('TS2305')
+    const {readFile} = await import('node:fs/promises')
+    expect(await readFile(join(root, 'delivery.ts'), 'utf8')).toContain('DeliveryRoute')
+    await page.screenshot({ path: info.outputPath('local-review.png') })
+    await chooseCustomOption(page, access, 'propose')
+    await chooseCustomOption(page, flow, 'map')
+    const menu = panel.locator('summary[aria-label="Conversation tools"]')
+    await menu.click()
+    await panel.locator('.ide-chat-options > summary').click()
+    await panel.getByRole('button', {name:'@file', exact:true}).click()
+    await panel.getByRole('group',{name:'Attach an open file'}).getByRole('button',{name:'shipping.ts'}).click()
+    await menu.click()
+    await panel.locator('textarea').fill('/replace "const route" "const shipment"')
+    await panel.locator('.code-agent-run').click()
+    await expect(panel.locator('.code-agent-history')).toContainText('Local replacement')
+    await expect(timing).toContainText('0 model requests')
+    expect(await readFile(join(root, 'shipping.ts'), 'utf8')).toContain('const route')
+  } finally {
+    await closeApp(running)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -586,6 +700,60 @@ test('Verify edits waits for editor acceptance, then runs a reviewed project tes
   }
 })
 
+test('Orbit starter runs through Code, verifies its dev server and keeps a board inside Preview', async ({},info) => {
+  test.setTimeout(180_000)
+  const root = await mkdtemp(join(tmpdir(),'sxclaw-orbit-'))
+  const fixture = await startFixtureProvider()
+  const instance = await launchApp()
+  try {
+    for (const file of fullStackFiles('orbit')) {
+      const path = join(root,file.path)
+      await mkdir(join(path,'..'),{recursive:true})
+      await writeFile(path,file.content)
+    }
+    const {page} = instance
+    await configureProvider(page,fixture.baseUrl,'fixture-ok')
+    await enterCode(page)
+    await openFolder(page,root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    await chooseCustomOption(page,dock.getByRole('button',{name:'Permission',exact:true}),'execute')
+    const panel = dock.locator('.code-agent-panel')
+    await panel.locator('textarea').fill('Preview the running dashboard for my Orbit starter')
+    await panel.locator('.code-agent-run').click()
+    for (const title of [/Run project task:/, /Verify page in browser/]) {
+      const dialog = page.getByRole('dialog').filter({has:page.getByRole('heading',{name:title})})
+      await expect(dialog).toBeVisible({timeout:35_000})
+      await dialog.locator('.approval-actions button').last().click()
+    }
+    const frame = page.frameLocator('iframe[title="Project website"]')
+    await expect(frame.getByRole('heading',{name:'Your next move.'})).toBeVisible({timeout:35_000})
+    await page.getByRole('button',{name:'Expand preview'}).click()
+    await frame.getByRole('button',{name:'Create a new account'}).click()
+    await frame.getByLabel('Username').fill('editor')
+    await frame.getByLabel('Password').fill(randomUUID())
+    await frame.getByRole('button',{name:'Create account',exact:true}).click()
+    await frame.getByLabel('Task title').fill('Verify the full-stack app')
+    await frame.getByRole('button',{name:'Add task'}).click()
+    await frame.getByRole('button',{name:'Start',exact:true}).click()
+    await expect(frame.getByText('In progress · 1')).toBeVisible()
+    await page.getByRole('region',{name:'Web preview'}).getByRole('button',{name:'Reload',exact:true}).click()
+    await expect(frame.getByText('Verify the full-stack app',{exact:true})).toBeVisible()
+    await page.screenshot({path:info.outputPath('orbit-in-sxclaw.png')})
+    await frame.getByRole('button',{name:'Sign out'}).click()
+    await expect(frame.getByRole('button',{name:'Sign in',exact:true})).toBeVisible()
+    await page.getByRole('button',{name:'Close preview',exact:true}).click()
+  } finally {
+    await closeApp(instance)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root,{recursive:true,force:true,maxRetries:5})
+  }
+})
+
 test('Code agent checks a live dev server, presents the requested route and stops it on close', async () => {
   test.setTimeout(240_000)
   const root = await mkdtemp(join(tmpdir(),'sxclaw-live-demo-'))
@@ -596,7 +764,7 @@ test('Code agent checks a live dev server, presents the requested route and stop
     await writeFile(join(root,'package.json'), JSON.stringify({name:'inventory-demo',private:true,scripts:{dev:'node server.cjs'}}))
     await writeFile(join(root,'server.cjs'), [
       'const http = require("node:http");',
-      'const app = http.createServer((req,res) => {res.setHeader("Content-Type","text/html");res.end(req.url === "/dashboard" ? "<title>Loading</title><h1>Inventory</h1><script>document.title=\'Inventory dashboard\'</script>" : "<title>Home</title>")});',
+      'const app = http.createServer((req,res) => {res.setHeader("Content-Type","text/html");res.end(req.url === "/dashboard" ? "<title>Loading</title><h1>Inventory</h1><input id=filter aria-label=Filter><button id=search>Search</button><p hidden id=found>Matched</p><script>document.title=\'Inventory dashboard\';document.querySelector(\'#search\').onclick=()=>{if(document.querySelector(\'#filter\').value===\'Review release notes\') document.querySelector(\'#found\').hidden=false}</script>" : "<title>Home</title>")});',
       'app.listen(0,"127.0.0.1",() => console.log("Local: http://localhost:" + app.address().port));'
     ].join('\n'))
     await configureProvider(page,fixture.baseUrl,'fixture-ok')
@@ -611,9 +779,10 @@ test('Code agent checks a live dev server, presents the requested route and stop
     await expect(panel.getByRole('checkbox',{name:'Verify edits'})).not.toBeChecked()
     await panel.locator('textarea').fill('Preview the running dashboard')
     await panel.locator('.code-agent-run').click()
-    for (const title of [/Run project task:/, /Verify page in browser/]) {
+    for (const title of [/Run project task:/, /Run a local interaction test/]) {
       const dialog = page.getByRole('dialog').filter({has:page.getByRole('heading',{name:title})})
       await expect(dialog).toBeVisible({timeout:75_000})
+      if (title.test('Run a local interaction test')) await expect(dialog).toContainText('click #search')
       await dialog.locator('.approval-actions button').last().click()
     }
     const frame = page.frameLocator('iframe[title="Project website"]')
