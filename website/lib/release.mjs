@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // The public routes accept only versioned Windows installer names. Repository,
 // branch, metadata paths and asset IDs are controlled by the release publisher.
 export const installerPattern =
@@ -13,8 +15,11 @@ export function validateRelease(value) {
     !Number.isSafeInteger(value.assetId) ||
     value.assetId < 1 ||
     !Number.isSafeInteger(value.size) ||
-    value.size < 1 ||
-    !/^[A-Za-z0-9+/]{86}==$/.test(value.sha512)
+    value.size < 1 || value.size > 2_147_483_648 ||
+    typeof value.sha512 !== "string" ||
+    !/^[A-Za-z0-9+/]{86}==$/.test(value.sha512) ||
+    Buffer.from(value.sha512, "base64").toString("base64") !== value.sha512 ||
+    (value.sha256 !== undefined && (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)))
   ) {
     throw new Error("Invalid release metadata");
   }
@@ -110,24 +115,39 @@ export function createReleaseHandler({ repo, token, request = fetch }) {
         const url = new URL(location);
         if (
           url.protocol !== "https:" ||
-          !url.hostname.endsWith(".githubusercontent.com") ||
+          url.origin !== "https://release-assets.githubusercontent.com" ||
+          url.hash ||
           url.username ||
           url.password
         )
           throw new Error("Invalid asset redirect");
+        await asset.body?.cancel();
+        res.setHeader("Referrer-Policy", "no-referrer");
         res.writeHead(302, { Location: url.href });
         return res.end();
       }
       // Large GitHub assets normally use an expiring CDN redirect. Keep the
       // alternate direct response out of the serverless function payload limit.
       if (asset.status === 200 && release.size <= 4_000_000) {
+        const chunks = [];
+        let count = 0;
+        for await (const chunk of asset.body) {
+          count += chunk.length;
+          if (count > release.size) throw new Error("Unexpected installer size");
+          chunks.push(chunk);
+        }
+        const bytes = Buffer.concat(chunks);
+        if (count !== release.size || createHash("sha512").update(bytes).digest("base64") !== release.sha512 ||
+            (release.sha256 && createHash("sha256").update(bytes).digest("hex") !== release.sha256)) {
+          throw new Error("Installer integrity check failed");
+        }
         res.setHeader(
           "Content-Disposition",
           'attachment; filename="' + file + '"',
         );
         return finish(
           200,
-          Buffer.from(await asset.arrayBuffer()),
+          bytes,
           "application/octet-stream",
         );
       }

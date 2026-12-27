@@ -29,7 +29,8 @@ function show(tone, heading, text) {
   statusRegion.textContent = heading
 }
 
-if (config === undefined || typeof config.supabaseUrl !== 'string' || typeof config.publishableKey !== 'string') {
+if (config?.supabaseUrl !== 'https://hbaeavvobiqxrdfbclkz.supabase.co' ||
+    typeof config.publishableKey !== 'string' || !config.publishableKey) {
   show('warning', 'Password reset isn’t available', 'This page isn’t configured yet. Please contact SXCLAW support.')
 } else if (recovery.kind === 'error') {
   const view = describeReturn({ kind: 'error', flow: null, errorCode: recovery.errorCode })
@@ -61,14 +62,17 @@ async function updatePassword() {
   submit.disabled = true
   submit.textContent = 'Updating…'
   const headers = { 'Content-Type': 'application/json', apikey: config.publishableKey, 'X-Supabase-Api-Version': '2024-01-01' }
+  const requestPolicy = { credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer' }
   try {
     if (!recoveryToken && tokenHash) {
       const verification = await fetch(config.supabaseUrl + '/auth/v1/verify', {
         method:'POST', headers, body:JSON.stringify({type:'recovery',token_hash:tokenHash}),
-        credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(15000)
+        ...requestPolicy, signal: AbortSignal.timeout(15000)
       })
       if (!verification.ok) {
         if ([400,401,403,422].includes(verification.status)) {
+          form.reset()
+          tokenHash = null
           form.hidden = true
           show('warning','This link is no longer valid','Open SXCLAW and request a fresh password reset email.')
         } else { showError('Verification is temporarily unavailable. Try again in a moment.'); resetButton() }
@@ -81,6 +85,7 @@ async function updatePassword() {
     }
     headers.Authorization = 'Bearer ' + recoveryToken
     const response = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
+      ...requestPolicy,
       method: 'PUT',
       headers,
       body: JSON.stringify({ password }),
@@ -91,16 +96,22 @@ async function updatePassword() {
       const failure = passwordUpdateError(response.status, typeof code === 'string' ? code : null)
       showError(failure.message)
       if (failure.retry) resetButton()
-      else form.hidden = true
+      else {
+        recoveryToken = null
+        form.reset()
+        form.hidden = true
+      }
       return
     }
     // End this one-off recovery session on the server; the app signs in fresh.
     await fetch(`${config.supabaseUrl}/auth/v1/logout?scope=local`, {
+      ...requestPolicy,
       method: 'POST',
       headers,
       signal: AbortSignal.timeout(8000)
     }).catch(() => undefined)
     recoveryToken = null
+    tokenHash = null
     form.reset()
     form.hidden = true
     show('success', 'Password updated', 'Your SXCLAW password has been changed. Sign in to SXCLAW with your new password.')
@@ -111,6 +122,17 @@ async function updatePassword() {
     resetButton()
   }
 }
+
+// A back/forward cache restore must never re-open a previous recovery form.
+window.addEventListener('pagehide', () => {
+  form.reset()
+  form.hidden = true
+  recoveryToken = null
+  tokenHash = null
+})
+window.addEventListener('pageshow', event => {
+  if (event.persisted) window.location.reload()
+})
 
 function resetButton() {
   submit.disabled = false

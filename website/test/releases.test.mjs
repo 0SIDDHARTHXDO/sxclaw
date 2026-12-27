@@ -111,3 +111,35 @@ test("unavailable feed cannot claim an update; small direct GitHub responses wor
   );
   assert.deepEqual(asset.data, bytes);
 });
+
+test("the installer proxy accepts only the designated GitHub release asset host", async () => {
+  for (const location of [
+    "https://other.githubusercontent.com/file",
+    "https://release-assets.githubusercontent.com:8443/file",
+    "https://user@release-assets.githubusercontent.com/file",
+  ]) {
+    const reply = await request("asset", metadata.filename, url => url.includes("/contents/")
+      ? Response.json(metadata) : new Response(null, { status: 302, headers: { location } }))
+    assert.equal(reply.statusCode, 503)
+    assert.equal(reply.headers.Location, undefined)
+  }
+})
+
+test("small direct responses must match the release digests and length", async () => {
+  for (const data of [Buffer.alloc(bytes.length), bytes.subarray(0, 1), Buffer.alloc(bytes.length + 1)]) {
+    const result = await request("asset", metadata.filename, url =>
+      url.includes("/contents/") ? Response.json(metadata) : new Response(data))
+    assert.equal(result.statusCode, 503)
+    assert.equal(result.headers["Content-Disposition"], undefined)
+  }
+  const mismatch = await request("asset", metadata.filename, url => url.includes("/contents/")
+    ? Response.json({ ...metadata, sha256: "0".repeat(64) }) : new Response(bytes))
+  assert.equal(mismatch.statusCode, 503)
+})
+
+test("the release catalog rejects incomplete or oversized assets", async () => {
+  for (const patch of [{ sha256: "invalid" }, { size: 2147483649 }, { sha512: "a".repeat(86) + "==" }]) {
+    const res = await request("feed", null, () => Response.json({ ...metadata, ...patch }))
+    assert.equal(res.statusCode, 503)
+  }
+})

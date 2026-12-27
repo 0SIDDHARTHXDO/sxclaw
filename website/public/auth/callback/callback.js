@@ -26,6 +26,14 @@ if (result.kind === 'implicit' && result.type === 'recovery') {
   render()
 }
 
+// A browser history restore must not leave a one-time link in a clickable button.
+window.addEventListener('pagehide', () => {
+  document.getElementById('open-app')?.removeAttribute('href')
+})
+window.addEventListener('pageshow', event => {
+  if (event.persisted) window.location.reload()
+})
+
 function render() {
   const view = describeReturn(result)
   const link = appLinkFor(result)
@@ -76,6 +84,7 @@ async function deliverToApp(link, port) {
       mode: 'cors',
       credentials: 'omit',
       cache: 'no-store',
+      redirect: 'error',
       referrerPolicy: 'no-referrer',
       signal: controller.signal
     })
