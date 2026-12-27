@@ -1,10 +1,10 @@
 {
   "unsigned": true,
-  "releaseNotes": "## SXCLAW 0.1.71 — IDE engineering update\n\n- Large-project code intelligence with persistent project rules and incremental indexing.\n- Multi-file Team mode with isolated worktrees, dependency waves and fail-closed merges.\n- Full-stack web starter with SQLite, tests, CI, Docker files and local Preview.\n- Preview Pick element flow for reviewable source-aware UI changes.\n- Guarded local browser journeys with approval, redirect and credential-field protection.\n- Project-specific engineering reports with fresh build and test evidence.\n\nThis Windows x64 installer is unsigned. Windows SmartScreen may show a publisher warning until a trusted certificate is applied.",
-  "size": 351155418,
-  "sha256": "e6185e9997624aa25bd56dae9b108c7ed255e33170d4f033c3abf0c1d05e1cff",
-  "filename": "SXCLAW-Setup-0.1.71-x64-unsigned.exe",
-  "version": "0.1.71",
-  "assetId": 947835544,
-  "sha512": "X52posqCQQqiCzFUPPD3uLRc49j2w9ilQj4X9RUlueZn88n2y9JZT0ooQWUV6tYQyCKSzGoTCjqrD/ycIiydMg=="
+  "releaseNotes": "## SXCLAW 0.1.73 — competition build\n\n- Adds the local records app for repeatable project-memory validation.\n- Adds focused-edit protection, matching-file reuse and stable project-source placement.\n- Adds agent/IDE readiness work with project reports and replayable test evidence.\n- Includes the current charcoal SXCLAW website refresh with updated product screenshots.\n\nThis Windows x64 installer is unsigned. Windows SmartScreen may show a publisher warning until a trusted certificate is applied. Verify the SHA-256 before running it.",
+  "size": 289850599,
+  "sha256": "8d7170c0deb01c41cb2d9f30cbf3b6afc20d04f523e379a1c9245b998fdaf3ed",
+  "filename": "SXCLAW-Setup-0.1.73-x64.exe",
+  "version": "0.1.73",
+  "assetId": 952287546,
+  "sha512": "ofJZJa915umix45T2mmi97IepL+wM4xKMVr0B0JtDr+wOvupD+MIWtHaei5r4gsY1vUZNAfDT8PoVHYOI6rvDQ=="
 }
