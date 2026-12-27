@@ -1,0 +1,7 @@
+SXCLAW 0.1.73 for Windows
+- Create a local records app from a short project brief, with searchable forms, a SQLite database and tests. Use sample data only.
+- Review focused edits without a full project scan. Choose an optional backup model on the same provider for an unresponsive first request.
+- Reuse matching in-flight completion requests and discard stale suggestions.
+- Computer Use checks the window and waits for a stable reply before continuing.
+- New chat and coding histories are separated by account. Existing unassigned conversations remain accessible in offline mode on this PC.
+- This unsigned Windows x64 build is for local testing.

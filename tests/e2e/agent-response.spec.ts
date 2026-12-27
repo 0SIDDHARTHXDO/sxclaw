@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { chooseCustomOption } from './custom-select'
+import { fairFiles } from '../../apps/desktop/src/main/code-fair-template'
 import { fullStackFiles } from '../../apps/desktop/src/main/code-fullstack-template'
 
 /** A reply that exercises headings, a list, a fenced block and a table. */
@@ -47,7 +48,7 @@ const sseChunk = (content: string): string =>
  * `fixture-ok` streams RICH_REPLY, `fixture-slow` drips a long reply so Stop can be
  * pressed mid-flight, `fixture-error` answers 500.
  */
-async function startFixtureProvider(streamReadingTest?: (response: ServerResponse) => void): Promise<{ server: Server; baseUrl: string }> {
+async function startFixtureProvider(streamReadingTest?: (response: ServerResponse) => void, delayPreviewMs = 0, contextWindow = 8_192): Promise<{ server: Server; baseUrl: string }> {
   const server = createServer((request, response) => {
     // Model verification reads GET /v1/models; answer it for every fixture model.
     if ((request.method ?? 'GET') === 'GET' && (request.url ?? '').includes('/models')) {
@@ -56,7 +57,7 @@ async function startFixtureProvider(streamReadingTest?: (response: ServerRespons
         data: ['fixture-ok', 'fixture-slow', 'fixture-error'].map((id) => ({
           id,
           name: id,
-          context_window: 8_192,
+          context_window: contextWindow,
           capabilities: ['streaming', 'tools']
         }))
       }))
@@ -79,6 +80,15 @@ async function startFixtureProvider(streamReadingTest?: (response: ServerRespons
         model = ''
         lastMessage = ''
       }
+      if (lastMessage.includes('Check the silent route for this project')) {
+        if (model === 'fixture-slow') {
+          // Leave the request open without headers. The app owns the abort timer.
+          return
+        }
+        response.writeHead(200, {'content-type':'text/event-stream'})
+        response.end(sseChunk('Recovered using '+model) + 'data: [DONE]\n\n')
+        return
+      }
       if (model === 'fixture-error') {
         response.writeHead(500, { 'content-type': 'application/json' })
         response.end(JSON.stringify({ error: { message: 'scripted failure', type: 'server_error' } }))
@@ -99,12 +109,17 @@ async function startFixtureProvider(streamReadingTest?: (response: ServerRespons
         const history = JSON.parse(body).messages as {role:string}[]
         if (history.some(row => row.role === 'tool')) response.end(sseChunk('Dashboard check complete.') + 'data: [DONE]\n\n')
         else {
-          const args = body.includes('Orbit starter')
+          const args = body.includes('District Science Fair')
+            ? {taskId:'npm:dev',path:'/',layout:true,showPreview:true,expect:[{kind:'title_contains',value:'District Science Fair'}],
+               journey:[{action:'click',id:'race'},{action:'visible',id:'verified'}]}
+            : body.includes('Orbit starter')
             ? {taskId:'npm:dev',path:'/',layout:true,showPreview:true,expect:[{kind:'title_contains',value:'Orbit'}]}
             : {taskId:'npm:dev', path:'/dashboard', layout:true, showPreview:true, expect:[{kind:'title_contains',value:'Inventory dashboard'}],
             journey:[{action:'fill',id:'filter'},{action:'click',id:'search'},{action:'visible',id:'found'}]}
           const call = {index:0,id:'preview-task',type:'function',function:{name:'browser_verify',arguments:JSON.stringify(args)}}
-          response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
+          const sendPreview = () => response.end('data: ' + JSON.stringify({choices:[{delta:{tool_calls:[call]}}]}) + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n')
+          if (delayPreviewMs) setTimeout(sendPreview,delayPreviewMs)
+          else sendPreview()
         }
         return
       }
@@ -175,9 +190,9 @@ async function startFixtureProvider(streamReadingTest?: (response: ServerRespons
  * provider registry when it mounts, exactly as it does when the user adds one in
  * Settings and comes back. The provider itself is persisted by the app.
  */
-async function configureProvider(page: import('playwright/test').Page, baseUrl: string, model: string, testKey?: string): Promise<void> {
+async function configureProvider(page: import('playwright/test').Page, baseUrl: string, model: string, testKey?: string, discover = false): Promise<void> {
   await enterApp(page)
-  const created = await page.evaluate(async ({ url, selectedModel, key }) => {
+  const created = await page.evaluate(async ({ url, selectedModel, key, discover }) => {
     const api = window.desktopApi.providers
     const result = await api.create({
       kind: 'local',
@@ -188,13 +203,17 @@ async function configureProvider(page: import('playwright/test').Page, baseUrl: 
     })
     if (!result.ok) return { ok: false, error: result.error }
     await api.update({ id: result.data.id, defaultModel: selectedModel, enabled: true })
+    if (discover) {
+      const loaded = await api.discoverModels(result.data.id)
+      if (!loaded.ok) return { ok: false, error: loaded.error }
+    }
     // The chat only offers a provider whose model has been VERIFIED. Run the real
     // verification against the fixture, then pin the default model.
     const verified = await api.verifyModel({ id: result.data.id, model: selectedModel })
     if (!verified.ok) return { ok: false, error: verified.error }
     await api.setDefaultModel({ id: result.data.id, model: selectedModel })
     return { ok: true, id: result.data.id }
-  }, { url: baseUrl, selectedModel: model, key: testKey })
+  }, { url: baseUrl, selectedModel: model, key: testKey, discover })
   if (!created.ok) throw new Error(`provider create failed: ${JSON.stringify(created.error)}`)
   await page.reload()
   await enterApp(page)
@@ -479,6 +498,115 @@ test('Stop ends a streaming reply and the UI reports it as stopped', async () =>
 })
 
 
+test('IDE conversation keeps replies, file links and composer usable across Chat, Plan and Code at narrow widths', async ({}, info) => {
+  test.setTimeout(130_000)
+  const root = await mkdtemp(join(tmpdir(), 'sxclaw-ide-thread-'))
+  const fixture = await startFixtureProvider()
+  const instance = await launchApp()
+  try {
+    const {page} = instance
+    await mkdir(join(root, 'src'))
+    await writeFile(join(root, 'src', 'retry.ts'), 'export const retry = () => 42')
+    await configureProvider(page, fixture.baseUrl, 'fixture-ok')
+    await enterCode(page)
+    await openFolder(page, root)
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button', {name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button', {name:'Mode', exact:true})
+    if (await mode.getAttribute('data-value') !== 'chat') await chooseCustomOption(page, mode, 'chat')
+    const input = dock.locator('textarea.code-ai-input')
+    await input.fill('Which helper handles retrying a queued task?')
+    await dock.locator('.code-ai-send').click()
+    const answer = dock.locator('.code-ai-message[data-role=assistant]')
+    await expect(answer.locator('h4')).toHaveText('Done', {timeout:20000})
+    await expect(answer.locator('table')).toContainText('typecheck')
+    await expect(answer.locator('pre')).toContainText('export const retry')
+    await answer.getByRole('button', {name:'src/retry.ts', exact:true}).click()
+    await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('42')
+    await expect(answer.locator('.ide-message-duration')).toBeVisible()
+    await dock.locator('.code-ai-transcript').press('Home')
+    await page.screenshot({path:info.outputPath('project-chat.png')})
+    const resize = await page.getByRole('separator', {name:'Resize AI dock'}).boundingBox()
+    if (!resize) throw new Error('Missing dock resize control')
+    await page.mouse.move(resize.x + resize.width / 2, resize.y + 65)
+    await page.mouse.down()
+    await page.mouse.move(resize.x + 215, resize.y + 65, {steps: 8})
+    await page.mouse.up()
+    await expect.poll(async () => (await dock.boundingBox())?.width).toBeLessThanOrEqual(320)
+    for (const value of ['chat', 'plan', 'code']) {
+      if (value !== 'chat') await chooseCustomOption(page, mode, value)
+      await expect(mode).toHaveAttribute('data-value', value)
+      if (value === 'code') await chooseCustomOption(page, dock.getByRole('button', {name:'Permission', exact:true}), 'execute')
+      await expect(input).toBeInViewport()
+      await expect(dock.getByRole('button', {name:'Switch model',exact:true})).toBeInViewport()
+      await expect(dock.getByRole('region', {name:'Conversation',exact:true})).toBeInViewport()
+      await dock.screenshot({path:info.outputPath(value + '-narrow.png')})
+      const overflow = await dock.evaluate(el => [el, ...el.querySelectorAll('.ide-thread-content,.ide-composer-toolbar,.code-agent-controls,.code-agent-composer-actions')].filter(n => n.scrollWidth > n.clientWidth + 2).map(n => n.className))
+      expect(overflow).toEqual([])
+    }
+  } finally {
+    await closeApp(instance)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(() => done()))
+    await rm(root, {recursive:true,force:true})
+  }
+})
+
+test('IDE switches once to the chosen same-provider backup on a silent first request', async ({},info)=>{
+  test.setTimeout(240_000)
+  const root=await mkdtemp(join(tmpdir(),'sxclaw-fallback-'))
+  // A full Code request includes the tool schemas. Give both models space for them
+  // so the normal preflight budget check permits the first network request.
+  const fixture=await startFixtureProvider(undefined, 0, 131_072)
+  const running=await launchApp()
+  try {
+    const {page}=running
+    await writeFile(join(root,'main.cpp'),'int main(){return 0;}')
+    await configureProvider(page,fixture.baseUrl,'fixture-slow', undefined, true)
+    await enterCode(page)
+    await openFolder(page,root)
+    const dock=page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode=dock.getByRole('button',{name:'Mode',exact:true})
+    if(await mode.getAttribute('data-value')!=='code') await chooseCustomOption(page,mode,'code')
+    const panel=dock.locator('.code-agent-panel')
+    const summary=panel.locator('.ide-fallback > summary')
+    await expect(summary).toContainText('Off')
+    await summary.click()
+    const trigger=panel.getByRole('button',{name:'Backup model',exact:true})
+    await trigger.click()
+    await page.locator('.ap-select-search-input:visible').fill('fixture-ok')
+    await page.getByRole('option',{name:/fixture-ok/}).click()
+    await expect(summary).toContainText('fixture-ok')
+    await summary.click()
+    const requests:string[]=[]
+    let firstClosed=false
+    fixture.server.on('request',(req,res)=>{
+      if(req.method!=='POST')return
+      let body=''
+      req.on('data',data=>{body+=String(data)})
+      req.on('end',()=>{
+        if(!body.includes('Check the silent route for this project'))return
+        requests.push(JSON.parse(body).model)
+        if(requests.length===1)res.once('close',()=>{firstClosed=true})
+      })
+    })
+    await panel.locator('textarea').fill('Check the silent route for this project')
+    const start=Date.now()
+    await panel.locator('.code-agent-run').click()
+    await expect(panel.locator('.code-agent-history')).toContainText('Recovered using fixture-ok',{timeout:68_000})
+    expect(Date.now()-start).toBeGreaterThanOrEqual(19_500)
+    expect(requests).toEqual(['fixture-slow','fixture-ok'])
+    await expect.poll(()=>firstClosed).toBe(true)
+    await page.screenshot({path:info.outputPath('backup.png')})
+  } finally {
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done=>fixture.server.close(()=>done()))
+    await closeApp(running)
+    await rm(root,{recursive:true,force:true,maxRetries:6})
+  }
+})
+
 test('IDE Code chat reattaches after reload and retains the finished conversation', async ({}, info) => {
   test.setTimeout(300_000)
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-calc-history-'))
@@ -500,6 +628,10 @@ test('IDE Code chat reattaches after reload and retains the finished conversatio
     await agent.locator('.code-agent-run').click()
     await expect(agent.locator('.code-agent-stream')).toContainText('part0')
     await expect(agent).not.toContainText('No completed response was saved')
+    const clock = agent.getByRole('timer', { name: 'Elapsed time' })
+    await expect(clock).toBeVisible()
+    await expect(clock).not.toHaveText('00:00')
+    await page.screenshot({path:info.outputPath('live-progress.png')})
     await page.reload()
     const offline = page.getByRole('button', {name:/continue offline/i})
     await expect(offline.or(page.locator('.app-shell')).first()).toBeVisible({timeout:45_000})
@@ -512,6 +644,11 @@ test('IDE Code chat reattaches after reload and retains the finished conversatio
     await transcript.focus()
     await transcript.press('Home')
     await expect.poll(() => transcript.evaluate(node => node.scrollTop)).toBe(0)
+    await agent.getByRole('button', { name: 'Jump to latest message' }).click()
+    await expect.poll(() => transcript.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight)).toBeLessThan(2)
+    await expect(clock).toHaveCount(0)
+    await expect(agent.locator('.ide-message-duration')).toBeVisible()
+    await transcript.press('Home')
     await transcript.press('End')
     await expect.poll(() => transcript.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
     await expect(agent.locator('textarea')).toBeInViewport()
@@ -700,13 +837,88 @@ test('Verify edits waits for editor acceptance, then runs a reviewed project tes
   }
 })
 
-test('Orbit starter runs through Code, verifies its dev server and keeps a board inside Preview', async ({},info) => {
-  test.setTimeout(180_000)
-  const root = await mkdtemp(join(tmpdir(),'sxclaw-orbit-'))
+test('Fair repair needs a review, leaves the test intact and passes after acceptance without a model call', async ({},info) => {
+  test.setTimeout(160_000)
+  const root = await mkdtemp(join(tmpdir(),'sxclaw-fair-repair-'))
   const fixture = await startFixtureProvider()
   const instance = await launchApp()
+  const {readFile} = await import('node:fs/promises')
   try {
-    for (const file of fullStackFiles('orbit')) {
+    const original = fairFiles('science-fair')
+    const before = 'count.get(id).n <= capacity', after = 'count.get(id).n < capacity'
+    for (const file of original) {
+      const path = join(root,file.path)
+      await mkdir(join(path,'..'),{recursive:true})
+      await writeFile(path,file.path === 'store.cjs' ? file.content.replace(after,before) : file.content)
+    }
+    const check = () => execFileSync(process.execPath,['--test','--test-reporter=tap','check.cjs'],
+      {cwd:root,encoding:'utf8',windowsHide:true,timeout:20_000})
+    try { check(); throw Error('Expected to reproduce the issue') }
+    catch (error) { expect((error as {stdout:string}).stdout).toContain('Overbooking detected') }
+    const {page} = instance
+    await configureProvider(page,fixture.baseUrl,'fixture-ok')
+    await enterCode(page)
+    await openFolder(page,root)
+    await page.evaluate(() => window.desktopApi.workspace.trustSet({trust:'trusted'}))
+    const dock = page.locator('.code-ai-dock')
+    if (!await dock.isVisible()) await page.getByRole('button',{name:'Toggle AI dock'}).click()
+    const mode = dock.getByRole('button',{name:'Mode',exact:true})
+    if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
+    const access = dock.getByRole('button',{name:'Permission',exact:true})
+    if (await access.getAttribute('data-value') !== 'propose') await chooseCustomOption(page,access,'propose')
+    const panel = dock.locator('.code-agent-panel')
+    await chooseCustomOption(page,panel.getByRole('button',{name:'Coding workflow',exact:true}),'map')
+    await page.locator('.code-tree-row').filter({hasText:'store.cjs'}).first().click()
+    await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('DatabaseSync')
+    const menu=panel.locator('summary[aria-label="Conversation tools"]')
+    await menu.click()
+    await panel.locator('.ide-chat-options > summary').click()
+    await panel.getByRole('button',{name:'@file',exact:true}).click()
+    await panel.getByRole('group',{name:'Attach an open file'}).getByRole('button',{name:'store.cjs'}).click()
+    await menu.click()
+    await panel.locator('textarea').fill('Replace "' + before + '" with "' + after + '"')
+    const t=Date.now()
+    await panel.locator('.code-agent-run').click()
+    await expect(panel.locator('.code-agent-history')).toContainText('Local replacement',{timeout:12_000})
+    console.log('Review visible after', Date.now()-t,'ms')
+    await expect(panel.locator('.code-turn-timing')).toContainText('0 model requests')
+    expect(await readFile(join(root,'store.cjs'),'utf8')).toContain(before)
+    const change = panel.locator('.ide-change-card')
+    await expect(change).toHaveAttribute('data-status', 'proposed')
+    await expect(change).toContainText('store.cjs')
+    await expect(panel.locator('.ide-prompt-context')).toBeVisible()
+    await expect(panel.locator('.ide-user-text')).not.toContainText('DatabaseSync')
+    await expect(panel.locator('.ide-change-list b')).toHaveText('+1')
+    await expect(panel.locator('.ide-change-list em')).toHaveText('−1')
+    await page.screenshot({path:info.outputPath('repair.png')})
+    await page.getByRole('button',{name:'Accept hunk',exact:true}).click({timeout:12_000})
+    await page.getByRole('button',{name:'Apply decisions',exact:true}).click({timeout:12_000})
+    await expect.poll(()=>readFile(join(root,'store.cjs'),'utf8')).toBe(original.find(f=>f.path==='store.cjs')!.content)
+    expect(await readFile(join(root,'check.cjs'),'utf8')).toBe(original.find(f=>f.path==='check.cjs')!.content)
+    expect(check()).toContain('# pass 1')
+    await expect(change).toHaveAttribute('data-status', 'applied')
+    await expect(change.getByRole('button', {name:'Review',exact:true})).toHaveCount(0)
+    await page.screenshot({path:info.outputPath('applied.png')})
+    await panel.getByRole('button',{name:'New',exact:true}).click()
+    await panel.getByRole('button',{name:'Agent conversation',exact:true}).click()
+    await page.getByRole('option',{name:/Replace "count/}).click()
+    await expect(change).toHaveAttribute('data-status', 'applied')
+  } finally {
+    await closeApp(instance)
+    fixture.server.closeAllConnections()
+    await new Promise<void>(done => fixture.server.close(()=>done()))
+    await rm(root,{recursive:true,force:true,maxRetries:5})
+  }
+})
+
+for (const fair of [false,true]) test(fair ? 'District Science Fair runs a local browser journey and hands off a draft for review' :
+  'Orbit starter runs through Code, verifies its dev server and keeps a board inside Preview', async ({},info) => {
+  test.setTimeout(180_000)
+  const root = await mkdtemp(join(tmpdir(),fair ? 'district-fair-' : 'sxclaw-orbit-'))
+  const fixture = await startFixtureProvider(undefined,fair && info.repeatEachIndex === 2 ? 2500 : 0)
+  const instance = await launchApp()
+  try {
+    for (const file of (fair ? fairFiles('science-fair') : fullStackFiles('orbit'))) {
       const path = join(root,file.path)
       await mkdir(join(path,'..'),{recursive:true})
       await writeFile(path,file.content)
@@ -722,14 +934,37 @@ test('Orbit starter runs through Code, verifies its dev server and keeps a board
     if (await mode.getAttribute('data-value') !== 'code') await chooseCustomOption(page,mode,'code')
     await chooseCustomOption(page,dock.getByRole('button',{name:'Permission',exact:true}),'execute')
     const panel = dock.locator('.code-agent-panel')
-    await panel.locator('textarea').fill('Preview the running dashboard for my Orbit starter')
+    await panel.locator('textarea').fill(fair ? 'Preview the running dashboard for my District Science Fair and test four registrations' : 'Preview the running dashboard for my Orbit starter')
     await panel.locator('.code-agent-run').click()
-    for (const title of [/Run project task:/, /Verify page in browser/]) {
+    for (const title of [/Run project task:/, fair ? /Run a local interaction test/ : /Verify page in browser/]) {
       const dialog = page.getByRole('dialog').filter({has:page.getByRole('heading',{name:title})})
       await expect(dialog).toBeVisible({timeout:35_000})
       await dialog.locator('.approval-actions button').last().click()
     }
     const frame = page.frameLocator('iframe[title="Project website"]')
+    if (fair) {
+      await expect(frame.getByRole('heading',{name:'Registration desk'})).toBeVisible({timeout:35_000})
+      await page.getByRole('button',{name:'Expand preview'}).click()
+      await expect(frame.locator('#waiting')).toHaveText('3')
+      await frame.locator('#race').click()
+      await expect(frame.locator('#verified')).toBeVisible()
+      await expect(frame.locator('#entries li')).toHaveCount(4)
+      const seats = info.repeatEachIndex % 3 + 1
+      await frame.locator('#capacity').selectOption(String(seats))
+      await frame.getByRole('button',{name:'New round'}).click()
+      await expect(frame.locator('#entries li')).toHaveCount(0)
+      await frame.locator('#race').click()
+      await expect(frame.locator('#verified')).toBeVisible()
+      await expect(frame.locator('#confirmed')).toHaveText(String(seats))
+      await expect(frame.locator('#waiting')).toHaveText(String(4-seats))
+      await page.screenshot({path:info.outputPath('science-fair.png')})
+      await page.locator('.sx-review-desktop').click()
+      await page.getByRole('button',{name:'Use draft',exact:true}).click()
+      await expect(page.getByLabel('Computer task',{exact:true})).toHaveValue(/^Open http:\/\/(?:localhost|127\.0\.0\.1):\d+\//)
+      await expect(page.getByLabel('Live guidance',{exact:true})).toHaveCount(0)
+      await page.screenshot({path:info.outputPath('handoff.png')})
+      return
+    }
     await expect(frame.getByRole('heading',{name:'Your next move.'})).toBeVisible({timeout:35_000})
     await page.getByRole('button',{name:'Expand preview'}).click()
     await frame.getByRole('button',{name:'Create a new account'}).click()

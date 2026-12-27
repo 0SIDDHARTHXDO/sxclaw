@@ -9,7 +9,7 @@ export default defineConfig({
   testMatch: [
     'editor-comparison.spec.ts',
     'ide-qualification.spec.ts', 'password-recovery.spec.ts', 'account-buttons.spec.ts',
-    'package-libraries.spec.ts', 'desktop-file-inspection.spec.ts', 'source-control-project.spec.ts', 'app-surfaces.spec.ts', 'memory-controls.spec.ts', 'computer-use-surface.spec.ts', 'desktop-operator-session.spec.ts', 'windows-everyday-tasks.spec.ts', 'team-delivery.spec.ts', 'desktop-media-review.spec.ts', 'build-dag.spec.ts',
+    'package-libraries.spec.ts', 'desktop-file-inspection.spec.ts', 'source-control-project.spec.ts', 'app-surfaces.spec.ts', 'memory-controls.spec.ts', 'computer-use-surface.spec.ts', 'desktop-operator-session.spec.ts', 'fair-desktop.spec.ts', 'operator-pointer.spec.ts', 'operator-workspace.spec.ts', 'operator-narration.spec.ts', 'operator-border.spec.ts', 'windows-everyday-tasks.spec.ts', 'team-delivery.spec.ts', 'desktop-media-review.spec.ts', 'build-dag.spec.ts',
     'schedule-ui.spec.ts', 'diagnostics.spec.ts', 'cloud.spec.ts', 'permissions-access.spec.ts',
     'checkpoint-review.spec.ts', 'diagnostics-ownership.spec.ts',
     'full-extension-workbench.spec.ts', 'publisher-activation.spec.ts',

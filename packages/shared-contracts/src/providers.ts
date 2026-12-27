@@ -14,7 +14,19 @@ export const providerKindSchema = z.enum([
   'custom'
 ])
 
-const optionalUrlSchema = z.url().max(2048).optional()
+// Existing rows remain listable and editable. Validate new input and every use
+// of stored addresses independently, before any key leaves the main process.
+export const providerAddressMessage = 'Use HTTPS or a local loopback HTTP address. Keep API keys in the key field and remove URL credentials, queries and fragments.'
+export function isProviderAddress(raw: string): boolean {
+  try {
+    const url = new URL(raw)
+    if (url.username || url.password || raw.includes('?') || raw.includes('#')) return false
+    return url.protocol === 'https:' || (url.protocol === 'http:' &&
+      (url.hostname === 'localhost' || url.hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/u.test(url.hostname)))
+  } catch { return false }
+}
+const optionalUrlSchema = z.string().trim().max(2048).refine(isProviderAddress, providerAddressMessage).optional()
+export const visibleModelsSchema = z.array(z.string().trim().min(1).max(300)).max(500)
 const optionalModelSchema = z.string().trim().min(1).max(300).optional()
 
 export const providerVerificationSchema = z.object({
@@ -38,7 +50,7 @@ export const providerSchema = z.object({
   id: z.uuid(),
   kind: providerKindSchema,
   label: z.string().trim().min(1).max(80),
-  baseUrl: optionalUrlSchema,
+  baseUrl: z.url().max(2048).optional(),
   enabled: z.boolean(),
   defaultModel: optionalModelSchema,
   verification: providerVerificationSchema.optional(),
@@ -51,6 +63,7 @@ export const providerSchema = z.object({
    * dialog closed, stranding setup half-done.
    */
   models: z.array(modelMetadataSchema).max(500),
+  visibleModels: visibleModelsSchema.optional(),
   createdAt: z.number().int().nonnegative()
 }).strict()
 
@@ -98,6 +111,7 @@ export const previewProviderSchema = z.object({
 export type PreviewProviderInput = z.infer<typeof previewProviderSchema>
 
 export const updateProviderSchema = z.object({
+  visibleModels: visibleModelsSchema.optional(),
   id: z.uuid(),
   label: z.string().trim().min(1).max(80).optional(),
   baseUrl: optionalUrlSchema,

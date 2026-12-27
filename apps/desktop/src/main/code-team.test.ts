@@ -33,6 +33,18 @@ afterEach(async () => {
   } finally { await rm(root, { force: true, recursive: true, maxRetries: 4 }) }
 })
 
+it('rejects a broken import between two otherwise valid worker results', async () => {
+  const assignments = parseJobs({jobs:[
+    {path:'price.ts',role:'architect',task:'Provide the price contract'},
+    {path:'order.ts',role:'debugger',task:'Use the price contract',dependsOn:['price.ts']}
+  ]})
+  await expect(runFileTeam({...options(),jobs:assignments, generate: async job =>
+    JSON.stringify({edits:[{find:source.trim(),replace:job.path === 'price.ts'
+      ? 'export const amount = 7' : "import {price} from './price'; export const value = price"}]})
+  })).rejects.toThrow('New missing export')
+  expect((await read('price.ts')).content).toBe(source)
+}, 30_000)
+
 it('returns only change identifiers and dates, rejects aliases, traversal and duplicate ownership', async () => {
   expect(await recentChanges(root, 'price.ts', options().signal)).toEqual([expect.stringMatching(/^[0-9a-f]+ \d{4}-\d\d-\d\d$/)])
   for (const path of ['ORDER.ts', '.git/config.json', '../other.ts', 'C:/other.ts', 'NUL.ts', 'dir\\test.ts', 'secrets.json']) {

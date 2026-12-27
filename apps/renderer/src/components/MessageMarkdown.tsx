@@ -97,13 +97,14 @@ function peelTrailingPunctuation(url: string): readonly [string, string] {
   return [url.slice(0, url.length - trailing.length), trailing]
 }
 
-function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
+type ProseRenderer = (part: string) => React.ReactNode
+function inlineNodes(text: string, keyPrefix: string, prose?: ProseRenderer): React.ReactNode[] {
   return text.split(INLINE_PATTERN).map((part, partIndex) => {
     const key = `${keyPrefix}-${String(partIndex)}`
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>
     if (part.startsWith('~~') && part.endsWith('~~')) return <del key={key}>{part.slice(2, -2)}</del>
     if (part.startsWith('*') && part.endsWith('*')) return <em key={key}>{part.slice(1, -1)}</em>
-    if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{prose ? prose(part.slice(1, -1)) : part.slice(1, -1)}</code>
     const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part)
     if (linkMatch?.[1] !== undefined && linkMatch[2] !== undefined) {
       return <ExternalLink key={key} url={linkMatch[2]} label={linkMatch[1]} />
@@ -117,7 +118,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
         </Fragment>
       )
     }
-    return <span key={key}>{part}</span>
+    return <span key={key}>{prose ? prose(part) : part}</span>
   })
 }
 
@@ -150,8 +151,33 @@ function parseTable(block: string): { readonly header: string[]; readonly aligns
   return { header, aligns, rows: lines.slice(2).map(cells) }
 }
 
-export function renderMarkdown(content: string, codeLabels: CodeLabels): React.JSX.Element {
-  const blocks = content.split(/\n{2,}/)
+// Keep blank lines in a fenced snippet, including when the closing fence
+// has not arrived in a streamed answer yet.
+export function markdownBlocks(content: string): string[] {
+  if (!content.includes('```')) return content.split(/\n{2,}/)
+  const blocks: string[] = []
+  let start = 0
+  let fenced = false
+  for (const match of content.matchAll(/^ {0,3}```[^\n]*$/gm)) {
+    const offset = match.index
+    if (fenced) {
+      const end = offset + match[0].length
+      blocks.push(content.slice(start, end))
+      start = end
+    } else {
+      blocks.push(...content.slice(start, offset).split(/\n{2,}/).filter(part => part.trim()))
+      start = offset
+    }
+    fenced = !fenced
+  }
+  if (fenced) blocks.push(content.slice(start))
+  else blocks.push(...content.slice(start).split(/\n{2,}/).filter(part => part.trim()))
+  return blocks
+}
+
+export function renderMarkdown(content: string, codeLabels: CodeLabels, prose?: ProseRenderer): React.JSX.Element {
+  const renderInline = (text: string, key: string) => inlineNodes(text, key, prose)
+  const blocks = markdownBlocks(content)
   return (
     <div className="markdown-body">
       {blocks.map((block, index) => {

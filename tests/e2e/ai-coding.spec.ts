@@ -517,7 +517,7 @@ test('a custom-model provider configured outside CODE appears in IDE chat and re
     await expect(modelButton).toBeVisible({ timeout: 20_000 })
     await modelButton.click()
     const menu = page.getByRole('listbox', { name: 'Switch model', exact: true })
-    const secondModel = menu.getByRole('option', { name: 'fixture-ai-2 Fixture Two · fixture-ai-2 Local', exact: true })
+    const secondModel = menu.getByRole('group', { name: 'Fixture Two', exact: true }).getByRole('option', { name: 'fixture-ai-2 Local', exact: true })
     await expect(secondModel).toBeVisible({ timeout: 20_000 })
     await secondModel.click()
     await expect(menu).toHaveCount(0)

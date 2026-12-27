@@ -1,0 +1,249 @@
+/* Common shell finishes. Reuse the theme's text and surface tokens in light mode. */
+:root {
+  --sx-iris: color-mix(in srgb, #9886f4 80%, var(--text-primary));
+  --sx-iris-soft: color-mix(in srgb, var(--sx-iris) 12%, transparent);
+  --sx-outline: color-mix(in srgb, var(--border-strong) 84%, var(--sx-iris));
+  --sx-elevation: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 22px rgb(0 0 0 / 9%);
+}
+html .app-shell :is(.icon-rail, .agent-rail, .computers-sidebar, .right-panel, .code-ai-dock) {
+  background: var(--bg-panel);
+  border-color: var(--border);
+}
+html .app-shell :is(.chat-header, .code-topbar, .code-ai-header, .panel-header, .op-header) {
+  background: color-mix(in srgb, var(--bg-panel) 65%, var(--bg-stage));
+  border-color: var(--border);
+}
+html .app-shell :is(.rail-button, .agent-rail-item, .sidebar-link):is([aria-current="true"], [aria-current="page"]),
+html .app-shell .panel-tabs [aria-selected="true"] {
+  background: var(--sx-iris-soft);
+  color: var(--text-primary);
+}
+html .app-shell :is(.rail-button[aria-current="page"], .panel-tabs [aria-selected="true"]) svg {
+  color: var(--sx-iris);
+}
+html .app-shell :is(.composer, .code-ai-composer, .op-composer, .code-agent-composer textarea, .account-popover) {
+  border-color: var(--sx-outline);
+  box-shadow: var(--sx-elevation);
+}
+html .app-shell :is(.composer, .code-ai-composer, .op-composer):focus-within {
+  border-color: var(--sx-iris);
+  box-shadow: 0 0 0 3px var(--sx-iris-soft), var(--sx-elevation);
+}
+html :is(.icon-rail, .chat-pane, .right-panel, .provider-catalog, .operator-space, .code-ai-dock, .provider-connection)
+  :is(button, a, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--sx-iris);
+  outline-offset: 2px;
+}
+html .app-shell .starter-grid button {
+  background: linear-gradient(135deg, var(--bg-raised), var(--bg-stage));
+  border-color: var(--border-strong);
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+html .app-shell .starter-grid button:hover {
+  border-color: var(--sx-iris);
+  box-shadow: var(--sx-elevation);
+}
+html .app-shell .starter-grid .starter-icon {
+  background: var(--sx-iris-soft);
+  color: var(--sx-iris);
+  border-color: var(--sx-outline);
+}
+html .app-shell :is(.empty-chat, .operator-space, .code-ai-dock) :is(h1, h2, h3) { letter-spacing: -.025em; }
+html .app-shell .message-row[data-role="user"] .message-bubble {
+  border-color: var(--sx-outline);
+  background: color-mix(in srgb, var(--bg-raised) 93%, var(--sx-iris));
+}
+html .app-shell .message-row[data-role="assistant"] .message-author { color: var(--sx-iris); }
+html .app-shell :is(.message-bubble, .code-ai-body) { line-height: 1.55; }
+html .ap-select-pop .ap-select-group > .ap-menu-group {
+  color: var(--sx-iris);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html .op-toolbar .model-menu-trigger .ap-select-prefix { display: none; }
+html .app-shell .op-toolbar .model-menu-trigger { max-width: 275px; }
+html .app-shell .settings-categories button[aria-pressed="true"] {
+  background: var(--sx-iris-soft);
+  border-color: var(--sx-outline);
+  color: var(--text-primary);
+}
+html .app-shell .settings-categories button:hover { border-color: var(--sx-iris); }
+html .app-shell .agent-rail-new:hover { box-shadow: inset 0 0 0 1px var(--sx-outline); }
+html .app-shell .agent-rail-command { color: var(--text-secondary); }
+html .app-shell .agent-rail-item[aria-current="true"] .agent-rail-item-icon { color: var(--sx-iris); }
+html .provider-catalog > h3 { font-size: 14px; }
+html .provider-catalog > p { font-size: 12px; line-height: 1.5; }
+
+/* Shared by the setup dialog and the resizable Settings pane. */
+html .provider-catalog .configured-providers {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+html .provider-catalog .provider-row {
+  min-width: 0;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--bg-raised) 65%, var(--bg-panel));
+  border-radius: 12px;
+  box-shadow: var(--sx-elevation);
+}
+html .provider-catalog .provider-row:focus-within { border-color: var(--sx-outline); }
+html .provider-catalog .provider-head { gap: 10px; }
+html .provider-catalog .provider-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  color: var(--sx-iris);
+  background: var(--sx-iris-soft);
+  border-radius: 9px;
+}
+html .provider-catalog .provider-meta { min-width: 0; }
+html .provider-catalog .provider-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html .provider-catalog .provider-row small {
+  line-height: 1.45;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+html .provider-catalog .provider-meta small[data-tone="error"] { color: var(--danger-text); white-space: normal; overflow-wrap: anywhere; }
+html .provider-catalog .provider-meta small[data-tone="ok"] { color: var(--success); }
+html .provider-catalog .provider-actions { flex-wrap: wrap; gap: 5px; }
+html .provider-catalog .provider-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+html .provider-catalog .provider-tools .model-capability-check { display: contents; }
+html .provider-catalog .provider-tools :is(small, p) { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+html .provider-catalog .provider-row :is(.provider-actions, .provider-tools) button,
+html .provider-catalog .provider-model-show-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  height: auto;
+  min-height: 29px;
+  padding: 5px 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-stage);
+  color: var(--text-secondary);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+html .provider-catalog .provider-actions .provider-switch[aria-checked="true"] {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 28%, transparent);
+}
+html .provider-catalog .provider-actions button[data-confirm="true"] { color: var(--danger-text); background: var(--danger-soft); }
+html .provider-catalog .provider-row button:enabled:hover { background: var(--surface-hover); color: var(--text-primary); }
+html .provider-catalog .provider-row button:disabled { cursor: default; opacity: .62; }
+html .provider-catalog .provider-model { gap: 6px; min-width: 0; }
+html .provider-catalog .provider-model > span { font-size: 12px; overflow-wrap: anywhere; }
+html .provider-catalog .provider-model .ap-select-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 33px;
+  font-size: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+}
+html .provider-catalog .provider-model-visibility {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding: 8px 0 0;
+}
+html .provider-catalog .provider-model-visibility > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.provider-model-visibility > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.provider-model-visibility[open] > summary::before { transform: rotate(45deg); }
+html .provider-catalog .provider-model-visibility > summary:hover { color: var(--text-primary); }
+html .provider-catalog .provider-model-visibility > summary strong {
+  margin-left: auto;
+  padding: 4px 7px;
+  font: 500 11px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+  background: var(--sx-iris-soft);
+  color: var(--text-primary);
+}
+html .provider-catalog .provider-model-visibility small {
+  display: block;
+  margin: 5px 0 9px;
+  white-space: normal;
+}
+html .provider-catalog .provider-model-search {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.provider-model-checks {
+  max-height: 190px;
+  margin: 6px 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+html .provider-catalog .provider-model-checks label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.provider-model-checks label:hover { background: var(--surface-hover); }
+html .provider-catalog .provider-model-checks input { width: 15px; height: 15px; margin: 0; accent-color: var(--sx-iris); }
+.provider-model-checks code { display: block; color: var(--text-secondary); font: 11px/1.45 var(--font-mono); }
+.provider-model-checks em { color: var(--text-secondary); font-size: 11px; font-style: normal; }
+
+@container (max-width: 325px) {
+  html .provider-catalog .provider-actions { flex: 1 0 100%; margin-left: 0; }
+  html .provider-catalog .provider-switch { margin-right: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="full"] :is(.provider-catalog, .icon-rail, .chat-pane, .op-header, .code-ai-dock) button {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+      box-shadow 150ms ease, transform 150ms ease;
+  }
+  html[data-motion="full"] .provider-model-visibility > summary::before { transition: transform 140ms ease; }
+  html[data-motion="full"] .provider-catalog button:active:enabled { transform: translateY(1px); }
+}

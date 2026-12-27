@@ -8,7 +8,7 @@ import { extensionDocumentResponseSchema, extensionDocumentEventSchema } from '@
 import { loadPackagedRenderer, rendererLocation, shouldRegisterAuthProtocol } from './packaged-startup'
 import { ProjectSetupService, type ProjectSetupScope } from './project-setup-service'
 import { setupDecisionTarget } from './setup-decision-target'
-import { cachedProviderModels, providerModelSettings, providerReasoningCapabilities } from './provider-model-settings'
+import { cachedProviderModels, providerModelSettings, providerReasoningCapabilities, visibleModels } from './provider-model-settings'
 import { ProviderAccess } from './provider-access'
 import { ProviderRegistryService, ProviderRegistryError } from './provider-registry-service'
 import { environmentToolRecords } from './environment-tool-records'
@@ -22,7 +22,7 @@ import {
   historyPageInputSchema, sessionsPageInputSchema, messagesPageInputSchema, codeMessagesPageInputSchema,
   sessionsPageResultSchema, messagesPageResultSchema, codeSessionsPageResultSchema, codeMessagesPageResultSchema
 } from '@openassist/shared-contracts'
-import { assertIpcSender, canRequestMicrophone, rendererDocumentUrl } from './renderer-security'
+import { allowedPreviewNavigation, assertIpcSender, canRequestMicrophone, externalBrowserLink, isRendererDocument, rendererDocumentUrl } from './renderer-security'
 import { nativeReadiness } from './native-readiness'
 import { probeNativeAdapter } from './native-adapter-probe'
 import { prepareClangdConfiguration, cppIntelligenceStatus, CppConfigurationError } from './cpp-intelligence'
@@ -361,6 +361,8 @@ import {
   codeUiStateResultSchema,
   codeWorkspaceIdSchema,
   createProviderSchema,
+  isProviderAddress,
+  providerAddressMessage,
   defaultAppSettings,
   defaultShellPreferences,
   IPC_CHANNELS,
@@ -841,30 +843,9 @@ const isE2E = process.env.OPENASSIST_E2E === '1'
 const isSupabaseConfigured = SUPABASE_URL.length > 0 && SUPABASE_ANON_KEY.length > 0 && !isE2E
 const AUTH_PROTOCOL = 'axiom'
 const AUTH_REDIRECT_URI = 'axiom://auth-callback'
-/**
- * The SXCLAW auth website that Supabase returns the browser to after Google
- * sign-in and email links (`<origin>/auth/callback`, `<origin>/auth/reset`).
- * A compile-time constant from MAIN_VITE_AUTH_SITE_URL, never anything the
- * renderer or a URL supplies, so no caller can steer where Supabase redirects.
- * Only a bare https origin is accepted (http is allowed for localhost during
- * development); anything else falls back to the axiom:// redirect.
- */
+// This is also the only web origin allowed to post a callback. A legacy
+// build environment must never add a second origin to the receiver.
 const GOOGLE_RETURN_ORIGIN = 'https://www.sxclawai.com'
-const AUTH_SITE_URL = ((): string | undefined => {
-  const raw = (import.meta.env.MAIN_VITE_AUTH_SITE_URL ?? '').trim()
-  if (raw.length === 0) return undefined
-  try {
-    const url = new URL(raw)
-    const localhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
-    const originOnly = (url.pathname === '/' || url.pathname === '') && url.search === '' && url.hash === ''
-    if ((url.protocol === 'https:' || (localhost && url.protocol === 'http:')) && originOnly && url.username === '' && url.password === '') {
-      return url.origin
-    }
-  } catch {
-    // Malformed — treated as absent.
-  }
-  return undefined
-})()
 
 const searchProviderStateSchema = z.object({ kind: searchProviderKindSchema })
 
@@ -1054,7 +1035,7 @@ function toProvider(record: ProviderRecord, database?: OpenAssistDatabase): Prov
     id: record.id,
     kind: record.kind,
     label: record.label,
-    ...(record.baseUrl === null ? {} : { baseUrl: record.baseUrl }),
+    ...(record.baseUrl === null || !isProviderAddress(record.baseUrl) ? {} : { baseUrl: record.baseUrl }),
     enabled: record.enabled,
     ...(record.defaultModel === null ? {} : { defaultModel: record.defaultModel }),
     ...(record.verification === undefined ? {} : { verification: record.verification }),
@@ -1063,6 +1044,7 @@ function toProvider(record: ProviderRecord, database?: OpenAssistDatabase): Prov
     // The discovery cache rides along so the setup dialog's model dropdown exists
     // on reopen — without it, closing the dialog stranded setup half-done.
     models: cachedProviderModels(record),
+    visibleModels: database ? visibleModels(database, record.id) : [],
     ...(reasoningCapabilities === undefined ? {} : { reasoningCapabilities }),
     createdAt: record.createdAt
   })
@@ -1079,6 +1061,7 @@ function adapterFromFields(fields: {
   baseUrl?: string
   apiKey?: string
 }): ModelAdapter {
+  if (fields.baseUrl && !isProviderAddress(fields.baseUrl)) throw new AdapterError('CONFIGURATION_ERROR', providerAddressMessage)
   if (fields.kind === 'anthropic') {
     if (fields.apiKey === undefined) throw new Error('Anthropic key is missing')
     return new AnthropicAdapter({
@@ -1111,6 +1094,9 @@ async function createModelAdapter(
   secretStore: EncryptedFileSecretStore,
   database: OpenAssistDatabase
 ): Promise<ModelAdapter> {
+  if (record.baseUrl !== null && !isProviderAddress(record.baseUrl)) {
+    throw new AdapterError('CONFIGURATION_ERROR', providerAddressMessage)
+  }
   const provider = toProvider(record)
   const apiKey = record.keyRef === null
     ? undefined
@@ -1120,7 +1106,10 @@ async function createModelAdapter(
     label: provider.label,
     ...(provider.baseUrl === undefined ? {} : { baseUrl: provider.baseUrl }),
     ...(apiKey === undefined ? {} : { apiKey })
-  }), () => database.providers.get(record.id)?.enabled === true)
+  }), () => {
+    const current = database.providers.get(record.id)
+    return current?.enabled === true && current.baseUrl === record.baseUrl && current.keyRef === record.keyRef
+  })
 }
 
 function createChatEventSink(sender: Electron.WebContents): (event: ChatEvent) => void {
@@ -1342,6 +1331,7 @@ function registerIpcHandlers(
       }
     }
   })
+  providerRegistry.normalizeLabels()
   void providerRegistry.recover().catch(() => undefined)
   const setupScope = (ownerId: string): ProjectSetupScope | null => {
     const owner = managedWindows.get(ownerId)
@@ -1431,7 +1421,7 @@ function registerIpcHandlers(
     const current = auth.currentUserId()
     if (current === setupUser) return
     chat.abortAll()
-    computerUse.control({ action: 'stop' })
+    computerUse.revokeScreenAccess('Account changed.')
     void browser.close().catch(() => undefined)
     for (const [ownerId, owner] of managedWindows) {
       projectSetup.cancelOwner(ownerId)
@@ -5597,14 +5587,17 @@ function registerIpcHandlers(
     async (event): Promise<LogsExportApiResult> => {
       const window = BrowserWindow.fromWebContents(event.sender)
       const selection = window === null
-        ? await dialog.showSaveDialog({ defaultPath: 'openassist-startup.jsonl' })
-        : await dialog.showSaveDialog(window, { defaultPath: 'openassist-startup.jsonl' })
+        ? await dialog.showSaveDialog({ defaultPath: 'SXCLAW-startup-' + Date.now() + '.jsonl' })
+        : await dialog.showSaveDialog(window, { defaultPath: 'SXCLAW-startup-' + Date.now() + '.jsonl' })
       return appSettings.exportLogs(selection.canceled ? undefined : selection.filePath)
     }
   )
   handle(
     IPC_CHANNELS.appReset,
-    (_event, input: unknown): EmptyOkResult => appSettings.reset(input)
+    (_event, input: unknown): Promise<EmptyOkResult> => appSettings.reset(input, () => auth.signOut(true), async id => {
+      providerAccess.revoke(id)
+      await providerRegistry.delete(id, true)
+    })
   )
   // §17.4: a dry-run preview ("what WOULD be removed") + an explicit user-triggered cleanup.
   const retentionPolicy = (): { maxAgeMs: number; maxBytes: number } => {
@@ -5679,7 +5672,7 @@ function registerIpcHandlers(
   } as const
   handle(IPC_CHANNELS.computerUseGetStatus, (event): ComputerUseSnapshotResult =>
     !computerUse.canUseWindow(operatorWindow(event)) ? foreignOperator :
-    computerUseSnapshotResultSchema.parse(computerUse.status())
+    computerUseSnapshotResultSchema.parse(computerUse.status(operatorWindow(event)))
   )
   handle(
     IPC_CHANNELS.computerUseUpdateSettings,
@@ -5692,7 +5685,7 @@ function registerIpcHandlers(
           error: { code: 'E-CU-INVALID', message: 'The Computer Use settings update is invalid.' }
         }
       }
-      return computerUseSnapshotResultSchema.parse(computerUse.updateSettings(parsed.data))
+      return computerUseSnapshotResultSchema.parse(computerUse.updateSettings(parsed.data, operatorWindow(event)))
     }
   )
   handle(
@@ -5729,10 +5722,14 @@ function registerIpcHandlers(
       return computerUseSnapshotResultSchema.parse(computerUse.control(parsed.data, windowId))
     }
   )
-  handle(IPC_CHANNELS.computerUseGetView, (event) => computerUse.canUseWindow(operatorWindow(event))
-    ? computerUseViewResultSchema.parse(computerUse.view()) : foreignOperator)
-  handle(IPC_CHANNELS.computerUsePreview, async (event) => computerUse.canUseWindow(operatorWindow(event))
-    ? computerUseViewResultSchema.parse(await computerUse.previewScreen()) : foreignOperator)
+  handle(IPC_CHANNELS.computerUseGetView, (event) => {
+    const id = operatorWindow(event)
+    return id && computerUse.canUseWindow(id) ? computerUseViewResultSchema.parse(computerUse.view(id)) : foreignOperator
+  })
+  handle(IPC_CHANNELS.computerUsePreview, async (event) => {
+    const id = operatorWindow(event)
+    return id && computerUse.canUseWindow(id) ? computerUseViewResultSchema.parse(await computerUse.previewScreen(id)) : foreignOperator
+  })
   handle(IPC_CHANNELS.computerUseGuide, (event, input: unknown) => computerUse.canUseWindow(operatorWindow(event))
     ? computerUseGuideResultSchema.parse(computerUse.guide(input)) : foreignOperator)
 
@@ -8089,7 +8086,7 @@ function registerIpcHandlers(
   handle(
     IPC_CHANNELS.profileUpdate,
     (_event, payload: unknown): UserProfileResult =>
-      profile.update(payload, { displayName: auth.currentDisplayName() })
+      profile.updateFromWindow(payload, { displayName: auth.currentDisplayName() })
   )
 
   handle(IPC_CHANNELS.appCopyText, async (_event, text: unknown) => {
@@ -8147,7 +8144,7 @@ function registerIpcHandlers(
       if (!parsed.success) {
         return {
           ok: false,
-          error: { code: 'E-PROVIDER-INVALID', message: 'Provider settings are invalid.' }
+          error: { code: 'E-PROVIDER-INVALID', message: parsed.error.issues[0]?.path[0] === 'baseUrl' ? providerAddressMessage : 'Provider settings are invalid.' }
         }
       }
 
@@ -8227,8 +8224,8 @@ function registerIpcHandlers(
       }
       const request = parsed.data
       let apiKey = request.apiKey
+      const stored = request.providerId === undefined ? undefined : database.providers.get(request.providerId)
       if (request.providerId !== undefined) {
-        const stored = database.providers.get(request.providerId)
         if (stored && !stored.enabled) return { ok: false, error: { code: 'E-PROVIDER-DISABLED', message: 'Turn on this provider before fetching models.' } }
         if (apiKey === undefined && stored?.keyRef != null && stored.kind === request.kind && (stored.baseUrl ?? null) === (request.baseUrl ?? null)) {
           apiKey = await secretStore.get(createSecretReference(stored.keyRef))
@@ -8243,7 +8240,10 @@ function registerIpcHandlers(
           ...(apiKey === undefined ? {} : { apiKey })
         })
         const source = request.providerId
-        const guarded = source ? providerAccess.bind(source, adapter, () => database.providers.get(source)?.enabled === true) : adapter
+        const guarded = source ? providerAccess.bind(source, adapter, () => {
+          const current = database.providers.get(source)
+          return current?.enabled === true && current.keyRef === stored?.keyRef && current.baseUrl === stored?.baseUrl
+        }) : adapter
         const models = await guarded.listModels(AbortSignal.timeout(50_000))
         return providerModelsResultSchema.parse({
           ok: true,
@@ -8355,7 +8355,7 @@ function registerIpcHandlers(
       if (!parsed.success) {
         return {
           ok: false,
-          error: { code: 'E-PROVIDER-INVALID', message: 'Provider settings are invalid.' }
+          error: { code: 'E-PROVIDER-INVALID', message: parsed.error.issues[0]?.path[0] === 'baseUrl' ? providerAddressMessage : 'Provider settings are invalid.' }
         }
       }
 
@@ -8369,8 +8369,8 @@ function registerIpcHandlers(
 
       try {
         const updated = await providerRegistry.update(parsed.data)
-        if (!updated.enabled) providerAccess.revoke(updated.id)
-        void providerRegistry.refreshStale().catch(() => undefined)
+        if (!updated.enabled || updated.keyRef !== existing.keyRef || updated.baseUrl !== existing.baseUrl) providerAccess.revoke(updated.id)
+        if (parsed.data.visibleModels === undefined) void providerRegistry.refreshStale().catch(() => undefined)
         return providerResultSchema.parse({ ok: true, data: toProvider(updated, database) })
       } catch (error) {
         if (error instanceof ProviderRegistryError) return { ok: false, error: { code: error.code, message: error.message } }
@@ -9413,41 +9413,30 @@ async function createMainWindow(options: CreateWindowOptions = {}): Promise<Brow
   mainWindow.on('unresponsive', () => logStartup('warn', 'window_unresponsive'))
   mainWindow.on('responsive', () => logStartup('info', 'window_responsive'))
 
+  mainWindow.webContents.on('will-attach-webview', event => event.preventDefault())
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) {
-      void shell.openExternal(url)
-    }
+    const link = externalBrowserLink(url)
+    if (link) void shell.openExternal(link).catch(() => logMain('warn', 'external_link_failed'))
     return { action: 'deny' }
   })
 
   const renderer = rendererLocation({ isPackaged: app.isPackaged, directory: currentDirectory, environment: process.env })
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    const allowedUrl = 'url' in renderer ? renderer.url : mainWindow.webContents.getURL()
-    if (url !== allowedUrl) event.preventDefault()
-  })
-  // Contributed webviews and the Designer iframe are sandboxed loopback documents.
-  // A subframe may navigate inside that loopback origin, but never to the public
-  // network, a data: document (which would bypass the served CSP), or a local file.
-  mainWindow.webContents.on('will-frame-navigate', (details) => {
-    if (details.isMainFrame) return
-    let target: URL | null = null
-    try {
-      target = new URL(details.url)
-    } catch {
-      target = null
-    }
-    if (target === null) {details.preventDefault(); return}
-    const site = state.services?.preview.state.url
-    if (site && (details.frame?.name === 'sxclaw-site-preview' || details.frame?.url.startsWith(site))) {
-      if (target.origin !== new URL(site).origin) details.preventDefault()
-      return
-    }
-    if (target.protocol === 'about:' && (target.pathname === 'blank' || target.pathname === 'srcdoc')) return
-    if ((target.protocol === 'http:' || target.protocol === 'https:') &&
-      (target.hostname === '127.0.0.1' || target.hostname === 'localhost' || target.hostname === '::1')) return
+  const expectedDocument = rendererDocumentUrl(renderer)
+  const checkNavigation = (details: {
+    url: string
+    isMainFrame: boolean
+    frame: { name: string; url: string } | null
+    preventDefault(): void
+  }): void => {
+    const allowed = details.isMainFrame
+      ? isRendererDocument(details.url, expectedDocument)
+      : allowedPreviewNavigation(details.url, details.frame?.name ?? '', details.frame?.url ?? '', state.services?.preview.state.url)
+    if (allowed) return
     details.preventDefault()
-    logMain('warn', 'blocked_subframe_navigation', { protocol: target.protocol, hostname: target.hostname })
-  })
+    logMain('warn', details.isMainFrame ? 'blocked_main_navigation' : 'blocked_subframe_navigation')
+  }
+  mainWindow.webContents.on('will-frame-navigate', checkNavigation)
+  mainWindow.webContents.on('will-redirect', checkNavigation)
 
   try {
     if ('url' in renderer) {
@@ -10348,9 +10337,21 @@ if (!hasSingleInstanceLock) {
       maxAgeMs: retentionDays * 24 * 60 * 60 * 1000,
       maxBytes: retentionMb * 1024 * 1024
     }).catch(() => undefined)
+    let historyAccount: string | null = null
+    const syncHistory = (next: string | null) => {
+      if (next === historyAccount) return
+      chat.abortAll()
+      for (const state of activeWorkspaceRuntime?.list() ?? []) {
+        state.services?.codeChat.shutdown()
+        state.services?.codeAgent.shutdown()
+      }
+      historyAccount = next
+      database.setHistoryAccount(next)
+    }
     const sendAuthEvent = (result: AuthStatusResult): void => {
       const validated = authStatusResultSchema.safeParse(result)
       if (!validated.success) return
+      if (validated.data.ok) syncHistory(validated.data.data.state === 'signed-in' ? validated.data.data.user.id : null)
       onSetupIdentityChange?.()
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send(IPC_CHANNELS.authEvent, validated.data)
@@ -10367,7 +10368,7 @@ if (!hasSingleInstanceLock) {
     // by the browser, which used to leave the user waiting forever.
     let deliverLoopback: ((delivery: AuthLoopbackDelivery) => Promise<AuthLoopbackOutcome>) | undefined
     const authLoopback = new AuthLoopbackServer({
-      allowedOrigins: AUTH_SITE_URL === undefined ? [GOOGLE_RETURN_ORIGIN] : [GOOGLE_RETURN_ORIGIN, AUTH_SITE_URL],
+      allowedOrigins: [GOOGLE_RETURN_ORIGIN],
       onDelivery: async (delivery) =>
         deliverLoopback === undefined ? 'ignored' : deliverLoopback(delivery),
       log: (message, detail) => logStartup('info', message, detail ?? {})
@@ -10404,6 +10405,7 @@ if (!hasSingleInstanceLock) {
     }
     logStartup('info', 'auth_restore_started')
     await auth.restore()
+    syncHistory(auth.currentUserId())
     logStartup('info', 'auth_restored')
     const profile = new ProfileService(database, () => auth.currentUserId())
     deliverDeepLink = (url) => {
@@ -10541,7 +10543,7 @@ if (!hasSingleInstanceLock) {
       isPackaged: app.isPackaged, directory: currentDirectory, environment: process.env
     }))
     // Never leave the desktop operator armed across a Windows lock or sleep.
-    const stopOnLock = (): void => { void computerUse.stop('Windows locked or suspended.') }
+    const stopOnLock = (): void => { computerUse.revokeScreenAccess('Windows locked or suspended.') }
     powerMonitor.on('lock-screen', stopOnLock)
     powerMonitor.on('suspend', stopOnLock)
     app.once('will-quit',()=>{

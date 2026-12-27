@@ -36,7 +36,7 @@ it.runIf(process.env.SXCLAW_TEST_REAL_BROWSER === '1')('checks permission, block
       return res.end()
     }
     res.setHeader('Content-Type','text/html')
-    res.end('<title>Test page</title><input type="password" id="password"><button id="save">Submit</button><p id="saved" hidden>OK</p>')
+    res.end('<title>Test page</title><input type="password" id="password"><button id="save" onclick="document.querySelector(\'#saved\').hidden=false;setTimeout(()=>document.querySelector(\'#saved\').hidden=true,150)">Submit</button><p id="saved" hidden>OK</p>')
   })
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
@@ -51,6 +51,8 @@ it.runIf(process.env.SXCLAW_TEST_REAL_BROWSER === '1')('checks permission, block
     const click = vi.spyOn(worker,'click')
     await expect(runJourney(worker,target,steps,controller.signal,async()=>{ throw Error('revoked') },vi.fn())).rejects.toThrow('revoked')
     expect(click).not.toHaveBeenCalled()
+    await expect(runJourney(worker,target,steps,controller.signal,async()=>{},vi.fn())).rejects.toThrow(/disappeared|visible/)
+    expect(click).toHaveBeenCalledTimes(1)
     await expect(worker.open(target + '/redirect')).rejects.toThrow()
     expect(forwarded).toBe(0)
     expect(worker.faultCount).toBeGreaterThan(0)

@@ -191,7 +191,7 @@ interface CodeStoreState {
    * Resolves `{ ok: true }` once the fresh workspace is loaded, `{ cancelled }`
    * when the folder picker was dismissed, or an error message otherwise.
    */
-  readonly createProject: (template: CodeProjectTemplate, name: string, openInNewWindow?: boolean) => Promise<CodeCreateProjectOutcome>
+  readonly createProject: (template: CodeProjectTemplate, name: string, openInNewWindow?: boolean, recordBrief?: string) => Promise<CodeCreateProjectOutcome>
   /**
    * Clone a git repository (FR-CODE-003) and open the checkout. `folderName` is
    * optional — an empty string lets main derive it from the URL. Resolves the
@@ -659,11 +659,11 @@ export const useCodeStore = create<CodeStoreState>((set, get) => {
       return null
     },
 
-    createProject: async (template, name, openInNewWindow = false) => {
+    createProject: async (template, name, openInNewWindow = false, recordBrief) => {
       if (!openInNewWindow && (Object.keys(get().dirty).length > 0 || getDesignerDirtyCount() > 0)) {
         return { ok: false, cancelled: false, error: toSxError({ code: 'E-CODE-UNSAVED', message: 'Save or close unsaved files before creating another project.' }) }
       }
-      const result = await window.desktopApi.codefs.createProject({ template, name, openInNewWindow })
+      const result = await window.desktopApi.codefs.createProject({ template, name, openInNewWindow, ...(template === 'web-records' && recordBrief ? {recordBrief} : {}) })
       if (!result.ok) {
         // The dialog that started this shows the failure in its own card; the
         // workspace toast would only repeat it behind the open dialog.

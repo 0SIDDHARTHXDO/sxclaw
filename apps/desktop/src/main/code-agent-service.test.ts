@@ -394,7 +394,9 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     })
     const { turnId, sessionId } = service.start(startInput('Finish the calculator'))
     await waitFor(() => adapter.requests[0])
-    expect(service.reconnect().activeTurn).toMatchObject({ turnId, sessionId })
+    const connected = service.reconnect().activeTurn
+    expect(connected).toMatchObject({ turnId, sessionId, startedAt: expect.any(Number) })
+    expect(service.reconnect().activeTurn?.startedAt).toBe(connected?.startedAt)
     service.checkpointForQuit()
     service.shutdown()
     await waitFor(() => findDone(events, turnId))
@@ -756,7 +758,7 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
   it('previews a unique literal edit locally and never falls back to a model for ambiguous input', async () => {
     const source = 'export function totalPrice(price: number, count: number) { return price + count }'
     const adapter = new ScriptedModelAdapter([])
-    const {service,events,root} = createHarness(adapter, {'price.ts':source}, {getWorkspaceTrust: () => 'trusted'})
+    const {service,events,root} = createHarness(adapter, {'price.ts':source}, {getWorkspaceTrust: () => 'trusted', createAdapter: async () => { throw Error('offline') }})
     service.setPermission('propose')
     const run = (message:string) => {
       const {turnId} = service.start({...startInput(message), profile:'code', workflow:'map',
@@ -768,6 +770,9 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(done.patchIds).toHaveLength(1)
     expect(done.usage?.timing).toMatchObject({requests:0,focused:true,proposalMs:expect.any(Number)})
     console.log('Local replacement to review (ms)',done.usage?.timing?.proposalMs)
+    const natural = await run('Please replace "price + count" with "price * count".')
+    expect(natural.outcome).toBe('completed')
+    expect(natural.usage?.timing?.requests).toBe(0)
     expect((await run('/replace "number" "string"')).outcome).toBe('failed')
     expect((await run('/replace "not here" "string"')).outcome).toBe('failed')
     expect(readFileSync(join(root,'price.ts'), 'utf8')).toBe(source)
@@ -831,6 +836,9 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(ledger?.events.every((event) => !JSON.stringify(event).includes('should-never-exist'))).toBe(true)
 
     const patchId = done.patchIds[0]!
+    const proposal = service.listAudit(sessionId).events.find(event => event.type === 'patch.proposed')
+    expect(proposal).toMatchObject({ patchId, turnId, changes: { messageId: expect.any(String) } })
+    expect(proposal?.changes?.files).toHaveLength(3)
     const patch = patchService.get(patchId)
     expect(onDraft.mock.calls.map(([event]) => event.file?.path).filter(Boolean)).toEqual(ops.map(op => op.path))
     expect(patch.status).toBe('proposed')

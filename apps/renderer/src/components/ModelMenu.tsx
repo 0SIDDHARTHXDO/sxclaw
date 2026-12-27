@@ -18,24 +18,18 @@ export function ModelMenu({
   label,
   disabled
 }: ModelMenuProps): React.JSX.Element {
-  const options = useMemo(() => {
-    const groups = new Map<string, ModelChoice[]>()
-    for (const model of models) {
-      const group = model.label.split('·')[0]?.trim() || model.label
-      if (!groups.has(group)) groups.set(group, [])
-      groups.get(group)!.push(model)
-    }
-    return [...groups.entries()].flatMap(([group, items]) =>
-      items.map((model) => ({
-        value: model.id,
-        label: model.modelName ?? model.model,
-        description: `${model.label} · ${model.model}`,
-        selectedLabel: `${model.modelName ?? model.model} · ${group}`,
-        group,
-        searchText: model.id
-      }))
-    )
-  }, [models])
+  const options = useMemo(() => models.map(model => ({
+    value: model.id,
+    label: model.modelName ?? model.model,
+    description: model.modelName && model.modelName !== model.model ? model.model : undefined,
+    selectedLabel: `${model.label} · ${model.modelName ?? model.model}`,
+    group: model.label,
+    groupId: model.providerId,
+    title: model.label + ' · ' + model.model,
+    searchText: model.id,
+    showOnlyOnSearch: model.visibleByDefault === false
+  })), [models])
+  const selected = models.find(model => model.id === selectedId)
   return (
     <Select
       className="model-menu-trigger"
@@ -47,7 +41,7 @@ export function ModelMenu({
       disabled={disabled || models.length === 0}
       placeholder="Choose model"
       options={options}
-      triggerProps={{ title: options.find((option) => option.value === selectedId)?.description ?? label }}
+      triggerProps={{ title: selected ? selected.label + ' · ' + selected.model : label }}
       onValueChange={(id) => {
         if (models.some((model) => model.id === id)) onSelect(id)
       }}

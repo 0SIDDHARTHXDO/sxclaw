@@ -97,3 +97,11 @@ describe('SecretRedactor', () => {
     expect(redactor.redactText('A normal log message')).toBe('A normal log message')
   })
 })
+
+it('masks callback values and request headers while retaining diagnostic codes', () => {
+  const raw = 'https://example.org/return?ticket=fixture1&code=fixture2#id_token=fixture3\n' +
+    'Cookie: sid=fixture4; other=fixture5\nX-Api-Key: fixture6\nBasic fixture7\nhttps://user:fixture8@host.test/'
+  expect(redactor.redactText(raw)).not.toContain('fixture')
+  expect(redactor.redact({ code: 'E-AUTH', otp: '000000', codeVerifier: 'v', 'Set-Cookie': 'test' }))
+    .toEqual({ code: 'E-AUTH', otp: '[REDACTED]', codeVerifier: '[REDACTED]', 'Set-Cookie': '[REDACTED]' })
+})

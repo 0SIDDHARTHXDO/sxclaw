@@ -7,7 +7,7 @@ import { detectProjects } from '../../../../packages/environment/src/project-det
 import { projectTemplateFiles } from './code-project-templates'
 
 it.each([
-  ['node-ts', 'node'], ['web-fullstack','node'], ['python', 'python'], ['cpp-cmake', 'cpp'],
+  ['node-ts', 'node'], ['web-fullstack','node'], ['web-fair','node'], ['web-records','node'], ['python', 'python'], ['cpp-cmake', 'cpp'],
   ['csharp-framework', 'csharp'], ['java-maven', 'java'], ['android-kotlin', 'android'],
   ['flutter-app', 'flutter'], ['go-mod', 'go'], ['rust-cargo', 'rust'],
   ['php-composer', 'php'], ['ruby-bundler', 'ruby'], ['web-static', 'web']

@@ -45,6 +45,7 @@ interface ShellState {
   rightTab: RightTab
   rightPanelWidth: number
   rightPanelCollapsed: boolean
+  previewRequest: { origin: string; expires: number } | null
   operatorSettingsCollapsed: boolean
   navigatorCollapsed: boolean
   runsStatusFilter: RunsStatusFilter
@@ -107,6 +108,7 @@ export const useShellStore = create<ShellState>((set) => ({
   rightTab: 'home',
   rightPanelWidth: 380,
   rightPanelCollapsed: false,
+  previewRequest: null,
   operatorSettingsCollapsed: false,
   navigatorCollapsed: false,
   runsStatusFilter: 'all',
@@ -152,7 +154,7 @@ export const useShellStore = create<ShellState>((set) => ({
     else set({ hydrated: true })
   },
   setPrimarySection: (primarySection) => {
-    set({ primarySection })
+    set({ primarySection, ...(primarySection !== 'operator' && {previewRequest:null}) })
     persistShellPreferences({ primarySection })
   },
   setRightTab: (rightTab) => {

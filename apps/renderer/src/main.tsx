@@ -30,6 +30,8 @@ import './styles/studio.css'
 import './styles/update-surface.css'
 import './styles/charcoal.css'
 import './styles/operator-live.css'
+import './code/ide-conversation.css'
+import './styles/charcoal-polish.css'
 
 // Before React mounts: the trace window must include module evaluation, which is
 // where the entry chunk's own cost lands. No-op unless OPENASSIST_STARTUP_TRACE=1.

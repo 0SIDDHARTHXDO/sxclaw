@@ -61,3 +61,24 @@ it('drops a stale response after dispatch and keeps a fresh multiline answer', a
   expect(await pending).toMatchObject({items: [{insertText: 'a + b\n}'}]})
   expect(f.complete).toHaveBeenCalledWith(expect.objectContaining({ relatedSymbols: ['Cart'] }))
 })
+
+it('deduplicates concurrent suggestions for the same revision, without caching completed output',async()=>{
+  const f=fixture()
+  let finish!:()=>void
+  f.complete.mockImplementationOnce(async()=>{
+    await new Promise<void>(resolve=>{finish=resolve})
+    return {ok:true,data:{text:'one'}}
+  })
+  const first=f.request()
+  await vi.advanceTimersByTimeAsync(350)
+  const next=f.request()
+  await vi.advanceTimersByTimeAsync(350)
+  expect(f.complete).toHaveBeenCalledTimes(1)
+  finish()
+  expect(await first).toEqual({items:[]})
+  expect(await next).toMatchObject({items:[{insertText:'one'}]})
+  const again=f.request()
+  await vi.advanceTimersByTimeAsync(350)
+  await again
+  expect(f.complete).toHaveBeenCalledTimes(2)
+})

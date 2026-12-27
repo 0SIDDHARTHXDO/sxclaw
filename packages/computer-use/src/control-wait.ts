@@ -147,6 +147,10 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     } else {
       if (obscuredBy) misses = 0
       obscuredBy = undefined
+      // A tab change can reuse the same foreground process and native window.
+      // Do not use text or disappearance evidence from a different conversation.
+      if (active.title !== foreground.title && (reviewedWindow || mode === 'text_changes' || mode === 'until_gone'))
+        return fail('The watched title changed. Recheck the conversation or document before continuing. No input was sent.')
       if (active.title !== foreground.title) recoverable = false
       if (active.elevated || input.acl.applyToWindow(active).tier === 'blocked' || await host.isWorkstationLocked())
         return fail('The watched window is no longer accessible. Check its permissions.')
@@ -159,6 +163,9 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
           const content = await host.readText(undefined, active.hwnd)
           const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
           check()
+          if (input.guidanceWaiting?.()) return fail('Read the new user correction before continuing.')
+          if (await host.isWorkstationLocked()) return fail('The desktop locked during the check. Verify the target again.')
+          check()
           if (!latest || !sameWindow(active, latest) || latest.title !== active.title ||
               latest.elevated || input.acl.applyToWindow(latest).tier === 'blocked' ||
               input.isPaused() || revision !== input.pauseRevision?.() || Date.now() >= instant) {
@@ -166,6 +173,9 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
             await sleep(100, signal)
             continue
           }
+          if ((await host.focusedElement?.())?.isPassword) return fail('The field became secure. Recheck the conversation.')
+          check()
+          if (input.isPaused() || revision !== input.pauseRevision?.() || input.guidanceWaiting?.() || Date.now() >= instant) return fail('The wait was interrupted. Recheck the target.')
           initial ??= content
           const lower = content.toLowerCase()
           const blocked = stops.findIndex(s => lower.includes(s))
@@ -173,8 +183,9 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
             return fail('Error condition ' + (blocked + 1) + ' matched fail_on_text. Inspect the error before continuing. Do not repeat a submission.')
           const match = mode === 'text_changes' ? (content.trim() && content !== initial ? 0 : -1)
             : choices.findIndex(s => lower.includes(s))
-          const key = match < 0 ? '' : JSON.stringify([latest.title, match])
-          const stable = mode === 'until_any' || stops.length > 0 || args.stable_ms !== undefined
+          // Streaming replies must settle on the same text, not just a changed prefix.
+          const key = match < 0 ? '' : mode === 'text_changes' ? content : JSON.stringify([latest.title, match])
+          const stable = mode === 'text_changes' || mode === 'until_any' || stops.length > 0 || args.stable_ms !== undefined
           if (candidate !== key) {
             candidate = key
             since = Date.now()
@@ -187,6 +198,9 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
           report('Watching control')
           const elements = await host.findElements(needle, active.hwnd)
           const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+          check()
+          if (input.guidanceWaiting?.()) return fail('Read the new user correction before continuing.')
+          if (await host.isWorkstationLocked()) return fail('The desktop locked during the check. Verify the target again.')
           check()
           if (!latest || !sameWindow(active, latest) || latest.title !== active.title ||
               latest.elevated || input.acl.applyToWindow(latest).tier === 'blocked' ||

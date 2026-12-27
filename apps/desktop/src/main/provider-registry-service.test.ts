@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import type { SecretReference } from '@openassist/secure-storage'
+import { visibleModels } from './provider-model-settings'
 import { ProviderRegistryService } from './provider-registry-service'
 
 const roots: string[] = []
@@ -31,6 +32,24 @@ function fixture() {
 const input = { kind: 'custom' as const, label: 'Fixture endpoint', baseUrl: 'https://fixture.invalid/v1', apiKey: 'fixture-old-key', defaultModel: 'manual-model' }
 
 describe('ProviderRegistryService', () => {
+  it('isolates concurrent saves and display choices without invalidating model discovery', async () => {
+    const { service, database } = fixture()
+    const create = () => service.create({ ...input, label: 'Custom endpoint 1' })
+    const [a, b] = await Promise.all([create(), create()])
+    expect([a.label, b.label].sort()).toEqual(['Custom endpoint 1', 'Custom endpoint 2'])
+    const snapshot = service.snapshot(a.id, 'models')
+    await service.update({ id: a.id, visibleModels: ['vendor/shared'] })
+    service.saveModels(snapshot, [{ id: 'vendor/shared', name: 'Shared' }])
+    service.normalizeLabels()
+    expect(visibleModels(database, a.id)).toEqual(['vendor/shared'])
+    expect(visibleModels(database, b.id)).toEqual([])
+    expect(database.providers.get(a.id)?.label).toBe(a.label)
+    await service.update({ id: a.id, baseUrl: 'https://fixture.invalid/v2' })
+    expect(visibleModels(database, a.id)).toEqual([])
+    await service.delete(b.id)
+    expect(database.providers.get(a.id)?.label).toBe(a.label)
+  })
+
   it('rotates with immutable references, clears old discovery, and broadcasts committed changes', async () => {
     const f = fixture()
     const old = await f.service.create(input)
@@ -72,6 +91,16 @@ describe('ProviderRegistryService', () => {
     expect(f.database.providers.get(old.id)).toEqual(old)
     expect(f.blobs.get(old.keyRef!)).toBe(input.apiKey)
     expect(f.secrets.delete).not.toHaveBeenCalled()
+  })
+
+  it('reports deferred vault removal for a privacy reset and retries on restart', async () => {
+    const f = fixture()
+    const old = await f.service.create(input)
+    f.secrets.delete.mockRejectedValueOnce(new Error('fixture vault locked'))
+    await expect(f.service.delete(old.id, true)).rejects.toThrow('cleanup is pending')
+    expect(f.database.providers.get(old.id)).toBeUndefined()
+    await new ProviderRegistryService({ database: f.database, secrets: f.secrets }).recover()
+    expect(f.blobs.size).toBe(0)
   })
 
   it('retries post-commit cleanup after restart without misreporting deletion as failed', async () => {

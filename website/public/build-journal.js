@@ -1,6 +1,7 @@
 // Editorial summaries of tagged releases and documented development builds.
 // The live release feed is the only authority for downloads and current release notes.
 const entries = [
+  ["73", "Competition-ready IDE workflow", "SXCLAW 0.1.73 adds a local app builder, focused code edits, same-provider backup routing, project context, recovery checks and a verified Windows x64 installer candidate."],
   ["69", "Keep a reply in view", "If another Chrome window comes forward while you wait for a reply, Computer Use checks the original window and can restore it once. It checks the recipient control again before continuing. This unsigned Windows release includes the previous three previews."],
   ["68", "Return to the right Chrome window", "Computer Use checks the original Chrome window before reading after a focus change. It verifies the target after approval and never replays a click or a send to recover focus."],
   ["67", "Check files in batches", "Review up to 12 CSV, TSV or log files per batch. Computer Use can carry verified totals into the next step and show where a long task stopped."],

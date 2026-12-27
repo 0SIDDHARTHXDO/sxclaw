@@ -541,7 +541,7 @@ export class CodeWorkspaceService {
     })
     try {
       creations.setStage(creationId, 'generating', null, Date.now())
-      await this.#materializeProject(projectDir, input.template, name, 'create')
+      await this.#materializeProject(projectDir, input.template, name, 'create', input.recordBrief)
       creations.setStage(creationId, 'written', null, Date.now())
       await this.#verifyCreatedProject(projectDir, input.template, name)
       creations.setStage(creationId, 'verified', null, Date.now())
@@ -631,13 +631,19 @@ export class CodeWorkspaceService {
     projectDir: string,
     template: Parameters<typeof projectTemplateFiles>[0],
     name: string,
-    mode: 'create' | 'resume'
+    mode: 'create' | 'resume',
+    recordBrief?: string
   ): Promise<void> {
     await mkdir(projectDir, { recursive: true })
     if (template === 'csharp-console' && !existsSync(join(projectDir, 'Program.cs'))) {
       await this.#scaffoldDotnetConsole(projectDir, name)
     }
-    const files = projectTemplateFiles(template, name)
+    // A resumed project keeps its original definition. Never synthesize sample
+    // fields for an interrupted custom project whose first file was lost.
+    if (mode === 'resume' && template === 'web-records' && !existsSync(join(projectDir, 'app.json'))) {
+      throw new CodeServiceError('E-CODE-INVALID-PATH', 'The original app.json is missing. Recreate the project with your section list in an empty folder.')
+    }
+    const files = projectTemplateFiles(template, name, recordBrief)
     if (this.#options.templateWriter !== undefined) {
       await this.#options.templateWriter(projectDir, files, mode)
       return

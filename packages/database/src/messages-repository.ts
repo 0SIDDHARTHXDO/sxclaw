@@ -233,7 +233,7 @@ export class MessagesRepository {
         -- counter is the only ordering that survives same-millisecond writes
         -- (a streamed turn writes user, assistant and tool together) and stays
         -- stable across restarts. COALESCE guards the first row.
-        COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ?), 0) + 1
+        COALESCE((SELECT MAX(seq) FROM messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())), 0) + 1
       )
       RETURNING ${MESSAGE_COLUMNS}
     `)
@@ -246,18 +246,18 @@ export class MessagesRepository {
           status = ?,
           tokens_in = CASE WHEN ? = 1 THEN ? ELSE tokens_in END,
           tokens_out = CASE WHEN ? = 1 THEN ? ELSE tokens_out END
-      WHERE id = ?
+      WHERE id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())
       RETURNING ${MESSAGE_COLUMNS}
     `)
     this.#getStatement = database.prepare<[string], MessageRow>(`
       SELECT ${MESSAGE_COLUMNS}
       FROM messages
-      WHERE id = ?
+      WHERE id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())
     `)
     this.#listStatement = database.prepare<[string], MessageRow>(`
       SELECT ${MESSAGE_COLUMNS}
       FROM messages
-      WHERE session_id = ?
+      WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())
       -- Chronological, with the insert-time counter as the tiebreak.
       --
       -- The tiebreak is the point. A streamed turn writes the user message,
@@ -276,7 +276,7 @@ export class MessagesRepository {
     `)
     this.#deleteFromStatement = database.prepare<[string, string]>(`
       DELETE FROM messages
-      WHERE session_id = ?
+      WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())
         -- Anchored on the target's own insert-time sequence. The previous
         -- "created_at >= ? AND id >= ?" form compared a millisecond against a
         -- random UUID, so which messages it removed depended on UUID luck.
@@ -286,10 +286,10 @@ export class MessagesRepository {
     this.#touchSessionStatement = database.prepare<[number, string]>(`
       UPDATE sessions
       SET updated_at = MAX(updated_at, ?)
-      WHERE id = ?
+      WHERE id = ? AND history_owner=sx_history_owner()
     `)
     this.#activeLeafStatement = database.prepare<[string], { leaf_id: string }>(`
-      SELECT leaf_id FROM session_active_branch WHERE session_id = ?
+      SELECT leaf_id FROM session_active_branch WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=session_active_branch.session_id AND history_owner=sx_history_owner())
     `)
     this.#setActiveLeafStatement = database.prepare<[string, string]>(`
       INSERT INTO session_active_branch (session_id, leaf_id)
@@ -454,7 +454,7 @@ export class MessagesRepository {
       const storedRow = storedLeaf ? this.#getStatement.get(storedLeaf) : undefined
       const leaf = storedRow?.session_id === sessionId ? storedRow : this.#database
         .prepare<[string], MessageRow>(`
-          SELECT ${MESSAGE_COLUMNS} FROM messages WHERE session_id = ?
+          SELECT ${MESSAGE_COLUMNS} FROM messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner())
           ORDER BY created_at DESC, seq DESC LIMIT 1
         `).get(sessionId)
       const stale = (): never => {
@@ -473,7 +473,7 @@ export class MessagesRepository {
         // UNION, not UNION ALL, also terminates on corrupt historical cycles.
         const ancestor = this.#database.prepare<[string, string, string, string], { id: string }>(`
           WITH RECURSIVE path(id, parent_id) AS (
-            SELECT id, parent_id FROM messages WHERE session_id = ? AND id = ?
+            SELECT id, parent_id FROM messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner()) AND id = ?
             UNION
             SELECT m.id, m.parent_id FROM messages m JOIN path p ON m.id = p.parent_id
             WHERE m.session_id = ?
@@ -500,7 +500,7 @@ export class MessagesRepository {
       >(`
         SELECT COUNT(*) AS branch_count,
           COUNT(CASE WHEN (created_at, seq, id) <= (?, ?, ?) THEN 1 END) AS branch_index
-        FROM messages WHERE session_id = ? AND parent_id IS ?
+        FROM messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM sessions WHERE id=messages.session_id AND history_owner=sx_history_owner()) AND parent_id IS ?
       `)
       const items = selected.map((message): BranchMessage => {
         const counts = siblings.get(message.created_at, message.seq, message.id, sessionId, message.parent_id)

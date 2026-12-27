@@ -73,50 +73,50 @@ export class SessionsRepository {
     this.#database = database
     this.#listStatement = database.prepare<[], SessionRow>(`
       SELECT ${SESSION_COLUMNS}
-      FROM sessions
+      FROM sessions WHERE history_owner=sx_history_owner()
       ORDER BY created_at, id
     `)
     this.#listByArchivedStatement = database.prepare<[number], SessionRow>(`
       SELECT ${SESSION_COLUMNS}
       FROM sessions
-      WHERE archived = ?
+      WHERE history_owner=sx_history_owner() AND archived = ?
       ORDER BY created_at, id
     `)
     this.#getStatement = database.prepare<[string], SessionRow>(`
       SELECT ${SESSION_COLUMNS}
       FROM sessions
-      WHERE id = ?
+      WHERE history_owner=sx_history_owner() AND id = ?
     `)
     this.#createStatement = database.prepare<
       [string, string | null, number, number, string | null, string | null, number],
       SessionRow
     >(`
       INSERT INTO sessions (
-        id, title, created_at, updated_at, model_override, workspace_path, archived
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        id, title, created_at, updated_at, model_override, workspace_path, archived, history_owner
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, sx_history_owner())
       RETURNING ${SESSION_COLUMNS}
     `)
     this.#renameStatement = database.prepare<[string | null, string], SessionRow>(`
       UPDATE sessions
       SET title = ?
-      WHERE id = ?
+      WHERE history_owner=sx_history_owner() AND id = ?
       RETURNING ${SESSION_COLUMNS}
     `)
     this.#archiveStatement = database.prepare<[number, string], SessionRow>(`
       UPDATE sessions
       SET archived = ?
-      WHERE id = ?
+      WHERE history_owner=sx_history_owner() AND id = ?
       RETURNING ${SESSION_COLUMNS}
     `)
     this.#updateTimestampStatement = database.prepare<[number, string], SessionRow>(`
       UPDATE sessions
       SET updated_at = ?
-      WHERE id = ?
+      WHERE history_owner=sx_history_owner() AND id = ?
       RETURNING ${SESSION_COLUMNS}
     `)
     this.#deleteStatement = database.prepare<[string], { readonly id: string }>(`
       DELETE FROM sessions
-      WHERE id = ?
+      WHERE history_owner=sx_history_owner() AND id = ?
       RETURNING id
     `)
   }
@@ -153,7 +153,7 @@ export class SessionsRepository {
   listPage(input: SessionsPageInput = {}): HistoryPage<SessionRecord> {
     const options = sessionsPageInputSchema.parse(input)
     const limit = historyPageSize(options.limit)
-    const where: string[] = []
+    const where: string[] = ['history_owner=sx_history_owner()']
     const parameters: (string | number)[] = []
     if (options.archived !== undefined) {
       where.push('archived = ?')

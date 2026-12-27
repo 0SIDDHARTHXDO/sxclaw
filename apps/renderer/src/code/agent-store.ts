@@ -39,6 +39,8 @@ interface AgentState {
   readonly hydrated: boolean
   readonly permissionLevel: CodePermissionLevel
   readonly turnId: string | null
+  readonly startedAt: number | null
+  readonly writingReply: boolean
   readonly sessionId: string | null
   readonly sessions: readonly CodeChatSession[]
   readonly sessionsCursor: HistoryCursor | null
@@ -49,7 +51,7 @@ interface AgentState {
   readonly loadMessages: (more?: boolean) => Promise<void>
   readonly openSession: (sessionId: string) => Promise<void>
   readonly newSession: () => void
-  readonly resetForWorkspace: () => Promise<void>
+  readonly resetForWorkspace: (accountChanged?: boolean) => Promise<void>
   readonly turnState: CodeAgentTurnState | null
   /**
    * The agent's visible step-by-step plan for the running turn (§7.8, FR-CODE
@@ -90,7 +92,7 @@ interface AgentState {
 
   readonly hydrate: () => Promise<void>
   readonly setPermission: (level: CodePermissionLevel) => Promise<void>
-  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions } & Pick<CodeAgentStartInput, 'workflow' | 'teamModelRef' | 'resumeCheckpoint'>) => Promise<void>
+  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions } & Pick<CodeAgentStartInput, 'workflow' | 'fallbackModelId' | 'teamModelRef' | 'resumeCheckpoint'>) => Promise<void>
   readonly stop: () => Promise<void>
   readonly pause: () => Promise<void>
   readonly resume: () => Promise<void>
@@ -130,6 +132,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   hydrated: false,
   permissionLevel: 'propose',
   turnId: null,
+  startedAt: null,
+  writingReply: false,
   sessionId: null,
   sessions: [], sessionsCursor: null, messages: [], messagesCursor: null, historyLoading: false,
   refreshSessions: async (more = false) => {
@@ -175,9 +179,9 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ sessionId: null, messages: [], messagesCursor: null, summary: '', streamingText: '', activities: [], plan: [], turnState: null, error: null, auditEvents: [], auditIntegrity: null, lastPatchIds: [], lastUsage: null })
     rememberSession(null)
   },
-  resetForWorkspace: async () => {
+  resetForWorkspace: async (accountChanged = false) => {
     const path = useCodeStore.getState().workspace?.path ?? null
-    if (path === loadedWorkspace) return
+    if (!accountChanged && path === loadedWorkspace) return
     loadedWorkspace = path
     workspaceGeneration++; historyRequest++; auditRequest++; queuedEvents = []; starting = false
     set({ sessionId: null, turnId: null, turnState: null, messages: [], sessions: [], messagesCursor: null, sessionsCursor: null, summary: '', streamingText: '', activities: [], plan: [], error: null, auditEvents: [], auditIntegrity: null, auditLoading: false, historyLoading: false, lastUsage: null, lastPatchIds: [] })
@@ -214,30 +218,32 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
       switch (event.type) {
         case 'state':
-          set({ turnState: event.state })
+          set({ turnState: event.state, writingReply: false })
           return
         case 'activity':
           set((state) => ({
+            writingReply: false,
             activities: [...state.activities, event.activity].slice(-MAX_ACTIVITIES)
           }))
           return
         case 'proposal':
-          set(state => ({ lastPatchIds: [...state.lastPatchIds, event.patchId] }))
+          set(state => ({ writingReply: false, lastPatchIds: [...state.lastPatchIds, event.patchId] }))
           void usePatchStore.getState().refreshCount()
           void usePatchStore.getState().previewInline(event.patchId, true)
           return
         case 'delta':
-          set((state) => ({ streamingText: state.streamingText + event.text }))
+          set((state) => ({ writingReply: true, streamingText: state.streamingText + event.text }))
           return
         case 'plan':
           // A real structured plan the model posted via its update_plan tool
           // (§7.8). We mirror it verbatim — the model owns the steps and their
           // statuses; we neither add nor advance a box (RULE B).
-          set({ plan: event.items })
+          set({ writingReply: false, plan: event.items })
           return
         case 'done': {
           set({
             turnState: event.outcome === 'completed' ? 'completed' : event.outcome === 'stopped' ? 'stopped' : 'failed',
+            writingReply: false,
             summary: event.summary,
             lastPatchIds: event.patchIds,
             lastUsage: event.usage ?? null,
@@ -271,7 +277,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       set({ permissionLevel: result.data.level })
       const live = result.data.activeTurn
       if (live && !get().turnId && !starting) {
-        set({ turnId: live.turnId, sessionId: live.sessionId, turnState: live.state, streamingText: live.content, plan: live.plan })
+        set({ turnId: live.turnId, startedAt: live.startedAt ?? Date.now(), writingReply: false, sessionId: live.sessionId, turnState: live.state, streamingText: live.content, plan: live.plan })
         rememberSession(live.sessionId)
         await get().loadMessages()
       }
@@ -288,7 +294,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ permissionLevel: result.data.level })
   },
 
-  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, teamModelRef, resumeCheckpoint }) => {
+  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, resumeCheckpoint }) => {
     if (isAgentActive(get().turnState) || starting) return
     const generation = workspaceGeneration
     starting = true; queuedEvents = []
@@ -300,6 +306,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       summary: '',
       lastPatchIds: [],
       lastUsage: null,
+      writingReply: false,
+      startedAt: Date.now(),
       turnState: 'planning'
     })
     try {
@@ -308,6 +316,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         modelRef, message, context: [...context],
         ...(verifyEdits ? { verifyEdits } : {}),
         ...(workflow && workflow !== 'standard' ? { workflow } : {}),
+        ...(fallbackModelId ? { fallbackModelId } : {}),
         ...(workflow === 'team' && teamModelRef ? { teamModelRef } : {}),
         ...(resumeCheckpoint ? { resumeCheckpoint } : {}),
         ...(profile === undefined ? {} : { profile }),

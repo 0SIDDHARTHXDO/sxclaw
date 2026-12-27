@@ -29,13 +29,13 @@ const stringBytes = (value: string): number => {
   return bytes
 }
 
-export function estimateIpcPayloadBytes(value: unknown, maxNodes = MAX_NODES): number {
+export function estimateIpcPayloadBytes(value: unknown, maxNodes = MAX_NODES, maxBytes = Number.MAX_SAFE_INTEGER): number {
   let nodes = 0
   const visit = (input: unknown, depth: number): number => {
     if (++nodes > maxNodes) return Number.MAX_SAFE_INTEGER
     if (input === null || input === undefined) return 4
     switch (typeof input) {
-      case 'string': return 8 + stringBytes(input)
+      case 'string': return input.length > maxBytes ? Number.MAX_SAFE_INTEGER : 8 + stringBytes(input)
       case 'number': return 8
       case 'boolean': return 4
       case 'bigint': return 16
@@ -51,14 +51,17 @@ export function estimateIpcPayloadBytes(value: unknown, maxNodes = MAX_NODES): n
         if (Array.isArray(input)) {
           for (const entry of input) {
             bytes += 4 + visit(entry, depth + 1)
-            if (bytes >= Number.MAX_SAFE_INTEGER) return bytes
+            if (bytes > maxBytes || bytes >= Number.MAX_SAFE_INTEGER) return bytes
           }
           return bytes
         }
         const record = input as Record<string, unknown>
-        for (const [key, entry] of Object.entries(record)) {
+        for (const key in record) {
+          if (!Object.prototype.hasOwnProperty.call(record, key)) continue
+          if (key.length > maxBytes) return Number.MAX_SAFE_INTEGER
+          const entry = record[key]
           bytes += 8 + stringBytes(key) + visit(entry, depth + 1)
-          if (bytes >= Number.MAX_SAFE_INTEGER) return bytes
+          if (bytes > maxBytes || bytes >= Number.MAX_SAFE_INTEGER) return bytes
         }
         return bytes
       }
@@ -72,5 +75,5 @@ export function estimateIpcPayloadBytes(value: unknown, maxNodes = MAX_NODES): n
 /** Throw before expensive schema parsing/allocation when a request is oversized. */
 export function assertIpcPayload(value: unknown, maxBytes = 32 * 1024 * 1024): void {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new IpcPayloadError(maxBytes)
-  if (estimateIpcPayloadBytes(value) > maxBytes) throw new IpcPayloadError(maxBytes)
+  if (estimateIpcPayloadBytes(value, MAX_NODES, maxBytes) > maxBytes) throw new IpcPayloadError(maxBytes)
 }

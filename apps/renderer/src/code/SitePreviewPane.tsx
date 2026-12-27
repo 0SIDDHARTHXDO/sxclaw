@@ -1,3 +1,4 @@
+import { useShellStore } from '../store'
 import { NativeSelect } from '../primitives/Select'
 import { useEffect, useRef, useState } from 'react'
 import { useCodeStore } from './code-store'
@@ -58,6 +59,17 @@ export function SitePreviewPane({ url, revision, reload, close }: { url: string;
     observer.observe(frame.current)
     return () => observer.disconnect()
   }, [revision])
+  const reviewInBrowser = () => {
+    const target = new URL(page)
+    if (target.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(target.hostname) ||
+        !target.port || target.username || target.password || target.origin !== initial.origin) {
+      setError('Use the local development server for desktop review.')
+      return
+    }
+    // Only hand over the origin. Never copy field values, path, query or page instructions.
+    useShellStore.setState({previewRequest:{origin:target.origin,expires:Date.now()+60_000}})
+    useShellStore.getState().setPrimarySection('operator')
+  }
   const checkLayout = () => {
     const target = new URL(page)
     target.search = ''
@@ -83,6 +95,7 @@ export function SitePreviewPane({ url, revision, reload, close }: { url: string;
         setPicking(!picking)
       }}><MousePointer2 size={15}/> {picking ? 'Cancel pick' : 'Pick element'}</button>
       <button type="button" className="sx-pick-action" onClick={checkLayout} title="Draft a layout check in Code chat. Query strings and fragments are omitted."><ScanLine size={15}/> Check layout</button>
+      <button type="button" className="sx-pick-action sx-review-desktop" title="Prepare a Computer Use request for the local server. Review before starting." onClick={reviewInBrowser}>Computer Use <ArrowRight size={14}/></button>
       <button type="button" aria-label="Reload" title="Reload" onClick={reload}><RefreshCw size={15}/></button>
       <button type="button" aria-pressed={expanded} aria-label="Expand preview" title="Expand preview" onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}</button>
       <button type="button" aria-label="Close preview" title="Close preview" onClick={close}><X size={16}/></button>

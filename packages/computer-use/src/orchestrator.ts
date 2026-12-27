@@ -1,7 +1,7 @@
 import { Mission, type MissionProgress } from './mission'
 import { planningHistory } from './planning-history'
 import { ensureReviewFocus, sameWindow, waitForDesktop } from './control-wait'
-import { browserExecutables, chooseVideo, searchYoutube, wantsPlayback, youtubePlaying, youtubeResults, youtubeTask } from './browser-playback'
+import { browserExecutables, chooseVideo, searchYoutube, videoLink, wantsPlayback, youtubePlaying, youtubeResults, youtubeTask } from './browser-playback'
 import { fastDecision, songRequest, strategyHint } from './fast-decisions'
 import { assistedPredicates, assistedSchema, assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
 import type { WorkflowPractice } from './workflow-learning'
@@ -15,7 +15,7 @@ import { requestedPowerChange, changePowerPlan } from './power-plan'
 import { SingleTurnChatRunner, type ModelAdapter } from '@openassist/agent-runtime'
 import type { ChatMessage, ContentPart } from '@openassist/providers'
 import { AppAccessControl } from './acl'
-import { desktopLaunch, reviewDesktopInput } from './desktop-scope'
+import { desktopLaunch, reviewDesktopInput, sameReviewedField } from './desktop-scope'
 import {
   blenderRunScript,
   defaultExecVector,
@@ -1407,6 +1407,7 @@ export class OperatorLoop {
     readonly duplicateReview: string | null
     readonly onDispatch: () => void
     readonly approvedRoutineAction?: boolean
+    readonly reviewedField?: UiElement | null
     readonly plannedFrame: Observation['frame']
     readonly revision: number | undefined
     readonly baselines: Map<string, string>
@@ -1482,6 +1483,9 @@ export class OperatorLoop {
 
     if (parsed.name === 'element_click' || parsed.name === 'fill_field') {
       focusedField = found.get(String(parsed.arguments.element_id ?? '')) ?? null
+    }
+    if (ctx.reviewedField !== undefined && !sameReviewedField(ctx.reviewedField, focusedField)) {
+      return fail(parsed, observation, 'The input field changed during approval. Review the current field before continuing.')
     }
     if (parsed.name === 'fill_field') {
       const text = parsed.arguments.text
@@ -1564,7 +1568,11 @@ export class OperatorLoop {
       if ((!sameWindow(current.focused, observation.focused) || current.focused?.title !== observation.focused?.title) && parsed.name !== 'open_application') {
         return fail(parsed, current, 'The active window changed during approval. Inspect the target again.')
       }
-      return this.#execute({ ...ctx, observation: current, approvedRoutineAction: true })
+      return this.#execute({
+        ...ctx, observation: current, approvedRoutineAction: true,
+        ...(TEXT_INJECTING_ACTIONS.has(parsed.name) || parsed.name === 'element_click' || parsed.name === 'fill_field'
+          ? { reviewedField: focusedField } : {})
+      })
     }
     if (safety.kind === 'need_user' && !(routineApproval && ctx.approvedRoutineAction)) {
       input.audit.append('safety_escalation', input.sessionId, {
@@ -1970,8 +1978,7 @@ export class OperatorLoop {
       // a form edit. Retry the lookup only, never the click or submission.
       for (const ms of videoLookup ? [140, 300, 650, 1100] : [240]) {
         if (!description.trim() || !foreground || !browserExecutables.has(foreground.exe.toLowerCase()) ||
-            (videoLookup ? elements.some(e => !e.offscreen && e.enabled && /Hyperlink$/i.test(e.role) &&
-                (videoLookup.title || /watch\?v=/i.test(e.value))) : elements.length)) break
+            (videoLookup ? elements.some(e => videoLink(e, videoLookup.title)) : elements.length)) break
         await (input.sleep ?? delay)(ms, input.signal)
         input.lease.assert(input.sessionId)
         input.assertCaptureScope?.()

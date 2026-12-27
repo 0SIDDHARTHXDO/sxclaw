@@ -25,7 +25,7 @@ export const ENTRY_GOALS: readonly EntryGoal[] = [
 ]
 
 const TEMPLATE_ORDER: readonly CodeProjectTemplate[] = [
-  'node-ts', 'python', 'web-static', 'web-fullstack', 'csharp-console', 'csharp-framework', 'cpp-cmake',
+  'node-ts', 'python', 'web-static', 'web-fullstack', 'web-fair', 'web-records', 'csharp-console', 'csharp-framework', 'cpp-cmake',
   'java-maven', 'android-kotlin', 'flutter-app', 'go-mod', 'rust-cargo', 'php-composer',
   'ruby-bundler', 'empty'
 ]
@@ -38,7 +38,7 @@ export function templatesForGoal(goal: EntryGoal): readonly CodeProjectTemplate[
     case 'desktop': return ['csharp-console', 'csharp-framework', 'cpp-cmake']
     case 'android': return ['android-kotlin']
     case 'flutter': return ['flutter-app']
-    case 'web': return ['web-static', 'web-fullstack']
+    case 'web': return ['web-static', 'web-fullstack', 'web-fair', 'web-records']
     case 'open':
     case 'continue':
     case 'ai':

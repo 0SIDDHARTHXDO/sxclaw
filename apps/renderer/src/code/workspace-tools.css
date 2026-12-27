@@ -66,6 +66,8 @@
 .code-editor-shell[data-preview-open="true"] .sx-web-preview { border-top:1px solid var(--border); }
 .sx-web-preview header { flex-wrap:wrap; gap:5px; padding:6px 9px; background:var(--surface-raised); }
 .sx-web-preview header strong { margin-right:auto; }
+.sx-web-preview header .sx-review-desktop { background:color-mix(in srgb,var(--accent) 12%, var(--surface-stage)); border-color:color-mix(in srgb,var(--accent) 34%, var(--border)); font-weight:600; }
+.sx-web-preview header .sx-review-desktop:hover { background:color-mix(in srgb,var(--accent) 18%, var(--surface-stage)); }
 .sx-web-preview header output { color:var(--text-secondary); font:11px ui-monospace,monospace; font-variant-numeric:tabular-nums; }
 .sx-web-preview input { color:var(--text-primary); background:var(--surface-stage); border:1px solid var(--border); border-radius:5px; font:inherit; }
 .sx-web-preview .ap-select { max-width:145px; }

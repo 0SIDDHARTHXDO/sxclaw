@@ -47,9 +47,10 @@ it('reads the owning editor, rejects trust revocation and confines document URIs
   const file = join(root, 'main.ts')
   await writeFile(file, 'saved disk')
   let trusted = true
+  let activeRoot = root
   let request: ExtensionDocumentRequest | null = null
   manager = new ExtensionHostManager({
-    entryPath: 'fixture-host.js', workspaceContext: () => ({ id: root, root, name: 'fixture' }),
+    entryPath: 'fixture-host.js', workspaceContext: () => ({ id: activeRoot, root: activeRoot, name: 'fixture' }),
     workspaceTrusted: () => trusted,
     onDocumentRequest: value => { request = value },
     extensions: { hostLaunchPlan: async () => ({
@@ -111,6 +112,11 @@ it('reads the owning editor, rejects trust revocation and confines document URIs
     await vi.waitFor(() => expect(child.sent).toContainEqual(expect.objectContaining({ requestId: 102, error: expect.any(String) })))
     trusted = true
     request = null
+    activeRoot = root + '-another'
+    child.emit('message', { type: 'document-open', requestId: 104, uri })
+    await vi.waitFor(() => expect(child.sent).toContainEqual(expect.objectContaining({ requestId: 104, error: expect.any(String) })))
+    expect(request).toBeNull()
+    activeRoot = root
     child.emit('message', { type: 'document-open', requestId: 103, uri: { ...uri, path: pathToFileURL(tmpdir()).pathname } })
     await vi.waitFor(() => expect(child.sent).toContainEqual(expect.objectContaining({ requestId: 103, error: expect.any(String) })))
     expect(request).toBeNull()

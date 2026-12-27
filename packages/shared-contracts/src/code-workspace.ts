@@ -183,6 +183,8 @@ export const codeProjectTemplateSchema = z.enum([
   'ruby-bundler',
   'web-static',
   'web-fullstack',
+  'web-fair',
+  'web-records',
   'empty'
 ])
 
@@ -193,6 +195,28 @@ export const codeProjectTemplateSchema = z.enum([
  * the native folder picker. On success main writes the template, then opens the
  * new folder as the workspace so the user lands inside a real project.
  */
+export const exampleRecordBrief = 'Students: Name, Class, Roll number\nClubs: Club name, Coordinator'
+
+/** A small, declarative app specification. Labels are data, never SQL or source. */
+export function parseRecordBrief(brief: string) {
+  const rows = brief.trim().split(/\r?\n/).map(row => row.trim()).filter(Boolean)
+  if (brief.length > 1600 || rows.length < 1 || rows.length > 8) throw Error('Enter one to eight sections, one per line.')
+  const names = new Set<string>()
+  return rows.map(row => {
+    const [label, rest, extra] = row.split(':')
+    const title = label!.trim()
+    const fields = (rest ?? '').split(',').map(s => s.trim())
+    const key = title.toLowerCase()
+    if (extra !== undefined || fields.length > 10 ||
+        ![title, ...fields].every(s => /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _()-]{0,39}$/u.test(s))) {
+      throw Error('Use Section: Field, Field. Enter up to 10 fields and 40 characters per label.')
+    }
+    if (names.has(key) || new Set(fields.map(s => s.toLowerCase())).size !== fields.length) throw Error('Use distinct section names and distinct fields within a section.')
+    names.add(key)
+    return {title, fields}
+  })
+}
+
 export const codeFsCreateProjectInputSchema = z.object({
   name: z.string().min(1).max(214)
     .refine(
@@ -200,6 +224,7 @@ export const codeFsCreateProjectInputSchema = z.object({
       'The project name contains characters that are not allowed.'
     ),
   template: codeProjectTemplateSchema,
+  recordBrief: z.string().max(1600).optional(),
   /** Absolute parent directory; when omitted main shows the native picker. */
   parentDir: z.string().min(1).max(4_096).optional(),
   /** Scaffold only, then open the project in a NEW native window (Session H). */

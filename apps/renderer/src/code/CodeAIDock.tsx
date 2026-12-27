@@ -1,4 +1,5 @@
-import { CopyTextButton } from '../components/CopyTextButton'
+import { renderMarkdown } from '../components/MessageMarkdown'
+import { MessageHeading, RunClock, useTranscript } from './IdeConversation'
 import { parseChoices } from '../chat-choices'
 import { ActivityAtmosphere } from '../motion/ActivityAtmosphere'
 import { NativeSelect, Select } from '../primitives/Select'
@@ -12,10 +13,10 @@ import { NativeSelect, Select } from '../primitives/Select'
  * model receives. A persistent session list lives on the left of the dock.
  */
 
-import { AlertTriangle, Check, ChevronDown, FileText, LoaderCircle, Mic, Plus, SendHorizontal, StopCircle, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { AlertTriangle, Check, History, FileText, LoaderCircle, Mic, Plus, SendHorizontal, StopCircle, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { BrandMark } from '../components/BrandMark'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { sumSessionUsage, type CodeChatContextBlock, type CodeChatModel, type CodingProfile } from '@openassist/shared-contracts'
+import { sumSessionUsage, type CodeChatContextBlock, type CodingProfile } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
@@ -41,31 +42,8 @@ type LocalizedText = Record<keyof typeof en, string>
 const FILE_REF_PATTERN = /(^|[\s"'`(])([\w./-]+\.(?:ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|c|h|cpp|hpp|cs|html|css|scss|json|md|yml|yaml|toml|ini|xml|sql|sh|bat|ps1))(?::(\d+))?(?=$|[\s"'`),.])/g
 
 
-/** Splits a message into code-fence blocks and text, with clickable file refs. */
-function renderMessage(
-  content: string,
-  text: LocalizedText,
-  onOpenFile: (path: string) => void
-): React.JSX.Element[] {
-  void text
-  const parts: React.JSX.Element[] = []
-  const segments = content.split(/```/)
-  for (let index = 0; index < segments.length; index += 1) {
-    const segment = segments[index] ?? ''
-    if (index % 2 === 1) {
-      const newline = segment.indexOf('\n')
-      const language = newline === -1 ? segment : segment.slice(0, newline)
-      const code = newline === -1 ? '' : segment.slice(newline + 1)
-      parts.push(
-        <pre key={`code-${index}`} className="code-ai-code">
-          <span className="code-ai-code-lang">{language === '' ? 'text' : language}</span>
-          <CopyTextButton value={code} />
-          {code.trimEnd()}
-        </pre>
-      )
-      continue
-    }
-    // Text segment: wrap file references in clickable buttons.
+/** Only plain prose and inline code can contain workspace links. */
+function linkFiles(segment: string, onOpenFile: (path: string) => void) {
     const nodes: React.ReactNode[] = []
     let lastIndex = 0
     let key = 0
@@ -87,9 +65,7 @@ function renderMessage(
       lastIndex = matchIndex + filePath.length + (match[3] !== undefined ? match[3].length + 1 : 0)
     }
     nodes.push(segment.slice(lastIndex))
-    parts.push(<span key={`text-${index}`} className="code-ai-text">{nodes}</span>)
-  }
-  return parts
+    return nodes
 }
 
 export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element {
@@ -155,9 +131,8 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
 
   const [composer, setComposer] = useState('')
   const [sessionsOpen, setSessionsOpen] = useState(false)
-  const followRef = useRef(true)
+  const thread = useTranscript(sessionId, turnId !== null, mode === 'chat')
   const [filePickerOpen, setFilePickerOpen] = useState(false)
-  const transcriptRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
 
   // Voice in/out for the dock, sharing the same honest Web Speech controller the
@@ -188,13 +163,6 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
   }, [])
 
   // Follow the stream tail.
-  useEffect(() => {
-    // The activity strip sits outside the transcript and shrinks it when rows
-    // arrive; re-pin to the bottom so the reply is not clipped above it.
-    const element = transcriptRef.current
-    if (element !== null && followRef.current) element.scrollTop = element.scrollHeight
-  }, [messages, streamingText, activities])
-
   const attachSelection = useCallback((): void => {
     // The chip is real or absent — never the whole file under a false label.
     const selection = useCodeStore.getState().editorSelection
@@ -238,15 +206,16 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
   const activeModel = modelRef === null ? undefined : models.find((model) => model.ref === modelRef)
   // The registry is shared with Settings, so a custom Base URL/local provider
   // and every discovered model appear here under their real provider label.
-  const modelGroups = useMemo(() => {
-    const groups: Array<{ providerId: string; label: string; models: CodeChatModel[] }> = []
-    for (const model of models) {
-      const last = groups.at(-1)
-      if (last !== undefined && last.providerId === model.providerId) last.models.push(model)
-      else groups.push({ providerId: model.providerId, label: model.providerLabel, models: [model] })
-    }
-    return groups
-  }, [models])
+  const modelOptions = useMemo(() => models.map(model => ({
+    value: model.ref,
+    label: model.modelName ?? model.modelId,
+    description: model.modelName && model.modelName !== model.modelId ? model.modelId : undefined,
+    title: model.providerLabel + ' · ' + model.modelId,
+    selectedLabel: `${model.providerLabel} · ${model.modelName ?? model.modelId}`,
+    group: model.providerLabel, groupId: model.providerId, searchText: model.ref,
+    badge: model.locality === 'local' ? 'Local' : undefined,
+    showOnlyOnSearch: model.visibleByDefault === false
+  })), [models])
   const streaming = turnId !== null
   const surfaceActive = streaming || isAgentActive(agentTurnState)
 
@@ -290,23 +259,22 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
   }, [composer, streaming, sending, send])
 
 
-  const onOpenFile = useCallback((path: string): void => {
-    void openFile(path)
-  }, [openFile])
+  const fileReferences = useCallback((part: string) => linkFiles(part, path => { void openFile(path) }), [openFile])
 
   const modelControls = (
     <div className="code-ai-model-row">
-        <Select className="code-ai-model" label={text.codeAISwitchModel} value={modelRef ?? ''} disabled={models.length === 0} searchable placeholder={text.codeAINoModels}
-          options={modelGroups.flatMap(group => group.models.map(model => ({ value: model.ref, label: model.modelName ?? model.modelId,
-            description: `${model.providerLabel} · ${model.modelId}`, selectedLabel: `${model.providerLabel} · ${model.modelName ?? model.modelId}`, group: group.label, groupId: group.providerId, searchText: model.ref, badge: model.locality === 'local' ? 'Local' : undefined })))}
+        <Select className="code-ai-model" label={text.codeAISwitchModel} value={modelRef ?? ''} disabled={models.length === 0} searchable placeholder={models.length ? text.modelPickHint : text.codeAINoModels}
+          triggerProps={{ title: activeModel ? activeModel.providerLabel + ' · ' + activeModel.modelId : text.codeAISwitchModel }}
+          options={modelOptions}
           onValueChange={selectModel} />
-        <NativeSelect aria-label="Mode" value={profile} disabled={surfaceActive} onChange={event => setProfile(event.target.value as CodingProfile)}>
-          {(['chat', 'plan', 'code'] as const).map(value => <option key={value} value={value}>{PROFILE_LABELS[value]}</option>)}
-        </NativeSelect>
+        <Select label="Mode" value={profile} disabled={surfaceActive} onValueChange={value => setProfile(value as CodingProfile)}
+          options={(['chat', 'plan', 'code'] as const).map(value => ({
+            value, label: PROFILE_LABELS[value], selectedLabel: PROFILE_LABELS[value].split(' — ')[0]
+          }))}/>
 
       </div>
   )
-  const effortControl = <ReasoningControl value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
+  const effortControl = <ReasoningControl compact value={reasoning} capabilities={activeModel?.reasoningCapabilities} onChange={setReasoning} disabled={surfaceActive} />
   const contextControl = (
     <details className="ide-chat-options"><summary>Attach context</summary>
 
@@ -379,14 +347,12 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
   return (
     <div className="code-ai-dock" data-agent-active={surfaceActive} aria-label={text.codeAIDock}>
       <ActivityAtmosphere active={surfaceActive} family="code" />
-      <div className="code-ai-header">
+      {mode === 'chat' && <div className="code-ai-header">
         <div className="code-ai-title">
           <BrandMark />
-          <span>{text.codeAI}</span>
+          <span>{sessions.find(session => session.id === sessionId)?.title || 'Project chat'}</span>
         </div>
         <div className="code-ai-header-actions">
-          {mode === 'chat' && (
-            <>
               <button
                 className="code-icon-button"
                 onClick={() => setSessionsOpen((current) => !current)}
@@ -394,20 +360,18 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
                 aria-label={text.codeAISessions}
                 aria-expanded={sessionsOpen}
               >
-                <ChevronDown size={14} />
+                <History size={16} />
               </button>
               <button
                 className="code-icon-button"
-                onClick={() => void newSession()}
+                onClick={() => { setSessionsOpen(false); void newSession() }}
                 title={text.codeAINewSession}
                 aria-label={text.codeAINewSession}
               >
-                <Plus size={14} />
+                <Plus size={16} />
               </button>
-            </>
-          )}
         </div>
-      </div>
+      </div>}
 
       {mode === 'chat' && sessionsOpen && (
         <div className="code-ai-sessions">
@@ -415,7 +379,7 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
           {sessions.length === 0 && <p className="code-ai-menu-empty">{text.codeAINoSessions}</p>}
           {sessions.map((session) => (
             <div key={session.id} className="code-ai-session-row" data-active={session.id === sessionId}>
-              <button className="code-ai-session-name" disabled={streaming || sending} onClick={() => void openSession(session.id)} title={session.title}>
+              <button className="code-ai-session-name" disabled={streaming || sending} onClick={() => { setSessionsOpen(false); void openSession(session.id) }} title={session.title}>
                 {session.title}
               </button>
               <button
@@ -452,27 +416,26 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
           text={text}
         />
       )}
-      <div className="code-ai-transcript" ref={transcriptRef} aria-live="polite" onScroll={event => { const node = event.currentTarget; followRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48 }}>
-        {messagesCursor !== null && <button disabled={messagesLoading} onClick={() => {
-          const node = transcriptRef.current
-          const height = node?.scrollHeight ?? 0
-          const top = node?.scrollTop ?? 0
-          followRef.current = false
-          void loadMoreMessages().then(() => requestAnimationFrame(() => { if (node !== null && node === transcriptRef.current) node.scrollTop = top + node.scrollHeight - height }))
-        }}>{messagesLoading ? 'Loading…' : 'Load older messages'}</button>}
+      <div className="ide-thread-frame">
+      <div className="code-ai-transcript" ref={thread.ref} role="region" aria-label="Conversation" tabIndex={0} onScroll={thread.onScroll}>
+      <div className="ide-thread-content">
+        {messagesCursor !== null && <button disabled={messagesLoading} onClick={() => void thread.prepend(loadMoreMessages)}>{messagesLoading ? 'Loading…' : 'Load older messages'}</button>}
         {messages.length === 0 && !streaming && activities.length === 0 && (
           <div className="code-ai-empty">
-            <p>{text.codeAIEmpty}</p>
+            <BrandMark />
+            <strong>Ask about this project</strong>
+            <p>Attach a file or select code in the editor to give your question more context.</p>
           </div>
         )}
         {messages.map((message, index) => {
           const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
           return (
           <div key={message.id} className="code-ai-message" data-role={message.role} data-interrupted={message.interrupted}>
-            <span className="code-ai-author">{message.role === 'user' ? text.you : text.codeAI}</span>
-            <CopyTextButton value={message.content} />
+            <MessageHeading user={message.role === 'user' ? text.you : undefined} at={message.createdAt} duration={message.usage?.latencyMs} copy={message.content}/>
             <div className="code-ai-body">
-              {renderMessage(choices?.prose ?? message.content, text, onOpenFile)}
+              {message.role === 'user'
+                ? <span className="code-ai-text">{fileReferences(message.content)}</span>
+                : renderMarkdown(choices?.prose ?? message.content, text, fileReferences)}
             </div>
             {choices && index === messages.length - 1 && !streaming && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
               {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerRef.current?.focus() }}>{choice}</button>)}
@@ -484,19 +447,13 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         )})}
         {streaming && (
           <div className="code-ai-message" data-role="assistant" data-streaming="true">
-            <span className="code-ai-author">{text.codeAI}</span>
+            <MessageHeading />
             <div className="code-ai-body">
-              {renderMessage(streamingText, text, onOpenFile)}
+              {renderMarkdown(streamingText, text, fileReferences)}
               <span className="code-ai-cursor" aria-hidden="true">▍</span>
             </div>
-            <span className="code-ai-stream-status" role="status" aria-live="polite">
-              <LoaderCircle size={10} className="code-spin" />
-              {streamingText.length === 0 ? text.codeAIWaitingFirstToken : text.codeAIStreamingStatus}
-            </span>
           </div>
         )}
-      </div>
-
       {activities.length > 0 && (
         <div className="code-ai-activity" aria-label={text.codeAgentActivity} aria-live="polite">
           {activities.map((activity, index) => {
@@ -513,7 +470,9 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         </div>
       )}
 
-      {!streaming && sessionUsage.turns > 0 && <CodeSessionUsageBar usage={sessionUsage} text={text} />}
+      {!streaming && sessionUsage.turns > 0 && <details className="ide-chat-usage"><summary>Session usage</summary>
+        <CodeSessionUsageBar usage={sessionUsage} text={text} />
+      </details>}
 
       {!streaming && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
 
@@ -528,6 +487,15 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         />
       )}
 
+      </div>
+      </div>
+      {thread.jump}
+      </div>
+      {streaming && <div className="code-ai-stream-status ide-live-state">
+        <span className="ide-live-light" aria-hidden="true"/>
+        <div role="status"><strong>{streamingText.length ? text.codeAIStreamingStatus : text.codeAIWaitingFirstToken}</strong></div>
+        {messages.at(-1)?.role === 'user' && <RunClock startedAt={messages.at(-1)!.createdAt}/>}
+      </div>}
       {voice.error !== null && (
         <p className="code-ai-voice-status" role="status">{voice.error}</p>
       )}
@@ -563,11 +531,9 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
         </div>
       )}
 
-      {composer.trim() && <button className="code-mini-toggle" disabled={streaming || sending} onClick={() => void prepareSend(composer.trim())}>Review context</button>}
-      {contextControl}
-      <div className="ide-composer-toolbar">
-        {modelControls}
-        {effortControl}
+      <div className="ide-chat-attachments">
+        {contextControl}
+        {composer.trim() && <button className="code-mini-toggle" disabled={streaming || sending} onClick={() => void prepareSend(composer.trim())}>Review context</button>}
       </div>
       <div className="code-ai-composer">
         <textarea
@@ -576,11 +542,11 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
           value={composer}
           placeholder={text.codeAIPlaceholder}
           aria-label={text.codeAIPlaceholder}
-          rows={3}
+          rows={2}
           disabled={modelRef === null}
           onChange={(event) => setComposer(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault()
               submit()
             }
@@ -642,7 +608,11 @@ export function CodeAIDock({ text }: { text: LocalizedText }): React.JSX.Element
           </button>
         )}
       </div>
-      {modelRef === null && (
+      <div className="ide-composer-toolbar">
+        {modelControls}
+        {effortControl}
+      </div>
+      {models.length === 0 && (
         <p className="code-ai-no-model-hint">
           {text.needsProvider}{' '}
           <button type="button" className="code-ai-setup-link" onClick={openModelSetup}>{text.modelSetup}</button>

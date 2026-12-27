@@ -41,6 +41,21 @@ function dataOf(result: UserProfileResult): UserProfile {
 }
 
 describe('ProfileService', () => {
+  it('binds renderer edits to the account that opened the profile, including offline mode', () => {
+    const { db } = makeDb()
+    let account: string | null = 'first'
+    const service = new ProfileService(db, () => account)
+    expect(service.updateFromWindow({ displayName: 'Missing owner' }).ok).toBe(false)
+    expect(service.updateFromWindow({ expectedUserId: 'first', displayName: 'First' }).ok).toBe(true)
+    account = 'second'
+    expect(service.updateFromWindow({ expectedUserId: 'first', displayName: 'Stale' }).ok).toBe(false)
+    expect(service.updateFromWindow({ expectedUserId: null, displayName: 'Local' }).ok).toBe(false)
+    account = null
+    expect(service.updateFromWindow({ expectedUserId: null, displayName: 'Offline' }).ok).toBe(true)
+    account = 'first'
+    expect(dataOf(service.get()).displayName).toBe('First')
+  })
+
   it('offers setup only for an explicit new registration with no local profile', () => {
     const { db, store } = makeDb()
     const svc = new ProfileService(db, () => 'account-1')

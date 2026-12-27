@@ -12,9 +12,10 @@ afterEach(() => { for (const db of databases.splice(0)) db.close() })
 function fixture() {
   const db = new BetterSqlite3(':memory:')
   databases.push(db)
+  db.function('sx_history_owner', () => 'local')
   db.pragma('foreign_keys = ON')
   db.exec(`
-    CREATE TABLE sessions(id TEXT PRIMARY KEY,title TEXT,created_at INTEGER,updated_at INTEGER,
+    CREATE TABLE sessions(id TEXT PRIMARY KEY,history_owner TEXT NOT NULL DEFAULT 'local',title TEXT,created_at INTEGER,updated_at INTEGER,
       model_override TEXT,workspace_path TEXT,archived INTEGER DEFAULT 0);
     CREATE TABLE messages(id TEXT PRIMARY KEY,session_id TEXT REFERENCES sessions(id) ON DELETE CASCADE,
       role TEXT,content TEXT,status TEXT,tool_calls_json TEXT,tool_result_json TEXT,tokens_in INTEGER,tokens_out INTEGER,
@@ -22,7 +23,7 @@ function fixture() {
     CREATE TABLE session_active_branch(session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,leaf_id TEXT);
     CREATE TABLE chat_attachments(id TEXT PRIMARY KEY,message_id TEXT REFERENCES messages(id) ON DELETE CASCADE,path TEXT);
     CREATE TABLE code_workspaces(id TEXT PRIMARY KEY,root_path TEXT);
-    CREATE TABLE code_chat_sessions(id TEXT PRIMARY KEY,title TEXT,model_ref TEXT,workspace_path TEXT,kind TEXT NOT NULL DEFAULT 'chat',
+    CREATE TABLE code_chat_sessions(id TEXT PRIMARY KEY,history_owner TEXT NOT NULL DEFAULT 'local',title TEXT,model_ref TEXT,workspace_path TEXT,kind TEXT NOT NULL DEFAULT 'chat',
       created_at INTEGER,updated_at INTEGER);
     CREATE TABLE code_chat_messages(id TEXT PRIMARY KEY,session_id TEXT REFERENCES code_chat_sessions(id) ON DELETE CASCADE,
       role TEXT,content TEXT,interrupted INTEGER,model_ref TEXT,created_at INTEGER,input_tokens INTEGER,

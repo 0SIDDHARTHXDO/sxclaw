@@ -150,6 +150,11 @@ function extract(path: string, text: string, stamp: string): Entry {
   for (const m of text.matchAll(/(?:\b(?:db|prisma)\.(\w+)\.(?:findMany|findUnique|findFirst|update|delete|create|upsert|count)\b|\b(?:__tablename__\s*=|ToTable\s*\(|Table\s*\()\s*['"]([a-zA-Z_]\w*)['"])/g)) {
     signals.add('table ' + (m[1] ?? m[2]!).toLowerCase())
   }
+  // ASP.NET minimal APIs, Node dispatch and Flask path parameters. Never
+  // retain query strings, interpolated values or absolute request URLs.
+  for (const m of text.matchAll(/\b(?:Map(?:Get|Post|Put|Delete|Patch)|Http(?:Get|Post|Put|Delete|Patch)|route|fetch|request|api|get|post)\s*\(\s*['"](\/[\w/:\-{}<>]{2,100})(?=['"?])|\b(?:req\.url|url\.pathname|pathname)\s*===?\s*['"](\/[\w/\-]{2,100})['"]/gi)) {
+    signals.add('route ' + (m[1] ?? m[2]!).replace(/\/(?::\w+|\{\w+(?::\w+)?\}|<(?:\w+:)?\w+>)/g, '/{}'))
+  }
   const route = path.match(/(?:^|\/)(?:app\/(api\/[\w/[\]-]+)\/route|pages\/(api\/[\w/[\]-]+))\.[cm]?[jt]sx?$/)
   if (route) signals.add('route /' + (route[1] ?? route[2]!).replace(/\/index$/, '').replace(/\/\[\w+\]/g, '/{}'))
   for (const m of text.matchAll(/(?:\b(?:get|post|put|patch|delete|route|fetch|request)|Mapping)\s*\(\s*\x60(\/[\w/\-{}$]{2,100})\x60/gi)) {
@@ -212,6 +217,30 @@ async function graph(files: Map<string, Entry>, signal: AbortSignal): Promise<Gr
   for (const list of consumers.values()) list.sort((a, b) => Number(b.via === 'import') - Number(a.via === 'import'))
   lookup.finish()
   return { files, dependencies, consumers, lookup }
+}
+
+// Follow only observed links. Bound the walk even for hub modules, and
+// present the actual intermediate paths so a user can audit the inference.
+function storageTrace(file: string, graph: Graph) {
+  const paths: Link[][] = []
+  const queue: Link[][] = [[]]
+  const seen = new Set([file])
+  for (let i = 0; i < queue.length && i < 48; i++) {
+    const chain = queue[i]!
+    const current = chain.at(-1)?.path ?? file
+    for (const edge of (graph.dependencies.get(current) ?? []).slice(0, 24)) {
+      const route = edge.via.startsWith('route ')
+      const table = edge.via.startsWith('table ')
+      if (seen.has(edge.path) || (!route && !table && edge.via !== 'import')) continue
+      if (route && chain.some(step => step.via.startsWith('route '))) continue
+      seen.add(edge.path)
+      const next = [...chain, edge]
+      if (table) {
+        if (chain.length && paths.length < 2) paths.push(next)
+      } else if (next.length < 4 && queue.length < 48) queue.push(next)
+    }
+  }
+  return paths
 }
 
 /** Per workspace, in-memory only. Publish a complete new snapshot atomically after a scan. */
@@ -331,7 +360,7 @@ export class ProjectLens {
       }
       return { path: file, symbols: entry.names.slice(0, 14), signals: entry.signals.slice(0, 6),
         related: dependencies.get(file)?.slice(0, 6), impact: direct.slice(0, 8), downstream,
-        tests: impactedTests(file, consumers) }
+        traces: storageTrace(file, this.#graph), tests: impactedTests(file, consumers) }
     })
     return { files: files.size, modules, matches }
   }

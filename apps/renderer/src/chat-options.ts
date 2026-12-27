@@ -21,6 +21,8 @@ export interface ModelChoice {
   readonly verification?: Provider['verification']
   readonly modelName?: string
   readonly reasoningCapabilities?: ModelReasoningCapabilities
+  /** Hidden from the initial menu, but included when the user searches. */
+  readonly visibleByDefault?: boolean
 }
 
 /** Identity includes the entire model id (which may itself contain slashes). */
@@ -28,10 +30,13 @@ export function configuredModels(providers: readonly Provider[]): ModelChoice[] 
   return providers.filter(provider => provider.enabled && provider.configured).flatMap(provider => {
     const ids = new Set([provider.defaultModel, ...provider.models.map(model => model.id)]
       .filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+    const selected = new Set([provider.defaultModel, ...(provider.visibleModels ?? [])])
+    const catalog = new Map(provider.models.map(item => [item.id, item]))
     return [...ids].map(model => {
-      const metadata = provider.models.find(item => item.id === model)
+      const metadata = catalog.get(model)
       const capabilities = metadata?.reasoningCapabilities ?? provider.reasoningCapabilities
       return { id: `${provider.id}/${model}`, providerId: provider.id, verification: provider.verification, label: provider.label, model, modelName: metadata?.name ?? model,
+        visibleByDefault: selected.has(model),
         ...(capabilities === undefined ? {} : { reasoningCapabilities: capabilities }) }
     })
   })

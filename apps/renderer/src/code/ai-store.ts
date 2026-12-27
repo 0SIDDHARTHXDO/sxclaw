@@ -57,7 +57,7 @@ interface AIDockState {
   readonly toggleContextOption: (key: keyof AIDockState['contextOptions']) => void
   readonly seedComposer: (text: string) => void
   readonly clearComposerSeed: () => void
-  readonly resetForWorkspace: () => Promise<void>
+  readonly resetForWorkspace: (accountChanged?: boolean) => Promise<void>
   readonly stop: () => Promise<void>
   readonly dismissError: () => void
 }
@@ -228,7 +228,7 @@ export const useAIDockStore = create<AIDockState>((set, get) => {
       if (request !== modelRequest) return
       if (!result.ok) { set({ error: opError('models', result.error) }); return }
       const configured = useCodeSettings.getState().settings.ai.defaultModelRef
-      const candidates = [get().modelRef, configured, result.data.defaultRef, result.data.models[0]?.ref]
+      const candidates = [get().modelRef, configured, result.data.defaultRef, result.data.models.find(model => model.visibleByDefault !== false)?.ref]
       const modelRef = candidates.find(ref => ref != null && result.data.models.some(model => model.ref === ref)) ?? null
       set({ models: result.data.models, modelRef, reasoning: validReasoning(get().reasoning, result.data.models.find(model => model.ref === modelRef)?.reasoningCapabilities) })
       persist()
@@ -337,9 +337,9 @@ export const useAIDockStore = create<AIDockState>((set, get) => {
     cancelSend: () => { contextRequest++; set({ review: null }) },
     toggleContextOption: key => { contextRequest++; set(state => ({ contextOptions: { ...state.contextOptions, [key]: !state.contextOptions[key] }, review: null })) },
     seedComposer: composerSeed => set({ composerSeed }), clearComposerSeed: () => set({ composerSeed: null }),
-    resetForWorkspace: async () => {
+    resetForWorkspace: async (accountChanged = false) => {
       const path = useCodeStore.getState().workspace?.path ?? null
-      if (loadedWorkspace === path) return
+      if (!accountChanged && loadedWorkspace === path) return
       loadedWorkspace = path
       workspaceGeneration++; sessionRequest++; messageRequest++; contextRequest++; messagesTailLoaded = false; sessionsTailLoaded = false; queuedEvents = []
       set({ sessionId: null, messages: [], messagesCursor: null, messagesLoading: false, sessions: [], sessionsCursor: null, sessionsQuery: '', streamingText: '', activities: [], turnId: null, sending: false, context: [], review: null, lastUsage: null, error: null })

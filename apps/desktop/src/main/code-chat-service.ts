@@ -19,7 +19,7 @@ import type { CodeChatSessionRow, OpenAssistDatabase, ProviderRecord } from '@op
 import { buildTurnUsage, codeChatMessageSchema, codeMessagesPageInputSchema, codeSessionsPageInputSchema, HISTORY_MAX_PAGE_SIZE } from '@openassist/shared-contracts'
 import { runSingleTurnChat, type ChatRunResult, type SingleTurnChatInput, type ChatRunCallbacks } from '@openassist/agent-runtime'
 import { sanitizeAttachmentText } from './chat-attachment-context'
-import { cachedProviderModels, providerModelSettings } from './provider-model-settings'
+import { cachedProviderModels, providerModelSettings, providerReasoningCapabilities, visibleModels } from './provider-model-settings'
 import type {
   CodeChatContextBlock,
   CodeChatEvent,
@@ -101,6 +101,9 @@ export class CodeChatService {
     const models: CodeChatModels['models'] = []
     for (const provider of providers) {
       const modelsCache = cachedProviderModels(provider)
+      const catalog = new Map(modelsCache.map(model => [model.id, model]))
+      const providerReasoning = providerReasoningCapabilities(this.#options.database, provider.id)
+      const selected = new Set(visibleModels(this.#options.database, provider.id))
       const locality: 'local' | 'remote' =
         provider.baseUrl !== null && /localhost|127\.0\.0\.1|\[::1\]/.test(provider.baseUrl)
           ? 'local'
@@ -110,19 +113,20 @@ export class CodeChatService {
       const byId = new Map<string, CodeChatModels['models'][number]>()
       const add = (id: string, capabilities: readonly string[], contextWindow: number | null): void => {
         if (id.length === 0 || byId.has(id)) return
-        const settings = providerModelSettings(this.#options.database, provider, id)
+        const reasoningCapabilities = catalog.get(id)?.reasoningCapabilities ?? providerReasoning
         byId.set(id, {
           ref: `${provider.id}/${id}`,
           providerId: provider.id,
           providerLabel: provider.label,
           modelId: id,
-          modelName: modelsCache.find(model => model.id === id)?.name ?? id,
+          modelName: catalog.get(id)?.name ?? id,
+          visibleByDefault: provider.defaultModel === id || selected.has(id),
           providerKind: provider.kind,
           locality,
           verified: provider.verification?.modelId === id,
           capabilities: [...capabilities].slice(0, 20),
-          contextWindow: settings.contextWindow ?? contextWindow,
-          ...(settings.reasoningCapabilities === undefined ? {} : { reasoningCapabilities: settings.reasoningCapabilities })
+          contextWindow,
+          ...(reasoningCapabilities === undefined ? {} : { reasoningCapabilities })
         })
       }
       for (const model of modelsCache) {

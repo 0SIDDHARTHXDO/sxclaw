@@ -15,7 +15,7 @@ export function gatewayUrl(raw: string, protocol: GatewayProtocol): string {
   if (!url || gatewayProtocol(url) === protocol) return url
   try {
     const parsed = new URL(url)
-    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.search || parsed.hash) return url
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) return url
     const root = parsed.pathname.replace(suffix, '').replace(/\/+$/u, '')
     if (protocol === 'chat/completions' && !gatewayProtocol(url)) return url
     return parsed.origin + (root || '/v1') + '/' + protocol

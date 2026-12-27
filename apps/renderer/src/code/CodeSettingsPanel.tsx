@@ -291,12 +291,12 @@ export function CodeSettingsPanel({ text }: { text: LocalizedText }): React.JSX.
           <span className="code-settings-label">{text.codeSettingsDefaultModel}</span>
           <NativeSelect
             className="code-settings-input"
-            value={ai.defaultModelRef ?? ''}
+            searchable value={ai.defaultModelRef ?? ''}
             onChange={(event) => setAi({ defaultModelRef: event.target.value === '' ? null : event.target.value })}
           >
             <option value="">{text.codeSettingsUseDockModel}</option>
             {models.map((model) => (
-              <option key={model.ref} value={model.ref}>{model.providerLabel} — {model.modelId}</option>
+              <option key={model.ref} value={model.ref} data-search-only={model.visibleByDefault === false}>{model.providerLabel} — {model.modelId}</option>
             ))}
           </NativeSelect>
         </label>

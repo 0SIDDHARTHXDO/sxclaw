@@ -1,3 +1,6 @@
+import { useAIDockStore } from '../code/ai-store'
+import { useAgentStore } from '../code/agent-store'
+import { useRef } from 'react'
 import { PrivacyNotice } from './PrivacyNotice'
 import { BrandMark } from './BrandMark'
 import { allowsSignupEmail, type AuthCredentials, type AuthNotice } from '@openassist/shared-contracts'
@@ -44,6 +47,16 @@ type LocalizedText = Record<keyof typeof en, string>
  */
 export function AuthGate({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { status, ready, offlineOnly } = useAuth()
+  const account = status?.state === 'signed-in' ? status.user.id : null
+  const previousAccount = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!ready) return
+    const previous = previousAccount.current
+    previousAccount.current = account
+    if (previous === undefined || previous === account) return
+    void useAIDockStore.getState().resetForWorkspace(true)
+    void useAgentStore.getState().resetForWorkspace(true)
+  }, [account, ready])
   const [bypassOffline, setBypassOffline] = useState(false)
   const language = useShellStore((state) => state.language)
   const hydrated = useShellStore((state) => state.hydrated)

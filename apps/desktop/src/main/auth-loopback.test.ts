@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { AuthLoopbackServer, type AuthLoopbackDelivery, type AuthLoopbackOutcome } from './auth-loopback'
 
-const SITE = 'https://sidhuop.dpdns.org'
+const SITE = 'https://www.sxclawai.com'
 const CODE = '6f1c2a5e-8f0e-4bd8-9a31-2c1b7e9d0a11'
 
 /** Whatever port the OS gives us; the fixed range is only a packaging detail. */
@@ -110,6 +110,7 @@ describe('auth loopback receiver', () => {
     const { port, delivered } = await start()
     // No Origin header at all (a native client, an extension, a local script).
     expect((await request(port, `/auth/callback?flow=google&code=${CODE}`, null)).status).toBe(403)
+    expect((await request(port, '/auth/callback?flow=google&error=access_denied', 'https://sidhuop.dpdns.org')).status).toBe(403)
     // Some other website trying to cancel or complete the sign-in.
     expect((await request(port, `/auth/callback?flow=google&error=access_denied`, 'https://evil.example')).status).toBe(403)
     expect(delivered).toEqual([])

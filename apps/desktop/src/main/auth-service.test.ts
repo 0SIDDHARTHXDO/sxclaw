@@ -116,6 +116,46 @@ async function signIn(service: AuthService): Promise<void> {
 }
 
 describe('AuthService', () => {
+  it('retires a late password response on sign-out and does not cache or follow auth redirects', async () => {
+    let respond!: (response: Response) => void
+    const pending = new Promise<Response>(resolve => { respond = resolve })
+    const request = vi.fn(async (_url: unknown, _init?: RequestInit) => pending)
+    const { service, secretStore } = createService(request)
+    const signingIn = service.signInWithPassword('person@example.com', 'fixture')
+    expect(request.mock.calls[0]?.[1]).toMatchObject({ redirect: 'error', cache: 'no-store' })
+    await service.signOut()
+    respond(jsonResponse(sessionPayload))
+    expect((await signingIn).ok).toBe(false)
+    expect(service.currentUserId()).toBeNull()
+    expect(await secretStore.has(REFRESH_REF)).toBe(false)
+  })
+
+  it('rejects a refreshed session belonging to a different saved account', async () => {
+    const request = vi.fn(async () => jsonResponse({ ...sessionPayload, user: { ...signedInUser, id: 'user-2' } }))
+    const { service, secretStore, database } = createService(request)
+    database.settings.set('auth.user', signedInUser)
+    await secretStore.set(REFRESH_REF, 'fixture-refresh')
+    await service.restore()
+    expect(service.currentUserId()).toBeNull()
+    expect(await secretStore.has(REFRESH_REF)).toBe(false)
+  })
+
+  it('cannot resurrect a session when a restore finishes after sign-out', async () => {
+    let respond!: (response: Response) => void
+    const pending = new Promise<Response>(resolve => { respond = resolve })
+    const request = vi.fn(async () => pending)
+    const { service, secretStore, database } = createService(request)
+    database.settings.set('auth.user', signedInUser)
+    await secretStore.set(REFRESH_REF, 'fixture-refresh')
+    const restoring = service.restore()
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    await service.signOut()
+    respond(jsonResponse(sessionPayload))
+    await restoring
+    expect(service.currentUserId()).toBeNull()
+    expect(await secretStore.has(REFRESH_REF)).toBe(false)
+  })
+
   it('starts signed out', () => {
     const { service } = createService()
     expect(service.status()).toEqual({ ok: true, data: { state: 'signed-out' } })

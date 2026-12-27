@@ -62,14 +62,14 @@ export class ChatAttachmentsRepository {
     this.#listByMessageStatement = database.prepare(`
       SELECT ${ATTACHMENT_COLUMNS}
       FROM chat_attachments
-      WHERE message_id = ?
+      WHERE message_id = ? AND message_id IN (SELECT m.id FROM messages m JOIN sessions s ON s.id=m.session_id WHERE s.history_owner=sx_history_owner())
       ORDER BY created_at, id
     `)
     this.#listBySessionStatement = database.prepare(`
       SELECT a.id, a.message_id, a.name, a.mime_type, a.size, a.path, a.created_at
       FROM chat_attachments AS a
       JOIN messages AS m ON m.id = a.message_id
-      WHERE m.session_id = ?
+      WHERE m.session_id = ? AND m.session_id IN (SELECT id FROM sessions WHERE history_owner=sx_history_owner())
       ORDER BY a.created_at, a.id
     `)
   }

@@ -71,6 +71,14 @@ export class ProfileService {
    * none exists yet) and persists it. Returns the full updated profile so the
    * renderer can render from the authoritative result rather than its own guess.
    */
+  updateFromWindow(input: unknown, defaults?: { readonly displayName?: string | null }): UserProfileResult {
+    const parsed = userProfilePatchSchema.safeParse(input)
+    if (!parsed.success || parsed.data.expectedUserId === undefined) {
+      return { ok: false, error: { code: 'E-PROFILE-ACCOUNT', message: 'Reopen your profile before saving.' } }
+    }
+    return this.update(parsed.data, defaults)
+  }
+
   update(input: unknown, defaults?: { readonly displayName?: string | null }): UserProfileResult {
     const parsed = userProfilePatchSchema.safeParse(input)
     if (!parsed.success) {

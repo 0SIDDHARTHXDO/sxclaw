@@ -6,6 +6,23 @@ import { ProjectLens } from './code-project-lens'
 
 const signal = new AbortController().signal
 describe('Project intelligence', () => {
+  it('traces UI through an API and storage module without including query values', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sxclaw-stack-'))
+    try {
+      await writeFile(join(root,'client.js'), 'fetch("/api/orders?key=neverEcho")')
+      await writeFile(join(root,'server.js'), 'const repo=require("./store.cjs"); if(req.url === "/api/orders") repo.list()')
+      await writeFile(join(root,'store.cjs'), 'db.prepare("SELECT id FROM orders")')
+      await writeFile(join(root,'schema.sql'), 'CREATE TABLE orders(id integer)')
+      const lens = new ProjectLens(root)
+      await lens.refresh(signal)
+      const map = lens.query('', 'client.js')
+      expect(map.matches[0]?.traces[0]?.map(edge => edge.path)).toEqual(['server.js','store.cjs','schema.sql'])
+      expect(JSON.stringify(map)).not.toContain('neverEcho')
+      await unlink(join(root,'store.cjs'))
+      await lens.refresh(signal)
+      expect(lens.query('', 'client.js').matches[0]?.traces).toEqual([])
+    } finally { await rm(root, {recursive:true,force:true,maxRetries:3}) }
+  })
   it('uses business terms, route parameters, imports and database relationships across stacks', async () => {
     const root = await mkdtemp(join(tmpdir(), 'sxclaw-concepts-'))
     try {

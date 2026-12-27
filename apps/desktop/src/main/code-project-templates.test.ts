@@ -23,7 +23,7 @@ import { parseAndroidManifest, parseGradleModel } from './android-project'
 
 // `csharp-console` has no EMBEDDED source (the service runs `dotnet new`), but it still
 // receives the standard metadata files, so it belongs to the invariant sweep.
-const ALL_TEMPLATES = ['node-ts', 'python', 'csharp-console', 'csharp-framework', 'cpp-cmake', 'java-maven', 'android-kotlin', 'flutter-app', 'go-mod', 'rust-cargo', 'php-composer', 'ruby-bundler', 'web-static', 'web-fullstack', 'empty'] as const
+const ALL_TEMPLATES = ['node-ts', 'python', 'csharp-console', 'csharp-framework', 'cpp-cmake', 'java-maven', 'android-kotlin', 'flutter-app', 'go-mod', 'rust-cargo', 'php-composer', 'ruby-bundler', 'web-static', 'web-fullstack', 'web-fair', 'web-records', 'empty'] as const
 
 const STANDARD_FILES = ['.editorconfig', '.sxclaw/project.json'] as const
 

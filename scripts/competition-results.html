@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Science Fair · Test results · SXCLAW</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f5f4f1;--soft:#bfbdc9;--edge:#414047;--accent:#c6b5ff;--pass:#92dfbb}
+body{margin:0;background:radial-gradient(ellipse at 85% 0,#2b263a,transparent 42%),#161619;color:var(--ink);font:16px/1.55 'Segoe UI',system-ui,sans-serif}
+main{max-width:1060px;padding:0 5vw 56px;margin:auto}
+header,footer,.row,nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+header{border-bottom:1px solid var(--edge);padding:24px 0;font-size:14px}
+small,header b{font-size:12px;letter-spacing:1.7px;font-weight:650;text-transform:uppercase}
+small,a{color:var(--accent)}a{text-underline-offset:4px}a:hover{color:white}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.044em;line-height:1.09;margin:12px 0 16px}
+h2{font-size:clamp(21px,3vw,27px);letter-spacing:-.027em;margin-bottom:6px}
+p,footer{color:var(--soft);max-width:73ch}.intro{padding:36px 0 26px}
+article{padding:clamp(18px,3.5vw,32px);border:1px solid var(--edge);border-radius:18px;background:#222226;margin-bottom:24px}
+nav{justify-content:start;gap:8px}button,label{border:1px solid #484651;background:#2b2b30;border-radius:9px;font:600 15px 'Segoe UI',sans-serif;min-height:42px;padding:10px 16px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--accent);background:#3a334c;color:#e3daff}
+button:hover,label:hover{border-color:var(--accent)}
+figure{padding:30px 0 18px}.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.totals b{display:block;font-size:clamp(29px,5vw,46px);line-height:1.25;font-weight:620;color:var(--ink);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.totals div{color:var(--soft);font-size:14px}.totals b#confirmed{color:var(--pass)}.totals b#waiting{color:var(--accent)}
+.bar{display:flex;height:18px;overflow:hidden;background:var(--accent);border-radius:5px;margin:20px 0 12px}
+#seats{background:var(--pass);border-right:2px solid #232329}
+figcaption,code,footer{font-size:14px}figcaption{color:var(--soft)}
+.load{margin-top:18px}code{color:#ded6fc;overflow-wrap:anywhere}
+input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+input:focus-visible+label{outline:3px solid var(--accent);outline-offset:3px}
+#result{margin-top:18px;min-height:1.55em;color:var(--pass)}#result[data-state=error]{color:#ffb0a8}
+footer{max-width:none}strong{font-weight:600}label{display:inline-block;margin-top:18px}
+@media(max-width:550px){.totals div{font-size:13px}.intro{padding-top:24px}button{padding:10px 13px}}
+</style>
+<main>
+<header><b>SXCLAW &nbsp; / &nbsp; 0.1.73</b><a href="Open%20First.html">← Rehearsal</a></header>
+<div class="intro"><small>District Science Fair &nbsp; / &nbsp; Test results</small>
+<h1>One entry per school.</h1>
+<p>Two local servers received the same registrations. Each school applied twice. The database had to keep one entry per school and stop allocating seats at capacity.</p></div>
+<article>
+<div class="row"><h2>Recorded rounds</h2><a href="Evidence/load-test.json">View test data</a></div>
+<p>Each button shows the number of requests followed by the seat limit.</p><nav class="load" aria-label="Requests per round"></nav>
+<figure aria-live="polite">
+<div class="totals"><div><b id="schools"></b>Schools</div><div><b id="confirmed"></b>Confirmed</div><div><b id="waiting"></b>Waitlisted</div></div>
+<div class="bar" aria-hidden="true"><div id="seats"></div></div><figcaption></figcaption>
+</figure>
+<p>The last round survived a restart. To repeat all five rounds, fix the practice file and run <strong>Test 200 requests.cmd</strong>. It uses an isolated SQLite database in WAL mode.</p>
+</article>
+<article>
+<h2>Did the test change?</h2>
+<p>The broken project and the working reference used the same test file. To compare your own run with the reference, choose a result from the <strong>Runs</strong> folder. The browser reads this file locally.</p>
+<div class="row"><div><input type="file" accept=".json" id="file"><label for="file">Choose a run</label></div>
+<code id="digest"></code></div>
+<p id="result" role="status"></p>
+</article>
+<footer>Local results · Synthetic school codes · Node.js 24+<a href="Evidence/baseline.json">File checksums</a></footer>
+</main>
+<script>
+const data=/* VERIFIED_RUN */null
+const $=id=>document.getElementById(id)
+const nav=document.querySelector('nav')
+function show(i){
+  const r=data.rounds[i]
+  for(const key of ['schools','confirmed','waiting']) $(key).textContent=r[key]
+  $('seats').style.width=(100*r.confirmed/r.schools)+'%'
+  document.querySelector('figcaption').textContent=r.requests+' requests · '+r.confirmed+' seats available · 0 duplicate entries'
+  Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+}
+data.rounds.forEach((r,i)=>{
+  const b=document.createElement('button')
+  b.setAttribute('aria-label', r.requests+' requests for '+r.confirmed+' '+(r.confirmed===1?'seat':'seats'))
+  b.textContent=r.requests+' → '+r.confirmed+(r.confirmed===1?' seat':' seats')
+  b.onclick=()=>show(i)
+  nav.appendChild(b)
+})
+show(data.rounds.length-1)
+$('digest').textContent='Test ID  '+data.digest.slice(0,12)
+let generation=0
+$('file').onchange=async e=>{
+  const check=++generation
+  const file=e.target.files[0]
+  if(!file)return
+  const result=$('result')
+  try{
+    if(file.size>16384)throw Error()
+    const run=JSON.parse(await file.text())
+    if(check!==generation)return
+    if(!['Rehearsal','ScienceFair'].includes(run.project)||run.unchangedCheck!==data.digest)throw Error()
+    const fixed=run.revision===data.after && run.sourcePassed===true && run.buildPassed===true
+    const broken=run.revision===data.before && run.sourcePassed===false && run.buildPassed===null
+    if(!fixed&&!broken)throw Error()
+    result.dataset.state=fixed?'pass':'error'
+    result.textContent=run.project+' · Same test ID. '+(fixed?'Source and build passed. The revision matches the reference.':'Original failure reproduced. Two teams got one seat.')
+  }catch{
+    if(check!==generation)return
+    result.dataset.state='error'
+    result.textContent='This file does not match a known test and revision. Select a JSON file from Runs.'
+  }
+}
+</script>
+</html>

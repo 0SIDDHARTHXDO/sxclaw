@@ -1,7 +1,8 @@
-import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { exportDiagnosticLog } from './diagnostic-log'
+import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, powerSaveBlocker, shell } from 'electron'
-import { createSecretReference, type EncryptedFileSecretStore } from '@openassist/secure-storage'
+import { SecretStoreError, createSecretReference, type EncryptedFileSecretStore } from '@openassist/secure-storage'
 import type { OpenAssistDatabase } from '@openassist/database'
 import {
   appSettingsPatchSchema,
@@ -112,22 +113,19 @@ export class AppSettingsService {
     }
     try {
       const source = join(this.#userDataPath, 'logs', 'startup.jsonl')
-      copyFileSync(source, savePath)
+      exportDiagnosticLog(source, savePath)
       return logsExportApiResultSchema.parse({ ok: true, data: { path: savePath } })
     } catch {
-      try {
-        writeFileSync(savePath, '', { encoding: 'utf8' })
-        return logsExportApiResultSchema.parse({ ok: true, data: { path: savePath } })
-      } catch {
-        return {
-          ok: false,
-          error: { code: 'E-LOGS-EXPORT', message: 'Logs could not be exported.' }
-        }
+      return {
+        ok: false,
+        error: { code: 'E-LOGS-EXPORT', message: 'Could not export startup events. Choose a new .jsonl file and check that startup logs are available.' }
       }
     }
   }
 
-  reset(input: unknown): EmptyOkResult {
+  #resetting = false
+
+  async reset(input: unknown, signOut: () => Promise<unknown>, removeProvider: (id: string) => Promise<void>): Promise<EmptyOkResult> {
     const parsed = resetAppSchema.safeParse(input)
     if (!parsed.success) {
       return {
@@ -135,21 +133,28 @@ export class AppSettingsService {
         error: { code: 'E-RESET-INVALID', message: 'Type RESET to confirm wiping local application data.' }
       }
     }
+    if (this.#resetting) {
+      return { ok: false, error: { code: 'E-RESET-BUSY', message: 'Reset is already running.' } }
+    }
+    this.#resetting = true
     try {
       this.releaseSleepBlocker()
       this.#database.settings.set(APP_SETTINGS_KEY, defaultAppSettings)
       this.#settings = defaultAppSettings
       for (const provider of this.#database.providers.list()) {
-        if (provider.keyRef !== null) {
-          void this.#secretStore.delete(createSecretReference(provider.keyRef)).catch(() => undefined)
-        }
-        this.#database.providers.delete(provider.id)
+        await removeProvider(provider.id)
+      }
+      try { await this.#secretStore.delete(createSecretReference('telegram-bot')) }
+      catch (error) {
+        if (!(error instanceof SecretStoreError && error.code === 'SECRET_MISSING')) throw error
       }
       for (const session of this.#database.sessions.list()) this.#database.sessions.delete(session.id)
       for (const meeting of this.#database.meetings.list()) this.#database.meetings.delete(meeting.id)
-      void this.#secretStore.delete(createSecretReference('telegram-bot')).catch(() => undefined)
-      void this.#secretStore.delete(createSecretReference('auth-supabase-refresh-token')).catch(() => undefined)
-      this.#database.settings.set('auth.user', null)
+      this.#database.connection.prepare(`
+        DELETE FROM settings WHERE key = 'profile.local' OR key GLOB 'profile.user.*'
+          OR key GLOB 'provider.visible-models.*' OR key GLOB 'provider.reasoning-capabilities.*'
+          OR key GLOB 'provider.registry.discovery.*' OR key GLOB 'provider.registry.revision.*'
+      `).run()
       this.#database.channelSecurity.setOwner('telegram-default', null)
       this.#database.channelSecurity.replaceAllowlist('telegram-default', [])
       this.#database.channelSecurity.upsertConfiguration({
@@ -164,12 +169,16 @@ export class AppSettingsService {
       rmSync(attachmentsRoot, { force: true, recursive: true })
       const meetingsRoot = join(this.#userDataPath, 'meetings')
       rmSync(meetingsRoot, { force: true, recursive: true })
+      // Auth owns the vault queue and revokes both pending and live sessions.
+      await signOut()
       return emptyOkResultSchema.parse({ ok: true, data: {} })
     } catch {
       return {
         ok: false,
-        error: { code: 'E-RESET-FAILED', message: 'Local application data could not be reset.' }
+        error: { code: 'E-RESET-FAILED', message: 'Reset could not finish. Some local data may already be removed. Retry after restarting SXCLAW.' }
       }
+    } finally {
+      this.#resetting = false
     }
   }
 

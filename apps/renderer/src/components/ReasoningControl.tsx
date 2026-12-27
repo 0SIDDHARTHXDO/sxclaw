@@ -1,9 +1,10 @@
 import type { ModelReasoningCapabilities, ModelReasoningOptions } from '@openassist/shared-contracts'
-import { NativeSelect } from '../primitives/Select'
+import { Select } from '../primitives/Select'
 import { DEFAULT_REASONING, validReasoning } from '../chat-options'
 
 /** Only declared capabilities are offered; model names/brands are never guessed. */
-export function ReasoningControl({ value, capabilities, onChange, disabled = false }: {
+export function ReasoningControl({ value, capabilities, onChange, disabled = false, compact = false }: {
+  compact?: boolean
   value: ModelReasoningOptions
   capabilities?: ModelReasoningCapabilities | undefined
   onChange: (value: ModelReasoningOptions) => void
@@ -26,10 +27,12 @@ export function ReasoningControl({ value, capabilities, onChange, disabled = fal
   if (capabilities?.modes.includes('budget')) options.push({ id: 'budget', label: 'Reasoning: Token budget', value: { mode: 'budget', budgetTokens: Math.min(maximum, Math.max(minimum, 1024)) } })
   const selected = current.mode === 'effort' ? `effort:${current.effort}` : current.mode === 'adaptive' && current.effort !== undefined ? `adaptive:${current.effort}` : current.mode
   return <div className="reasoning-control">
-    <NativeSelect aria-label="Reasoning" value={selected} disabled={disabled} title={capabilities === undefined ? 'No reasoning capabilities declared; using provider defaults.' : 'Declared reasoning capabilities; validated by the server on send.'}
-      onChange={event => onChange(options.find(option => option.id === event.target.value)?.value ?? DEFAULT_REASONING)}>
-      {options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-    </NativeSelect>
+    <Select label="Reasoning" value={selected} disabled={disabled}
+      triggerProps={{title: capabilities === undefined ? 'No reasoning capabilities declared. Using provider defaults.' : 'Declared reasoning capabilities validated by the server on send.'}}
+      onValueChange={id => onChange(options.find(option => option.id === id)?.value ?? DEFAULT_REASONING)}
+      options={options.map(option => ({ value: option.id, label: option.label,
+        selectedLabel: compact ? option.label.replace(' (provider default)', '') : option.label
+      }))} />
     {current.mode === 'budget' && <label>Budget tokens <input aria-label="Reasoning budget tokens" type="number" min={minimum} max={maximum} step={1} disabled={disabled} value={current.budgetTokens}
       onChange={event => { const budgetTokens = Number(event.target.value); if (Number.isInteger(budgetTokens) && budgetTokens >= minimum && budgetTokens <= maximum) onChange({ mode: 'budget', budgetTokens }) }} /></label>}
   </div>

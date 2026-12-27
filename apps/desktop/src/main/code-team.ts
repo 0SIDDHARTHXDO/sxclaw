@@ -6,6 +6,7 @@ import { SecretRedactor } from '@openassist/sentinel'
 import { resolveWorkspacePath } from '@openassist/tools'
 import type { CodePatchOp } from '@openassist/shared-contracts'
 import type { ToolDefinition } from '@openassist/providers'
+import { checkTeamImports } from './code-team-contracts'
 import { parseScript } from './code-project-lens'
 import { ensureRepository, localGit } from './code-engineering-git'
 
@@ -17,7 +18,7 @@ export const teamTool: ToolDefinition = {
     properties: { jobs: { type: 'array', minItems: 2, maxItems: 8, items: {
       type: 'object', additionalProperties: false, required: ['path', 'task'],
       properties: { path: { type: 'string', maxLength: 240 }, task: { type: 'string', maxLength: 800 }, create: { type: 'boolean' },
-        role: {type:'string',enum:['frontend','backend','database','test','integration']},
+        role: {type:'string',enum:['frontend','backend','database','test','integration','architect','debugger','reviewer']},
         dependsOn: {type:'array',maxItems:3, items:{type:'string',maxLength:240}} }
     } } }
   }
@@ -25,7 +26,7 @@ export const teamTool: ToolDefinition = {
 
 const redact = new SecretRedactor()
 const assignment = z.object({ path: z.string().min(1).max(240), task: z.string().trim().min(1).max(800), create: z.boolean().optional(),
-  role: z.enum(['frontend','backend','database','test','integration']).optional(),
+  role: z.enum(['frontend','backend','database','test','integration','architect','debugger','reviewer']).optional(),
   dependsOn: z.array(z.string().min(1).max(240)).max(3).optional() }).strict()
 type Assignment = z.infer<typeof assignment>
 const answer = z.object({ edits: z.array(z.object({
@@ -210,6 +211,8 @@ export async function runFileTeam(options: TeamOptions) {
       if (results.some(row => row.status === 'rejected')) throw new Error('A worker failed. No files were merged.')
     }
     await options.guard()
+    checkTeamImports(new Map([...originals].map(([path, file]) => [path, file.content])), checked)
+    options.progress('Checked local named imports across proposed files')
     if ((await localGit(root, ['rev-parse', 'HEAD'], signal)).trim() !== head) throw new Error('Git HEAD changed during parallel work. Review the new baseline.')
     for (const job of jobs) if (job.create) await assertNewPath(realRoot, job.path, signal)
     for (const [path, before] of originals) {

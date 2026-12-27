@@ -24,7 +24,14 @@ import { useCodeStore } from './code-store'
 import { useEditorDraft } from './editor-draft'
 import type { PatchStoreError } from './codeErrorModel'
 
+// Keep the lightweight decision index in sync even when the Changes panel is closed.
+type PatchDecision = Pick<CodePatch, 'status' | 'fileStatuses' | 'turnId'>
+function decisions(patches: readonly CodePatch[]) {
+  return new Map(patches.map(({ id, status, fileStatuses, turnId }) => [id, { status, fileStatuses, turnId }]))
+}
+
 interface PatchState {
+  readonly decisions: ReadonlyMap<string, PatchDecision>
   readonly open: boolean
   readonly patches: readonly CodePatch[]
   /** The patch currently expanded for review, or null. */
@@ -122,7 +129,7 @@ interface PatchRequest {
   result: <T>(request: Promise<{ ok: true; data: T } | { ok: false; error: unknown }>) => Promise<T>
 }
 const emptyPatchState = {
-  open: false, patches: [], activePatchId: null, files: [], issues: [], loading: false,
+  open: false, decisions: decisions([]), patches: [], activePatchId: null, files: [], issues: [], loading: false,
   applying: false, error: null, pendingCount: 0, inlinePatchId: null, inlineFiles: [],
   inlineIssues: [], inlineLoading: false, inlineHunkReview: null, hunkBusy: false
 } satisfies Partial<PatchState>
@@ -200,7 +207,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     resetForWorkspace: () => { ++epoch; set(emptyPatchState) },
     refreshCount: () => run('count', 'list', async (scope) => {
       const data = await scope.result(window.desktopApi.codepatch.list({ turnId: null, status: null, limit: 200 }))
-      set({ pendingCount: pending(data.patches) })
+      set({ decisions: decisions(data.patches), pendingCount: pending(data.patches) })
     }),
     previewInline: (patchId, reveal = false) => {
       clearInline()
@@ -274,7 +281,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
       ++tickets.count
       return run('panel', 'list', async (scope) => {
         const data = await scope.result(window.desktopApi.codepatch.list({ turnId: null, status: null, limit: 50 }))
-        set({ patches: data.patches, pendingCount: pending(data.patches) })
+        set({ patches: data.patches, decisions: decisions(data.patches), pendingCount: pending(data.patches) })
         const active = get().activePatchId
         const selected = data.patches.find((patch) => patch.id === active)
         if (selected === undefined || get().files.length === 0) {

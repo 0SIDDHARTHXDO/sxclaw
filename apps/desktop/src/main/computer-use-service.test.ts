@@ -358,9 +358,11 @@ describe('Computer Use — explicit screen preview and live guidance (AH)', () =
     await service.shutdown()
   })
 
-  it('captures once through the injected seam, shows it via view, and passes no blocked rects', async () => {
+  it('returns a local preview only to the original request and never caches it as a task frame', async () => {
     forceWindows()
     const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
     const captured: unknown[] = []
     const service = new ComputerUseService({
       database,
@@ -373,10 +375,89 @@ describe('Computer Use — explicit screen preview and live guidance (AH)', () =
         return frame()
       }
     })
-    const view = await service.previewScreen()
+    const view = await service.previewScreen('owner')
     expect(view).toMatchObject({ ok: true, data: { width: 4, height: 3, capturedAt: 1 } })
     expect(captured).toEqual([[]])
-    expect(service.view()).toMatchObject({ ok: true, data: { width: 4 } })
+    for (const id of ['owner', 'other', undefined]) {
+      expect(service.view(id)).toMatchObject({ ok: true, data: { width: 0, pngBase64: null } })
+    }
+    await service.shutdown()
+  })
+
+  it.each(['account', 'workspace', 'window', 'lock', 'disable', 'standby'])(
+    'discards a late screen preview on %s change',
+    async boundary => {
+      forceWindows()
+      const { database, directory } = createDatabase()
+      databases.push(database)
+      directories.push(directory)
+      const capture = deferred<ScreenFrame>()
+      let account = 'alpha'
+      let workspace = directory
+      const service = new ComputerUseService({
+        database,
+        approvals: new ApprovalGateway({ send: () => true }),
+        sessionsRoot: join(directory, 'sessions'),
+        createAdapter: async () => null,
+        onEvent: () => {},
+        captureFrame: async () => capture.promise,
+        getAccountId: () => account,
+        getWorkspaceRoot: () => workspace
+      })
+      const pending = service.previewScreen('one')
+      if (boundary === 'account') account = 'beta'
+      if (boundary === 'workspace') workspace = join(directory, 'other')
+      if (boundary === 'window') service.endLiveForWindow('one')
+      if (boundary === 'lock') service.revokeScreenAccess('Windows locked or suspended.')
+      if (boundary === 'disable') {
+        service.updateSettings({ enabled: false })
+        service.updateSettings({ enabled: true })
+      }
+      if (boundary === 'standby') {
+        expect(service.control({action: 'start_live'}, 'two').ok).toBe(true)
+        await expect(service.previewScreen('one')).resolves.toMatchObject({ ok: false, error: { code: 'E-CU-BUSY' } })
+      }
+      capture.resolve(frame())
+      await expect(pending).resolves.toMatchObject({ ok: false, error: { code: 'E-CU-CANCELLED' } })
+      expect(service.view('one').data.pngBase64).toBeNull()
+      await service.shutdown()
+    }
+  )
+
+  it('isolates single-task events and reports and forgets them on a privacy boundary', async () => {
+    const { database, directory } = createDatabase()
+    databases.push(database)
+    directories.push(directory)
+    let account = 'one'
+    const adapter = deferred<null>()
+    const recipients: (string | undefined)[] = []
+    const service = new ComputerUseService({
+      database,
+      approvals: new ApprovalGateway({ send: () => true }),
+      sessionsRoot: join(directory, 'sessions'),
+      createAdapter: () => adapter.promise,
+      getAccountId: () => account,
+      onEvent: (event, id) => {
+        if (event.type === 'status' && (event.snapshot.task || event.snapshot.taskReport)) recipients.push(id)
+      }
+    })
+    const start = () => service.start({ task: 'Private fixture task' }, { windowId: 'one', alreadyApproved: true })
+    expect((await start()).ok).toBe(true)
+    expect(service.canUseWindow('two')).toBe(false)
+    await service.stop('Stopped by you.')
+    expect(service.canUseWindow('two')).toBe(true)
+    expect(service.status('one').data.taskReport).toContain('Private fixture task')
+    expect(service.status('two').data.taskReport).toBeNull()
+    account = 'two'
+    expect(service.status('one').data.taskReport).toBeNull()
+    account = 'one'
+    expect((await start()).ok).toBe(true)
+    service.revokeScreenAccess('Windows locked or suspended.')
+    expect(service.status('one').data).toMatchObject({ task: null, taskReport: null, sessionId: null })
+    adapter.resolve(null)
+    await waitFor(() => service.canUseWindow('two') ? true : undefined)
+    expect(service.status('one').data.taskReport).toBeNull()
+    expect(new Set(recipients)).toEqual(new Set(['one']))
     await service.shutdown()
   })
 

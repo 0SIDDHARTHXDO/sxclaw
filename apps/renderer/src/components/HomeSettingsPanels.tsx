@@ -1,6 +1,7 @@
 import { PrivacyNotice } from './PrivacyNotice'
 import { BrandMark } from './BrandMark'
 import './AboutSXCLAW.css'
+import { configuredModels } from '../chat-options'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
@@ -22,7 +23,7 @@ import {
   Sun,
   Users
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { defaultAppSettings } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
@@ -402,18 +403,13 @@ function OperatorModelField({ text, snapshot, apply }: {
     window.addEventListener('openassist:providers-changed', load)
     return () => window.removeEventListener('openassist:providers-changed', load)
   }, [])
-  void snapshot
-  // Every enabled+configured provider's default model first, then its catalog.
-  const choices = providers.filter((provider) => provider.enabled && provider.configured).flatMap((provider) => {
-    const ids = new Set([provider.defaultModel, ...provider.models.map((model) => model.id)].filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
-    return [...ids].map((id) => ({ ref: `${provider.id}/${id}`, label: `${provider.label} · ${id}` }))
-  })
+  const choices = configuredModels(providers)
   const current = snapshot?.operatorModel ?? null
   return (
     <div className="settings-field">
       <span><strong>{text.computerUseOperatorModel}</strong></span>
       <NativeSelect
-        aria-label={text.computerUseOperatorModel}
+        searchable aria-label={text.computerUseOperatorModel}
         value={current ?? ''}
         onChange={(event) => {
           const ref = event.target.value
@@ -422,7 +418,7 @@ function OperatorModelField({ text, snapshot, apply }: {
       >
         <option value="">{choices.length === 0 ? text.computerUseOperatorNone : text.computerUseOperatorChoose}</option>
         {choices.map((choice) => (
-          <option key={choice.ref} value={choice.ref}>{choice.label}</option>
+          <option key={choice.id} value={choice.id} data-search-only={choice.visibleByDefault === false}>{choice.label} · {choice.model}</option>
         ))}
       </NativeSelect>
       <small>{text.computerUseOperatorHint}</small>
@@ -435,6 +431,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
   const [frame, setFrame] = useState<{ pngBase64: string | null; width: number; height: number; capturedAt: number | null } | null>(null)
   const [previewFrame, setPreviewFrame] = useState<{ pngBase64: string | null; width: number; height: number; capturedAt: number | null } | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
+  const frameRevision = useRef(0)
   const [error, setError] = useState<OpError<ComputerUseOp> | null>(null)
   const [note, setNote] = useState('')
   const [noteSaved, setNoteSaved] = useState(false)
@@ -443,24 +440,46 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
   const errorRecord = error === null ? null : computerUseErrorToSx(error, text)
 
   useEffect(() => {
-    const refresh = async (): Promise<void> => {
-      const [status, view] = await Promise.all([
-        window.desktopApi.computerUse.getStatus(),
-        window.desktopApi.computerUse.getView()
-      ])
-      if (status.ok) setSnapshot(status.data)
-      if (view.ok) setFrame(view.data)
+    let active = true
+    let statusReceived = false
+    const clearFrames = (): void => {
+      frameRevision.current++
+      setPreviewBusy(false)
+      setPreviewFrame(null)
+      setFrame(null)
     }
-    void refresh()
+    const hide = (): void => { if (document.hidden) clearFrames() }
+    const update = (status: ComputerUseSnapshot): void => {
+      setSnapshot(status)
+      if (!status.sessionId || status.state === 'disabled' || status.state === 'aborted' || document.hidden) {
+        clearFrames()
+        return
+      }
+      const revision = ++frameRevision.current
+      setPreviewBusy(false)
+      setPreviewFrame(null)
+      void window.desktopApi.computerUse.getView().then((result) => {
+        if (active && revision === frameRevision.current) setFrame(result.ok ? result.data : null)
+      }).catch(() => {
+        if (active && revision === frameRevision.current) setFrame(null)
+      })
+    }
     const unsubscribe = window.desktopApi.computerUse.onEvent((event) => {
       if (event.type === 'status') {
-        setSnapshot(event.snapshot)
-        if (event.snapshot.state !== 'idle' && event.snapshot.state !== 'disabled') void window.desktopApi.computerUse.getView().then((result) => {
-          if (result.ok) setFrame(result.data)
-        })
+        statusReceived = true
+        update(event.snapshot)
       }
     })
-    return unsubscribe
+    document.addEventListener('visibilitychange', hide)
+    void window.desktopApi.computerUse.getStatus().then((status) => {
+      if (active && !statusReceived && status.ok) update(status.data)
+    }).catch(() => { if (active && !statusReceived) clearFrames() })
+    return () => {
+      active = false
+      frameRevision.current++
+      unsubscribe()
+      document.removeEventListener('visibilitychange', hide)
+    }
   }, [])
 
   // Seed the standing-note editor once from the persisted value, then leave it
@@ -484,11 +503,17 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
   const running = snapshot != null && ['running', 'planning', 'paused', 'awaiting_user', 'recovering', 'consent'].includes(snapshot.state)
 
   const previewScreen = (): void => {
+    const revision = ++frameRevision.current
+    setPreviewFrame(null)
     setPreviewBusy(true)
     void window.desktopApi.computerUse.previewScreen().then((result) => {
-      setPreviewBusy(false)
+      if (revision !== frameRevision.current || document.hidden) return
       if (result.ok) setPreviewFrame(result.data)
       else setError(opError('view', result.error))
+    }).catch(() => {
+      if (revision === frameRevision.current) setError(opError('view', { code: 'E-CU-CAPTURE', message: text.computerUseErrView }))
+    }).finally(() => {
+      if (revision === frameRevision.current) setPreviewBusy(false)
     })
   }
 
@@ -516,7 +541,7 @@ function ComputerUseSettings({ text }: { text: LocalizedText }): React.JSX.Eleme
         <div className="channel-actions">
           <button
             type="button"
-            disabled={snapshot?.enabled !== true || previewBusy}
+            disabled={snapshot?.enabled !== true || running || previewBusy}
             onClick={previewScreen}
           >{previewBusy ? text.computerUsePreviewBusy : text.computerUsePreview}</button>
         </div>
@@ -749,6 +774,7 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
   const [info, setInfo] = useState<{ version: string } | null>(null)
   const [updateMessage, setUpdateMessage] = useState<string | null>(null)
   const [resetValue, setResetValue] = useState('')
+  const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
@@ -1024,18 +1050,23 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
       <section>
         <h3>{text.settingsAdvanced}</h3>
         <button className="setting-link" onClick={() => void window.desktopApi.app.openLogs()}><span><strong>{text.openLogs}</strong><small>{text.settingsLogsHint}</small></span></button>
-        <button className="setting-link" onClick={() => void window.desktopApi.app.exportLogs()}><span><strong>{text.exportLogs}</strong><small>{text.settingsExportLogsHint}</small></span></button>
+        <button className="setting-link" onClick={() => void window.desktopApi.app.exportLogs().then(result => {
+          if (!result.ok && result.error.code !== 'E-LOGS-EXPORT-CANCELLED') setNotice(result.error.message)
+          if (result.ok) setNotice(text.settingsLogsSaved)
+        })}><span><strong>{text.exportLogs}</strong><small>{text.settingsExportLogsHint}</small></span></button>
+        {notice !== null && <small role="status" aria-live="polite">{notice}</small>}
         <p>{text.resetConfirmHint}</p>
         <div className="reset-row">
           <input value={resetValue} onChange={(event) => setResetValue(event.target.value)} placeholder="RESET" aria-label={text.resetConfirmHint} />
           <button
             className="danger-button"
-            disabled={resetValue !== 'RESET'}
+            disabled={resetting || resetValue !== 'RESET'} aria-busy={resetting}
             onClick={() => {
+              setResetting(true)
               void window.desktopApi.app.reset({ confirmation: 'RESET' }).then((result) => {
                 setNotice(result.ok ? text.settingsResetDone : result.error.message)
                 setResetValue('')
-              })
+              }).catch(() => setNotice(text.authGenericError)).finally(() => setResetting(false))
             }}
           >{text.resetApp}</button>
         </div>

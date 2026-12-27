@@ -282,6 +282,10 @@ export class ComputerUseService {
   })
   readonly #getWebSearch: ComputerUseServiceOptions['getWebSearch']
   #lastReport: string | null = null
+  #reportOwner: string | undefined
+  #reportAccount: string | null = null
+  #screenEpoch = 0
+  #revokedSessionId: string | undefined
   readonly #loop = new OperatorLoop()
   /**
    * Durable skill storage.
@@ -360,8 +364,9 @@ export class ComputerUseService {
       : computerUseSettingsSchema.parse({ ...defaultComputerUseSettings, ...stored })
   }
 
-  snapshot(): ComputerUseSnapshot {
-    const session = this.#session
+  snapshot(windowId?: string): ComputerUseSnapshot {
+    const session = this.#session?.id === this.#revokedSessionId || this.#reportAccount !== this.#getAccountId()
+      ? null : this.#session
     const enabled = this.#settings.enabled
     const platformSupported = process.platform === 'win32'
     const state: ComputerUseState = !enabled
@@ -386,7 +391,8 @@ export class ComputerUseService {
       ...(session?.learningStatus ? { learningStatus:session.learningStatus } : {}),
       ...(session?.goal ? {goal:session.goal} : {}),
       backgroundOnly: session?.backgroundOnly ?? false,
-      taskReport: session && !session.ledgerTerminal ? null : this.#lastReport,
+      taskReport: (session && !session.ledgerTerminal) || this.#reportOwner !== windowId ||
+        this.#reportAccount !== this.#getAccountId() ? null : this.#lastReport,
       visionAvailable: session?.visionAvailable ?? true,
       sessionId: session?.id ?? null,
       task: session?.task ?? null,
@@ -415,7 +421,7 @@ export class ComputerUseService {
     return this.#settings
   }
 
-  updateSettings(input: unknown) {
+  updateSettings(input: unknown, windowId?: string) {
     const parsed = computerUseSettingsPatchSchema.safeParse(input)
     if (!parsed.success) {
       return { ok: false as const, error: { code: 'E-CU-INVALID', message: 'The Computer Use settings update is invalid.' } }
@@ -426,22 +432,23 @@ export class ComputerUseService {
         error: { code: 'E-CU-PLATFORM', message: 'Computer Use is only implemented on Windows in this build.' }
       }
     }
-    if ((this.#session || this.#pendingConsent || this.#live) && parsed.data.enabled === false) {
-      void this.stop('Computer Use was disabled.')
+    if (parsed.data.enabled === false) {
+      this.revokeScreenAccess('Computer Use was disabled.')
     }
     const updated = computerUseSettingsSchema.parse({ ...this.#settings, ...parsed.data })
     this.#database.settings.set(SETTINGS_KEY, updated)
     this.#settings = updated
     this.#emit()
-    return { ok: true as const, data: this.snapshot() }
+    return { ok: true as const, data: this.snapshot(windowId) }
   }
 
-  status() {
-    return { ok: true as const, data: this.snapshot() }
+  status(windowId?: string) {
+    return { ok: true as const, data: this.snapshot(windowId) }
   }
 
-  view() {
-    const frame = this.#lastFrame
+  view(windowId?: string) {
+    const frame = this.#settings.enabled && this.#session && !this.#session.controller.signal.aborted &&
+      this.#liveOwner === windowId && this.#reportAccount === this.#getAccountId() ? this.#lastFrame : null
     const data: ComputerUseView = computerUseViewSchema.parse({
       pngBase64: frame === null ? null : frame.png.toString('base64'),
       width: frame?.width ?? 0,
@@ -456,16 +463,27 @@ export class ComputerUseService {
    * the frame is captured locally, shown only to the requesting window, and is
    * never sent to a model or written to the session store by this path.
    */
-  async previewScreen(): Promise<ComputerUseViewResult> {
+  async previewScreen(windowId?: string): Promise<ComputerUseViewResult> {
+    if (!this.canUseWindow(windowId)) {
+      return { ok: false as const, error: { code: 'E-CU-BUSY', message: 'Computer Use is active in another window.' } }
+    }
     if (!this.#settings.enabled) {
       return { ok: false as const, error: { code: 'E-CU-001', message: 'Computer Use is disabled. Enable it in Settings first.' } }
     }
     if (process.platform !== 'win32') {
       return { ok: false as const, error: { code: 'E-CU-PLATFORM', message: 'Computer Use is only implemented on Windows in this build.' } }
     }
+    const epoch = this.#screenEpoch
+    const account = this.#getAccountId()
+    const workspace = this.#getWorkspaceRoot?.()
     try {
       const frame = await this.#captureFrame([])
-      this.#lastFrame = frame
+      // A one-shot preview belongs only to this IPC reply. Never add it to
+      // the shared task frame cache, even while an operator task is running.
+      if (epoch !== this.#screenEpoch || !this.#settings.enabled || !this.canUseWindow(windowId) ||
+          account !== this.#getAccountId() || workspace !== this.#getWorkspaceRoot?.()) {
+        return { ok: false as const, error: { code: 'E-CU-CANCELLED', message: 'Screen preview cancelled because access changed.' } }
+      }
       return {
         ok: true as const,
         data: computerUseViewSchema.parse({
@@ -584,6 +602,8 @@ export class ComputerUseService {
     const owner = this.#getAccountId()
     const workspaceAtRequest = this.#getWorkspaceRoot?.()
     const consent = new AbortController()
+    this.#screenEpoch++
+    this.#liveOwner = options.windowId
     this.#pendingConsent = consent
     this.#emit()
     const approved = options.alreadyApproved === true || await this.#approvals.request(
@@ -631,6 +651,7 @@ export class ComputerUseService {
       this.#lock.release(SESSION_OWNER)
       if (live && !this.#sameLiveContext(live)) this.endLiveForWindow(options.windowId)
       this.#emit()
+      if (!live) this.#liveOwner = undefined
       return { ok: false as const, error: { code: 'E-CU-DENIED', message: 'You did not approve Computer Use for this task.' } }
     }
 
@@ -638,6 +659,8 @@ export class ComputerUseService {
     const startedAt = Date.now()
     if (!this.#lease.acquire(sessionId)) {
       this.#lock.release(SESSION_OWNER)
+      this.#emit()
+      if (!live) this.#liveOwner = undefined
       return { ok: false as const, error: { code: 'E-CU-BUSY', message: 'The actuation lease is already held.' } }
     }
     let complete!: (summary: string) => void
@@ -684,6 +707,9 @@ export class ComputerUseService {
       controller: new AbortController()
     }
     this.#lastFrame = null
+    this.#lastReport = null
+    this.#reportOwner = options.windowId
+    this.#reportAccount = owner
     this.#session = session
     if (live) live.tasks++
     this.#captureDisplayIdentity = null
@@ -702,7 +728,12 @@ export class ComputerUseService {
   }
 
   endLiveForWindow(windowId?: string): void {
-    if (this.#live && this.canUseWindow(windowId)) void this.stop('Computer Use window changed.')
+    this.#screenEpoch++
+    if (this.#liveOwner === windowId && (this.#live || this.#pendingConsent || this.#session)) {
+      this.revokeScreenAccess('Computer Use window changed.')
+    } else if (this.#reportOwner === windowId) {
+      this.#lastReport = null
+    }
   }
 
   #sameLiveContext(live: LiveOperator): boolean {
@@ -735,6 +766,7 @@ export class ComputerUseService {
         this.#onEvent({type:'focus_live'}, windowId)
       })
     } catch { /* The app remains available from the taskbar. */ }
+    this.#screenEpoch++
     this.#liveOwner = windowId
     this.#lastReport = null
     this.#lastFrame = null
@@ -786,7 +818,18 @@ export class ComputerUseService {
     try { return await session.completion } finally { signal.removeEventListener('abort', onAbort) }
   }
 
+  revokeScreenAccess(reason: string): void {
+    // Hide the outgoing task immediately, including while held keys are
+    // being released. Keep its terminal ledger event without a UI report.
+    this.#revokedSessionId = this.#session?.id
+    this.#lastReport = null
+    void this.stop(reason)
+    if (!this.#session) this.#emit()
+  }
+
   async stop(reason: string): Promise<void> {
+    this.#screenEpoch++
+    this.#lastFrame = null
     // Revoke live ownership before yielding. Late approvals, speech results
     // and queued starts can no longer act, even if the user restarts at once.
     const live = this.#live
@@ -1525,6 +1568,10 @@ export class ComputerUseService {
     // Set the guard before calling into SQLite: terminal paths can race with a
     // stop signal and must never produce two terminal rows for one run.
     session.ledgerTerminal = true
+    if (session.id === this.#revokedSessionId) {
+      appendLedgerEvent(this.#database, session.id, type, payload)
+      return
+    }
     const outcome = type === 'run.completed' ? 'Completed' : type === 'run.failed' ? 'Failed' : 'Stopped'
     const sources = session.researchSources.report()
     this.#lastReport = [
@@ -1647,7 +1694,7 @@ export class ComputerUseService {
     await this.#host.releaseHeld().catch(() => undefined)
     if (this.#session?.id !== session.id || session.controller.signal.aborted) return
     if (!this.#live) this.#hideOverlay()
-    if (this.#live || session.allApps) this.#lastFrame = null
+    this.#lastFrame = null
     this.#lease.release(session.id)
     this.#lock.release(SESSION_OWNER)
     this.#paused = false
@@ -1659,6 +1706,7 @@ export class ComputerUseService {
       return
     }
     this.#emit()
+    if (!this.#live) this.#liveOwner = undefined
   }
 
   #armStopKey(key: typeof EMERGENCY_STOP_KEYS[number]): boolean {
@@ -1696,7 +1744,7 @@ export class ComputerUseService {
   }
 
   #emit(): void {
-    const snapshot = this.snapshot()
+    const snapshot = this.snapshot(this.#liveOwner)
     this.#onEvent(computerUseEventSchema.parse({ type: 'status', snapshot }), this.#liveOwner)
     const desktop = !!this.#session && !snapshot.backgroundOnly && !this.#session.localHealth && !this.#session.localComparison
     this.#overlay?.update(snapshot.pauseRequested && desktop ? 'paused' : snapshot.state, snapshot.currentAction,

@@ -40,7 +40,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
 Object.assign(env, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
 
 // HOSTED AUTH: the installer ships the PUBLIC, client-safe Supabase identifiers
-// (project URL + publishable key) and the auth-site origin from .env, so
+// (project URL + publishable key) with the fixed SXCLAW website origin, so
 // sign-in / Google / forgot-password work inside the packaged app. RLS — not key
 // secrecy — is the security model for these values; the service_role key must
 // never appear here. A build that blanks them ships an app whose gate renders
@@ -49,7 +49,7 @@ Object.assign(env, { CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
 // bundle is verified below and the build refuses to continue without them.
 const dotenvPath = join(root, '.env')
 const dotenvEnv = existsSync(dotenvPath) ? parseDotEnv(readFileSync(dotenvPath, 'utf8')) : {}
-for (const key of ['MAIN_VITE_SUPABASE_URL', 'MAIN_VITE_SUPABASE_PUBLISHABLE_KEY', 'MAIN_VITE_AUTH_SITE_URL']) {
+for (const key of ['MAIN_VITE_SUPABASE_URL', 'MAIN_VITE_SUPABASE_PUBLISHABLE_KEY']) {
   const value = process.env[key] ?? dotenvEnv[key]
   if (value === undefined || value.length === 0) {
     throw new Error(`Missing ${key} in .env (and process env); the packaged app would ship with hosted auth disabled. Refusing to build.`)
@@ -87,8 +87,8 @@ await run('production-build', [npmCli, 'run', 'build'])
 // identifiers. An earlier candidate pipeline compiled them out and the packaged
 // app rendered only "Continue offline" — verify the bundle, not the intent.
 const mainBundle = readFileSync(join(root, 'out', 'main', 'index.js'), 'utf8')
-if (!mainBundle.includes(supabaseHost) || !mainBundle.includes(new URL(env.MAIN_VITE_AUTH_SITE_URL).host)) {
-  throw new Error('The built main bundle does not carry the hosted-auth identifiers (Supabase URL / auth-site origin); sign-in would be disabled in the packaged app. Refusing to package.')
+if (!mainBundle.includes(supabaseHost) || !mainBundle.includes('https://www.sxclawai.com') || mainBundle.includes('sidhuop.dpdns.org')) {
+  throw new Error('Packaging stopped. Verify the compiled Supabase host and SXCLAW sign-in origin, and remove any legacy redirect origin.')
 }
 
 await run('prepare-electron-runtime', ['scripts/prepare-electron-package-runtime.mjs'])

@@ -63,7 +63,7 @@ describe('managed browser playback', () => {
       expect(chooseVideo([{...link,...change}], 'Blue Sky')).toBeUndefined()
   })
 
-  it.each(['fast','delayed','wrong title','focus changed'])('uses reviewed physical input and checks the player without a planning call (%s)', async mode => {
+  it.each(['fast','delayed','late results','wrong title','focus changed'])('uses reviewed physical input and checks the player without a planning call (%s)', async mode => {
     const {host,windows,focused,keys,type} = fixture()
     const current = {...win,title:'New Tab - Google Chrome'}
     const field = {...bar}
@@ -76,6 +76,7 @@ describe('managed browser playback', () => {
     const link = {...bar,role:'ControlType.Hyperlink',id:'safe-link',name:'Blue Sky Official Video',value:'https://www.youtube.com/watch?v=abcdefghijk'}
     let reads = 0
     vi.spyOn(host,'findElements').mockImplementation(async q => {
+      if (mode === 'late results' && q !== '(k)' && ++reads < 3) return [{...link,id:'placeholder',name:'Blue Sky Sponsored',value:''}]
       if(q !== '(k)') return [link]
       if (mode === 'delayed' && ++reads < 3) return []
       return [{...bar,name:'Pause (k)',role:'ControlType.Button'}]
@@ -103,7 +104,7 @@ describe('managed browser playback', () => {
     })
     expect(click,result.summary).toHaveBeenCalledTimes(1)
     expect(onPointer).toHaveBeenCalledWith({x:50,y:50},'element_click')
-    const ok = mode==='fast'||mode==='delayed'
+    const ok = mode==='fast'||mode==='delayed'||mode==='late results'
     expect(result.status==='completed',result.summary).toBe(ok)
     if (ok) expect(streamChat).not.toHaveBeenCalled()
   })

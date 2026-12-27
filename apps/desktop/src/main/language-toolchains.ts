@@ -189,6 +189,8 @@ export const LANGUAGE_CATALOG: readonly LanguageCatalogEntry[] = [
 export const TEMPLATE_TOOLCHAINS: Readonly<Record<string, readonly LanguageId[]>> = {
   'node-ts': ['node'],
   'web-fullstack': ['node'],
+  'web-records': ['node'],
+  'web-fair': ['node'],
   python: ['python'],
   'csharp-console': ['dotnet'],
   'csharp-framework': ['dotnet'],

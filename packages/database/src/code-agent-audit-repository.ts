@@ -78,7 +78,7 @@ export class CodeAgentAuditRepository {
       .prepare<[string, number], AuditDbRow>(`
         SELECT id, session_id, turn_id, seq, type, summary, payload_json, prev_hash, hash, created_at
         FROM code_agent_audit
-        WHERE session_id = ?
+        WHERE session_id = ? AND session_id IN (SELECT id FROM code_chat_sessions WHERE history_owner=sx_history_owner())
         ORDER BY seq ASC
         LIMIT ?
       `)
@@ -92,7 +92,7 @@ export class CodeAgentAuditRepository {
       .prepare<[string], AuditDbRow>(`
         SELECT id, session_id, turn_id, seq, type, summary, payload_json, prev_hash, hash, created_at
         FROM code_agent_audit
-        WHERE session_id = ?
+        WHERE session_id = ? AND session_id IN (SELECT id FROM code_chat_sessions WHERE history_owner=sx_history_owner())
         ORDER BY seq DESC
         LIMIT 1
       `)

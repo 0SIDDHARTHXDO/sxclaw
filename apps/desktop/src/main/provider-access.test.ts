@@ -27,3 +27,13 @@ it('turning an endpoint off interrupts its stream and stale adapters stay off af
   await expect(old.listModels()).rejects.toThrow('turned off')
   expect(adapter.listModels).toHaveBeenCalledTimes(2)
 })
+
+it('discards a late catalog after revocation even if the provider ignored cancellation', async () => {
+  const access = new ProviderAccess()
+  const adapter = access.bind('a', {
+    id: 'a', label: 'Fixture', baseUrl: 'https://example.test',
+    async listModels() { access.revoke('a'); return [{ id: 'a', name: 'A' }] },
+    async *streamChat() { return }
+  }, () => true)
+  await expect(adapter.listModels()).rejects.toThrow()
+})

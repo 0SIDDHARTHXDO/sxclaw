@@ -9,6 +9,9 @@ describe('composer models and reasoning', () => {
     const p = provider({ defaultModel: 'manual/model', models: [{ id: 'vendor/a', name: 'A' }, { id: 'vendor/b', name: 'B' }, { id: 'manual/model', name: 'Same default' }] })
     expect(configuredModels([p]).map(model => model.id)).toEqual(['manual/model', 'vendor/a', 'vendor/b'].map(id => `${p.id}/${id}`))
     expect(p.defaultModel).toBe('manual/model')
+    expect(configuredModels([p]).map(model => model.visibleByDefault)).toEqual([true, false, false])
+    const extra = { ...p, visibleModels: ['vendor/b'] }
+    expect(configuredModels([extra]).map(model => model.visibleByDefault)).toEqual([true, false, true])
   })
   it('allows cache-only providers but excludes disabled or unconfigured ones', () => {
     expect(configuredModels([provider({ models: [{ id: 'a', name: 'A' }] })])).toHaveLength(1)

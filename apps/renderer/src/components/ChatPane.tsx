@@ -241,6 +241,7 @@ interface ChatPaneProps {
     closeSearch: string
     choicesLabel: string
     skills: string
+    modelPickHint: string
     emptyStatusModelReady: string
     emptyStatusModelSetup: string
     emptyStatusComputerOff: string
@@ -959,7 +960,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
             })}
           </div>
           <p className="empty-status">
-            {chat.usableProviders.length > 0 ? text.emptyStatusModelReady : text.emptyStatusModelSetup}
+            {selectedProvider ? text.emptyStatusModelReady : chat.usableProviders.length ? text.modelPickHint : text.emptyStatusModelSetup}
           </p>
         </section>
       ) : (
@@ -1554,7 +1555,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
           </div>
         </div>
         <small className="composer-note">
-          {chat.usableProviders.length === 0 ? text.needsProvider : text.sendHint}
+          {chat.usableProviders.length === 0 ? text.needsProvider : selectedProvider ? text.sendHint : text.modelPickHint}
         </small>
       </div>
 

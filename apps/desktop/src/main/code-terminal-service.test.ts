@@ -159,6 +159,24 @@ describe('CodeTerminalService — shells and sessions', () => {
     )
   })
 
+  it('blocks input and restart across a trust or workspace change without blocking stop', () => {
+    const { root } = createFixture()
+    let active = root
+    let trusted = true
+    const service = new CodeTerminalService({ getWorkspaceRoot: () => active, isTrusted: () => trusted, onEvent: () => {} })
+    liveServices.push(service)
+    const config = { cwd: '', cols: 80, rows: 24 }
+    const session = service.create(config, 'agent')
+    trusted = false
+    expect(() => service.create(config, 'agent')).toThrow(/trust/i)
+    expect(() => service.write({ sessionId: session.id, data: 'x' })).toThrow(/trust/i)
+    expect(() => service.restart(session.id)).toThrow(/trust/i)
+    trusted = true
+    active = root + '-other'
+    expect(() => service.write({ sessionId: session.id, data: 'x' })).toThrow(/workspace/i)
+    service.kill(session.id)
+  })
+
   it('runs a real interactive shell: write → output round-trip', async () => {
     const fixture = createFixture()
     const session = fixture.service.create({ shellId: 'cmd', cwd: '', cols: 80, rows: 24 })

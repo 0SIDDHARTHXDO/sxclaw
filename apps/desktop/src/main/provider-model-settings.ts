@@ -1,5 +1,15 @@
 import type { OpenAssistDatabase, ProviderRecord } from '@openassist/database'
-import { modelMetadataSchema, modelReasoningCapabilitiesSchema, type ModelMetadata, type ModelReasoningCapabilities } from '@openassist/shared-contracts'
+import { visibleModelsSchema, modelMetadataSchema, modelReasoningCapabilitiesSchema, type ModelMetadata, type ModelReasoningCapabilities } from '@openassist/shared-contracts'
+
+const visibleKey = (id: string): string => 'provider.visible-models.' + id
+
+export function visibleModels(database: OpenAssistDatabase, id: string): string[] {
+  return database.settings.get(visibleKey(id), visibleModelsSchema) ?? []
+}
+
+export function setVisibleModels(database: OpenAssistDatabase, id: string, models: readonly string[]): void {
+  database.settings.set(visibleKey(id), [...new Set(visibleModelsSchema.parse(models))])
+}
 
 const reasoningKey = (providerId: string): string => `provider.reasoning-capabilities.${providerId}`
 

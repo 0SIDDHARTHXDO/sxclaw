@@ -13,7 +13,7 @@ describe('smart entry goals', () => {
     expect(ENTRY_GOALS).toHaveLength(10)
     expect(templatesForGoal('android')).toEqual(['android-kotlin'])
     expect(templatesForGoal('flutter')).toEqual(['flutter-app'])
-    expect(templatesForGoal('web')).toEqual(['web-static','web-fullstack'])
+    expect(templatesForGoal('web')).toEqual(['web-static','web-fullstack', 'web-fair', 'web-records'])
     expect(templatesForGoal('desktop')).toEqual(['csharp-console', 'csharp-framework', 'cpp-cmake'])
     expect(templatesForGoal('quick')).toEqual(['python', 'node-ts', 'web-static', 'empty'])
     expect(templatesForGoal('open')).toEqual([])

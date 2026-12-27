@@ -21,6 +21,7 @@ export const codeTurnUsageSchema = z.object({
     firstOutputMs: z.number().int().nonnegative().nullable(),
     proposalMs: z.number().int().nonnegative().nullable(),
     mapMs: z.number().int().nonnegative(),
+    fallbackModel: z.string().max(500).optional(),
     focused: z.boolean()
   }).strict().optional(),
   /** Prompt tokens the provider reported, or null when it reported none. */

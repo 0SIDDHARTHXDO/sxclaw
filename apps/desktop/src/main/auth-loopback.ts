@@ -52,7 +52,7 @@ export type AuthLoopbackOutcome = 'signed-in' | 'handled' | 'ignored'
 
 export interface AuthLoopbackOptions {
   /**
-   * Exact origins (e.g. `https://sidhuop.dpdns.org`) allowed to deliver a
+   * Exact origins (e.g. `https://www.sxclawai.com`) allowed to deliver a
    * callback. An empty list disables the receiver: without a known website
    * there is nothing legitimate to accept.
    */

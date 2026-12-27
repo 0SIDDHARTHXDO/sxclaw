@@ -29,7 +29,16 @@ export function desktopLaunch(name: unknown) {
 // A broad grant allows routine navigation. Explicitly review recognized
 // consequential controls even when the operator has opted out of routine prompts.
 const consequential =
-  /\b(?:send|submit|publish|post now|share|upload|buy|order|pay|transfer|purchase|delete|erase|remove|uninstall|format|reset|shutdown|shut down|restart|sign out|disable|disconnect|end task|overwrite|replace all|grant access|install|empty bin)\b|भेजें|हटाएं|मिटाएँ|भुगतान/iu
+  /\b(?:send|submit|publish|post now|share|upload|buy|order|pay|transfer|purchase|delete|erase|remove|uninstall|format|reset|shutdown|shut down|restart|sign out|disable|disconnect|end task|overwrite|replace all|grant access|install|empty bin|authorize|allow access|publish now|empty trash|delete permanently|confirm payment)\b|भेजें|हटाएं|मिटाएँ|भुगतान/iu
+// Never carry an approval to another field, even inside the same window.
+export function sameReviewedField(before: UiElement | null, after: UiElement | null): boolean {
+  if (!before || !after) return before === after
+  return before.hwnd === after.hwnd && before.pid === after.pid && before.exe === after.exe &&
+    before.id === after.id && before.role === after.role && before.className === after.className &&
+    before.automationId === after.automationId && before.name === after.name &&
+    before.value === after.value && after.enabled && !after.offscreen && !after.isPassword
+}
+
 export function reviewDesktopInput(
   action: ActionRequest,
   window: WindowInfo | null,
@@ -48,7 +57,11 @@ export function reviewDesktopInput(
           ))))
   )
     return true
-  if (action.name === 'element_click' && consequential.test(field?.name ?? '')) return true
+  if (field && (action.name === 'element_click' ||
+      (action.name === 'key' && /^(?:enter|return|space)$/u.test(combo)))) {
+    const caption = (field.name + ' ' + field.automationId).normalize('NFKC').replace(/\p{Cf}/gu, '')
+    if (consequential.test(caption)) return true
+  }
   const exe = normalizeExe(window?.exe ?? '')
   if (['left_click', 'right_click', 'middle_click', 'drag', 'element_click', 'key'].includes(action.name)) {
     if (

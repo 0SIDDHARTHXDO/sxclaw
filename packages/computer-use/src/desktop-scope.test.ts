@@ -4,10 +4,10 @@ import { computerUseTaskSchema } from '@openassist/shared-contracts'
 import { AppAccessControl } from './acl'
 import { AuditChain } from './audit'
 import { FixtureDesktopHost } from './bench-fixture'
-import { desktopLaunch, reviewDesktopInput } from './desktop-scope'
+import { desktopLaunch, reviewDesktopInput, sameReviewedField } from './desktop-scope'
 import { ActuationLease } from './lease'
 import { OperatorLoop } from './orchestrator'
-import type { ActionRequest } from './types'
+import type { ActionRequest, UiElement } from './types'
 
 const win = {
   hwnd: 7,
@@ -101,6 +101,19 @@ it('asks for review before system changes and recognizable sensitive input', () 
       null
     )
   ).toBe(true)
+})
+
+it('binds a reviewed keystroke to the same accessible field and checks consequential buttons', () => {
+  const field = { id: 'a', name: 'Notes', hwnd: 1, pid: 2, exe: 'editor.exe', className: 'Edit',
+    role: 'Edit', automationId: 'notes', enabled: true, offscreen: false, isPassword: false, value: '' } as UiElement
+  expect(sameReviewedField(field, { ...field })).toBe(true)
+  for (const change of [{ id: 'b' }, { value: 'changed' }, { enabled: false }, { pid: 3 }, { isPassword: true }]) {
+    expect(sameReviewedField(field, { ...field, ...change })).toBe(false)
+  }
+  expect(sameReviewedField(field, null)).toBe(false)
+  const key: ActionRequest = { name: 'key', arguments: { combo: 'Enter' }, reasoning: 'Continue',
+    expectedState: { summary: 'Ready', predicates: [] } }
+  expect(reviewDesktopInput(key, null, { ...field, name: 'Authorize' })).toBe(true)
 })
 
 async function run(executable: string, approve: boolean, mode: 'ask' | 'all' = 'all') {

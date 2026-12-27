@@ -1,5 +1,6 @@
-import type { CodeAgentStartInput } from '@openassist/shared-contracts'
-import type { ModelAdapter, ToolDefinition } from '@openassist/providers'
+import { operatorReasoning } from './operator-startup'
+import type { ModelReasoningCapabilities, ModelReasoningOptions, CodeAgentStartInput } from '@openassist/shared-contracts'
+import { AdapterError, type ChatRequest, type ModelAdapter, type ToolDefinition } from '@openassist/providers'
 
 /** A complete attached file can save a redundant read round trip. Avoid changing
  * the available tools for open-ended tasks, verification or follow-up messages. */
@@ -11,6 +12,20 @@ export function focusedFile(input: CodeAgentStartInput) {
   const requested = input.message.replace(/\b(?:do not|don't|never)\s+run\s+(?:any\s+)?commands?\b/gi, '')
   if (/\b(browse|web|search online|install|debug|run|verify|deploy|build|tests?|preview|research|dependency|dependencies|repository|workspace|across|all files|multiple|project|refactor|move)\b/i.test(requested)) return
   return item
+}
+
+// Accept only a complete quoted instruction. No interpolation, unquoted
+// substitutions or implicit edits in a broader conversation.
+export function quotedReplacement(message: string) {
+  const match = /^(?:please\s+)?(?:replace\s+("(?:[^"\\]|\\.)*")\s+with\s+("(?:[^"\\]|\\.)*")|change\s+("(?:[^"\\]|\\.)*")\s+to\s+("(?:[^"\\]|\\.)*"))\.?$/i.exec(message.trim())
+  if (!match) return undefined
+  return '/replace ' + (match[1] ?? match[3]) + ' ' + (match[2] ?? match[4])
+}
+
+export function editReasoning(focused: boolean, chosen?: ModelReasoningOptions, capabilities?: ModelReasoningCapabilities) {
+  if (!focused || (chosen && chosen.mode !== 'providerDefault') || !capabilities) return chosen
+  const bounded = operatorReasoning(capabilities, 'fast')
+  return bounded.mode === 'providerDefault' ? chosen : bounded
 }
 
 const core = new Set(['propose_patch', 'workspace_insights', 'list_dir', 'read_file', 'search_code'])
@@ -46,18 +61,59 @@ export class TurnPerformance {
   mapMs = 0
   proposalMs: number | null = null
   focused = false
+  fallbackModel?: string
+  private dispatchStart?: number
+
+  /** One explicit, same-provider alternative. Never replay a partial stream or a
+   * later step. The first request must settle before the backup may start. */
+  async *route(adapter: ModelAdapter, request: ChatRequest, waiting: () => void,
+    backup?: () => Pick<ChatRequest, 'model' | 'reasoningCapabilities' | 'contextWindowTokens'>,
+    firstEventMs = 20_000) {
+    const retry = () => {
+      request.signal?.throwIfAborted()
+      const options = backup!()
+      this.fallbackModel = options.model
+      const { reasoning, reasoningCapabilities, contextWindowTokens, ...rest } = request
+      const effort = editReasoning(this.focused, undefined, options.reasoningCapabilities)
+      return this.stream(adapter, { ...rest, ...options, ...(effort ? {reasoning:effort} : {}) }, waiting)
+    }
+    if (this.fallbackModel && backup) return yield* retry()
+    if (!backup || this.requests > 0) return yield* this.stream(adapter, request, waiting)
+    const deadline = new AbortController()
+    const signal = request.signal ? AbortSignal.any([request.signal, deadline.signal]) : deadline.signal
+    let received = false
+    const timer = setTimeout(() => deadline.abort(), firstEventMs)
+    try {
+      for await (const event of this.stream(adapter, {...request, signal}, waiting)) {
+        signal.throwIfAborted()
+        received = true
+        clearTimeout(timer)
+        yield event
+      }
+      signal.throwIfAborted()
+      if (received) return
+    } catch (error) {
+      if (received || request.signal?.aborted) throw error
+      if (!deadline.signal.aborted && !(error instanceof AdapterError &&
+          (error.code === 'NETWORK_ERROR' || error.code === 'HTTP_ERROR' && [408, 502, 503, 504].includes(error.status ?? 0)))) throw error
+    } finally {
+      clearTimeout(timer)
+    }
+    yield* retry()
+  }
 
   elapsed() { return Math.round(performance.now() - this.started) }
 
   async *stream(adapter: ModelAdapter, request: Parameters<ModelAdapter['streamChat']>[0], waiting: () => void) {
     this.requests++
     const start = performance.now()
+    this.dispatchStart ??= start
     const timer = setTimeout(waiting, 8000)
     try {
       for await (const event of adapter.streamChat(request)) {
         if (event.type === 'text_delta' && event.text || event.type === 'tool_call_delta') {
           clearTimeout(timer)
-          this.firstOutputMs ??= Math.round(performance.now() - start)
+          this.firstOutputMs ??= Math.round(performance.now() - this.dispatchStart)
         }
         yield event
       }
@@ -68,7 +124,7 @@ export class TurnPerformance {
   }
 
   snapshot() {
-    return { requests: this.requests, modelMs: Math.round(this.modelMs), mapMs: this.mapMs,
+    return { ...(this.fallbackModel ? {fallbackModel: this.fallbackModel} : {}), requests: this.requests, modelMs: Math.round(this.modelMs), mapMs: this.mapMs,
       firstOutputMs: this.firstOutputMs, proposalMs: this.proposalMs, focused: this.focused }
   }
 }

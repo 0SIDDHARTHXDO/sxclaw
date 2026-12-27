@@ -1,8 +1,7 @@
 # SXCLAW account recovery
 
 In Supabase Authentication → URL Configuration set the Site URL to
-`https://www.sxclawai.com`. Add these Redirect URLs and keep existing entries for
-older clients:
+`https://www.sxclawai.com`. Use the following redirect URLs. Review any legacy domains separately for ownership and client requirements.
 
 - `https://www.sxclawai.com/auth/reset/`
 - `https://www.sxclawai.com/auth/callback`

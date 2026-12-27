@@ -312,3 +312,30 @@ it.each(['native', 'json', 'interrupted', 'switched', 'secure'] as const)(
     }
   }
 )
+
+it('waits for the full reply instead of reporting the first streamed character', async()=>{
+  const {host,wait}=await setup()
+  const read=vi.spyOn(host,'readText')
+  for(const text of ['Waiting','H','He','Hel','Hello']) read.mockResolvedValueOnce(text)
+  read.mockResolvedValue('Hello')
+  const res=await wait({text_changes:true})
+  expect(res.ok).toBe(true)
+  expect(res.note).toContain('Hello')
+  expect(read.mock.calls.length).toBeGreaterThanOrEqual(6)
+})
+it('never accepts a match in a different tab of the same reviewed browser',async()=>{
+  const {input,front,host,sleep,progress}=await setup()
+  vi.spyOn(host,'listWindows').mockResolvedValue([{...front,title:'unrelated tab'}])
+  const read=vi.spyOn(host,'readText').mockResolvedValue('Ready')
+  const r=await waitForDesktop(input,front,{ms:1000,until_text:'Ready'},sleep,progress,front)
+  expect(r.ok).toBe(false)
+  expect(read).not.toHaveBeenCalled()
+})
+it('discards observations if a correction arrives during capture',async()=>{
+  const {input,front,host,sleep,progress}=await setup()
+  let correction=false
+  vi.spyOn(host,'readText').mockImplementation(async()=>{correction=true;return 'Ready'})
+  const r=await waitForDesktop({...input,guidanceWaiting:()=>correction},front,{ms:1000,until_text:'Ready'},sleep,progress,front)
+  expect(r.ok).toBe(false)
+  expect(r.note).not.toContain('Ready')
+})

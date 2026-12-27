@@ -1,8 +1,8 @@
-import { releaseAsset } from './windows-release-asset'
-import { createHash } from 'node:crypto'
-import { createReadStream, existsSync } from 'node:fs'
+import { checkWindowsPublisher, type InstallerTrust } from './windows-update-trust'
+import { websiteAsset, verifyInstaller, type InstallerIntegrity } from './windows-release-asset'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, shell } from 'electron'
+import { app, dialog, shell } from 'electron'
 import updaterPackage from 'electron-updater'
 import type { UpdateCheckResult } from '@openassist/shared-contracts'
 
@@ -13,8 +13,10 @@ export class WindowsReleaseUpdates {
   private client?: typeof updaterPackage.autoUpdater
   private checking: Promise<void> | undefined
   private installer: string | undefined
-  private checksum?: string
+  private integrity: InstallerIntegrity | undefined
   private installRequested = false
+  private reviewing = false
+  private trust: InstallerTrust | undefined
 
   private updater() {
     if (this.client) return this.client
@@ -44,8 +46,8 @@ export class WindowsReleaseUpdates {
         return
       }
       const { version, files, releaseNotes } = result.updateInfo
-      const installer = releaseAsset(version, files)
-      this.checksum = installer.sha512
+      const installer = websiteAsset(version, files)
+      this.integrity = { sha512: installer.sha512, size: installer.size! }
       this.state = { phase: 'available', version, ...(installer.size ? {total:installer.size} : {}), upToDate: false, ...(typeof releaseNotes === 'string' ? { releaseNotes: releaseNotes.slice(0, 4000) } : {}), message: 'A new Windows update is available.' }
     } catch {
       this.state = { phase: 'failed', version: app.getVersion(), upToDate: false, message: 'Could not check the release website. Try again later.' }
@@ -56,12 +58,21 @@ export class WindowsReleaseUpdates {
     this.state = { ...this.state, phase: 'downloading', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'Downloading the Windows installer.' }
     try {
       const files = await this.updater().downloadUpdate()
-      this.installer = files.find(file => file.toLowerCase().endsWith('.exe'))
-      if (!this.installer) throw new Error('Missing installer')
-      this.state = { ...this.state, phase: 'ready', percent: 100, transferred: this.state.total ?? this.state.transferred ?? 0, bytesPerSecond: 0, message: 'Update downloaded. Open the installer when ready.' }
+      const installers = files.filter(file => file.toLowerCase().endsWith('.exe'))
+      const path = installers[0]
+      if (!path || installers.length !== 1 || !this.integrity) throw new Error('Expected one installer')
+      await verifyInstaller(path, this.integrity)
+      this.trust = await checkWindowsPublisher(app.getPath('exe'), path)
+      this.installer = path
+      const message = this.trust === 'unsigned'
+        ? 'Downloaded. This installer is unsigned. Windows cannot verify the publisher.'
+        : 'Update downloaded. Open the installer when ready.'
+      this.state = { ...this.state, phase: 'ready', percent: 100, transferred: this.integrity.size,
+        total: this.integrity.size, bytesPerSecond: 0, message }
     } catch {
       this.installer = undefined
-      this.state = { ...this.state, phase: 'available', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'Download or verification failed. Retry the download.' }
+      this.trust = undefined
+      this.state = { ...this.state, phase: 'available', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'Download or verification failed. Check your connection and Windows publisher status before retrying.' }
     }
   }
 
@@ -92,7 +103,24 @@ export class WindowsReleaseUpdates {
       await this.checking
     } else if (action === 'download' && this.state.phase === 'available' && !this.checking) {
       void this.download()
-    } else if (action === 'install' && this.state.phase === 'ready' && !this.installRequested) {
+    } else if (action === 'install' && this.state.phase === 'ready' && this.trust && !this.installRequested && !this.reviewing) {
+      if (this.trust !== 'same-publisher') {
+        this.reviewing = true
+        try {
+          const unsigned = this.trust === 'unsigned'
+          const decision = await dialog.showMessageBox({
+            type: 'warning', title: 'Review SXCLAW update',
+            message: unsigned ? 'This installer is unsigned' : 'This is your first signed update',
+            detail: 'SXCLAW ' + this.state.version + (unsigned
+              ? ' passed the download integrity check. Windows cannot verify who published it. Cancel if you are unsure.'
+              : ' has a valid signature. Your installed copy is unsigned, so the previous publisher cannot be compared.'),
+            buttons: ['Cancel', 'Open installer'], defaultId: 0, cancelId: 0, noLink: true
+          })
+          if (decision.response !== 1) return { ok: true, data: { ...this.state } }
+        } catch {
+          return { ok: true, data: { ...this.state, message: 'Could not confirm the publisher. Installation cancelled.' } }
+        } finally { this.reviewing = false }
+      }
       this.installRequested = true
       setImmediate(() => app.quit())
     }
@@ -106,15 +134,17 @@ export class WindowsReleaseUpdates {
     if (!this.installRequested) return true
     this.cancelInstall()
     try {
-      if (!this.installer) throw new Error('Missing download')
-      const hash = createHash('sha512')
-      for await (const chunk of createReadStream(this.installer)) hash.update(chunk)
-      if (hash.digest('base64') !== this.checksum) throw new Error('Checksum mismatch')
+      if (!this.installer || !this.integrity) throw new Error('Missing download')
+      if (!this.trust || await checkWindowsPublisher(app.getPath('exe'), this.installer) !== this.trust) {
+        throw new Error('Publisher status changed')
+      }
+      await verifyInstaller(this.installer, this.integrity)
       const error = await shell.openPath(this.installer)
       if (error) throw new Error(error)
       return true
     } catch {
       this.installer = undefined
+      this.trust = undefined
       this.state = { ...this.state, phase: 'available', percent: 0, transferred: 0, bytesPerSecond: 0, message: 'The installer could not be opened. Download it again.' }
       return false
     }

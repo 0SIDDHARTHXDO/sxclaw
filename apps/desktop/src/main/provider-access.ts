@@ -20,7 +20,13 @@ export class ProviderAccess {
     }
     return {
       id: adapter.id, label: adapter.label, baseUrl: adapter.baseUrl,
-      listModels: async signal => adapter.listModels(signalFor(signal)),
+      listModels: async signal => {
+        const bound = signalFor(signal)
+        const models = await adapter.listModels(bound)
+        bound.throwIfAborted()
+        if (!isEnabled()) throw new Error('The provider settings changed. Refresh the model list.')
+        return models
+      },
       async *streamChat(request) {
         const signal = signalFor(request.signal)
         for await (const event of adapter.streamChat({ ...request, signal })) {

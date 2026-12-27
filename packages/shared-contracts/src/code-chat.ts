@@ -34,6 +34,7 @@ export const codeChatModelSchema = z.object({
   providerLabel: z.string().min(1).max(200),
   modelId: z.string().min(1).max(300),
   modelName: z.string().min(1).max(300).optional(),
+  visibleByDefault: z.boolean().optional(),
   providerKind: z.string().max(60),
   locality: z.enum(['local', 'remote']),
   /** True only after the configured model completed a real generation probe. */

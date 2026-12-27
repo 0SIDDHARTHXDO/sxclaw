@@ -14,8 +14,58 @@ import { providerErrorToSx, type ProviderOp } from './settingsErrorModel'
 import { useDialogFocus } from '../useDialogFocus'
 import { providerMonogram } from './provider-monogram'
 import { fill } from '../fill-template'
+import { uniqueProviderLabel } from '@openassist/shared-contracts'
 
 type LocalizedText = Record<keyof typeof en, string>
+
+function ModelVisibilityPicker({ text, provider, models, onSave }: {
+  text: LocalizedText
+  provider: Provider
+  models: readonly { id: string; name: string }[]
+  onSave: (ids: string[]) => Promise<void>
+}): React.JSX.Element {
+  const [query, setQuery] = useState('')
+  const [pending, setPending] = useState<string[] | null>(null)
+  const saving = pending !== null
+  const selected = new Set([provider.defaultModel, ...(pending ?? provider.visibleModels ?? [])])
+  const count = models.filter(model => selected.has(model.id)).length
+  const term = query.trim().toLowerCase()
+  const matches = models.filter(model => model.name.toLowerCase().includes(term) || model.id.toLowerCase().includes(term))
+  const save = async (ids: string[]): Promise<void> => {
+    setPending(ids)
+    try { await onSave(ids) } finally { setPending(null) }
+  }
+  const extras = models.filter(model => model.id !== provider.defaultModel)
+  return (
+    <details className="provider-model-visibility" onToggle={event => { if (!event.currentTarget.open) setQuery('') }}>
+      <summary>
+        <span>{text.provVisibleModels}</span>
+        <strong>{count} / {models.length}</strong>
+      </summary>
+      <small>{text.provVisibleModelsHint}</small>
+      <input type="search" className="provider-model-search" value={query} onChange={event => setQuery(event.target.value)}
+        placeholder={text.provSearchModels} aria-label={text.provSearchModels} />
+      <div className="provider-model-checks" role="group" aria-label={text.provVisibleModels} aria-busy={saving}>
+        {matches.map(model => (
+          <label key={model.id} title={model.id}>
+            <input type="checkbox" checked={selected.has(model.id)} disabled={saving || model.id === provider.defaultModel}
+              onChange={event => {
+                const add = event.target.checked
+                void save(extras.filter(item => item.id === model.id ? add : selected.has(item.id)).map(item => item.id))
+              }} />
+            <span>{model.name}{model.id !== model.name && <code>{model.id}</code>}</span>
+            {model.id === provider.defaultModel && <em>{text.provPinnedDefault}</em>}
+          </label>
+        ))}
+        {matches.length === 0 && <small>{text.provNoMatchingModels}</small>}
+      </div>
+      {extras.length > 0 && <button type="button" className="provider-model-show-all" disabled={saving}
+        onClick={() => void save(count === models.length ? [] : extras.map(model => model.id))}>
+        {count === models.length ? text.provResetVisibleModels : text.provShowAllModels}
+      </button>}
+    </details>
+  )
+}
 
 const providerOptions: Array<{ kind: ProviderKind; label: string; labelKey?: keyof typeof en; needsKey: boolean; optionalKey?: boolean; baseUrl?: string }> = [
   { kind: 'openai', label: 'OpenAI', needsKey: true },
@@ -111,7 +161,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
     dialogVersion.current++; previewVersion.current++; setPreviewModels([]); setPreviewing(false); setBusy(false)
     setSelected(option)
     setEditingId(null)
-    setLabel(optionLabel(option))
+    setLabel(uniqueProviderLabel(optionLabel(option), providers))
     setProtocol('chat/completions')
     setBaseUrl(option.baseUrl ?? '')
     setApiKey('')
@@ -275,6 +325,15 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
   // Picking a model in the dropdown saves it as the default DIRECTLY — no verify
   // step, by product policy. The real chat/IDE turn is where a failing model
   // shows its real error, which is the feedback the user chose.
+  const saveVisibleModels = async (id: string, visibleModels: string[]): Promise<void> => {
+    try {
+      const result = await window.desktopApi.providers.update({ id, visibleModels })
+      if (!result.ok) { setError(opError('save', result.error)); return }
+      setProviders(current => current.map(provider => provider.id === id ? result.data : provider))
+      announceProvidersChanged()
+    } catch (cause) { setError(opError('save', cause)) }
+  }
+
   const selectDefaultModel = async (id: string, model: string): Promise<void> => {
     const version = (providerVersions.current[id] ?? 0) + 1
     providerVersions.current[id] = version
@@ -340,6 +399,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
         const options = models.map((model) => ({ id: model.id, name: model.name }))
         const current = provider.defaultModel
         if (current && !options.some((option) => option.id === current)) options.unshift({ id: current, name: current })
+        const selectedIds = new Set([current, ...(provider.visibleModels ?? [])])
         const status = connectionStatus[provider.id]
         const tone = connectionTone[provider.id]
         const statusText = !provider.enabled ? 'Off · models hidden' : status ?? (typeof provider.defaultModel === 'string' && provider.defaultModel.length > 0
@@ -357,13 +417,26 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
             </span>
             <span className="provider-actions">
               <button type="button" className="provider-switch" role="switch" aria-label={provider.label} aria-checked={provider.enabled} disabled={switching !== null} onClick={() => void toggleProvider(provider)}><span aria-hidden="true" />{provider.enabled ? 'On' : 'Off'}</button>
-              <button className="provider-test" onClick={() => void discoverModels(provider.id)} disabled={checking || !provider.enabled} title={'Fetch available models (optional)'} aria-label={fill(text.provTestConnAria, { label: provider.label })}>{checking ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />}<span>{checking ? text.provTesting : 'Fetch models'}</span></button>
               <button onClick={() => openEdit(provider)} title={fill(text.provEditAria, { label: provider.label })} aria-label={fill(text.provEditAria, { label: provider.label })}><Pencil size={13} /></button>
               <button onClick={() => void remove(provider.id)} data-confirm={confirmDelete === provider.id} aria-label={fill(text.provRemoveAria, { label: provider.label })}>{confirmDelete === provider.id ? text.provConfirm : <Trash2 size={13} />}</button>
             </span>
           </div>
-          {provider.enabled && provider.defaultModel && <ModelCapabilityCheck key={provider.id + provider.defaultModel} id={provider.id} model={provider.defaultModel} saved={provider.verification} />}
-          {provider.enabled && options.length > 0 && <label className="provider-model"><span>{fill(text.provDefaultModelFor, { label: provider.label })}</span><NativeSelect value={provider.defaultModel ?? ''} onChange={(event) => void selectDefaultModel(provider.id, event.target.value)}><option value="" disabled>{text.provSelectDefaultModel}</option>{options.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}</NativeSelect></label>}
+          <div className="provider-tools">
+            <button className="provider-test" onClick={() => void discoverModels(provider.id)} disabled={checking || !provider.enabled} title={'Fetch available models (optional)'} aria-label={fill(text.provTestConnAria, { label: provider.label })}>{checking ? <LoaderCircle size={13} className="spin" /> : <RefreshCw size={13} />}<span>{text.provFetchModels}</span></button>
+            {provider.enabled && provider.defaultModel && <ModelCapabilityCheck key={provider.id + provider.defaultModel} id={provider.id} model={provider.defaultModel} saved={provider.verification} />}
+          </div>
+          {provider.enabled && options.length > 0 && <>
+            <label className="provider-model">
+              <span>{fill(text.provDefaultModelFor, { label: provider.label })}</span>
+              <NativeSelect searchable value={provider.defaultModel ?? ''} onChange={event => void selectDefaultModel(provider.id, event.target.value)}>
+                <option value="" disabled>{text.provSelectDefaultModel}</option>
+                {options.map(model => <option key={model.id} value={model.id} data-search-only={!selectedIds.has(model.id)}>
+                  {model.name === model.id ? model.name : model.name + ' · ' + model.id}
+                </option>)}
+              </NativeSelect>
+            </label>
+            <ModelVisibilityPicker text={text} provider={provider} models={options} onSave={ids => saveVisibleModels(provider.id, ids)} />
+          </>}
         </div>
       })}</div>}
       <div className="provider-grid">
@@ -419,7 +492,7 @@ export function ProviderSettings({ text }: { text: LocalizedText }): React.JSX.E
               /models must still be able to type the model id and GO. */}
           <label><span>{text.provDefaultModelField}</span><input value={defaultModel} onChange={(event) => setDefaultModel(event.target.value)} placeholder={text.provDefaultModelPlaceholder} /></label>
           <ReasoningOverride value={reasoningOverride} onChange={setReasoningOverride} />
-          {previewModels.length > 0 && <label><span>Fetched models</span><NativeSelect value={defaultModel} onChange={event => setDefaultModel(event.target.value)}>
+          {previewModels.length > 0 && <label><span>Fetched models</span><NativeSelect searchable value={defaultModel} onChange={event => setDefaultModel(event.target.value)}>
             <option value="">Choose a model or type one above</option>
             {defaultModel && !previewModels.some(model => model.id === defaultModel) && <option value={defaultModel}>{defaultModel}</option>}
             {previewModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}

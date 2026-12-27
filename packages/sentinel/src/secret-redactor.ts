@@ -5,6 +5,15 @@ export interface SecretRedactorOptions {
 
 const DEFAULT_SENSITIVE_FIELDS = [
   'access_token',
+  'cookie',
+  'set-cookie',
+  'proxy-authorization',
+  'x-api-key',
+  'id_token',
+  'otp',
+  'code_verifier',
+  'ticket',
+  'token_hash',
   'api_key',
   'apikey',
   'auth',
@@ -44,10 +53,10 @@ const API_KEY_PREFIX_PATTERN =
   /\b(?:sk-ant-[A-Za-z0-9_-]{8,}|sk-proj-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{16,}|xox[baprs]-[A-Za-z0-9-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,}|AKIA[A-Z0-9]{12,}|AIza[A-Za-z0-9_-]{20,})\b/g
 
 const SENSITIVE_JSON_FIELD_PATTERN =
-  /((?:["'])(?:access[_-]?token|api[_-]?key|apikey|auth|authorization|client[_-]?secret|credential|password|passwd|refresh[_-]?token|secret|token)(?:["'])\s*:\s*)(["'])(.*?)\2/gi
+  /((?:["'])(?:access[_-]?token|cookie|set[_-]?cookie|proxy[_-]?authorization|x[_-]?api[_-]?key|id[_-]?token|otp|code[_-]?verifier|ticket|token[_-]?hash|api[_-]?key|apikey|auth|authorization|client[_-]?secret|credential|password|passwd|refresh[_-]?token|secret|token)(?:["'])\s*:\s*)(["'])(.*?)\2/gi
 
 const SENSITIVE_QUERY_FIELD_PATTERN =
-  /([?&](?:access[_-]?token|api[_-]?key|apikey|auth|authorization|client[_-]?secret|credential|password|passwd|refresh[_-]?token|secret|token)=)([^&#\s]*)/gi
+  /([?#&](?:code|access[_-]?token|cookie|set[_-]?cookie|proxy[_-]?authorization|x[_-]?api[_-]?key|id[_-]?token|otp|code[_-]?verifier|ticket|token[_-]?hash|api[_-]?key|apikey|auth|authorization|client[_-]?secret|credential|password|passwd|refresh[_-]?token|secret|token)=)([^&#\s]*)/gi
 
 const normalizeFieldName = (field: string): string =>
   field.replace(/[-_.\s]/g, '').toLowerCase()
@@ -66,6 +75,11 @@ export class SecretRedactor {
 
   redactText(text: string): string {
     return text
+      .replace(/(\bhttps?:\/\/)[^/\s?#@]+@/gi, (_match, scheme: string) => scheme + this.replacement + '@')
+      .replace(/(\b(?:set-cookie|cookie|x-api-key|proxy-authorization)\s*:[ \t]*)[^\r\n]+/gi,
+        (_match, header: string) => header + this.replacement)
+      .replace(/(\bbasic[ \t]+)([A-Za-z0-9+/]{8,}={0,2})(?=[\s"',;]|$)/gi,
+        (_match, prefix: string) => prefix + this.replacement)
       .replace(
         AUTHORIZATION_BEARER_PATTERN,
         (_match, prefix: string, quote: string) =>

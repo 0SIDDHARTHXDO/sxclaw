@@ -93,7 +93,30 @@ export class OpenAssistDatabase {
   readonly skills: SkillsRepository
   readonly #fts5Available: boolean
 
+  #historyOwner = 'local'
+
+  /** Account scope comes from main, never from IPC input. Prepared queries read
+   * the current value on each execution, including after sign-out. */
+  setHistoryAccount(account: string | null): void {
+    this.#historyOwner = account === null ? 'local' : 'account:' + account
+  }
+
   constructor(connection: BetterSqlite3.Database, fts5Available: boolean) {
+    connection.function('sx_history_owner', () => this.#historyOwner)
+    // Temp triggers also cover late appends arriving after a switch. Keep
+    // persistent schema independent of the connection's JS functions.
+    connection.exec(`
+      CREATE TEMP TRIGGER scope_chat_insert BEFORE INSERT ON main.messages
+        WHEN EXISTS (SELECT 1 FROM sessions WHERE id=NEW.session_id AND history_owner<>sx_history_owner())
+        BEGIN SELECT RAISE(ABORT,'Conversation is outside this account'); END;
+      CREATE TEMP TRIGGER scope_code_insert BEFORE INSERT ON main.code_chat_messages
+        WHEN EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=NEW.session_id AND history_owner<>sx_history_owner())
+        BEGIN SELECT RAISE(ABORT,'IDE conversation is outside this account'); END;
+      CREATE TEMP TRIGGER scope_attachment_insert BEFORE INSERT ON main.chat_attachments
+        WHEN EXISTS (SELECT 1 FROM messages m JOIN sessions s ON s.id=m.session_id
+          WHERE m.id=NEW.message_id AND s.history_owner<>sx_history_owner())
+        BEGIN SELECT RAISE(ABORT,'Attachment is outside this account'); END;
+    `)
     this.connection = connection
     this.#fts5Available = fts5Available
     this.attribution = new AttributionRepository(connection)
@@ -154,7 +177,7 @@ export class OpenAssistDatabase {
                    bm25(messages_fts) AS rank
             FROM messages_fts
             JOIN messages AS m ON m.rowid = messages_fts.rowid
-            WHERE messages_fts MATCH ?
+            WHERE messages_fts MATCH ? AND m.session_id IN (SELECT id FROM sessions WHERE history_owner=sx_history_owner())
             ORDER BY rank, m.created_at
             LIMIT ?
           `)
@@ -177,7 +200,7 @@ export class OpenAssistDatabase {
       .prepare<[string, number], MessageSearchRow>(`
         SELECT id, session_id, content, created_at, 0 AS rank
         FROM messages
-        WHERE content LIKE ?
+        WHERE content LIKE ? AND session_id IN (SELECT id FROM sessions WHERE history_owner=sx_history_owner())
         ORDER BY created_at DESC, id DESC
         LIMIT ?
       `)

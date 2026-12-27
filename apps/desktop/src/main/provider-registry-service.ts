@@ -3,8 +3,9 @@ import { z } from 'zod'
 import type { OpenAssistDatabase, ProviderRecord, ProviderVerificationRecord } from '@openassist/database'
 import { createSecretReference, type EncryptedFileSecretStore, type SecretReference } from '@openassist/secure-storage'
 import { modelMetadataSchema, type CreateProviderInput, type UpdateProviderInput, type ModelMetadata } from '@openassist/shared-contracts'
-import { configuredProvider, setProviderReasoningCapabilities } from './provider-model-settings'
+import { configuredProvider, setVisibleModels, setProviderReasoningCapabilities } from './provider-model-settings'
 import type { ModelMetadata as AdapterModelMetadata } from '@openassist/providers'
+import { normalizeProviderLabels, uniqueProviderLabel } from '@openassist/shared-contracts'
 
 const discoverySchema = z.object({ revision: z.string().nullable(), attemptedAt: z.number(), succeeded: z.boolean() })
 const discoveryKey = (id: string): string => `provider.registry.discovery.${id}`
@@ -52,6 +53,16 @@ export class ProviderRegistryService {
     this.#onChanged = options.onChanged ?? (() => {})
     this.#loadModels = options.loadModels
     this.#now = options.now ?? Date.now
+  }
+
+  /** Repair older installations that already contain duplicate display labels. */
+  normalizeLabels(): void {
+    const updates = normalizeProviderLabels(this.#database.providers.list())
+    if (updates.length === 0) return
+    this.#database.connection.transaction(() => {
+      for (const { id, label } of updates) this.#database.providers.update(id, { label })
+    })()
+    this.#notify()
   }
 
   #pending(): string[] {
@@ -128,7 +139,8 @@ export class ProviderRegistryService {
       let provider: ProviderRecord
       try {
         provider = this.#database.connection.transaction(() => {
-          const created = this.#database.providers.create({ id, kind: input.kind, label: input.label,
+          const label = uniqueProviderLabel(input.label, this.#database.providers.list())
+          const created = this.#database.providers.create({ id, kind: input.kind, label,
             ...(input.baseUrl === undefined ? {} : { baseUrl: input.baseUrl }),
             ...(input.defaultModel === undefined ? {} : { defaultModel: input.defaultModel }),
             ...(reference === undefined ? {} : { keyRef: reference }) })
@@ -155,8 +167,10 @@ export class ProviderRegistryService {
       let provider: ProviderRecord
       try {
         provider = this.#database.connection.transaction(() => {
+          const label = input.label === undefined ? undefined
+            : uniqueProviderLabel(input.label, this.#database.providers.list(), existing.id)
           const updated = this.#database.providers.update(existing.id, {
-            ...(input.label === undefined ? {} : { label: input.label }),
+            ...(label === undefined ? {} : { label }),
             ...(input.baseUrl === undefined ? {} : { baseUrl: input.baseUrl }),
             ...(input.defaultModel === undefined ? {} : { defaultModel: input.defaultModel }),
             ...(input.enabled === undefined ? {} : { enabled: input.enabled }),
@@ -165,7 +179,13 @@ export class ProviderRegistryService {
           })
           if (updated === undefined) throw new ProviderRegistryError('E-PROVIDER-NOT-FOUND', 'Provider was not found.')
           if (input.reasoningCapabilities !== undefined) setProviderReasoningCapabilities(this.#database, existing.id, input.reasoningCapabilities)
-          this.#changed(existing.id)
+          if (input.baseUrl !== undefined && input.baseUrl !== existing.baseUrl) {
+            setVisibleModels(this.#database, existing.id, [])
+          } else if (input.visibleModels !== undefined) {
+            setVisibleModels(this.#database, existing.id, input.visibleModels)
+          }
+          // A display preference must not invalidate a running discovery or trigger a new request.
+          if (Object.keys(input).some(key => key !== 'id' && key !== 'visibleModels')) this.#changed(existing.id)
           if (reference !== undefined) {
             this.#forgetCleanup(reference)
             if (existing.keyRef !== null) this.#queueCleanup(existing.keyRef)
@@ -179,17 +199,21 @@ export class ProviderRegistryService {
     })
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, requireCleanup = false): Promise<void> {
     return this.#serialize(id, async () => {
       const provider = this.#require(id)
       this.#database.connection.transaction(() => {
         if (!this.#database.providers.delete(id)) throw new ProviderRegistryError('E-PROVIDER-NOT-FOUND', 'Provider was not found.')
         setProviderReasoningCapabilities(this.#database, id, null)
+        setVisibleModels(this.#database, id, [])
         this.#changed(id)
         if (provider.keyRef !== null) this.#queueCleanup(provider.keyRef)
       })()
       this.#notify()
-      if (provider.keyRef !== null) await this.#cleanup(provider.keyRef)
+      if (provider.keyRef !== null) {
+        await this.#cleanup(provider.keyRef)
+        if (requireCleanup && this.#pending().includes(provider.keyRef)) throw new Error('Key cleanup is pending')
+      }
     })
   }
 

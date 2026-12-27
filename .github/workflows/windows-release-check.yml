@@ -26,7 +26,6 @@ jobs:
         env:
           MAIN_VITE_SUPABASE_URL: ${{ vars.MAIN_VITE_SUPABASE_URL }}
           MAIN_VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MAIN_VITE_SUPABASE_PUBLISHABLE_KEY }}
-          MAIN_VITE_AUTH_SITE_URL: ${{ vars.MAIN_VITE_AUTH_SITE_URL }}
         run: node scripts/build-windows-candidate.mjs test-results/build
       - run: npm run redaction-gate
       - name: Install and exercise the candidate

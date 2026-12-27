@@ -9,7 +9,7 @@ const REDACTED = '[REDACTED]'
 // Substring match on purpose: catches `apiKey`, `sessionToken`, `authCookie`,
 // etc. Broader than the shared redactor's exact field list, and kept as a first
 // pass so a value under one of these keys is masked regardless of its shape.
-const SENSITIVE_KEY = /(?:authorization|cookie|credential|key|password|secret|token)/i
+const SENSITIVE_KEY = /(?:authorization|cookie|credential|key|password|secret|token|otp|ticket|code[_-]?verifier)/i
 
 export type JsonlLogLevel = 'info' | 'warn' | 'error'
 export type JsonlLogDetails = Readonly<Record<string, unknown>>
@@ -90,13 +90,13 @@ export class JsonlLogger {
       const record = {
         timestamp: this.#now().toISOString(),
         level,
-        event,
+        event: this.#sanitize(event),
         details: this.#sanitize(details)
       }
       appendFileSync(this.filePath, `${JSON.stringify(record)}\n`, { encoding: 'utf8', mode: 0o600 })
-    } catch (error) {
+    } catch {
       // Logging must never prevent the desktop app from starting or running.
-      console.error(`[${this.#name}]`, event, error)
+      console.error('[' + this.#name + '] Could not write diagnostic record.')
     }
   }
 

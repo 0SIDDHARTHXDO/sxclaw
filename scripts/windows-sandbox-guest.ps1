@@ -54,7 +54,7 @@ function Install-Candidate([string]$version) {
     Record-Step "Installed $version. Files, shell and shortcut OK"
     return $exe
 }
-function Save-GuestEvidence([string]$tag) {
+function Save-GuestEvidence([string]$tag,[System.Diagnostics.Process]$instance) {
     # The Sandbox display can reconnect while a new Electron window is appearing.
     # Recreate the graphics context each time and report missing evidence separately.
     for ($attempt=1; $attempt -le 4; $attempt++) {
@@ -64,7 +64,20 @@ function Save-GuestEvidence([string]$tag) {
             $bounds=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $image=New-Object System.Drawing.Bitmap($bounds.Width,$bounds.Height)
             $graphics=[System.Drawing.Graphics]::FromImage($image)
-            $graphics.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size)
+            if ($attempt % 2 -eq 1) {
+                $graphics.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size)
+            } else {
+                # A disconnected Sandbox desktop may have no display handle.
+                # Only ask the verified test window for a fresh repaint.
+                $instance.Refresh()
+                if ($instance.HasExited -or $instance.MainWindowTitle -ne 'SXCLAW'){throw 'Missing QA window'}
+                $dc=$graphics.GetHdc()
+                try {
+                    if(![GuestWindowEvidence]::PrintWindow($instance.MainWindowHandle,$dc,2)){throw 'App cannot repaint'}
+                } finally { $graphics.ReleaseHdc($dc) }
+                Record-Step "$tag captured from the QA window"
+            }
+            if(![GuestWindowEvidence]::HasImage($image)){throw 'Empty capture'}
             $image.Save((Join-Path $results.FullName "$tag.png"),[System.Drawing.Imaging.ImageFormat]::Png)
             return
         } catch {
@@ -78,19 +91,20 @@ function Save-GuestEvidence([string]$tag) {
     $script:missingScreenshots += $tag
 }
 $script:missingScreenshots = @()
-function Check-Launch([string]$exe,[string]$tag) {
-    $p=Start-Process -FilePath $exe -PassThru -WindowStyle Normal
+function Check-Launch([string]$exe,[string]$tag,[string]$testProfile) {
+    $p=Start-Process -FilePath $exe -ArgumentList ('--user-data-dir="'+$testProfile+'"') -PassThru -WindowStyle Normal
     for($i=0;$i -lt (2 * $launchSeconds);$i++){
         Start-Sleep -Milliseconds 500
         $p.Refresh()
         if($p.HasExited){throw "App exited early $($p.ExitCode)"}
-        if($p.MainWindowHandle -ne 0 -and $p.Responding){break}
+        if($p.MainWindowHandle -ne 0 -and $p.Responding -and $p.MainWindowTitle -eq 'SXCLAW'){break}
     }
     Start-Sleep -Seconds 6
     $p.Refresh()
     if($p.HasExited -or !$p.Responding -or $p.MainWindowHandle -eq 0){throw 'No responsive app window'}
     Record-Step "$tag window = $($p.MainWindowTitle)"
-    Save-GuestEvidence $tag
+    Save-GuestEvidence $tag $p
+    if($p.MainWindowTitle -ne 'SXCLAW'){throw "$tag did not open the SXCLAW window"}
     if(!$p.CloseMainWindow() -or !$p.WaitForExit(30000) -or $p.ExitCode -ne 0){
         throw "$tag application did not exit normally"
     }
@@ -131,27 +145,59 @@ try{
     }
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
+    Add-Type -ReferencedAssemblies 'System.Drawing','System.Core' -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+public static class GuestWindowEvidence {
+    [DllImport("user32.dll")]
+    public static extern bool PrintWindow(IntPtr hwnd, IntPtr target, uint flags);
+    public static bool HasImage(Bitmap image) {
+        var colors = new System.Collections.Generic.HashSet<int>();
+        for(int y=0;y<image.Height;y+=9)
+            for(int x=0;x<image.Width;x+=7) {
+                colors.Add(image.GetPixel(x,y).ToArgb());
+                if(colors.Count>=8) return true;
+            }
+        return false;
+    }
+}
+'@
     if(Test-Path 'HKCU:\Software\Classes\Directory\shell\SXCLAW'){throw 'Expected clean guest'}
+    # Never start an older binary on the newer app's database. Fresh and
+    # upgrade must be independent, and rollback requires the earlier schema.
+    $id=[guid]::NewGuid().ToString('N')
+    $fresh=Join-Path $env:TEMP "Fresh-$id"
+    $profile=Join-Path $env:TEMP "Upgrade-$id"
+    $rollback=Join-Path $env:TEMP "Rollback-$id"
     $exe=Install-Candidate $candidate
-    Check-Launch $exe 'Fresh'
+    Check-Launch $exe 'Fresh' $fresh
+    if(!(Test-Path -LiteralPath "$fresh\db\app.db")){throw 'Fresh launch did not create its database'}
     Remove-GuestApp $exe
     $old=Install-Candidate $previous
-    Check-Launch $old 'Previous'
-    $profile=@('openassist-desktop','SXCLAW') | ForEach-Object {Join-Path $env:APPDATA $_} | Where-Object {Test-Path $_} | Select-Object -First 1
-    if(!(Test-Path $profile)){throw 'No SXCLAW user profile after launch'}
+    Check-Launch $old 'Previous' $profile
+    if(!(Test-Path -LiteralPath "$profile\db\app.db")){throw 'Previous application database missing'}
     $sentinel=Join-Path $profile 'sandbox-only.txt'
     $value=[guid]::NewGuid().ToString('N')
     Set-Content -Path $sentinel -Value $value
+    # Copy the closed, disposable pre-upgrade profile. No original data is removed.
+    Copy-Item -LiteralPath $profile -Destination $rollback -Recurse -ErrorAction Stop
+    $before=(Get-FileHash -LiteralPath "$profile\db\app.db").Hash
+    if((Get-FileHash -LiteralPath "$rollback\db\app.db").Hash -ne $before){throw 'Rollback snapshot mismatch'}
+    Record-Step 'Pre-upgrade database snapshot verified'
     $next=Install-Candidate $candidate
     if($next -ne $old){throw 'Upgrade path mismatch'}
-    Check-Launch $next 'Upgrade'
+    Check-Launch $next 'Upgrade' $profile
+    Check-Launch $next 'Reopened' $profile
     if((Get-Content $sentinel) -ne $value){throw 'Profile sentinel changed on upgrade'}
     Record-Step 'Profile sentinel survived in-place upgrade'
     Remove-GuestApp $next
     $restored=Install-Candidate $previous
-    Check-Launch $restored 'Rollback'
+    if((Get-FileHash -LiteralPath "$rollback\db\app.db").Hash -ne $before){throw 'Rollback snapshot changed'}
+    Check-Launch $restored 'Rollback' $rollback
+    if((Get-Content "$rollback\sandbox-only.txt") -ne $value){throw 'Missing original profile marker after restore'}
     if((Get-Content $sentinel) -ne $value){throw 'Profile sentinel changed on reinstall'}
-    Record-Step 'Previous version relaunched with profile sentinel after manual reinstall'
+    Record-Step 'Previous version relaunched using verified pre-upgrade profile snapshot'
     Remove-GuestApp $restored
     if ($script:missingScreenshots.Count) {
         throw "Functional checks passed but missing screenshots for $($script:missingScreenshots -join ', ')"

@@ -96,6 +96,8 @@ const EXEC_STDERR_CAP = 100_000
 const DATA_CHUNK_CAP = 64_000
 
 interface SessionInternal {
+  readonly root: string
+  readonly requiresTrust: boolean
   session: CodeTermSession
   pty: nodePtyModule.IPty
 }
@@ -227,10 +229,16 @@ export class CodeTerminalService {
       throw new CodeTerminalError('E-TERM-SHELL-MISSING', `${shell.label} is not available: ${shell.note ?? 'not installed'}.`)
     }
     const remote = input.remote
+    const trusted = this.#options.isTrusted?.() === true
+    if (createdBy === 'agent' && !trusted) {
+      throw new CodeTerminalError('E-TERM-TRUST', 'Trust this project before starting an agent terminal.')
+    }
     if (remote && (createdBy !== 'user' || !this.#options.isTrusted?.())) {
       throw new CodeTerminalError('E-TERM-TRUST', 'Open and trust the project before connecting to a remote terminal.')
     }
     const cwd = this.#confineCwd(input.cwd)
+    const root = this.#options.getWorkspaceRoot()
+    if (root === null) throw new CodeTerminalError('E-TERM-NO-WORKSPACE', 'Open a workspace first.')
     let executable = shell.executable
     let args = [...(DEFAULT_SHELL_ARGS[shell.id] ?? [])]
     if (remote?.kind==='docker' || remote?.kind==='podman') {
@@ -307,7 +315,7 @@ export class CodeTerminalService {
       createdBy,
       createdAt: Date.now()
     }
-    this.#sessions.set(id, { session: started, pty: ptyProcess })
+    this.#sessions.set(id, { session: started, pty: ptyProcess, root, requiresTrust: trusted || !!remote })
     this.#options.onEvent({ type: 'session', session: started })
     return started
   }
@@ -320,11 +328,18 @@ export class CodeTerminalService {
     return entry
   }
 
+  #checkSessionAccess(entry: SessionInternal): void {
+    if (this.#options.getWorkspaceRoot() !== entry.root || (entry.requiresTrust && !this.#options.isTrusted?.())) {
+      throw new CodeTerminalError('E-TERM-TRUST', 'The workspace or trust has changed. Open a new terminal in the current project.')
+    }
+  }
+
   write(input: CodeTermWriteInput): void {
     const entry = this.#requireSession(input.sessionId)
     if (entry.session.state === 'exited') {
       throw new CodeTerminalError('E-TERM-EXITED', 'The session has exited; restart it instead.')
     }
+    this.#checkSessionAccess(entry)
     entry.pty.write(input.data)
   }
 
@@ -356,6 +371,7 @@ export class CodeTerminalService {
     if (old === undefined) {
       throw new CodeTerminalError('E-TERM-NOT-FOUND', 'No terminal session with that id exists.')
     }
+    this.#checkSessionAccess(old)
     const { shellId, cwd, title, createdBy, remote } = old.session
     this.kill(sessionId)
     return this.create({ shellId, cwd, title, ...(remote ? {remote} : {}), cols: 100, rows: 28 }, createdBy)

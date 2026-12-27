@@ -25,22 +25,28 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     let active = true
+    let receivedEvent = false
     void window.desktopApi.auth
       .getStatus()
       .then((result) => {
-        if (!active) return
+        if (!active || receivedEvent) return
         if (result.ok) setStatus(result.data)
         else setOfflineOnly(true)
       })
       .catch(() => {
-        if (active) setOfflineOnly(true)
+        if (active && !receivedEvent) setOfflineOnly(true)
       })
       .finally(() => {
         if (active) setReady(true)
       })
 
     const unsubscribe = window.desktopApi.auth.onEvent((result) => {
-      if (result.ok) setStatus(result.data)
+      if (active && result.ok) {
+        receivedEvent = true
+        setStatus(result.data)
+        setOfflineOnly(false)
+        setReady(true)
+      }
     })
     return () => {
       active = false

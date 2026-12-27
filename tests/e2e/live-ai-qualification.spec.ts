@@ -3,6 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promi
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, test } from 'playwright/test'
+import { fairFiles } from '../../apps/desktop/src/main/code-fair-template'
 import { codeAIContextRequestSchema } from '../../packages/shared-contracts/src/code-ai'
 import { closeApp, declineWorkspaceSetup, enterApp, enterCode, launchApp, openFolder } from './harness'
 import { checkLiveDesign } from './live-design-check'
@@ -100,9 +101,17 @@ test(mapOnly ? 'configured ' + requestedModel + ' maps a synthetic project and p
       // Only the generated fixture can be inspected. Never run provider-generated source.
       await writeFile(join(workspace, 'price.ts'), 'export function totalPrice(price: number, count: number) { return price + count }\n')
       await writeFile(join(workspace, 'cart.ts'), 'import {totalPrice} from "./price"\nexport const total = totalPrice(6,7)\n')
+      const science = process.env.SXCLAW_LIVE_FAIR === '1'
+      const sourceName = science ? 'store.cjs' : 'price.ts'
+      if (science) {
+        const fair = fairFiles('district-fair')
+        for (const file of fair.filter(file=>['store.cjs','schema.sql','server.cjs'].includes(file.path))) {
+          await writeFile(join(workspace,file.path), file.content.replace('count.get(id).n < capacity','count.get(id).n <= capacity'))
+        }
+      }
       const started = Date.now()
-      const selectedSource = process.env.SXCLAW_LIVE_SELECTED_FILE === '1' ? await readFile(join(workspace, 'price.ts'), 'utf8') : ''
-      const receipt = await page.evaluate(async ({ modelRef, reasoning, selectedSource }) => {
+      const selectedSource = science || process.env.SXCLAW_LIVE_SELECTED_FILE === '1' ? await readFile(join(workspace,sourceName), 'utf8') : ''
+      const receipt = await page.evaluate(async ({ modelRef, reasoning, selectedSource, sourceName, science }) => {
         const agent = window.desktopApi.codeagent
         const allowed = await agent.setPermission({ level: 'propose' })
         if (!allowed.ok) return { outcome: allowed.error.code }
@@ -124,9 +133,11 @@ test(mapOnly ? 'configured ' + requestedModel + ' maps a synthetic project and p
           })
         })
         const turn = await agent.start({ modelRef, sessionId: null, workflow: 'map', profile: 'code',
-          context: selectedSource ? [{type:'file', label:'price.ts', content:selectedSource}] : [],
+          context: selectedSource ? [{type:'file', label:sourceName, content:selectedSource}] : [],
           ...(reasoning ? { reasoning } : {}),
-          message: selectedSource
+          message: science
+            ? 'The attached store.cjs is the complete saved file. With one seat, two different schools were both confirmed. Correct only the boundary error in the seat decision. Preserve all comments and whitespace. Use propose_patch once with one REPLACE_FILE for store.cjs. Do not run commands.'
+            : selectedSource
             ? 'The attached price.ts is the current complete source. totalPrice(6,7) must return 42 for a cart with six units priced at seven. Fix only the wrong operator. Use propose_patch once with one REPLACE_FILE for price.ts. Do not run commands.'
             : 'Fix totalPrice so the cart computes unit price times count. Use workspace_insights for price.ts, then read_file and propose_patch with exactly one REPLACE_FILE on price.ts. Only replace the plus operator with a multiply operator. Do not run commands. Finish after proposing.' })
         if (!turn.ok) return { outcome: turn.error.code }
@@ -134,6 +145,16 @@ test(mapOnly ? 'configured ' + requestedModel + ' maps a synthetic project and p
         const audit = await agent.listAudit({ sessionId: turn.data.sessionId })
         const review = completed.id ? await window.desktopApi.codepatch.review({ patchId: completed.id }) : undefined
         const diff = review?.ok && review.data.files.length === 1 ? review.data.files[0] : undefined
+        if (science) {
+          const exact = selectedSource.replace('count.get(id).n <= capacity','count.get(id).n < capacity')
+          const clean = (s:string) => s.replaceAll('\r\n','\n').trimEnd()
+          return {outcome:completed.outcome, timings, example:'fair',
+            auditAvailable:audit.ok, mapped:audit.ok && audit.data.events.some(e=>e.type==='map.refresh'),
+            reviewStatus:review?.ok ? review.data.issues.map(i=>i.code) : ['missing'],
+            reviewMessages:diff?.review?.map(i=>i.severity) ?? [],
+            proposed:!!review?.ok && review.data.clean && diff?.path===sourceName && diff.change==='modify'
+              && clean(diff.before)===clean(selectedSource) && clean(diff.after)===clean(exact)}
+        }
         const expected = 'export function totalPrice(price: number, count: number) { return price * count }'
         const normalize = (s: string) => s.replace(/\s+/g, ' ').replace(/\s*([():,*{};+])\s*/g, '$1').replace(/;}/g, '}').trim()
         return { outcome: completed.outcome, timings, http: completed.error?.match(/\b[45]\d\d\b/)?.[0],
@@ -145,14 +166,18 @@ test(mapOnly ? 'configured ' + requestedModel + ' maps a synthetic project and p
           readyForReview: completed.outcome === 'completed' && !!diff,
           failure: completed.error?.match(/(?:\b[45]\d\d\b|network|fetch|failed|unknown|provider|configuration|incomplete|stream|credential|unauthori[sz]ed|tool|timeout|could not|invalid|malformed|available|model|error|unsupported|rate limit|aborted|authenticat\w*|rejected|prohibited|forbidden|permission)+/gi)?.join(' '),
           events: audit.ok ? audit.data.events.map(e => e.type) : [],
-          mapped: audit.ok && audit.data.events.some(e => e.type === 'map.refresh'),
+          auditAvailable: audit.ok, mapped: audit.ok && audit.data.events.some(e => e.type === 'map.refresh'),
           proposed: !!review?.ok && review.data.clean && diff?.path === 'price.ts' && diff.change === 'modify'
             && normalize(diff.before) === normalize(expected.replace('*', '+')) && normalize(diff.after) === normalize(expected) }
-      }, { modelRef, reasoning, selectedSource })
+      }, { modelRef, reasoning, selectedSource, sourceName, science })
       console.log('Live scoped agent receipt', JSON.stringify({ ...receipt, durationMs: Date.now() - started }))
-      expect(receipt).toMatchObject({ outcome: 'completed', mapped: true, proposed: true, reviewStatus: [], reviewMessages: [] })
-      if (selectedSource) expect(receipt).toMatchObject({timings:{focused:true, requests:1}})
-      expect(await readFile(join(workspace, 'price.ts'), 'utf8')).toContain('price + count')
+      expect(receipt).toMatchObject({
+        outcome: 'completed', auditAvailable: true, mapped: !selectedSource, proposed: true,
+        reviewStatus: [], reviewMessages: []
+      })
+      if (selectedSource) expect(receipt).toMatchObject({timings:{focused:true, requests:1, mapMs:0}})
+      if (science) expect(await readFile(join(workspace,sourceName),'utf8')).toBe(selectedSource)
+      else expect(await readFile(join(workspace, 'price.ts'), 'utf8')).toContain('price + count')
       return
     }
     if (process.env.SXCLAW_LIVE_DESIGN_CHECK === '1') {

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>SXCLAW · District final</title>
+<style>
+:root{color-scheme:dark;--base:#161619;--surface:#202024;--line:#36363e;--fg:#f6f5f0;--dim:#b5b5c0;--accent:#c8baff;--muted:#9387c3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top right,#292636,transparent 49%),var(--base);color:var(--fg);font:16px/1.55 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:0 5vw 42px}
+header,footer,nav,.brand,.clock{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid var(--line)}.brand{font-size:14px;letter-spacing:2px;font-weight:700}
+small,.kicker{font:600 12px/1.55 "Segoe UI",sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim)}.kicker{color:var(--accent)}
+.clock output{font:600 23px/1.3 Consolas,monospace;min-width:5ch;font-variant-numeric:tabular-nums}
+button{border-radius:9px;min-height:44px;padding:10px 18px;color:var(--fg);background:#29292f;border:1px solid #414149;font:600 14px "Segoe UI",sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+button:hover{border-color:#9083bd;background:#33313e}button:active{transform:translateY(1px)}button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.primary{background:var(--accent);border-color:transparent;color:#221e30}.primary:hover{background:#e0d8ff}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.045em;line-height:1.1;font-weight:650;margin:15px 0}
+.intro{padding:clamp(30px,5vw,55px) 0 34px}.intro p,footer,p{color:var(--dim)}
+.grid{display:grid;grid-template-columns:minmax(222px,30%) minmax(0,1fr);gap:22px}
+aside{display:grid;align-content:start;gap:7px}
+aside button{background:transparent;display:flex;align-items:center;text-align:left;gap:16px;min-height:64px;border-color:transparent;font-size:16px;font-weight:500;color:var(--dim)}
+aside span{color:var(--muted);font:14px Consolas,monospace}
+aside button[aria-current=step]{border-color:#494259;color:#f5f3ff;background:#2b2836}aside button[aria-current=step] span{color:var(--accent)}
+article{background:linear-gradient(140deg,#25252a,var(--surface));border:1px solid #3e3e46;padding:clamp(21px,3.5vw,36px);border-radius:18px;box-shadow:0 18px 40px #0002;display:flex;flex-direction:column;gap:16px}
+h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.03em;line-height:1.24}#say{font-size:18px;color:var(--fg);line-height:1.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:15px/1.6 Consolas,monospace;background:#18181b;border:1px solid var(--line);border-radius:10px;padding:16px;color:#ddd4ff;user-select:all}
+summary{cursor:pointer;color:var(--accent);font-weight:600}details p{margin:12px 0}nav{margin-top:auto;padding-top:7px}#status{font-size:14px;color:#afe1cb}footer{margin-top:32px;font-size:14px;border-top:1px solid var(--line);padding-top:20px}
+a{color:var(--accent);text-underline-offset:4px}#bar{height:2px;background:var(--accent);width:0;transition:width .35s}
+@media(max-width:710px){.grid{grid-template-columns:1fr}aside{display:flex;overflow-x:auto;scrollbar-width:thin;padding:5px}aside button{white-space:nowrap;min-height:48px;padding:8px 12px;gap:8px}header{gap:18px}.clock{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect x=".5" y=".5" width="35" height="35" rx="9" fill="#27262c" stroke="#615e6b"/><path fill="#f6f5ef" d="M8 14 13 7h15l-5 6h-8l10 4q3 1 1 5l-5 7H6l5-6h8l-10-4q-3-1-1-5"/><path fill="#b9a6ff" d="m25 14 7-8-4 10z"/></svg>SXCLAW <small> / 0.1.73</small></div>
+<div class="clock"><output id="time" aria-live="off">03:00</output><button id="start">Start timer</button><button id="reset">Reset timer</button></div></header>
+<div id="bar"></div>
+<section class="intro"><div class="kicker">District final &nbsp; / &nbsp; Siddharth</div>
+<h1>Four schools. One last seat.</h1><p>A live coding rehearsal in three minutes. Use fictional records and Node.js 24 or later.</p></section>
+<div class="grid"><aside aria-label="Rehearsal steps"></aside>
+<article aria-live="polite"><div class="kicker" id="part"></div><h2></h2><p id="say"></p><p id="do"></p><pre tabindex="0"></pre>
+<details hidden id="offline"><summary>Offline edit for the live demo</summary><p>Attach the saved store.cjs using @file. Select Code, Review proposed edits and Project map. Send this exact edit, review the one-line diff and apply it. The edit is local. If no model is configured, use the editor directly.</p><pre tabindex="0">/replace "count.get(id).n &lt;= capacity" "count.get(id).n &lt; capacity"</pre></details>
+<nav><button id="copy">Copy</button><span id="status" role="status"></span><button class="primary" id="next">Next step →</button></nav></article></div>
+<footer><span>Local rehearsal · No internet needed for the manual repair.</span><a href="Results.html">Compare test results</a><a href="ScienceFair/README.md">Science Fair guide</a><a href="ClubDesk/README.md">Club Desk guide</a></footer>
+</main>
+<script>
+const steps=[
+ ['Find the bug','0:00 – 0:25','Can two schools take one seat?', '“The registration app looks fine. Let’s check what happens when two schools arrive together.”','Open Rehearsal in SXCLAW. Run Check practice.cmd or the command below from the kit folder. The practice copy has an intentional off-by-one error. Show the failing test and its ID.','node verify.mjs Rehearsal'],
+ ['Review the fix','0:25 – 1:05','Ask for the smallest safe change.', '“I want the assistant to explain the boundary before I accept its edit.”','Use the offline edit below for a timed run. For live AI, attach store.cjs in Code and use this prompt if allowed. Review the diff and save the file.','Find the last-seat bug in store.cjs. Propose only the smallest boundary correction. Leave tests untouched. Explain what happens at equality.'],
+ ['Verify the build','1:05 – 1:30','Run the same test again.', '“The app changed. The independent test stayed the same.”','Run Check practice.cmd again. Compare the test ID with the first run. Only claim success if the check passes. The Runs folder holds both results.','node verify.mjs Rehearsal'],
+ ['Run it live','1:30 – 2:15','Let a judge pick the capacity.', '“Choose one, two or three seats. I’ll send four requests and we can check the database together.”','Start the repaired project in the Rehearsal terminal. Open the printed address. Choose a capacity, click New round, then Run 4 school requests. View report. Stop the server with Ctrl+C. For a stress test, run Test 200 requests.cmd after the repair.','node server.cjs'],
+ ['Build a new app','2:15 – 3:00','Change the brief, keep the proof.', '“Name a field we should track. I’ll create a second app and check that its data survives a restart.”','Choose New project → Languages & web → App builder · Records. Edit the brief below. Run npm run check, then npm run dev. Save one sample and reopen it. ClubDesk is the prepared example.','Teams: School, Project, Category\nRooms: Lab, Capacity']
+]
+const $=selector=>document.querySelector(selector)
+let active=0,spent=0,since=null
+function select(i){
+  active=i;$('#offline').hidden=i!==1
+  const [label,duration,title,say,action,copy]=steps[i]
+  $('aside').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-current',n===i?'step':'false'))
+  $('#part').textContent=duration+'   /   '+label
+  $('h2').textContent=title;$('#say').textContent=say;$('#do').textContent=action;$('pre').textContent=copy
+  $('#copy').textContent=i===1?'Copy prompt':i===4?'Copy brief':'Copy command'
+  $('#next').textContent=i===steps.length-1?'Back to start ↺':'Next step →'
+  $('#status').textContent=''
+  if (innerWidth<=710) $('aside button[aria-current=step]').scrollIntoView({block:'nearest',inline:'nearest'})
+}
+steps.forEach(([label],i)=>{
+ const b=document.createElement('button'),n=document.createElement('span')
+ n.textContent='0'+(i+1);b.append(n,label);b.onclick=()=>select(i);$('aside').append(b)
+})
+$('#next').onclick=()=>select((active+1)%steps.length)
+$('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('pre').textContent);$('#status').textContent='Copied'}
+ catch{const sel=getSelection();sel.selectAllChildren($('pre'));$('#status').textContent='Press Ctrl+C'}
+}
+function tick(){
+ const seconds=Math.max(0,180-Math.floor((spent+(since===null?0:performance.now()-since))/1000))
+ $('#time').textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ $('#bar').style.width=(180-seconds)/1.8+'%'
+ if(!seconds){since=null;spent=180000;$('#start').textContent='Restart timer'}
+}
+$('#start').onclick=()=>{
+ if(since===null){if(spent>=180000)spent=0;since=performance.now();$('#start').textContent='Pause'}
+ else{spent+=performance.now()-since;since=null;$('#start').textContent='Resume'}
+ tick()
+}
+$('#reset').onclick=()=>{since=null;spent=0;$('#start').textContent='Start timer';tick()}
+setInterval(tick,250);select(0)
+</script>
+</html>

@@ -9,7 +9,7 @@
  */
 
 import { useMemo, useRef, useState } from 'react'
-import type { CodeProjectTemplate, SxError } from '@openassist/shared-contracts'
+import { exampleRecordBrief, parseRecordBrief, type CodeProjectTemplate, type SxError } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
@@ -31,6 +31,7 @@ export function CodeNewProjectDialog(
 ): React.JSX.Element {
   const createProject = useCodeStore((state) => state.createProject)
   const [template, setTemplate] = useState<CodeProjectTemplate>(initialTemplate ?? 'node-ts')
+  const [brief, setBrief] = useState(exampleRecordBrief)
   const [name, setName] = useState(initialName ?? '')
   const [openInNewWindow, setOpenInNewWindow] = useState(() => useCodeStore.getState().workspace !== null)
   const [busy, setBusy] = useState(false)
@@ -69,7 +70,10 @@ export function CodeNewProjectDialog(
     setValidation(null)
     setFailure(null)
     let outcome
-    try { outcome = await createProject(template, trimmed, openInNewWindow) }
+    try {
+      if (template === 'web-records') parseRecordBrief(brief)
+      outcome = await createProject(template, trimmed, openInNewWindow, template === 'web-records' ? brief : undefined)
+    }
     catch (error) {
       setBusy(false)
       setValidation(error instanceof Error ? error.message : text.codeProjectCreateFailed)
@@ -138,6 +142,11 @@ export function CodeNewProjectDialog(
         <aside className="code-project-details" aria-live="polite">
           <h3>{templateCopy(template, text).name}</h3>
           <p>{templateCopy(template, text).desc}</p>
+          {template === 'web-records' && <label className="ide-record-brief">Sections and fields
+            <textarea rows={4} placeholder={exampleRecordBrief} maxLength={1600} value={brief} disabled={busy}
+              onChange={event => setBrief(event.target.value)} />
+            <small>One section per line. Use labels only. Run npm run check to test and build.</small>
+          </label>}
           <dl>
             <dt>{text.codeProjectLanguage}</dt><dd>{TEMPLATE_WORKFLOW[template].language}</dd>
             <dt>{text.codeProjectTools}</dt><dd>{TEMPLATE_WORKFLOW[template].tools}</dd>

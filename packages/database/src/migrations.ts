@@ -1706,6 +1706,20 @@ const addCodeConversationKinds: Migration = {
   }
 }
 
+// Old rows have no reliable attribution. They stay in the offline profile.
+const addHistoryOwner: Migration = {
+  version: 38,
+  name: 'add_history_owner',
+  up(database) {
+    database.exec(`
+      ALTER TABLE sessions ADD COLUMN history_owner TEXT NOT NULL DEFAULT 'local';
+      ALTER TABLE code_chat_sessions ADD COLUMN history_owner TEXT NOT NULL DEFAULT 'local';
+      CREATE INDEX sessions_history_idx ON sessions(history_owner, archived, updated_at DESC, id DESC);
+      CREATE INDEX code_history_idx ON code_chat_sessions(history_owner, workspace_path, kind, updated_at DESC, id DESC);
+    `)
+  }
+}
+
 export const getMigrations = (fts5Available: boolean): readonly Migration[] => [
   createInitialSchema(fts5Available),
   addMessageStatus,
@@ -1743,5 +1757,6 @@ export const getMigrations = (fts5Available: boolean): readonly Migration[] => [
   addCodePatchHunks,
   addExtensionAuthSessions,
   addHistoryPagingIndexes,
-  addCodeConversationKinds
+  addCodeConversationKinds,
+  addHistoryOwner
 ]

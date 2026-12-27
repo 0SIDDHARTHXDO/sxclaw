@@ -1,9 +1,10 @@
 import { renderMarkdown } from '../components/MessageMarkdown'
 import { BrandMark } from '../components/BrandMark'
 import { useEditorDraft } from './editor-draft'
-import { CopyTextButton } from '../components/CopyTextButton'
+import { MessageHeading, PromptMessage, RunClock, useTranscript } from './IdeConversation'
+import { ConversationChanges } from './ConversationChanges'
 import { parseChoices } from '../chat-choices'
-import { NativeSelect } from '../primitives/Select'
+import { NativeSelect, Select } from '../primitives/Select'
 import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
 /**
  * CodeAgentPanel — the coding-agent surface (PRDIDE §7, PHASE 11).
@@ -19,7 +20,7 @@ import { ActivityGlyph, glyphForActivityKind } from '../motion/ActivityGlyph'
  * model selector for the whole dock; the agent adds a permission selector on top.
  */
 
-import { CirclePause, CirclePlay, History, Loader, Mic, Play, ShieldAlert, ShieldCheck, StopCircle } from 'lucide-react'
+import { ArrowUp, CirclePause, CirclePlay, History, Loader, Mic, Plus, SlidersHorizontal, ShieldAlert, ShieldCheck, StopCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CodeAgentActivity, CodeAgentAuditEvent, CodeAgentPlanItem, CodePermissionLevel } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
@@ -49,7 +50,7 @@ function AgentProjectMap({ map }: { map: NonNullable<CodeAgentAuditEvent['projec
     {map.matches.map(file => <div key={file.path}>
       <button type="button" onClick={() => void open(file.path)}>{file.path}</button>
       {file.symbols.length > 0 && <span>{file.symbols.join(' · ')}</span>}
-      {file.links.map(link => <button type="button" className="ide-impact-link" key={link.path} onClick={() => void open(link.path)}>
+      {file.links.map(link => <button type="button" className="ide-impact-link" key={link.path + link.via} onClick={() => void open(link.path)}>
         {link.path}<span>{link.via}</span>
       </button>)}
     </div>)}
@@ -112,12 +113,6 @@ function auditTime(at: number): string {
   }
 }
 
-function FileChanges({ files }: { files: readonly { path: string; addedLines: number; removedLines: number }[] }): React.JSX.Element {
-  return <ul className="ide-change-list" aria-label="Proposed file changes">
-    {files.map(file => <li key={file.path}><span title={file.path}>{file.path}</span><b>+{file.addedLines}</b><em>−{file.removedLines}</em></li>)}
-  </ul>
-}
-
 export function CodeAgentPanel({ text, modelControls, effortControl, contextControl }: { text: LocalizedText; modelControls: React.ReactNode; effortControl: React.ReactNode; contextControl: React.ReactNode }): React.JSX.Element {
   const modelRef = useAIDockStore((state) => state.modelRef)
   const profile = useAIDockStore((state) => state.profile)
@@ -131,6 +126,9 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   const permissionLevel = useAgentStore((state) => state.permissionLevel)
   const turnState = useAgentStore((state) => state.turnState)
   const plan = useAgentStore((state) => state.plan)
+  const startedAt = useAgentStore(state => state.startedAt)
+  const writingReply = useAgentStore(state => state.writingReply)
+  const completedSteps = plan.filter(item => item.status === 'done').length
   const activities = useAgentStore((state) => state.activities)
   const streamingText = useAgentStore((state) => state.streamingText)
   const summary = useAgentStore((state) => state.summary)
@@ -171,12 +169,24 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   const errorRecord = useMemo(() => (error === null ? null : agentErrorToSx(error, text)), [error, text])
   const auditErrorRecord = useMemo(() => (auditError === null ? null : agentErrorToSx(auditError, text)), [auditError, text])
 
-  const transcript = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
-  useEffect(() => { follow.current = true }, [sessionId])
-  useEffect(() => {
-    if (follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight
-  }, [messages, activities, streamingText, summary])
+  const active = isAgentActive(turnState)
+  const transcript = useTranscript(sessionId, active)
+  const decisions = usePatchStore(state => state.decisions)
+  const pendingIds = lastPatchIds.filter(id => !['applied', 'rejected'].includes(decisions.get(id)?.status ?? ''))
+  const pendingInline = inlinePatchId && pendingIds.includes(inlinePatchId)
+  // Index the verified history once. Older proposals stay attached to their
+  // own reply when another task starts, even in a long thread.
+  const history = useMemo(() => {
+    const byMessage = new Map<string, CodeAgentAuditEvent[]>()
+    if (auditIntegrity?.ok) for (const event of auditEvents) {
+      const id = event.changes?.messageId ?? event.projectMap?.messageId
+      if (!id) continue
+      const items = byMessage.get(id) ?? []
+      items.push(event)
+      byMessage.set(id, items)
+    }
+    return byMessage
+  }, [auditEvents, auditIntegrity])
   const composerElement = useRef<HTMLTextAreaElement>(null)
   const [checkEdits, setCheckEdits] = useState(false)
   const canVerify = profile === 'code' && permissionLevel === 'execute'
@@ -184,6 +194,11 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   const workspacePath = useCodeStore(state => state.workspace?.path)
   type Workflow = NonNullable<CodeAgentStartInput['workflow']>
   const [choice, setChoice] = useState<Workflow>('standard')
+  const [backup, setBackup] = useState('')
+  useEffect(() => setBackup(''), [workspacePath, modelRef])
+  const alternatives = models.filter(m => modelRef && m.ref !== modelRef && m.ref.split('/')[0] === modelRef.split('/')[0])
+  const allowBackup = !reasoning || reasoning.mode === 'providerDefault'
+  const fallbackModelId = allowBackup ? alternatives.find(m => m.ref === backup)?.modelId : undefined
   const [worker, setWorker] = useState('')
   useEffect(() => { setChoice('standard'); setWorker('') }, [workspacePath])
   const workflow = !canVerify && (choice === 'team' || choice === 'engineering') ? 'standard' : choice
@@ -223,7 +238,6 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (sessionId !== null) void loadAudit(sessionId)
   }, [sessionId, loadAudit])
 
-  const active = isAgentActive(turnState)
   const paused = turnState === 'paused'
 
   const submit = useCallback((): void => {
@@ -231,8 +245,8 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (message.length === 0 || active || modelRef === null) return
     voice.stopListening()
     setComposer('')
-    void start({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, teamModelRef })
-  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, workflow, teamModelRef, start, voice.stopListening])
+    void start({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef })
+  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, start, voice.stopListening])
 
   const stateLabel = ((): string => {
     switch (turnState) {
@@ -247,25 +261,59 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     }
   })()
 
+  const currentAction = paused || turnState === 'awaiting-approval' ? stateLabel
+    : draft ? 'Writing ' + draft.path : writingReply ? 'Writing a response'
+    : activities.at(-1)?.label || plan.find(step => step.status === 'running')?.title || stateLabel
   return (
     <div className="code-agent-panel" aria-label={text.codeAgentTitle} data-active={active || undefined} data-state={turnState ?? undefined}>
       <div className="code-agent-perm-row ide-agent-history-bar">
-        <History size={16} aria-hidden="true" /><span>History</span>
-        <NativeSelect aria-label="Agent conversation" value={sessionId ?? ''} disabled={active} onChange={event => { if (event.target.value) void openSession(event.target.value); else newSession() }}>
-          <option value="">New Agent conversation</option>
+        <BrandMark /><History size={15} aria-hidden="true" />
+        <NativeSelect searchable aria-label="Agent conversation" value={sessionId ?? ''} disabled={active} onChange={event => { if (event.target.value) void openSession(event.target.value); else newSession() }}>
+          <option value="">New conversation</option>
           {sessions.map(session => <option key={session.id} value={session.id}>{session.title}</option>)}
         </NativeSelect>
-        <button type="button" disabled={active} onClick={newSession}>New</button>
-        {sessionsCursor && <button type="button" disabled={active} onClick={() => void refreshSessions(true)}>Load older conversations</button>}
+        <button type="button" disabled={active} onClick={newSession} title="New conversation"><Plus size={15} />New</button>
+        {sessionsCursor && <button type="button" disabled={active} title="Load older conversations" aria-label="Load older conversations" onClick={() => void refreshSessions(true)}>Older</button>}
       </div>
 
-      <div className="ide-agent-scroll" role="region" aria-label="Conversation" tabIndex={0} ref={transcript} onScroll={event => {
-        const node = event.currentTarget
-        follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48
-      }}>
+      <div className="ide-thread-frame">
+      <div className="ide-agent-scroll" role="region" aria-label="Conversation" tabIndex={0} ref={transcript.ref} onScroll={transcript.onScroll}>
+      <div className="ide-thread-content">
+      <section aria-label="Agent conversation history" className="code-agent-history">
+        {messagesCursor && <button type="button" disabled={historyLoading} onClick={() => void transcript.prepend(() => loadMessages(true))}>Load older messages</button>}
+        {messages.map((message, index) => {
+          if (active && index === messages.length - 1 && message.role === 'assistant' && message.interrupted) return null
+          const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
+          return <article key={message.id} className="code-agent-summary" data-role={message.role}>
+          {message.role === 'user'
+            ? <PromptMessage content={message.content} at={message.createdAt} user={text.you}/>
+            : <>
+              <MessageHeading at={message.createdAt} duration={message.usage?.latencyMs} copy={message.content}/>
+              {renderMarkdown((choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : ''), text)}
+              {history.get(message.id)?.map(event => event.changes
+                ? <ConversationChanges key={event.id} turnId={event.turnId} patchId={event.patchId} files={event.changes.files}/>
+                : event.projectMap && <AgentProjectMap key={event.id} map={event.projectMap}/>)}
+            </>}
+          {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
+            {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
+            <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
+          </div>}
+          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, resumeCheckpoint: true })}>Continue task</button>}
+          {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
+        </article>})}
+      </section>
+      <div className="code-agent-activity" aria-live="polite" aria-label={text.codeAgentActivity}>
+        {messages.length === 0 && activities.length === 0 && !active && summary.length === 0 && (
+          <div className="code-agent-empty">
+            <BrandMark />
+            <strong>{profile === 'plan' ? 'Plan a change' : 'Work on this project'}</strong>
+            <p>{profile === 'plan' ? 'Explore the code and outline a solution without editing files.' : 'Describe a feature or a bug. Review each proposed change before it goes on disk.'}</p>
+          </div>
+        )}
       {plan.length > 0 && (
         <section className="code-agent-plan" aria-label={text.codeAgentPlanTitle}>
-          <p className="code-agent-plan-title">{text.codeAgentPlanTitle}</p>
+          <p className="code-agent-plan-title">{text.codeAgentPlanTitle}<span>{completedSteps} of {plan.length} done</span></p>
+          <div className="ide-plan-track" aria-hidden="true">{plan.map(item => <i key={item.id} data-status={item.status}/>)}</div>
           <ol className="code-agent-plan-list">
             {plan.map((item: CodeAgentPlanItem) => (
               <li key={item.id} className="code-agent-plan-item" data-status={item.status}>
@@ -281,66 +329,36 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
         </section>
       )}
 
-      <section aria-label="Agent conversation history" className="code-agent-history">
-        {messagesCursor && <button type="button" disabled={historyLoading} onClick={() => void loadMessages(true)}>Load older messages</button>}
-        {messages.map((message, index) => {
-          if (active && index === messages.length - 1 && message.role === 'assistant' && message.interrupted) return null
-          const choices = message.role === 'assistant' && !message.interrupted ? parseChoices(message.content) : null
-          return <article key={message.id} className="code-agent-summary" data-role={message.role}>
-          <strong>{message.role === 'user' ? 'You' : <><BrandMark /> SXCLAW</>}</strong>
-          {message.content && <CopyTextButton value={message.content} />}
-          {message.role === 'user' ? <p className="ide-user-text">{message.content}</p> :
-            renderMarkdown((choices?.prose ?? message.content) || (message.interrupted ? 'No completed response was saved.' : ''), text)}
-
-          {message.role === 'assistant' && auditIntegrity?.ok && auditEvents.filter(event => event.projectMap?.messageId === message.id).slice(0, 1).map(event =>
-            <AgentProjectMap key={event.id} map={event.projectMap!} />)}
-          {message.role === 'assistant' && auditEvents.filter(event => event.changes?.messageId === message.id).map(event =>
-            <FileChanges key={event.id} files={event.changes!.files} />)}
-          {choices && !active && index === messages.length - 1 && <div className="choice-picker" role="group" aria-label={text.choicesLabel}>
-            {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
-            <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
-          </div>}
-          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits, workflow, teamModelRef, resumeCheckpoint: true })}>Continue task</button>}
-          {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
-        </article>})}
-      </section>
-      <div className="code-agent-activity" aria-live="polite" aria-label={text.codeAgentActivity}>
-        {messages.length === 0 && activities.length === 0 && !active && summary.length === 0 && (
-          <div className="code-agent-empty">
-            <Play size={18} strokeWidth={1.4} />
-            <p>{text.codeAgentEmpty}</p>
-          </div>
-        )}
-        {activities.length > 0 && <details className="agent-step-list"><summary>{activities.length} steps · {activities.at(-1)?.label}</summary>
+        {activities.length > 0 && <details className="agent-step-list"><summary>{activities.length} {activities.length === 1 ? 'step' : 'steps'}{active ? ' so far' : ' in this run'}</summary>
         {activities.map((activity) => (
           <div key={activity.id} className="code-agent-activity-row" data-kind={activity.kind}>
             <span className="code-agent-activity-icon" aria-hidden="true"><ActivityGlyph kind={glyphForActivityKind(activity.kind)} size={13} /></span>
+            <time>{auditTime(activity.at)}</time>
             <span className="code-agent-activity-label">{activity.label}</span>
           </div>
         ))}
         </details>}
         {active && streamingText.length > 0 && (
           <div className="code-agent-stream">
+            <MessageHeading />
             {renderMarkdown(streamingText, text)}
             <span className="code-ai-cursor" aria-hidden="true">▍</span>
           </div>
         )}
         {!active && summary.length > 0 && !messages.some(message => message.role === 'assistant' && message.content === summary) && (
-          <div className="code-agent-summary">{renderMarkdown(summary, text)}</div>
+          <div className="code-agent-summary"><MessageHeading duration={lastUsage?.latencyMs} copy={summary}/>{renderMarkdown(summary, text)}</div>
         )}
         {!active && lastUsage !== null && <CodeUsageMeter usage={lastUsage} text={text} />}
-        {active && inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.length > 0 && <FileChanges files={inlineFiles} />}
-        {inlinePatchId && lastPatchIds.includes(inlinePatchId) && inlineFiles.map((file, index) =>
+        {pendingInline && inlineFiles.length > 0 && !(auditIntegrity?.ok && auditEvents.some(event => event.patchId === inlinePatchId && event.changes)) &&
+          <ConversationChanges patchId={inlinePatchId} files={inlineFiles} live />}
+        {pendingInline && inlineFiles.map((file, index) =>
           <CodeReviewFindings key={file.path + index} file={file} showPath />)}
-        {inlinePatchId && lastPatchIds.includes(inlinePatchId) &&
-          <PatchTypeCheck key={inlinePatchId} patchId={inlinePatchId} files={inlineFiles}/>}
-        {lastPatchIds.length > 0 && (
-          <div className="code-agent-review-actions">
-          <button className="code-primary-button" onClick={() => void usePatchStore.getState().previewInline(lastPatchIds[lastPatchIds.length - 1]!, true)}>Review in editor</button>
-          <button className="code-agent-open-changes"  onClick={() => void usePatchStore.getState().openPanel()}>
-            {text.codeAgentReviewChanges.replace('{count}', String(lastPatchIds.length))}
-          </button></div>
-        )}
+        {pendingIds.length > 0 && <div className="code-agent-review-actions">
+          {pendingInline && <PatchTypeCheck key={inlinePatchId} patchId={inlinePatchId} files={inlineFiles}/>}
+          <button type="button" className="code-agent-open-changes" onClick={() => void usePatchStore.getState().openPanel()}>
+            Open Changes
+          </button>
+        </div>}
       </div>
 
       {errorRecord !== null && (
@@ -354,12 +372,17 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
       )}
 
       </div>
-      {active && <div className="code-agent-status ide-live-state" role="status">
-        <BrandMark /><span>{draft ? 'Writing ' + draft.path : activities.at(-1)?.label || stateLabel}</span>
+      </div>
+      {transcript.jump}
+      </div>
+      {active && <div className="code-agent-status ide-live-state">
+        <span className="ide-live-light" aria-hidden="true"/>
+        <div role="status"><strong>{stateLabel}</strong>
+          {currentAction !== stateLabel && <span title={currentAction}>{currentAction}</span>}
+        </div>
+        {startedAt != null && <RunClock startedAt={startedAt}/>}
       </div>}
       <div className="code-agent-controls">
-
-
         {active ? (
           <>
             {paused ? (
@@ -378,27 +401,36 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
         ) : (
           <div className="code-agent-composer">
             {workflow !== 'standard' && <div className="ide-run-policy">
-              {workflow === 'team' && <NativeSelect aria-label="Worker model" value={teamModelRef ?? ''} onChange={e => setWorker(e.target.value)}>
+              {workflow === 'team' && <NativeSelect searchable aria-label="Worker model" value={teamModelRef ?? ''} onChange={e => setWorker(e.target.value)}>
                 <option value="">Workers · same model</option>
-                {models.filter(m => m.ref !== modelRef).map(m => <option key={m.ref} value={m.ref}>{m.providerLabel} · {m.modelName ?? m.modelId}</option>)}
+                {models.filter(m => m.ref !== modelRef).map(m => <option key={m.ref} value={m.ref} data-search-only={m.visibleByDefault === false}>{m.providerLabel} · {m.modelName ?? m.modelId}</option>)}
               </NativeSelect>}
+              <details><summary>{engineering ? 'Review and verification' : 'Project context'}</summary>
               <span>{workflow === 'map' && permissionLevel === 'propose' && profile === 'code'
-                ? 'Attach one file for /replace "old" "new" locally. AI requests share matching names.'
+                ? 'Attach one saved file and type replace "old" with "new" for local review. AI edits share relevant context.'
                 : 'Shares matching file and symbol names with your model.'}
                 {engineering && ' Saves progress and checks reviewed edits. 30 min limit.'}
                 {workflow === 'team' && ' Review up to 8 file requests, including shared prerequisites. Up to 4 run at once.'}
-              </span>
+              </span></details>
             </div>}
+            {allowBackup && alternatives.length > 0 && <details className="ide-fallback">
+              <summary>{fallbackModelId ? 'Backup · ' + fallbackModelId : 'Backup model · Off'}</summary>
+              <NativeSelect searchable aria-label="Backup model" value={backup} onChange={e => setBackup(e.target.value)}>
+                <option value="">Off</option>
+                {alternatives.map(m => <option key={m.ref} value={m.ref} data-search-only={m.visibleByDefault === false}>{m.modelName ?? m.modelId}</option>)}
+              </NativeSelect>
+              <p>Same provider. Switch once after 20 seconds without a response or a connection failure. Both requests may be billed.</p>
+            </details>}
             <textarea ref={composerElement}
               className="code-ai-input"
               value={composer}
               placeholder={text.codeAgentPlaceholder}
               aria-label={text.codeAgentPlaceholder}
-              rows={3}
+              rows={2}
               disabled={modelRef === null}
               onChange={(event) => setComposer(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault()
                   submit()
                 }
@@ -443,7 +475,7 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
                 title={text.codeAgentRun}
                 aria-label={text.codeAgentRun}
               >
-                <Play size={15} /> {text.codeAgentRun}
+                <ArrowUp size={17} strokeWidth={2.4} />
               </button>
             </div>
           </div>
@@ -454,21 +486,16 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
       <div className="code-agent-perm-row">
         <ShieldCheck size={13} />
 
-        <NativeSelect
-          className="code-agent-perm-select"
-          value={permissionLevel}
-          disabled={active}
-          onChange={(event) => void setPermission(event.target.value as CodePermissionLevel)}
-          aria-label={text.codeAgentPermission}
-          title={text.codeAgentPermHint}
-        >
-          {PERMISSION_ORDER.map((level) => (
-            <option key={level} value={level}>{permissionLabel(level, text)}</option>
-          ))}
-        </NativeSelect>
+        <Select label={text.codeAgentPermission} value={permissionLevel} disabled={active}
+          triggerProps={{ className: 'code-agent-perm-select', title: text.codeAgentPermHint }}
+          onValueChange={value => void setPermission(value as CodePermissionLevel)}
+          options={PERMISSION_ORDER.map(level => ({
+            value: level, label: permissionLabel(level, text),
+            selectedLabel: permissionLabel(level, text).split(/ · | \(/)[0]
+          }))} />
       </div>
         {effortControl}
-        <details className="ide-composer-more"><summary aria-label="Conversation tools">•••</summary>
+        <details className="ide-composer-more"><summary aria-label="Conversation tools" title="Context and activity log"><SlidersHorizontal size={15}/>{context.length > 0 && <b>{context.length}</b>}</summary>
           <div className="ide-tools-popover">{contextControl}
       {sessionId !== null && (
         <div className="code-agent-timeline">

@@ -1,6 +1,6 @@
 // Builds the SXCLAW auth website into auth-site/dist, ready to upload to any
 // static host (Netlify, Cloudflare Pages, GitHub Pages, …) serving
-// https://sidhuop.dpdns.org.
+// the historical static-site layout. The public Vercel site lives in website/.
 //
 // The only configuration the site needs is PUBLIC: the Supabase project URL and
 // its publishable key — the same two values the desktop app ships with. They

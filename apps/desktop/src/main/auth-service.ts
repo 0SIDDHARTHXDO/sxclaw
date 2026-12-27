@@ -14,6 +14,7 @@ import {
 import type { OpenAssistDatabase } from '@openassist/database'
 import {
   createSecretReference,
+  SecretStoreError,
   EncryptedFileSecretStore
 } from '@openassist/secure-storage'
 
@@ -57,7 +58,7 @@ export interface AuthServiceOptions {
   /** The app's own custom-protocol callback, e.g. `axiom://auth-callback`. */
   readonly redirectUri: string
   /**
-   * The public SXCLAW auth website origin (e.g. `https://sidhuop.dpdns.org`).
+   * The public SXCLAW auth website origin (e.g. `https://www.sxclawai.com`).
    * When set, Supabase returns the browser to `<site>/auth/callback` (a branded
    * page that hands the one-time code to this app) and password-reset links to
    * `<site>/auth/reset`. When absent, redirects go straight to `redirectUri`
@@ -169,10 +170,14 @@ function isSession(value: unknown): value is SupabaseSessionResponse {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Partial<SupabaseSessionResponse>
   return typeof candidate.access_token === 'string'
+    && candidate.access_token.trim().length > 0
     && typeof candidate.refresh_token === 'string'
+    && candidate.refresh_token.trim().length > 0
     && typeof candidate.user === 'object'
     && candidate.user !== null
     && typeof candidate.user.id === 'string'
+    && candidate.user.id.trim().length > 0
+    && authUserSchema.safeParse(toAuthUser(candidate.user)).success
 }
 
 function isFlowKind(value: string | null): value is FlowKind {
@@ -220,6 +225,22 @@ export class AuthService {
   #retryTimer: ReturnType<typeof setTimeout> | undefined
   #access: { readonly token: string; readonly expiresAt: number } | undefined
   #refreshing: Promise<RefreshOutcome> | undefined
+  // A response belongs to the sign-in attempt that started it. Changing accounts
+  // or signing out retires outstanding requests, including background refresh.
+  #sessionEpoch = 0
+  #vaultWrites: Promise<void> = Promise.resolve()
+
+  #beginSessionChange(): number {
+    this.#clearRetryTimer()
+    this.#refreshing = undefined
+    return ++this.#sessionEpoch
+  }
+
+  #queueVaultWrite(write: () => Promise<void>): Promise<void> {
+    const result = this.#vaultWrites.then(write)
+    this.#vaultWrites = result.catch(() => undefined)
+    return result
+  }
   #status: AuthStatus = { state: 'signed-out' }
   #signupUserId: string | null = null
 
@@ -282,7 +303,9 @@ export class AuthService {
     }
     if (savedUser === undefined) return
 
+    const epoch = this.#sessionEpoch
     const outcome = await this.#refreshSession()
+    if (epoch !== this.#sessionEpoch) return
     if (outcome.kind === 'ok') {
       this.#setSignedIn(outcome.session)
     } else if (outcome.kind === 'rejected') {
@@ -300,6 +323,7 @@ export class AuthService {
    * the button can never stay stuck on "connecting".
    */
   async signInWithGoogle(): Promise<AuthStatusResult> {
+    this.#beginSessionChange()
     const { verifier, challenge } = this.#generatePkce()
     const pending: PendingPkce = { verifier, createdAt: Date.now(), ttlMs: this.#googleTimeoutMs }
     this.#pending.set('google', pending)
@@ -407,7 +431,8 @@ export class AuthService {
       if (this.#pending.get(kind) !== pending) return 'ignored'
       this.#pending.delete(kind)
       try {
-        await this.#persistSession(session)
+        const epoch = this.#beginSessionChange()
+        if (!await this.#persistSession(session, epoch) || epoch !== this.#sessionEpoch) return 'ignored'
         this.#setSignedIn(session, kind === 'signup')
       } catch {
         this.#setStatus({ state: 'signed-out' })
@@ -444,24 +469,25 @@ export class AuthService {
     // Choosing email abandons any Google round-trip still open in the browser,
     // so a late Google callback cannot swap the account underneath the user.
     this.#cancelGoogle()
+    const epoch = this.#beginSessionChange()
     this.#setStatus({ state: 'connecting' })
     let response: Response
     try {
       response = await this.#post('/token?grant_type=password', { email, password })
     } catch {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('network') }
     }
     if (!response.ok) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: await this.#failureFrom(response, 'invalid-credentials') }
     }
     const session: unknown = await response.json().catch(() => null)
     if (!isSession(session)) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('unknown') }
     }
-    await this.#persistSession(session)
+    if (!await this.#persistSession(session, epoch) || epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
     this.#setSignedIn(session)
     return { ok: true, data: { state: 'signed-in', user: toAuthUser(session.user) } }
   }
@@ -481,6 +507,8 @@ export class AuthService {
   async signUpWithPassword(email: string, password: string, username?: string, signupMethod?: 'link' | 'code'): Promise<AuthPasswordResult> {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     if (!allowsSignupEmail(email)) return { ok: false, error: failure('signup-email-restricted') }
+    this.#cancelGoogle()
+    const epoch = this.#beginSessionChange()
     this.#setStatus({ state: 'connecting' })
     const { verifier, challenge } = this.#generatePkce()
     let response: Response
@@ -493,17 +521,18 @@ export class AuthService {
         code_challenge_method: 's256'
       })
     } catch {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('network') }
     }
     if (!response.ok) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: await this.#failureFrom(response, 'unknown') }
     }
     const payload: unknown = await response.json().catch(() => null)
+    if (epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
     // Session present => auto-confirm is on; sign the user straight in.
     if (isSession(payload)) {
-      await this.#persistSession(payload)
+      if (!await this.#persistSession(payload, epoch) || epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
       this.#setSignedIn(payload, true)
       return { ok: true, data: { state: 'signed-in', user: toAuthUser(payload.user) } }
     }
@@ -573,24 +602,25 @@ export class AuthService {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     // Choosing the code abandons any Google round-trip still open in the browser.
     this.#cancelGoogle()
+    const epoch = this.#beginSessionChange()
     this.#setStatus({ state: 'connecting' })
     let response: Response
     try {
       response = await this.#post('/verify', { type: 'signup', email, token })
     } catch {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('network') }
     }
     if (!response.ok) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: await this.#failureFrom(response, 'invalid-otp') }
     }
     const session: unknown = await response.json().catch(() => null)
     if (!isSession(session)) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('invalid-otp') }
     }
-    await this.#persistSession(session)
+    if (!await this.#persistSession(session, epoch) || epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
     this.#setSignedIn(session, true)
     return { ok: true, data: { state: 'signed-in', user: toAuthUser(session.user) } }
   }
@@ -627,35 +657,37 @@ export class AuthService {
   async confirmPasswordReset(email: string, token: string, password: string): Promise<AuthPasswordResult> {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     this.#cancelGoogle()
+    const epoch = this.#beginSessionChange()
     this.#setStatus({ state: 'connecting' })
     let verifyResponse: Response
     try {
       verifyResponse = await this.#post('/verify', { type: 'recovery', email, token })
     } catch {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('network') }
     }
     if (!verifyResponse.ok) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: await this.#failureFrom(verifyResponse, 'invalid-otp') }
     }
     const session: unknown = await verifyResponse.json().catch(() => null)
     if (!isSession(session)) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('invalid-otp') }
     }
+    if (epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
     let updateResponse: Response
     try {
       updateResponse = await this.#request('PUT', '/user', { password }, session.access_token)
     } catch {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: failure('network') }
     }
     if (!updateResponse.ok) {
-      this.#setStatus({ state: 'signed-out' })
+      if (epoch === this.#sessionEpoch) this.#setStatus({ state: 'signed-out' })
       return { ok: false, error: await this.#failureFrom(updateResponse, 'weak-password') }
     }
-    await this.#persistSession(session)
+    if (!await this.#persistSession(session, epoch) || epoch !== this.#sessionEpoch) return { ok: false, error: failure('session-expired') }
     this.#setSignedIn(session)
     return { ok: true, data: { state: 'signed-in', user: toAuthUser(session.user) } }
   }
@@ -670,6 +702,7 @@ export class AuthService {
   async changeEmail(newEmail: string): Promise<AuthActionResult> {
     if (!this.#configured()) return { ok: false, error: failure('not-configured') }
     if (this.#status.state !== 'signed-in') return { ok: false, error: failure('not-signed-in') }
+    const epoch = this.#sessionEpoch
     const email = newEmail.trim()
     if ((this.#status.user.email ?? '').toLowerCase() === email.toLowerCase()) {
       return { ok: false, error: failure('same-email') }
@@ -694,10 +727,13 @@ export class AuthService {
     }
     if (!response.ok) {
       const mapped = await this.#failureFrom(response, 'unknown')
-      if (mapped.code === 'session-expired') await this.#endSession('session-expired')
+      if (epoch === this.#sessionEpoch && mapped.code === 'session-expired') await this.#endSession('session-expired')
       return { ok: false, error: mapped }
     }
     const user = (await response.json().catch(() => null)) as SupabaseUserPayload | null
+    if (epoch !== this.#sessionEpoch || (user?.id && user.id !== this.currentUserId())) {
+      return { ok: false, error: failure('session-expired') }
+    }
     if (user !== null && typeof user.id === 'string' && (user.email ?? '').toLowerCase() === email.toLowerCase()) {
       // The project confirms changes without email: the address changed already.
       this.#database.settings.set(AUTH_USER_KEY, toAuthUser(user))
@@ -712,13 +748,16 @@ export class AuthService {
    * Signs out: revokes this device's session on Supabase (best effort — being
    * offline must not trap the user signed in), then forgets it locally.
    */
-  async signOut(): Promise<AuthStatusResult> {
+  async signOut(requireLocalCleanup = false): Promise<AuthStatusResult> {
     this.#cancelGoogle()
     this.#pending.clear()
     this.#clearRetryTimer()
     const accessToken = this.#access !== undefined && this.#access.expiresAt - ACCESS_TOKEN_SKEW_MS > Date.now()
       ? this.#access.token
       : undefined
+    const cleared = this.#clearPersistedSession(requireLocalCleanup)
+    this.#setStatus({ state: 'signed-out' })
+    await cleared
     if (accessToken !== undefined) {
       try {
         await this.#request('POST', '/logout?scope=local', undefined, accessToken, 5_000)
@@ -726,8 +765,6 @@ export class AuthService {
         // Offline or already revoked: the local session is cleared regardless.
       }
     }
-    await this.#clearPersistedSession()
-    this.#setStatus({ state: 'signed-out' })
     return this.status()
   }
 
@@ -756,7 +793,9 @@ export class AuthService {
     if (this.#access !== undefined && this.#access.expiresAt - ACCESS_TOKEN_SKEW_MS > Date.now()) {
       return this.#access.token
     }
+    const epoch = this.#sessionEpoch
     const outcome = await this.#refreshSession()
+    if (epoch !== this.#sessionEpoch) throw new AuthActionError('session-expired')
     if (outcome.kind === 'ok') {
       this.#setSignedIn(outcome.session)
       return outcome.session.access_token
@@ -770,7 +809,9 @@ export class AuthService {
 
   /** Picks up server-side profile changes (e.g. a confirmed email change). */
   async #syncUserFromServer(): Promise<void> {
+    const epoch = this.#sessionEpoch
     const outcome = await this.#refreshSession()
+    if (epoch !== this.#sessionEpoch) return
     if (outcome.kind === 'ok') this.#setSignedIn(outcome.session)
     else if (outcome.kind === 'rejected') await this.#endSession('session-expired')
   }
@@ -782,6 +823,7 @@ export class AuthService {
    */
   #refreshSession(): Promise<RefreshOutcome> {
     if (this.#refreshing !== undefined) return this.#refreshing
+    const epoch = this.#sessionEpoch
     const run = async (): Promise<RefreshOutcome> => {
       let refreshToken: string
       try {
@@ -799,12 +841,14 @@ export class AuthService {
         return response.status === 429 || response.status >= 500 ? { kind: 'transient' } : { kind: 'rejected' }
       }
       const session: unknown = await response.json().catch(() => null)
-      if (!isSession(session)) return { kind: 'transient' }
-      await this.#persistSession(session)
+      if (!isSession(session) || epoch !== this.#sessionEpoch) return { kind: 'transient' }
+      const owner = this.#database.settings.get(AUTH_USER_KEY, authUserSchema)
+      if (!owner || session.user.id !== owner.id) return { kind: 'rejected' }
+      if (!await this.#persistSession(session, epoch)) return { kind: 'transient' }
       return { kind: 'ok', session }
     }
     this.#refreshing = run().finally(() => {
-      this.#refreshing = undefined
+      if (epoch === this.#sessionEpoch) this.#refreshing = undefined
     })
     return this.#refreshing
   }
@@ -817,7 +861,9 @@ export class AuthService {
     this.#retryTimer = setTimeout(() => {
       void (async () => {
         if (this.#status.state !== 'signed-in') return
+        const epoch = this.#sessionEpoch
         const outcome = await this.#refreshSession()
+        if (epoch !== this.#sessionEpoch) return
         if (outcome.kind === 'ok') this.#setSignedIn(outcome.session)
         else if (outcome.kind === 'rejected') await this.#endSession('session-expired')
         else this.#scheduleRefreshRetry(attempt + 1)
@@ -853,6 +899,8 @@ export class AuthService {
     if (accessToken !== undefined) headers.Authorization = `Bearer ${accessToken}`
     return this.#fetch(`${this.#supabaseUrl}/auth/v1${path}`, {
       method,
+      redirect: 'error',
+      cache: 'no-store',
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(timeoutMs)
@@ -981,26 +1029,52 @@ export class AuthService {
     this.#retryTimer = undefined
   }
 
-  async #persistSession(session: SupabaseSessionResponse): Promise<void> {
-    await this.#secretStore.set(createSecretReference(AUTH_REFRESH_TOKEN_REF), session.refresh_token)
-    this.#database.settings.set(AUTH_USER_KEY, toAuthUser(session.user))
-    const expiresAt = typeof session.expires_at === 'number'
-      ? session.expires_at * 1000
-      : Date.now() + (typeof session.expires_in === 'number' ? session.expires_in * 1000 : 0)
-    this.#access = { token: session.access_token, expiresAt }
+  async #persistSession(session: SupabaseSessionResponse, epoch: number): Promise<boolean> {
+    await this.#queueVaultWrite(async () => {
+      if (epoch !== this.#sessionEpoch) return
+      const ref = createSecretReference(AUTH_REFRESH_TOKEN_REF)
+      await this.#secretStore.set(ref, session.refresh_token)
+      // A newer login or logout can supersede a slow OS vault write. Clean it
+      // up while still holding the queue, before the next session can persist.
+      if (epoch !== this.#sessionEpoch) {
+        this.#access = undefined
+        try { this.#database.settings.set(AUTH_USER_KEY, null) }
+        finally { await this.#secretStore.delete(ref) }
+        return
+      }
+      try {
+        this.#database.settings.set(AUTH_USER_KEY, toAuthUser(session.user))
+      } catch (error) {
+        this.#access = undefined
+        await this.#secretStore.delete(ref)
+        throw error
+      }
+      const expiresAt = typeof session.expires_at === 'number'
+        ? session.expires_at * 1000
+        : Date.now() + (typeof session.expires_in === 'number' ? session.expires_in * 1000 : 0)
+      this.#access = { token: session.access_token, expiresAt }
+    })
+    return epoch === this.#sessionEpoch
   }
 
-  async #clearPersistedSession(): Promise<void> {
+  async #clearPersistedSession(requireLocalCleanup = false): Promise<void> {
+    this.#beginSessionChange()
     this.#access = undefined
-    await this.#secretStore.delete(createSecretReference(AUTH_REFRESH_TOKEN_REF)).catch(() => undefined)
     this.#database.settings.set(AUTH_USER_KEY, null)
+    await this.#queueVaultWrite(async () => {
+      try { await this.#secretStore.delete(createSecretReference(AUTH_REFRESH_TOKEN_REF)) }
+      catch (error) {
+        if (requireLocalCleanup && !(error instanceof SecretStoreError && error.code === 'SECRET_MISSING')) throw error
+      }
+    })
   }
 
   /** Ends the session because the server said so, and tells the user why. */
   async #endSession(notice: AuthNotice): Promise<void> {
     this.#clearRetryTimer()
-    await this.#clearPersistedSession()
+    const cleared = this.#clearPersistedSession()
     this.#setStatus({ state: 'signed-out', notice })
+    await cleared
   }
 
   #setSignedIn(session: SupabaseSessionResponse, signup = false): void {

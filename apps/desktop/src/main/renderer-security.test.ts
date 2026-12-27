@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertIpcSender, canRequestMicrophone, isRendererDocument, rendererDocumentUrl } from './renderer-security'
+import { allowedPreviewNavigation, externalBrowserLink, assertIpcSender, canRequestMicrophone, isRendererDocument, rendererDocumentUrl } from './renderer-security'
 
 const expected = 'file:///C:/sxclaw/out/renderer/index.html'
 const frame = { url: expected }
@@ -40,5 +40,30 @@ describe('microphone eligibility before explicit consent', () => {
     expect(canRequestMicrophone(sender, true, expected, 'media', { isMainFrame: true }, ['audio'])).toBe(false)
     expect(canRequestMicrophone(sender, true, expected, 'media', { ...details, requestingUrl: 'https://example.com/' }, ['audio'])).toBe(false)
     expect(canRequestMicrophone(sender, true, expected, 'display-capture', details, ['audio'])).toBe(false)
+  })
+})
+
+describe('desktop navigation', () => {
+  it('keeps the site preview on the configured origin including the exact port', () => {
+    const site = 'http://localhost:3000/'
+    const frame = 'sxclaw-site-preview'
+    expect(allowedPreviewNavigation(site + 'home', frame, '', site)).toBe(true)
+    expect(allowedPreviewNavigation(site, frame, '', null)).toBe(false)
+    expect(allowedPreviewNavigation('http://localhost:3001', frame, site, site)).toBe(false)
+    expect(allowedPreviewNavigation('http://localhost:3001', '', site + 'path', site)).toBe(false)
+  })
+  it('allows loopback extension documents and restricts subsequent navigation', () => {
+    const base = 'http://[::1]:3000'
+    expect(allowedPreviewNavigation(base, '', 'about:blank')).toBe(true)
+    expect(allowedPreviewNavigation(base + '/editor', '', base)).toBe(true)
+    for (const url of ['file:///a', 'data:text/plain,a', 'http://other.test', 'http://localhost:1234', 'http://user@[::1]:3000']) {
+      expect(allowedPreviewNavigation(url, '', base)).toBe(false)
+    }
+  })
+  it('only opens valid HTTPS browser links without credentials', () => {
+    expect(externalBrowserLink('https://sxclawai.com')).toBe('https://sxclawai.com/')
+    for (const value of ['http://example.org', 'file:///a', 'https://me@example.org', 'https://example.org\n', 'https://']) {
+      expect(externalBrowserLink(value)).toBeNull()
+    }
   })
 })

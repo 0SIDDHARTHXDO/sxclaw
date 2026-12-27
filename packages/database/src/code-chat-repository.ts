@@ -122,8 +122,8 @@ export class CodeChatRepository {
     const row: CodeChatSessionRow = { id: randomUUID(), title, modelRef, workspacePath, kind, createdAt: at, updatedAt: at }
     this.#database
       .prepare<[string, string, string | null, string, number, number, string]>(`
-        INSERT INTO code_chat_sessions (id, title, model_ref, workspace_path, created_at, updated_at, kind)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO code_chat_sessions (id, title, model_ref, workspace_path, created_at, updated_at, kind, history_owner)
+        VALUES (?, ?, ?, ?, ?, ?, ?, sx_history_owner())
       `)
       .run(row.id, row.title, row.modelRef, row.workspacePath, row.createdAt, row.updatedAt, row.kind)
     return row
@@ -134,7 +134,7 @@ export class CodeChatRepository {
       .prepare<[string, number], SessionDbRow>(`
         SELECT id, title, model_ref, workspace_path, kind, created_at, updated_at
         FROM code_chat_sessions
-        WHERE workspace_path = ?
+        WHERE history_owner=sx_history_owner() AND workspace_path = ?
         ORDER BY updated_at DESC, id DESC
         LIMIT ?
       `)
@@ -145,7 +145,7 @@ export class CodeChatRepository {
   listSessionsPage(workspacePath = '', input: HistoryPageInput = {}, kind: 'chat' | 'agent' = 'chat'): HistoryPage<CodeChatSessionRow> {
     const options = historyPageInputSchema.parse(input)
     const limit = historyPageSize(options.limit)
-    const where = ['workspace_path = ?', 'kind = ?']
+    const where = ['history_owner=sx_history_owner()', 'workspace_path = ?', 'kind = ?']
     const parameters: (string | number)[] = [workspacePath, kind]
     if (options.query) {
       where.push("title LIKE ? ESCAPE '\\'")
@@ -167,14 +167,14 @@ export class CodeChatRepository {
 
   getSession(id: string): CodeChatSessionRow | null {
     const row = this.#database
-      .prepare<[string], SessionDbRow>('SELECT id, title, model_ref, workspace_path, kind, created_at, updated_at FROM code_chat_sessions WHERE id = ?')
+      .prepare<[string], SessionDbRow>('SELECT id, title, model_ref, workspace_path, kind, created_at, updated_at FROM code_chat_sessions WHERE history_owner=sx_history_owner() AND id = ?')
       .get(id)
     return row === undefined ? null : toSessionRow(row)
   }
 
   touchSession(id: string, modelRef: string | null, at: number = Date.now()): void {
     this.#database
-      .prepare<[number, string | null, string]>('UPDATE code_chat_sessions SET updated_at = ?, model_ref = COALESCE(?, model_ref) WHERE id = ?')
+      .prepare<[number, string | null, string]>('UPDATE code_chat_sessions SET updated_at = ?, model_ref = COALESCE(?, model_ref) WHERE history_owner=sx_history_owner() AND id = ?')
       .run(at, modelRef, id)
   }
 
@@ -185,12 +185,12 @@ export class CodeChatRepository {
     if (Number(count) === 0) {
       const title = message.trim().slice(0, 80) || 'Session'
       this.#database
-        .prepare<[string, number, string]>('UPDATE code_chat_sessions SET title = ?, updated_at = ? WHERE id = ?')
+        .prepare<[string, number, string]>('UPDATE code_chat_sessions SET title = ?, updated_at = ? WHERE history_owner=sx_history_owner() AND id = ?')
         .run(title, at, sessionId)
       return
     }
     this.#database
-      .prepare<[number, string]>('UPDATE code_chat_sessions SET updated_at = ? WHERE id = ?')
+      .prepare<[number, string]>('UPDATE code_chat_sessions SET updated_at = ? WHERE history_owner=sx_history_owner() AND id = ?')
       .run(at, sessionId)
   }
 
@@ -198,7 +198,7 @@ export class CodeChatRepository {
     const normalized = title.trim()
     if (!normalized || normalized.length > 200) throw new RangeError('History titles must contain 1 to 200 characters')
     const row = this.#database.prepare<[string, string], SessionDbRow>(`
-      UPDATE code_chat_sessions SET title = ? WHERE id = ?
+      UPDATE code_chat_sessions SET title = ? WHERE history_owner=sx_history_owner() AND id = ?
       RETURNING id, title, model_ref, workspace_path, kind, created_at, updated_at
     `).get(normalized, id)
     return row ? toSessionRow(row) : null
@@ -206,7 +206,7 @@ export class CodeChatRepository {
 
   /** Cascades transcript/own audit rows only; never removes a workspace or files. */
   deleteSession(id: string): boolean {
-    return this.#database.prepare<[string]>('DELETE FROM code_chat_sessions WHERE id = ?').run(id).changes > 0
+    return this.#database.prepare<[string]>('DELETE FROM code_chat_sessions WHERE history_owner=sx_history_owner() AND id = ?').run(id).changes > 0
   }
 
   appendMessage(message: Omit<CodeChatMessageRow, 'id' | 'usage'> & { id?: string }): CodeChatMessageRow {
@@ -233,7 +233,7 @@ export class CodeChatRepository {
 
   updateMessageContent(id: string, content: string, interrupted: boolean): void {
     this.#database
-      .prepare<[string, number, string]>('UPDATE code_chat_messages SET content = ?, interrupted = ? WHERE id = ?')
+      .prepare<[string, number, string]>('UPDATE code_chat_messages SET content = ?, interrupted = ? WHERE id = ? AND EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=code_chat_messages.session_id AND history_owner=sx_history_owner())')
       .run(content, interrupted ? 1 : 0, id)
   }
 
@@ -249,7 +249,7 @@ export class CodeChatRepository {
       .prepare<[number | null, number | null, number | null, number | null, number, string]>(`
         UPDATE code_chat_messages
         SET input_tokens = ?, output_tokens = ?, total_tokens = ?, cost_usd = ?, latency_ms = ?
-        WHERE id = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=code_chat_messages.session_id AND history_owner=sx_history_owner())
       `)
       .run(usage.inputTokens, usage.outputTokens, usage.totalTokens, usage.costUsd, usage.latencyMs, messageId)
   }
@@ -267,7 +267,7 @@ export class CodeChatRepository {
       if (options.cursor) {
         const cursor = options.cursor
         const anchor = this.#database.prepare<[string, string, number, number], { id: string }>(`
-          SELECT id FROM code_chat_messages WHERE session_id = ? AND id = ? AND created_at = ? AND rowid = ?
+          SELECT id FROM code_chat_messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=code_chat_messages.session_id AND history_owner=sx_history_owner()) AND id = ? AND created_at = ? AND rowid = ?
         `).get(sessionId, cursor.id, cursor.createdAt, cursor.rowId)
         if (!anchor) throw Object.assign(new Error('History changed. Reload this conversation before loading older messages.'), {
           code: 'HISTORY_CURSOR_STALE'
@@ -278,7 +278,7 @@ export class CodeChatRepository {
       const rows = this.#database.prepare<(string | number)[], MessageDbRow & { row_id: number }>(`
         SELECT rowid AS row_id, id, session_id, role, content, interrupted, model_ref, created_at,
                input_tokens, output_tokens, total_tokens, cost_usd, latency_ms
-        FROM code_chat_messages WHERE session_id = ? ${before}
+        FROM code_chat_messages WHERE session_id = ? AND EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=code_chat_messages.session_id AND history_owner=sx_history_owner()) ${before}
         ORDER BY created_at DESC, rowid DESC LIMIT ?
       `).all(...parameters, limit + 1)
       const selected = rows.slice(0, limit).reverse()
@@ -298,7 +298,7 @@ export class CodeChatRepository {
         SELECT id, session_id, role, content, interrupted, model_ref, created_at,
                input_tokens, output_tokens, total_tokens, cost_usd, latency_ms
         FROM code_chat_messages
-        WHERE session_id = ?
+        WHERE session_id = ? AND EXISTS (SELECT 1 FROM code_chat_sessions WHERE id=code_chat_messages.session_id AND history_owner=sx_history_owner())
         ORDER BY created_at ASC, rowid ASC
         LIMIT ?
       `)

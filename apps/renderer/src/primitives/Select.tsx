@@ -20,6 +20,8 @@ export interface SelectOption {
   title?: string | undefined
   id?: string | undefined
   hidden?: boolean | undefined
+  /** Keep this option out of the initial list, while exposing it to search. */
+  showOnlyOnSearch?: boolean | undefined
   defaultSelected?: boolean | undefined
 }
 
@@ -94,8 +96,17 @@ export function Select(props: SelectProps): React.JSX.Element {
   const presence = useDropdownPresence(open)
   const host = useDropdownHost(triggerRef, presence.present)
   const position = useDropdownPosition(popRef, host, triggerRef, { matchWidth: true })
-  const useSearch = searchable ?? options.length > 10
-  const filtered = useMemo(() => options.filter(option => !option.hidden && [option.label, option.value, option.description, option.searchText, option.group].filter(Boolean).join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [options, query])
+  const hasSearchOnly = options.some(option => option.showOnlyOnSearch)
+  const useSearch = hasSearchOnly || (searchable ?? options.length > 10)
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    return options.filter(option => !option.hidden && (term
+      ? [option.label, option.value, option.description, option.searchText, option.group]
+        .some(field => field?.toLowerCase().includes(term))
+      : !option.showOnlyOnSearch))
+  }, [options, query])
+  const noResults = props.emptyMessage ?? (!options.length ? 'No options available'
+    : hasSearchOnly && !query.trim() ? 'Search to find a model' : 'No matches')
   const navItems = filtered.map((option) => ({ id: option.value, label: option.label, disabled: Boolean(option.disabled) }))
   const activeIndex = filtered[active] && !filtered[active]?.disabled ? active : edgeIndex(navItems, 'first')
   const listId = `${base}-list`
@@ -105,7 +116,7 @@ export function Select(props: SelectProps): React.JSX.Element {
   const show = (edge?: 'first' | 'last'): void => {
     if (disabled || triggerRef.current?.matches(':disabled')) return
     setQuery(''); typed.current = { buffer: '', time: 0 }
-    const visible = options.filter((option) => !option.hidden)
+    const visible = options.filter((option) => !option.hidden && !option.showOnlyOnSearch)
     const nav = visible.map((option) => ({ id: option.value, label: option.label, disabled: Boolean(option.disabled) }))
     const current = visible.findIndex((option) => selected.includes(option.value) && !option.disabled)
     setActive(edge ? edgeIndex(nav, edge) : current >= 0 ? current : edgeIndex(nav, 'first'))
@@ -230,7 +241,7 @@ export function Select(props: SelectProps): React.JSX.Element {
       onInvalid={(event) => { event.preventDefault(); triggerRef.current?.focus(); show() }} /> : null}
     {presence.present && host ? createPortal(<div ref={popRef} data-ap-dropdown-popup="true" data-state={presence.phase} inert={!open} aria-hidden={!open || undefined}
       className="ap-menu ap-select-pop ap-dropdown-surface" style={{ ...presence.motionStyle, ...position }} onKeyDown={onListKey}>
-      {useSearch ? <div className="ap-select-search"><Search size={14} aria-hidden="true" /><input ref={searchRef} role="combobox" type="text" className="ap-select-search-input" placeholder="Search…" value={query}
+      {useSearch ? <div className="ap-select-search"><Search size={14} aria-hidden="true" /><input ref={searchRef} role="combobox" type="text" className="ap-select-search-input" placeholder={hasSearchOnly ? "Search all models…" : "Search…"} value={query}
         aria-label={popupName ? `Filter ${popupName}` : 'Filter options'} aria-controls={listId} aria-expanded={open} aria-autocomplete="list" aria-activedescendant={activeId}
         onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
         onChange={(event) => { setQuery(event.target.value); setActive(-1) }} />{query && <button type="button" className="ap-select-clear" aria-label="Clear search" onClick={() => { setQuery(''); setActive(-1); searchRef.current?.focus() }}><X size={14} /></button>}</div> : null}
@@ -238,9 +249,9 @@ export function Select(props: SelectProps): React.JSX.Element {
       {props.error && <div className="ap-select-feedback" role="alert">{props.error}{props.onRetry && <button type="button" onClick={props.onRetry}>Retry</button>}</div>}
       <ul ref={listRef} id={listId} role="listbox" tabIndex={useSearch ? undefined : -1} aria-label={popupName} aria-labelledby={popupLabelledBy} aria-multiselectable={multiple || undefined}
         aria-required={required || undefined} aria-busy={props.loading || undefined} aria-activedescendant={useSearch ? undefined : activeId} className="ap-select-list">
-        {rows.length ? rows : !props.loading && !props.error ? <li role="presentation" className="ap-select-empty">{props.emptyMessage ?? (options.length ? 'No matches' : 'No options available')}</li> : null}
+        {rows.length ? rows : !props.loading && !props.error ? <li role="presentation" className="ap-select-empty">{noResults}</li> : null}
       </ul>
-      {rows.length === 0 && !props.loading && !props.error ? <span role="status" className="ap-select-sr-status">{props.emptyMessage ?? (options.length ? 'No matches' : 'No options available')}</span> : null}
+      {rows.length === 0 && !props.loading && !props.error ? <span role="status" className="ap-select-sr-status">{noResults}</span> : null}
     </div>, host) : null}
   </span>
 }
@@ -255,7 +266,7 @@ export function parseSelectOptions(children: ReactNode): SelectOption[] {
   const visit = (nodes: ReactNode, group?: { label: string; id: string; disabled: boolean; hidden: boolean }): void => {
     Children.forEach(nodes, (child) => {
       if (child == null || typeof child === 'boolean') return
-      if (!isValidElement<{ children?: ReactNode; value?: string | number; label?: string; disabled?: boolean; hidden?: boolean; title?: string; selected?: boolean; id?: string }>(child)) {
+      if (!isValidElement<{ children?: ReactNode; value?: string | number; label?: string; disabled?: boolean; hidden?: boolean; title?: string; selected?: boolean; id?: string; 'data-search-only'?: boolean }>(child)) {
         if (typeof child === 'string' && !child.trim()) return
         throw new Error('NativeSelect children must be option, optgroup, or Fragment elements')
       }
@@ -265,6 +276,7 @@ export function parseSelectOptions(children: ReactNode): SelectOption[] {
         const text = optionText(child.props.children)
         result.push({ value: child.props.value === undefined ? text : String(child.props.value), label: child.props.label ?? text,
           disabled: Boolean(group?.disabled || child.props.disabled), hidden: Boolean(group?.hidden || child.props.hidden), group: group?.label, groupId: group?.id,
+          ...(child.props['data-search-only'] ? { showOnlyOnSearch: true } : {}),
           title: child.props.title, id: child.props.id, defaultSelected: child.props.selected })
       } else throw new Error('NativeSelect children must be option, optgroup, or Fragment elements')
     })

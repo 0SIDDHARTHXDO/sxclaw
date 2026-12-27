@@ -11,8 +11,6 @@
 interface ImportMetaEnv {
   readonly MAIN_VITE_SUPABASE_URL?: string
   readonly MAIN_VITE_SUPABASE_PUBLISHABLE_KEY?: string
-  /** Public origin of the SXCLAW auth website (https), e.g. https://sidhuop.dpdns.org. */
-  readonly MAIN_VITE_AUTH_SITE_URL?: string
 }
 
 interface ImportMeta {

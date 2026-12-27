@@ -25,7 +25,9 @@ export async function runJourney(worker: BrowserWorker, target: string, steps: J
     if (worker.faultCount) throw new Error('Check the server responses, redirects and JavaScript errors in this page.')
   }
   check()
-  if (await worker.visible('#' + steps.at(-1)!.id)) throw new Error('Choose a result that is hidden until the action succeeds.')
+  const finalSelector = '#' + steps.at(-1)!.id
+  const lastAction = steps.map(step => step.action !== 'visible').lastIndexOf(true)
+  if (await worker.visible(finalSelector)) throw new Error('Choose a result that is hidden until the action succeeds.')
   for (const [index, step] of steps.entries()) {
     const label = 'Step ' + (index + 1) + '/' + steps.length + ' · ' + step.action + ' #' + step.id
     progress(label)
@@ -39,9 +41,18 @@ export async function runJourney(worker: BrowserWorker, target: string, steps: J
     }
     await authorize()
     check()
+    // The result may have appeared during approval or a previous step.
+    if (index === lastAction && await worker.visible(finalSelector))
+      throw new Error('The result appeared before the final action. No action was repeated.')
+    check()
     if (step.action === 'click') await worker.click(selector)
     else if (step.action === 'fill') await worker.type(selector, sample)
     else if (!await worker.visible(selector)) throw new Error(label + ' is no longer visible.')
     check()
   }
+  // A transient success toast or a late failure must not certify the journey.
+  await delay(300, undefined, {signal})
+  check()
+  if (!await worker.visible(finalSelector)) throw new Error('The result disappeared during verification.')
+  check()
 }

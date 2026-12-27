@@ -22,7 +22,8 @@ import { closeApp, enterApp, enterCode, openFolder, launchApp } from './harness'
 
 const PROJECT_FILES = ['index.html', 'styles.css', 'src/main.js', 'README.md', '.gitignore', '.editorconfig', '.sxclaw/project.json'] as const
 
-test('Full-stack board opens from the New project wizard with development and delivery files', async ({}, info) => {
+for (const fair of [false,true]) test(fair ? 'District Science Fair opens from the New project wizard' :
+  'Full-stack board opens from the New project wizard with development and delivery files', async ({}, info) => {
   test.setTimeout(150_000)
   const parent = await mkdtemp(join(tmpdir(), 'sxclaw-fullstack-ui-'))
   const app = await launchApp({ env: { OPENASSIST_E2E_PICK_FOLDER: parent } })
@@ -33,14 +34,15 @@ test('Full-stack board opens from the New project wizard with development and de
     await page.getByRole('button', { name: /^New project/u }).click()
     const dialog = page.locator('.code-new-project')
     await dialog.getByRole('button',{ name:'Languages & web', exact:true }).click()
-    await dialog.locator('input[value="web-fullstack"]').check()
+    await dialog.locator(fair ? 'input[value="web-fair"]' : 'input[value="web-fullstack"]').check()
     await dialog.locator('#code-new-project-name').fill('orbit')
     await page.screenshot({path:info.outputPath('choose-template.png')})
     await dialog.getByRole('button',{name:'Create project',exact:true}).click()
     await expect(dialog).toBeHidden({timeout:45_000})
     await enterCode(page)
     await expect(page.locator('.code-crumb[data-file="true"]')).toHaveAttribute('title','server.cjs',{timeout:30_000})
-    for (const file of ['server.cjs','public/index.html','schema.sql','test/board.test.cjs','.github/workflows/check.yml','compose.yaml','.sxclaw/rules.json']) {
+    for (const file of (fair ? ['server.cjs','public/index.html','schema.sql','check.cjs','store.cjs','build.cjs'] :
+      ['server.cjs','public/index.html','schema.sql','test/board.test.cjs','.github/workflows/check.yml','compose.yaml','.sxclaw/rules.json'])) {
       expect(existsSync(join(parent,'orbit',file)),file).toBe(true)
     }
     await page.screenshot({path:info.outputPath('fullstack-workspace.png')})

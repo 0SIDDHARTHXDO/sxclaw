@@ -166,7 +166,7 @@ export function useChat(labels: ChatLabels): ChatController {
       const usable = configuredModels(result.data)
       setUsableProviders(current => JSON.stringify(current) === JSON.stringify(usable) ? current : usable)
       setOptions(current => {
-        const selected = usable.find(model => model.id === current.modelRef) ?? usable[0]
+        const selected = usable.find(model => model.id === current.modelRef) ?? usable.find(model => model.visibleByDefault !== false)
         return { ...current, modelRef: selected?.id ?? null, reasoning: validReasoning(current.reasoning, selected?.reasoningCapabilities) }
       })
     } catch { /* Keep the last valid registry during a transient refresh failure. */ }

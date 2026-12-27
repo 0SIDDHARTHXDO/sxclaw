@@ -41,6 +41,7 @@ export const codeAgentStartInputSchema = z.object({
   sessionId: z.uuid().nullable(),
   verifyEdits: z.boolean().optional(),
   workflow: z.enum(['standard', 'map', 'engineering', 'team']).optional(),
+  fallbackModelId: z.string().trim().min(1).max(500).optional(),
   teamModelRef: z.string().min(3).max(600).optional(),
   resumeCheckpoint: z.boolean().optional(),
   modelRef: z.string().min(3).max(600),
@@ -90,6 +91,7 @@ export const agentProjectMapSchema = z.object({
 export const codeAgentAuditEventSchema = z.object({
   id: z.string().min(1).max(120),
   changes: agentFileChangesSchema.optional(),
+  patchId: z.uuid().optional(),
   projectMap: agentProjectMapSchema.optional(),
   seq: z.number().int().positive(),
   turnId: z.string().max(120),
@@ -120,6 +122,7 @@ export const codeAgentPermissionSchema = z.object({
   level: codePermissionLevelSchema,
   activeTurn: z.object({
     turnId: z.uuid(), sessionId: z.uuid(), state: codeAgentTurnStateSchema,
+    startedAt: z.number().int().nonnegative().optional(),
     content: z.string().max(400_000), plan: z.array(codeAgentPlanItemSchema).max(64)
   }).optional()
 }).strict()

@@ -212,12 +212,12 @@ export class ExtensionHostManager {
   }
   async #publishDocument(event: ExtensionDocumentEvent): Promise<void> {
     const context = this.#options.workspaceContext()
-    if (context?.root !== event.root || !(this.#options.workspaceTrusted?.() ?? true)) return
+    if (context?.root !== event.root || !(this.#options.workspaceTrusted?.() ?? false)) return
     if (isAbsolute(event.path) || event.path.split(/[\\/]/u).includes('..')) return
     const root = await realpath(event.root).catch(() => null)
     const path = root === null ? null : await realpath(resolve(root, event.path)).catch(() => null)
     if (root === null || path === null || relative(root, path).startsWith('..') || isAbsolute(relative(root, path))) return
-    if (this.#options.workspaceContext()?.root !== event.root || !(this.#options.workspaceTrusted?.() ?? true)) return
+    if (this.#options.workspaceContext()?.root !== event.root || !(this.#options.workspaceTrusted?.() ?? false)) return
     for (const session of this.#sessions.values()) {
       if (session.state === 'running' && session.workspaceRoot === event.root && session.permissions.includes('workspace-read')) {
         this.#post(session, { type: 'document-changed', path, kind: event.kind, document: event.document, selections: event.selections })
@@ -483,7 +483,7 @@ export class ExtensionHostManager {
     session.permissions = plan.permissions
     // workspace-read is the only capability that touches user files. It is withheld
     // when the open folder has not earned the existing trust verdict.
-    const trustRefusal = extensionWorkspaceTrustRefusal(plan.permissions, this.#options.workspaceTrusted?.() ?? true)
+    const trustRefusal = extensionWorkspaceTrustRefusal(plan.permissions, this.#options.workspaceTrusted?.() ?? false)
     if (trustRefusal !== null) {
       session.state = 'failed'
       session.error = trustRefusal
@@ -1596,7 +1596,8 @@ export class ExtensionHostManager {
   #requireWorkspaceRead(session: HostSession): string {
     const root = session.workspaceRoot
     if (root === null) throw new Error('No workspace is open.')
-    if (!extensionWorkspaceReadAllowed(['workspace-read'], this.#options.workspaceTrusted?.() ?? true)) {
+    if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
+    if (!extensionWorkspaceReadAllowed(['workspace-read'], this.#options.workspaceTrusted?.() ?? false)) {
       throw new Error(WORKSPACE_READ_TRUST_REFUSAL)
     }
     return root
@@ -1625,6 +1626,7 @@ export class ExtensionHostManager {
     if (inside.startsWith('..') || isAbsolute(inside)) {
       throw new Error('The path is outside the workspace.')
     }
+    this.#requireWorkspaceRead(session)
     return { realRoot, real }
   }
 
@@ -1634,7 +1636,9 @@ export class ExtensionHostManager {
     if (!info.isFile() || info.size > MAX_WORKSPACE_FILE_BYTES) {
       throw new Error('Only files under 1 MB can be read.')
     }
-    return (await readFile(real)).toString('base64')
+    const bytes = await readFile(real)
+    this.#requireWorkspaceRead(session)
+    return bytes.toString('base64')
   }
 
   async #applyDocumentBatch(session: HostSession, raw: unknown): Promise<void> {
@@ -1676,6 +1680,7 @@ export class ExtensionHostManager {
 
   async #editorRequest(root: string, path: string, edit: ExtensionDocumentEdit | null, save: ExtensionDocumentSave | null, batch: ExtensionDocumentBatch | null): Promise<ExtensionDocumentSnapshot | null> {
     if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
+    if (!this.#options.workspaceTrusted?.()) throw new Error(WORKSPACE_READ_TRUST_REFUSAL)
     if (this.#options.onDocumentRequest === undefined) throw new Error('The editor document bridge is unavailable.')
     if (this.#documents.size >= 32) throw new Error('Too many pending document requests.')
     const requestId = randomUUID()
@@ -1686,6 +1691,7 @@ export class ExtensionHostManager {
       catch (error) { clearTimeout(timer); this.#documents.delete(requestId); reject(error) }
     })
     if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
+    if (!this.#options.workspaceTrusted?.()) throw new Error(WORKSPACE_READ_TRUST_REFUSAL)
     return document === null ? null : extensionDocumentSnapshotSchema.parse(document)
   }
 
@@ -1696,6 +1702,7 @@ export class ExtensionHostManager {
     const { real } = await this.#resolveWorkspaceUri(session, raw)
     const before = await lstat(real)
     const info = before.isSymbolicLink() ? await stat(real) : before
+    this.#requireWorkspaceRead(session)
     const base = info.isDirectory() ? 2 : info.isFile() ? 1 : 0
     return {
       type: before.isSymbolicLink() ? base | 64 : base,
@@ -1710,6 +1717,7 @@ export class ExtensionHostManager {
     const info = await stat(real)
     if (!info.isDirectory()) throw new Error('workspace.fs.readDirectory needs a directory URI.')
     const entries = await readdir(real, { withFileTypes: true })
+    this.#requireWorkspaceRead(session)
     const out: Array<[string, number]> = []
     for (const entry of entries.slice(0, 500)) {
       if (entry.isSymbolicLink()) continue
@@ -1722,11 +1730,7 @@ export class ExtensionHostManager {
 
   /** Confine a read to the workspace the session activated in, refusing escapes. */
   async #readWorkspaceFile(session: HostSession, candidate: string): Promise<string> {
-    const root = session.workspaceRoot
-    if (root === null) throw new Error('No workspace is open.')
-    if (!extensionWorkspaceReadAllowed(['workspace-read'], this.#options.workspaceTrusted?.() ?? true)) {
-      throw new Error(WORKSPACE_READ_TRUST_REFUSAL)
-    }
+    const root = this.#requireWorkspaceRead(session)
     if (candidate.length === 0 || candidate.length > 400 || isAbsolute(candidate) || /^[A-Za-z]:/u.test(candidate)) {
       throw new Error('Only workspace-relative paths can be read.')
     }
@@ -1743,6 +1747,8 @@ export class ExtensionHostManager {
     if (!realFile.startsWith(`${realRoot}${sep}`) && !realFile.startsWith(`${realRoot}/`) && !realFile.startsWith(`${realRoot}\\`)) {
       throw new Error('The path is outside the workspace.')
     }
-    return readFile(realFile, 'utf8')
+    const text = await readFile(realFile, 'utf8')
+    this.#requireWorkspaceRead(session)
+    return text
   }
 }

@@ -139,7 +139,8 @@ describe('openDatabase', () => {
       { version: 34, name: 'add_code_patch_hunks' },
       { version: 35, name: 'add_extension_auth_sessions' },
       { version: 36, name: 'add_history_paging_indexes' },
-      { version: 37, name: 'add_code_conversation_kinds' }
+      { version: 37, name: 'add_code_conversation_kinds' },
+      { version: 38, name: 'add_history_owner' }
     ])
   })
 
@@ -164,7 +165,7 @@ describe('openDatabase', () => {
       connection.close()
     }
     const database = openTestDatabase(path)
-    expect(database.health().migrationVersion).toBe(37)
+    expect(database.health().migrationVersion).toBe(38)
     expect(database.runs.getRun('run-v17')?.events).toHaveLength(1)
     const task = database.runs.createTask({ workspaceId: 'workspace', title: 'New producer' })
     const run = database.runs.createRun({ taskId: task.id, workspaceId: task.workspaceId, mode: 'act', modelId: 'model', profileId: 'computer-use', origin: 'computer-use' })
@@ -189,7 +190,7 @@ describe('openDatabase', () => {
       `)
     } finally { connection.close() }
     const database = openTestDatabase(path)
-    expect(database.health().migrationVersion).toBe(37)
+    expect(database.health().migrationVersion).toBe(38)
     expect(database.runs.getRun('old-run')?.events).toHaveLength(1)
     expect(database.runs.getChatSource('old-run')).toBeUndefined()
     expect(database.connection.pragma('foreign_key_check')).toEqual([])
@@ -242,7 +243,7 @@ describe('openDatabase', () => {
     } finally { connection.close() }
 
     const database = openTestDatabase(path)
-    expect(database.health().migrationVersion).toBe(37)
+    expect(database.health().migrationVersion).toBe(38)
     // Legacy rows survive the rebuild byte-for-byte.
     const decision = database.connection
       .prepare<[string], { id: string; category: string; target: string; outcome: string; decided_at: number }>(
@@ -311,7 +312,7 @@ describe('openDatabase', () => {
     const path = createV1Database()
     const database = openTestDatabase(path)
 
-    expect(database.health().migrationVersion).toBe(37)
+    expect(database.health().migrationVersion).toBe(38)
     expect(database.messages.list('legacy-session')).toMatchObject([
       {
         id: 'legacy-message',
@@ -393,7 +394,7 @@ describe('openDatabase', () => {
     expect(database.health()).toEqual({
       healthy: true,
       quickCheck: 'ok',
-      migrationVersion: 37,
+      migrationVersion: 38,
       fts5Available: database.fts5Available
     })
   })
@@ -445,4 +446,42 @@ describe('openDatabase', () => {
     database.connection.prepare("DELETE FROM messages WHERE id = 'message-1'").run()
     expect(database.searchMessages('replacement')).toEqual([])
   })
+})
+
+it('keeps local history and two signed-in identities separate after reopening the database',()=>{
+  const path=createDatabasePath()
+  const db=openDatabase(path)
+  try {
+    db.sessions.create({id:'local-session',title:'Local'})
+    db.setHistoryAccount('alpha')
+    db.sessions.create({id:'private',title:'Alpha'})
+    db.messages.append({id:'message',sessionId:'private',role:'user',content:'privateword'})
+    const code=db.codeChat.createSession('Alpha code',null,'project')
+    db.codeChat.appendMessage({sessionId:code.id,role:'user',content:'alpha code',modelRef:null,interrupted:false,createdAt:1})
+    expect(db.searchMessages('privateword')).toHaveLength(1)
+    db.setHistoryAccount('beta')
+    expect(db.searchMessages('privateword')).toHaveLength(0)
+    expect(db.sessions.list()).toEqual([])
+    expect(db.sessions.listPage().items).toEqual([])
+    expect(db.messages.get('message')).toBeUndefined()
+    expect(db.messages.list('private')).toEqual([])
+    expect(db.messages.activePathPage('private').items).toEqual([])
+    expect(db.sessions.delete('private')).toBe(false)
+    expect(()=>db.messages.append({id:'other',sessionId:'private',role:'user',content:'wrong'})).toThrow()
+    expect(db.codeChat.listSessions('project')).toEqual([])
+    expect(db.codeChat.getSession(code.id)).toBeNull()
+    expect(db.codeChat.listMessages(code.id)).toEqual([])
+    expect(db.codeChat.listMessagesPage(code.id).items).toEqual([])
+    expect(db.codeChat.deleteSession(code.id)).toBe(false)
+    expect(()=>db.codeChat.appendMessage({sessionId:code.id,role:'user',content:'wrong',modelRef:null,interrupted:false,createdAt:2})).toThrow()
+    db.sessions.create({id:'second',title:'Beta'})
+  }finally{db.close()}
+  const reopened=openTestDatabase(path)
+  expect(reopened.sessions.list().map(s=>s.id)).toEqual(['local-session'])
+  reopened.setHistoryAccount('alpha')
+  expect(reopened.sessions.list().map(s=>s.id)).toEqual(['private'])
+  expect(reopened.messages.get('message')?.content).toBe('privateword')
+  expect(reopened.codeChat.listSessions('project')).toHaveLength(1)
+  reopened.setHistoryAccount('beta')
+  expect(reopened.sessions.list().map(s=>s.id)).toEqual(['second'])
 })
