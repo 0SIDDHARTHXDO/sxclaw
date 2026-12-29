@@ -13,6 +13,7 @@ import './history/history.css'
 export interface AgentRailLabels extends HistoryLabels {
   readonly newChat: string
   readonly commandEntryLabel: string
+  readonly commandShortLabel: string
   readonly agentRailRecent: string
   readonly agentRailEmpty: string
   readonly navigatorLabel: string
@@ -58,8 +59,8 @@ export function AgentRail({ text, chat, onRename, onArchive, onDelete, onLoadMor
         <button className="agent-rail-new" aria-keyshortcuts="Control+N" onClick={() => { window.dispatchEvent(new Event('openassist:new-chat')) }}>
           <Plus size={15} aria-hidden /><span>{text.newChat}</span>
         </button>
-        <button className="agent-rail-command" aria-keyshortcuts="Control+K" onClick={() => openCommandMenu()}>
-          <Search size={14} aria-hidden /><span>{text.commandEntryLabel}</span><kbd>Ctrl+K</kbd>
+        <button className="agent-rail-command" aria-label={text.commandEntryLabel} title={text.commandEntryLabel} aria-keyshortcuts="Control+K" onClick={() => openCommandMenu()}>
+          <Search size={14} aria-hidden /><span>{text.commandShortLabel}</span><kbd>Ctrl+K</kbd>
         </button>
         {onSearchChange && <TextField label={text.historySearch} variant="search" value={searchQuery} onChange={onSearchChange} />}
       </div>

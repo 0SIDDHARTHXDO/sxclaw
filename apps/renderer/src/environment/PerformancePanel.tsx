@@ -116,6 +116,30 @@ export function PerformancePanel({ text }: { text: LocalizedText }): React.JSX.E
               </div>
             </div>
 
+            {snapshot.tools && <>
+              <h4 className="env-perf-subtitle">Developer tools on PATH</h4>
+              <div className="env-table-wrap">
+                <table className="env-table env-perf-table">
+                  <tbody>
+                    <tr><th scope="row">Remote</th><td>{snapshot.tools.remote.join(' · ') || 'None detected'}</td></tr>
+                    <tr><th scope="row">GPU profiling</th><td>{snapshot.tools.gpu.join(' · ') || 'None detected'}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="code-languages-note">Lists local tools only. Check the target connection or capture separately.</p>
+            </>}
+            {!!snapshot.builds?.length && <>
+              <h4 className="env-perf-subtitle">Successful build tasks in this window</h4>
+              <div className="env-table-wrap">
+                <table className="env-table env-perf-table">
+                  <thead><tr><th scope="col">Project type</th><th scope="col">Tasks</th><th scope="col">Median</th></tr></thead>
+                  <tbody>{snapshot.builds.map(row => (
+                    <tr key={row.key}><th scope="row">{row.key}</th><td>{row.count}</td>
+                      <td>{row.medianMs == null ? '—' : row.medianMs.toLocaleString() + ' ms'}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </>}
             <h4 className="env-perf-subtitle">
               <HardDrive size={12} aria-hidden="true" /> {text.sysStorage}
             </h4>

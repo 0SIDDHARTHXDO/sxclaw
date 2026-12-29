@@ -1,0 +1,128 @@
+"""Build inert menu hints from pinned, hash-checked LibreOffice XML. No runtime downloads."""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import re
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK = ROOT / "scripts/operator-menus.lock.json"
+DEST = ROOT / "packages/shared-contracts/src/operator-menu-data.ts"
+REVISION = "65046a9e87ae00dcb603f5cec3d496456166e172"
+BASE = f"https://raw.githubusercontent.com/LibreOffice/core/{REVISION}/"
+APPS = {"Writer": "sw/swriter", "Calc": "sc/scalc", "Impress": "sd/simpress", "Draw": "sd/sdraw"}
+NAME = "{http://openoffice.org/2001/registry}name"
+MENU = "{http://openoffice.org/2001/menu}id"
+LINK = "{http://www.w3.org/1999/xlink}href"
+HIDDEN = "{http://openoffice.org/2001/toolbar}visible"
+# Drop automation, sharing, system actions, ambiguous placeholders and external destinations.
+SKIP = re.compile(r'macro|script|basicide|credential|password|encrypt|protect|dispatch|delete|remove|erase|'
+                  r'unsafe|security|signature|certificate|mail|share|remote|publish|send|print|reload|'
+                  r'execute|extension|plugin|add.?ins?|install|overwrite|record|upload|download|external|'
+                  r'javascript|shell|close|quit|terminate|https?|www\.|file:|[<>{}\[\]%$@\\|;]', re.I)
+
+
+def xml(path):
+    raw = path.read_bytes()
+    if b'<!ENTITY' in raw or len(raw) > 1_000_000:
+        raise ValueError(path)
+    return ET.fromstring(raw)
+
+
+def labels(path):
+    result = {}
+    for node in xml(path).iter('node'):
+        values = {p.get(NAME): (p.findtext('value') or '').replace('~', '').strip().rstrip('.…')
+                  for p in node.findall('prop')}
+        label = values.get("UIName") or values.get("Label") or values.get("ContextLabel")
+        if label and len(label) <= 64 and label.isprintable() and not SKIP.search(label):
+            result[node.get(NAME)] = label
+    return result
+
+
+def extract(root, app, key, files):
+    commands = labels(root / "Generic.xcu")
+    specific = app if app in ("Writer", "Calc") else "DrawImpress"
+    commands.update(labels(root / f"{specific}.xcu"))
+    tools = labels(root / f"{app}WindowState.xcu")
+    result = {}
+
+    def add(ident, path):
+        if ident in commands and ident.startswith('.uno:') and not SKIP.search(ident):
+            label = commands[ident]
+            if label not in path and path:
+                result.setdefault(label.casefold(), [app, " › ".join(path), label])
+
+    def walk(elem, parents):
+        for child in elem:
+            ident = child.get(MENU, '')
+            if child.tag.endswith('}menupopup'):
+                walk(child, parents)
+            elif child.tag.endswith('}menu') and ident in commands and not SKIP.search(ident):
+                walk(child, parents + [commands[ident]])
+            elif child.tag.endswith('}menuitem'):
+                add(ident, parents)
+
+    walk(xml(root / f"{key}.xml"), [])
+    for file in sorted(files):
+        if not file.startswith(key + '-'):
+            continue
+        title = tools.get('private:resource/toolbar/' + Path(file).stem.split('-', 1)[1])
+        if not title:
+            continue
+        for item in xml(root / file):
+            if item.get(HIDDEN) != "false":
+                add(item.get(LINK, ''), [title + " toolbar"])
+    return sorted(result.values())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    args.cache.mkdir(parents=True, exist_ok=True)
+    lock = json.loads(LOCK.read_text())
+    if lock['revision'] != REVISION:
+        raise ValueError('Unreviewed source revision')
+    files = lock['files']
+
+    def fetch(name):
+        src, sha = files[name]
+        if not re.fullmatch(r'[\w.-]+\.(xml|xcu)', name) or not re.fullmatch(r'[\w./-]+', src) or '..' in src:
+            raise ValueError(name)
+        path = args.cache / name
+        if not path.exists() and not args.offline:
+            with urllib.request.urlopen(BASE + src, timeout=25) as response:
+                raw = response.read(1_000_001)
+                if hashlib.sha256(raw).hexdigest() != sha:
+                    raise ValueError(f"Unexpected contents of {name}")
+                path.write_bytes(raw)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+            raise ValueError(f"Unexpected contents of {name}")
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(fetch, files))
+    rows = []
+    for app, location in APPS.items():
+        hints = extract(args.cache, app, location.split('/')[1], files)
+        print(app, len(hints))
+        rows.extend(hints)
+    print(len(rows), "application actions,", len({row[2].lower() for row in rows}), "distinct labels")
+    body = ("// Generated by scripts/import-operator-menus.py from LibreOffice/core " + REVISION +
+            "\n// SPDX-License-Identifier: MPL-2.0. See third-party/operator-menus/NOTICE.md.\n"
+            "export const operatorMenuData: readonly (readonly [string, string, string])[] = [\n" +
+            "".join("  " + json.dumps(row, ensure_ascii=False) + ",\n" for row in rows) + "]\n")
+    if args.check:
+        if DEST.read_text(encoding='utf-8') != body:
+            raise ValueError('Regenerate the desktop menu data')
+    else:
+        DEST.write_text(body, encoding='utf-8', newline='\n')
+
+
+if __name__ == "__main__":
+    main()

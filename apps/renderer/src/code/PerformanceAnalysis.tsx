@@ -165,7 +165,7 @@ export function CounterAnalysis({ rows, select }: { rows: Series[]; select: (key
                 <Metric label={'Slowest · #' + pass.slowest} value={fmt(pass.worst) + ' ms'} />
               </div>
               <small>
-                Longest run over budget · {pass.longest} samples
+                {pass.longest ? <>Overrun total {fmt(pass.excessMs)} ms · Longest streak from sample #{pass.longestStart} to #{pass.longestStart + pass.longest - 1}</> : 'All valid samples within budget'}
                 {pass.count < 100 ? ' · Small sample, tail estimates are coarse.' : ''}
               </small>
             </article>

@@ -32,7 +32,7 @@ export async function sampleAndroidProcess(input: AndroidProfileInput, read: Rea
     const match = pattern.exec(source)
     return match ? Number(match[1]) : null
   }
-  const frame = graphics.split(/(?=^[ \t]*\*\* Graphics info for pid )/mu)
+  const frame = graphics.replace(/\r/g,'').split(/(?=^[ \t]*\*\* Graphics info for pid )/mu)
     .find(s => s.trimStart().startsWith('** Graphics info for pid '+pid+' ['+pkg+']')) ?? ''
   const frames = value(frame,/^\s*Total frames rendered:\s*(\d+)/mu)
   const readings = cpu.split('\n').map(line => line.trim().split(/\s+/u))
@@ -46,6 +46,11 @@ export async function sampleAndroidProcess(input: AndroidProfileInput, read: Rea
     pss, rss, javaHeap:value(memory,/^\s*Java Heap:\s*(\d+)/mu),
     nativeHeap:value(memory,/^\s*Native Heap:\s*(\d+)/mu), graphics:value(memory,/^\s*Graphics:\s*(\d+)/mu),
     frames, janky:frames ? value(frame,/^\s*Janky frames:\s*(\d+)/mu) : null,
+    p50:frames ? value(frame,/^\s*50th percentile:\s*(\d+(?:\.\d+)?)ms/mu) : null,
+    p99:frames ? value(frame,/^\s*99th percentile:\s*(\d+(?:\.\d+)?)ms/mu) : null,
+    missedVsync:frames ? value(frame,/^\s*Number Missed Vsync:\s*(\d+)/mu) : null,
+    slowUi:frames ? value(frame,/^\s*Number Slow UI thread:\s*(\d+)/mu) : null,
+    slowDraw:frames ? value(frame,/^\s*Number Slow issue draw commands:\s*(\d+)/mu) : null,
     p95:frames ? value(frame,/^\s*95th percentile:\s*(\d+(?:\.\d+)?)ms/mu) : null
   }
 }
@@ -53,6 +58,10 @@ export async function sampleAndroidProcess(input: AndroidProfileInput, read: Rea
 // Android checkin v9. Use the exact current user's UID rather than the first
 // fuzzy package match (the instrumentation APK often appears first).
 export function parseBattery(pkg:string, state:string, packages:string, counters:string): AndroidProfile['battery'] {
+  const bytes = counters.length
+  state = state.replace(/\r\n/g,'\n')
+  packages = packages.replace(/\r\n/g,'\n')
+  counters = counters.replace(/\r\n/g,'\n')
   const number = (v?:string) => {
     if (!v || !/^\d+(?:\.\d+)?$/u.test(v)) return null
     const n = Number(v)
@@ -67,7 +76,7 @@ export function parseBattery(pkg:string, state:string, packages:string, counters
     plugged:sources.some(m=>m[2]==='true') ? true : sources.length>=3 ? false : null,
     uid:null,epoch:null,dischargeMs:null,usedMah:null,foregroundMs:null,cpuMs:null
   }
-  if (!present || counters.length >= 512*1024 || !counters.endsWith('\n')) return result
+  if (!present || bytes >= 512*1024 || !counters.endsWith('\n')) return result
   const matches = packages.trim().split('\n').filter(line=>line.startsWith('package:'+pkg+' uid:'))
   const id = matches[0]?.split(' uid:')[1]
   if (matches.length!==1 || !id || !/^\d+$/u.test(id) || Number(id)%100000 < 10000) return result

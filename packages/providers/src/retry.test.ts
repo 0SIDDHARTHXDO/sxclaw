@@ -64,6 +64,25 @@ async function capture(promise: Promise<unknown>): Promise<unknown> {
 
 const url = 'https://provider.test/v1/chat'
 
+it('spaces rate-limited example repair calls without adding attempts',async()=>{
+  const script=fetchScript([fakeResponse(429),fakeResponse(429),fakeResponse(200)])
+  const timer=sleepRecorder()
+  const waits:number[]=[]
+  await fetchWithRetry(url,{method:'POST'},{fetch:script.fetch,sleep:timer.sleep},2,ms=>waits.push(ms))
+  expect(script.callCount()).toBe(3)
+  expect(timer.delays).toEqual([15_000,60_000])
+  expect(waits).toEqual(timer.delays)
+})
+
+it('honors Retry-After for repairs or stops when it exceeds the wait budget',async()=>{
+  const script=fetchScript([fakeResponse(429,{retryAfter:'22'}),fakeResponse(429,{retryAfter:'700'})])
+  const timer=sleepRecorder()
+  await expect(fetchWithRetry(url,{method:'POST'},{fetch:script.fetch,sleep:timer.sleep},2,()=>{}))
+    .rejects.toMatchObject({code:'RATE_LIMITED'})
+  expect(timer.delays).toEqual([22_000])
+  expect(script.callCount()).toBe(2)
+})
+
 describe('fetchWithRetry', () => {
   it('returns the first response without sleeping when it is ok', async () => {
     const { fetch, callCount } = fetchScript([fakeResponse(200)])

@@ -44,15 +44,17 @@ export async function runJourney(worker: BrowserWorker, target: string, steps: J
     // The result may have appeared during approval or a previous step.
     if (index === lastAction && await worker.visible(finalSelector))
       throw new Error('The result appeared before the final action. No action was repeated.')
+    if (!await worker.visible(selector)) throw new Error(label + ' is no longer visible.')
     check()
     if (step.action === 'click') await worker.click(selector)
     else if (step.action === 'fill') await worker.type(selector, sample)
-    else if (!await worker.visible(selector)) throw new Error(label + ' is no longer visible.')
     check()
   }
   // A transient success toast or a late failure must not certify the journey.
-  await delay(300, undefined, {signal})
-  check()
-  if (!await worker.visible(finalSelector)) throw new Error('The result disappeared during verification.')
-  check()
+  for (let sampleIndex = 0; sampleIndex < 3; sampleIndex++) {
+    await delay(100, undefined, {signal})
+    check()
+    if (!await worker.visible(finalSelector)) throw new Error('The result disappeared during verification.')
+    check()
+  }
 }

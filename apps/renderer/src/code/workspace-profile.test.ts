@@ -25,17 +25,18 @@ const project = (
 })
 
 describe('deriveWorkspaceProfile', () => {
-  it('keeps VSIX tools out of mobile and native workspaces, including saved overrides', () => {
+  it('makes VSIX tools available in mobile, native and mixed workspaces and honors visibility preferences', () => {
     const mobile = deriveWorkspaceProfile([project('android')], ['java'])
-    expect(mobile.activity).not.toContain('extensions')
+    expect(mobile.activity).toContain('extensions')
     for (const kind of ['android', 'flutter', 'csharp', 'cpp', 'c'] as const) {
       const profile = deriveWorkspaceProfile([project(kind)], [])
-      expect(supportsVsCodeExtensions(profile)).toBe(false)
-      expect(visibleActivityTabs(profile, { extensions: 'show' })).not.toContain('extensions')
+      expect(supportsVsCodeExtensions(profile)).toBe(true)
+      expect(visibleActivityTabs(profile, { extensions: 'show' })).toContain('extensions')
+      expect(visibleActivityTabs(profile, { extensions: 'hide' })).not.toContain('extensions')
     }
     const mixed = deriveWorkspaceProfile([project('android'), project('node')], ['java', 'typescript'])
     expect(mixed.activity).toEqual(expect.arrayContaining(['android', 'designer']))
-    expect(mixed.activity).not.toContain('extensions')
+    expect(mixed.activity).toContain('extensions')
     for (const kind of ['python', 'java', 'node', 'web', 'go', 'rust', 'ruby', 'php'] as const) {
       expect(deriveWorkspaceProfile([project(kind)], []).activity).toContain('extensions')
     }

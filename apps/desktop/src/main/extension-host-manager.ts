@@ -14,7 +14,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ExtensionDocumentBatch, ExtensionDocumentEvent } from '@openassist/shared-contracts'
 import { extensionDocumentSnapshotSchema, extensionDocumentEditSchema, extensionDocumentSaveSchema, type ExtensionDocumentSave, type ExtensionDocumentEdit, type ExtensionDocumentSnapshot, type ExtensionDocumentRequest, type ExtensionDocumentResponse } from '@openassist/shared-contracts'
-import { lstat, readFile, realpath, readdir, stat } from 'node:fs/promises'
+import { lstat, open, realpath, readdir, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { utilityProcess, type UtilityProcess } from 'electron'
 import {
@@ -52,6 +52,8 @@ const MAX_WEBVIEW_MESSAGE_BYTES = 64 * 1024
 const WEBVIEW_OPEN_TIMEOUT_MS = 8_000
 const UI_TIMEOUT_MS = 120_000
 const MAX_OUTPUT_CHANNELS = 20
+const MAX_RECOVERY_ATTEMPTS = 2
+const RECOVERY_WINDOW_MS = 60_000
 
 export class ExtensionHostError extends Error {
   readonly code:
@@ -183,6 +185,8 @@ interface HostSession {
   webviewMessages: { started: number; count: number }
   /** Set while a start() is in flight so concurrent starts share it. */
   starting: Promise<ExtensionHostStatus> | null
+  recoveryWindowAt: number
+  recoveryAttempts: number
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500))
@@ -271,7 +275,9 @@ export class ExtensionHostManager {
       pendingUiValidations: new Map(),
       lastUiActivity: 0,
       webviewMessages: { started: 0, count: 0 },
-      starting: null
+      starting: null,
+      recoveryWindowAt: 0,
+      recoveryAttempts: 0
     }
     this.#sessions.set(id, session)
     this.#pruneSessions()
@@ -443,6 +449,33 @@ export class ExtensionHostManager {
     return await this.#enqueue(() => this.#startInternal(id, reason))
   }
 
+  /**
+   * Recover a host after an unexpected utility-process exit. Recovery is
+   * explicit and bounded, so a broken extension cannot create a restart loop.
+   */
+  async recover(id: string): Promise<ExtensionHostStatus> {
+    return await this.#enqueue(async () => {
+      const session = this.#sessions.get(id)
+      if (session === undefined) return this.statusFor(id)
+      if (session.state !== 'failed' || session.child !== null) return this.#statusOf(session)
+      const now = Date.now()
+      if (now - session.recoveryWindowAt >= RECOVERY_WINDOW_MS) {
+        session.recoveryWindowAt = now
+        session.recoveryAttempts = 0
+      }
+      if (session.recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
+        throw new ExtensionHostError('E-EXT-ACTIVATION', 'Extension recovery is paused after repeated host failures. Restart it manually after checking the extension logs.')
+      }
+      session.recoveryAttempts += 1
+      session.error = null
+      const attempt = session.recoveryAttempts
+      const status = await this.#startInternal(id, 'recovery')
+      this.#pushMessage(session, 'Recovery attempt ' + attempt + '/' + MAX_RECOVERY_ATTEMPTS + '.')
+      this.#emit(session)
+      return this.#statusOf(session) ?? status
+    })
+  }
+
   async #startInternal(id: string, reason: string | null): Promise<ExtensionHostStatus> {
     const existing = this.#session(id)
     if (existing.starting !== null) return await existing.starting
@@ -481,8 +514,7 @@ export class ExtensionHostManager {
 
     const plan = await this.#options.extensions.hostLaunchPlan(session.id, workspace?.id ?? null)
     session.permissions = plan.permissions
-    // workspace-read is the only capability that touches user files. It is withheld
-    // when the open folder has not earned the existing trust verdict.
+    // Workspace capabilities require the active folder's trust verdict.
     const trustRefusal = extensionWorkspaceTrustRefusal(plan.permissions, this.#options.workspaceTrusted?.() ?? false)
     if (trustRefusal !== null) {
       session.state = 'failed'
@@ -559,6 +591,7 @@ export class ExtensionHostManager {
       if (!wasExpected && session.state === 'running') {
         session.state = 'failed'
         session.error = `The extension host exited unexpectedly (code ${String(code)}).`
+        this.#pushMessage(session, 'The extension host stopped unexpectedly. Recovery is available from the extension status.')
         session.commands = []
         session.views = []
         session.webviews = []
@@ -1596,7 +1629,9 @@ export class ExtensionHostManager {
   #requireWorkspaceRead(session: HostSession): string {
     const root = session.workspaceRoot
     if (root === null) throw new Error('No workspace is open.')
-    if (this.#options.workspaceContext()?.root !== root) throw new Error('The workspace changed.')
+    const context = this.#options.workspaceContext()
+    if (context?.root !== root || context.id !== session.workspaceId) throw new Error('The workspace changed.')
+    if (!session.permissions.includes('workspace-read')) throw new Error('This extension needs workspace-read permission.')
     if (!extensionWorkspaceReadAllowed(['workspace-read'], this.#options.workspaceTrusted?.() ?? false)) {
       throw new Error(WORKSPACE_READ_TRUST_REFUSAL)
     }
@@ -1632,13 +1667,34 @@ export class ExtensionHostManager {
 
   async #readWorkspaceUri(session: HostSession, raw: unknown): Promise<string> {
     const { real } = await this.#resolveWorkspaceUri(session, raw)
-    const info = await stat(real)
-    if (!info.isFile() || info.size > MAX_WORKSPACE_FILE_BYTES) {
-      throw new Error('Only files under 1 MB can be read.')
+    return (await this.#readBoundedFile(session, real)).toString('base64')
+  }
+
+  async #readBoundedFile(session: HostSession, path: string): Promise<Buffer> {
+    const before = await lstat(path,{bigint:true})
+    if (!before.isFile() || before.nlink !== 1n || before.size > MAX_WORKSPACE_FILE_BYTES) {
+      throw new Error('Only regular, unlinked workspace files up to 1 MB can be read.')
     }
-    const bytes = await readFile(real)
-    this.#requireWorkspaceRead(session)
-    return bytes.toString('base64')
+    const file = await open(path,'r')
+    try {
+      const info = await file.stat({bigint:true})
+      if (before.dev !== info.dev || before.ino !== info.ino || info.nlink !== 1n ||
+          before.size !== info.size || await realpath(path) !== path) throw new Error('The workspace file changed. Retry the read.')
+      this.#requireWorkspaceRead(session)
+      const bytes = Buffer.alloc(Number(info.size))
+      let offset = 0
+      while (offset < bytes.length) {
+        const {bytesRead} = await file.read(bytes,offset,bytes.length-offset,offset)
+        if (!bytesRead) throw new Error('The workspace file changed. Retry the read.')
+        offset += bytesRead
+      }
+      const after = await file.stat({bigint:true})
+      if (info.size !== after.size || info.ctimeNs !== after.ctimeNs || info.mtimeNs !== after.mtimeNs || after.nlink !== 1n) {
+        throw new Error('The workspace file changed. Retry the read.')
+      }
+      this.#requireWorkspaceRead(session)
+      return bytes
+    } finally { await file.close() }
   }
 
   async #applyDocumentBatch(session: HostSession, raw: unknown): Promise<void> {
@@ -1740,15 +1796,9 @@ export class ExtensionHostManager {
     if (inside.length === 0 || inside.startsWith('..') || isAbsolute(inside) || realFile === realRoot) {
       throw new Error('The path is outside the workspace.')
     }
-    const info = await stat(realFile)
-    if (!info.isFile() || info.size > MAX_WORKSPACE_FILE_BYTES) {
-      throw new Error('Only files under 1 MB can be read.')
-    }
     if (!realFile.startsWith(`${realRoot}${sep}`) && !realFile.startsWith(`${realRoot}/`) && !realFile.startsWith(`${realRoot}\\`)) {
       throw new Error('The path is outside the workspace.')
     }
-    const text = await readFile(realFile, 'utf8')
-    this.#requireWorkspaceRead(session)
-    return text
+    return (await this.#readBoundedFile(session, realFile)).toString('utf8')
   }
 }

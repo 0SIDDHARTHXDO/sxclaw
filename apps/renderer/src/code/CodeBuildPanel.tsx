@@ -6,7 +6,8 @@ import { NativeSelect } from "../primitives/Select"
  * the cycle refusal. Nothing here simulates progress.
  */
 
-import { Hammer, Play, Square } from 'lucide-react'
+import { Hammer, Play, RefreshCw, Square } from 'lucide-react'
+import { buildSelection, type CodeProjectGraph } from '@openassist/shared-contracts'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { BuildArtifactProject, BuildProfileContract, BuildRun, BuildRunNode } from '@openassist/shared-contracts'
 import type { en } from '../locales/en'
@@ -22,10 +23,26 @@ const nodeTone = (state: BuildRunNode['state']): string =>
 export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Element {
   const [run, setRun] = useState<BuildRun | null>(null)
   const [history, setHistory] = useState<readonly BuildRun[]>([])
-  // Remembered per app profile. Project-scoped argument/env/target profiles are NOT
-  // implemented: the managed task abstraction has fixed argv, so pretending otherwise
-  // would be a fake configuration. Debug/Release selects the real task variant where the
-  // provider generates one (Rust, .NET, CMake).
+  // Scope is deliberately not persisted across workspaces.
+  const workspace = useCodeStore(state => state.workspace?.path)
+  const [scope, setScope] = useState('')
+  const [includeDependents, setIncludeDependents] = useState(false)
+  const [graph, setGraph] = useState<CodeProjectGraph | null>(null)
+  const [revision, refresh] = useState(0)
+  useEffect(() => {
+    let disposed = false
+    setGraph(null)
+    setScope('')
+    setIncludeDependents(false)
+    if (workspace) void window.desktopApi.codefs.detectProjects().then(result => {
+      if (disposed) return
+      if (result.ok) setGraph(result.data.graph)
+      else setError(result.error.message)
+    }).catch(() => { if (!disposed) setError('Could not load the project list. Refresh to retry.') })
+    return () => { disposed = true }
+  }, [workspace, revision])
+  const selection = graph && scope ? {project:scope, includeDependents,
+    expected:buildSelection(graph.nodes, scope, includeDependents)} : undefined
   const [configuration, setConfiguration] = useState<'debug' | 'release'>(() => {
     try {
       return window.localStorage.getItem('sxclaw.build.configuration') === 'release' ? 'release' : 'debug'
@@ -112,8 +129,8 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     setBusy(true)
     setError(null)
     try {
-      const result = await window.desktopApi.build.start({ configuration: requested })
-      if (result.ok) setRun(result.data)
+      const result = await window.desktopApi.build.start({ configuration: requested, ...(selection ? {selection} : {}) })
+      if (result.ok) { setViewing(null); setRun(result.data) }
       else setError(`${result.error.code}: ${result.error.message}`)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))
@@ -153,6 +170,14 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
     <div className="code-build">
       <div className="code-build-toolbar">
         <span className="code-build-title"><Hammer size={12} aria-hidden="true" /> {text.codeBuild}</span>
+        {graph && graph.nodes.length > 1 && <label className="code-build-config">
+          Scope
+          <NativeSelect aria-label="Build scope" disabled={running || busy} value={scope}
+            onChange={e => { setScope(e.target.value); setIncludeDependents(false) }}>
+            <option value="">All projects</option>
+            {graph.nodes.map(node => <option key={node.id} value={node.id}>{node.id === '.' ? node.name + ' (root)' : node.id}</option>)}
+          </NativeSelect>
+        </label>}
         <label className="code-build-config">
           {text.codeBuildConfiguration}
           <NativeSelect value={configuration} disabled={running || busy} onChange={(event) => { const next = event.target.value === 'release' ? 'release' : 'debug'; setConfiguration(next); void saveProfile({ configuration: next }) }}>
@@ -172,12 +197,21 @@ export function CodeBuildPanel({ text }: { text: LocalizedText }): React.JSX.Ele
           />
         </label>
         <button type="button" className="code-primary-button" disabled={running || busy} onClick={() => void start()}>
-          <Play size={11} aria-hidden="true" /> {text.codeBuildAll}
+          <Play size={11} aria-hidden="true" /> {selection ? 'Build selection' : text.codeBuildAll}
         </button>
         <button type="button" className="code-secondary-button" disabled={!running || cancelling} aria-busy={cancelling} onClick={() => void cancel()}>
           <Square size={12} aria-hidden="true" /><span>{text.codeBuildCancel}</span>
         </button>
+        <button type="button" className="code-secondary-button" aria-label="Refresh build scope" title="Refresh project list and reset scope"
+          disabled={busy || running} onClick={() => { setError(null); refresh(n => n + 1) }}><RefreshCw size={13} /></button>
       </div>
+      {selection && <div className="code-scope-summary">
+        <label><input type="checkbox" checked={includeDependents} disabled={running || busy}
+          onChange={event => setIncludeDependents(event.target.checked)} /> Include dependents</label>
+        <details><summary>{selection.expected.length} of {graph?.nodes.length} projects · dependencies included</summary>
+          <ul>{selection.expected.map(id => <li key={id}>{id === '.' ? 'Workspace root' : id}</li>)}</ul>
+        </details>
+      </div>}
 
       {run !== null && (run.state === 'failed' || run.state === 'cancelled') && (
         <div className="code-build-ai" role="group" aria-label={text.codeAIActions}>

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { createServer, type Socket } from 'node:net'
 import { delimiter, isAbsolute, join } from 'node:path'
 import type { TerminalTarget } from '@openassist/shared-contracts'
@@ -44,14 +44,21 @@ export function guestExec(remote:RemoteTarget, argv:string[],tty=false):ExecSpec
   if(remote.distribution && (remote.kind==='docker'||remote.kind==='podman'))
     return linuxExec(remote.distribution,[remote.kind,...args])
   const name=remote.kind+(process.platform==='win32'?'.exe':'')
-  const client=(process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
-    .map(dir=>join(dir,name)).find(p=>existsSync(p))
+  const client=(process.env.PATH ?? process.env.Path ?? '').split(delimiter)
+    .map(dir => dir.replace(/^"(.*)"$/u, '$1')).filter(isAbsolute)
+    .map(dir=>join(dir,name)).find(p=>{
+      try { return statSync(p).isFile() } catch { return false }
+    })
   if(!client) throw Error('Install '+name+' on PATH and reconnect the terminal.')
   return {client,args}
 }
 
 export function guestFailure(remote:RemoteTarget, stderr:string) {
   if(!isGuest(remote)) return undefined
+  if (/python3.*(?:not found|no such file|not recognized)/i.test(stderr))
+    return 'Install Python 3 inside the target environment, then reopen the remote file browser.'
+  if (/WSL_E_DISTRO_NOT_FOUND|no distribution with the supplied name/i.test(stderr))
+    return 'Choose an installed WSL distribution and reconnect.'
   if(/no such container|not running|daemon is not running/i.test(stderr))
     return 'Start the container and reconnect the terminal.'
   return 'Check that '+remote.kind+' is running and Python 3 is on PATH inside '+remote.target+'.'
@@ -126,6 +133,10 @@ export async function forwardGuest(exec:ExecSpec,current:()=>boolean) {
     server.close()
     for(const socket of sockets)socket.destroy()
   }
+  // Revoke existing pipes when a workspace closes or loses trust, including idle sockets.
+  const guard = setInterval(() => { if (!current()) stop() }, 400)
+  guard.unref()
+  server.once('close', () => clearInterval(guard))
   server.on('error',stop)
   const address=server.address()
   if(!current()||!address||typeof address==='string'){stop();throw Error('Remote terminal disconnected.')}

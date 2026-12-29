@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectDescriptor, ProjectGraph } from '@openassist/environment'
-import { planBuilds, type BuildTaskSummary } from './build-plan'
+import { planBuilds, selectedBuildPlan, type BuildTaskSummary } from './build-plan'
+import { buildSelection } from '@openassist/shared-contracts'
+import { buildProjectGraph } from '@openassist/environment'
 
 const project = (kind: ProjectDescriptor['kind'], root: string): ProjectDescriptor => ({
   kind,
@@ -24,6 +26,42 @@ const graph = (nodes: Array<{ id: string; references?: string[]; contains?: stri
 const task = (id: string, source: string, commandPreview: string, cwd?: string): BuildTaskSummary => ({ id, source, label: commandPreview, commandPreview, ...(cwd === undefined ? {} : { cwd }) })
 
 describe('planBuilds', () => {
+  it('indexes project tasks by directory once across a 2,000-project workspace', () => {
+    const ids = Array.from({length: 2000}, (_, i) => 'projects/p' + i)
+    const tree = graph(ids.map(id => ({id})))
+    let reads = 0
+    const tasks = ids.map(id => ({
+      ...task(id + ':build', 'package.json', 'npm run build'),
+      get cwd() { reads++; return id }
+    })).reverse()
+    const plan = planBuilds(ids.map(id => project('node', id)), tree, tasks, 'debug')
+    expect(plan.map(node => node.taskId)).toEqual(ids.map(id => id + ':build'))
+    expect(reads).toBe(ids.length)
+  })
+  it('includes consumers and their dependencies without pulling in siblings, and rejects stale previews', () => {
+    const tree = graph([{id:'shared'}, {id:'core',references:['shared']}, {id:'app',references:['core','assets']},
+      {id:'assets'}, {id:'unrelated',references:['shared']}, {id:'test',references:['app']}])
+    const plan = planBuilds(tree.nodes.map(n=>project('node',n.root)), tree,
+      tree.nodes.map(n=>task(n.id,'package.json','npm run build',n.root)), 'debug')
+    const expected = buildSelection(tree.nodes, 'core', true)
+    expect(expected).toEqual(['app','assets','core','shared','test'])
+    expect(buildSelection(tree.nodes,'core',false)).toEqual(['core','shared'])
+    const selection = {project:'core',includeDependents:true,expected}
+    expect(selectedBuildPlan(plan,selection).map(n=>n.id).sort()).toEqual(expected)
+    expect(()=>selectedBuildPlan(plan.slice(0,-1),selection)).toThrow('changed')
+    expect(()=>selectedBuildPlan(plan,{...selection,project:'missing'})).toThrow('changed')
+    expect(selectedBuildPlan(plan,undefined)).toEqual(plan)
+  })
+  it('keeps mixed Node and Rust project tasks under their actual working directory', () => {
+    const projects = [project('node',''),project('rust','')]
+    const plan = planBuilds(projects,buildProjectGraph('missing-fixture',projects),
+      [task('node','package.json','npm run build','.'), task('rust','cargo','cargo build')],'debug')
+    expect(plan.map(n=>[n.id,n.taskId,n.root])).toEqual([['.#node','node',''],['.#rust','rust','']])
+  })
+  it('leaves cycles intact for the scheduler to refuse',()=>{
+    const nodes=[{id:'app',references:['core']},{id:'core',references:['app']}]
+    expect(buildSelection(nodes,'app',true)).toEqual(['app','core'])
+  })
   it('maps a Node project to its real build task and keeps reference edges only', () => {
     const plan = planBuilds(
       [project('node', 'packages/core'), project('node', 'packages/app')],

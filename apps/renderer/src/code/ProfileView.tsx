@@ -62,7 +62,7 @@ export function ProfileView({ model }:{model:editor.ITextModel}):React.JSX.Eleme
   },[model])
   const result=useMemo(()=>{
     try { return readProfiles(model.getValue(),tree?index:-1) }
-    catch (e) { return e instanceof Error && e.message.includes('call paths') ? e.message : 'Cannot read this trace. Open a complete Speedscope file under 16 MB.' }
+    catch (e) { return e instanceof Error && e.message.includes('call paths') ? e.message : 'Open a complete Speedscope or JavaScript CPU profile under 16 MB.' }
   },[model,version,index,tree])
   if(typeof result==='string')return <p role="alert">{result} {tree && <button onClick={()=>showTree(false)}>Methods</button>}</p>
   const thread=result[index] ?? result[0]!

@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CodeTask } from '@openassist/shared-contracts'
-import { findServerSpec } from '@openassist/computer-use'
+import { findServerSpec, resolveExecutable } from '@openassist/computer-use'
 import {
   buildOutputLines,
   discoverDotnetProjects,
@@ -297,6 +297,16 @@ describe('NetCoreDbg registry entry', () => {
     expect(spec?.tcpArgs).toBeUndefined()
     expect(spec?.installHint).toMatch(/NetCoreDbg/u)
     expect(spec?.installHint).toMatch(/never downloads|MIT/iu)
+  })
+
+  it.runIf(process.platform === 'win32')('finds NetCoreDbg on a quoted, mixed-case Windows Path', () => {
+    const temp = mkdtempSync(join(tmpdir(), 'sx adapter '))
+    try {
+      const file = join(temp, 'netcoredbg.exe')
+      writeFileSync(file, '')
+      expect(resolveExecutable('netcoredbg', {env:{Path:'"'+temp+'"'}})).toBe(file)
+      expect(resolveExecutable('netcoredbg', {env:{Path:'.'}})).toBeNull()
+    } finally { rmSync(temp, {recursive:true,force:true}) }
   })
 })
 

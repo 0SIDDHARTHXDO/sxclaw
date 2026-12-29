@@ -144,6 +144,7 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
     })
     if (result.ok) {
       hydrate(result.data)
+      window.dispatchEvent(new Event('sxclaw:profile-saved'))
       setEditing(false)
       setSaved(true)
       window.setTimeout(() => setSaved(false), 1600)
@@ -179,7 +180,8 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
   }
 
   const signedIn = auth?.state === 'signed-in'
-  const avatarUrl = signedIn ? auth.user.avatarUrl : null
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
+  const avatarUrl = signedIn && auth.user.avatarUrl !== failedAvatar ? auth.user.avatarUrl : null
   const email = signedIn ? auth.user.email : null
   const age = ageFromDateOfBirth(profile?.dateOfBirth ?? null)
   const initials = initialsOf(profile?.displayName ?? displayName)
@@ -207,7 +209,7 @@ export function ProfilePanel({ auth, text }: ProfilePanelProps): React.JSX.Eleme
       <div className="profile-hero-body">
         <div className="profile-avatar">
           {avatarUrl !== null && avatarUrl !== undefined
-            ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" />
+            ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatarUrl)} />
             : initials.length > 0
               ? <span className="profile-monogram">{initials}</span>
               : <UserRound size={30} />}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EnvLanguageService } from '@openassist/shared-contracts'
 import {
   IdeService,
+  describeFailure,
   advertisedCapabilities,
   dapRecorderState,
   lspRecorderState,
@@ -70,6 +71,13 @@ const service = (recorder: IdeLanguageServiceRecorder | undefined, onRecordError
   })
 
 describe('advertisedCapabilities', () => {
+  it('keeps long adapter errors within the IPC budget and redacts credentials', () => {
+    const message = describeFailure(new Error('Adapter failed'),['x'.repeat(7000),'Authorization: Bearer sample-secret-value','Missing symbol file'])
+    expect(message.length).toBeLessThanOrEqual(2000)
+    expect(message).toContain('Adapter failed')
+    expect(message).toContain('Missing symbol file')
+    expect(message).not.toContain('sample-secret-value')
+  })
   it('returns an empty record for values that are not JSON objects', () => {
     expect(advertisedCapabilities(undefined)).toEqual({})
     expect(advertisedCapabilities(null)).toEqual({})

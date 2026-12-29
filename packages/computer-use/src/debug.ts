@@ -31,6 +31,15 @@ export async function bisectRegression(runner: BisectRunner): Promise<BisectResu
   let good = 0
   let bad = runner.commits.length - 1
   let steps = 0
+  for (const index of [good, bad]) {
+    const commit = runner.commits[index]
+    if (!commit) return { error: 'Bisect range corrupted.' }
+    await runner.checkout(commit.hash)
+    const passes = await runner.runOracle()
+    steps++
+    if (index === good && !passes) return { error: 'The starting revision already fails the check.' }
+    if (index === bad && passes) return { error: 'The regression did not reproduce at the tip.' }
+  }
   while (good < bad - 1) {
     const mid = Math.floor((good + bad) / 2)
     const commit = runner.commits[mid]
@@ -56,29 +65,22 @@ export async function bisectRegression(runner: BisectRunner): Promise<BisectResu
  */
 export function deltaDebug<T>(items: readonly T[], test: (subset: readonly T[]) => boolean): readonly T[] {
   let current = [...items]
-  let chunkSize = Math.max(2, Math.floor(current.length / 2))
-  while (chunkSize >= 1 && current.length > 1) {
-    let changed = false
-    let start = 0
-    while (start < current.length) {
-      const chunk = current.slice(start, start + chunkSize)
+  if (!current.length || !test(current)) return current
+  let chunkSize = Math.max(1, Math.floor(current.length / 2))
+  while (current.length) {
+    let reduced = false
+    for (let start = 0; start < current.length; start += chunkSize) {
       const candidate = [...current.slice(0, start), ...current.slice(start + chunkSize)]
-      if (candidate.length > 0 && test(candidate)) {
-        current = candidate
-        changed = true
-        chunkSize = Math.max(2, Math.floor(current.length / 2))
-        start = 0
-        continue
-      }
-      start += chunk.length
+      if (!test(candidate)) continue
+      current = candidate
+      reduced = true
+      break
     }
-    if (!changed) {
-      if (chunkSize >= current.length) break
-      chunkSize = Math.min(current.length, chunkSize * 2)
-      if (chunkSize >= current.length && current.length > 1) {
-        // try single-element complements before giving up
-        chunkSize = current.length - 1
-      }
+    // Each pass removes input or shrinks the chunk size. A failing set
+    // requiring every item terminates after checking every single removal.
+    if (!reduced) {
+      if (chunkSize === 1) break
+      chunkSize = Math.floor(chunkSize / 2)
     }
   }
   return current

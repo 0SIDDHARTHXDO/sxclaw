@@ -162,6 +162,8 @@ const measured = z.number().finite().nonnegative().nullable()
 export const androidProfileDataSchema = androidProfileInputSchema.extend({
   pid:z.number().int().positive(), capturedAt:z.number().int().nonnegative(),
   cpu:measured, pss:measured, rss:measured, javaHeap:measured, nativeHeap:measured,
+  p50:measured.optional(), p99:measured.optional(), missedVsync:measured.optional(),
+  slowUi:measured.optional(), slowDraw:measured.optional(),
   graphics:measured, frames:measured, janky:measured, p95:measured,
   battery:z.object({
     level:measured, plugged:z.boolean().nullable(), uid:measured, epoch:measured,

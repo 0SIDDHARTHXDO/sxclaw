@@ -34,6 +34,20 @@ afterEach(() => {
 })
 
 describe('ExtensionRuntimeStateService — state', () => {
+  it('round trips null and reserved keys and refuses writes that cannot fit on restart', () => {
+    const { service } = fixture()
+    const save = (key: string, value: string | null) => service.update('acme.ext', 'workspace', 'a', key, value)
+    save('__proto__', 'value')
+    save('mode', null)
+    expect(service.get('acme.ext', 'workspace', 'a', 'mode', 'default')).toBeNull()
+    expect(service.snapshot('acme.ext', 'a').workspace['__proto__']).toBe('value')
+    expect(() => save('big', '界'.repeat(24_000))).toThrow(/64 KB/)
+    for (let i = 0; i < 16; i++) save(String(i), 'x'.repeat(65_500))
+    expect(() => save('extra', 'x'.repeat(800))).toThrow(/1 MB/)
+    save('0', 'small')
+    save('extra', 'x'.repeat(800))
+    expect(service.snapshot('acme.ext', 'a').workspace.extra).toHaveLength(800)
+  })
   it('keeps global and workspace state isolated and persists across reopen', () => {
     const { directory, database, service } = fixture()
     service.update('acme.ext', 'global', 'ws-a', 'theme', 'dark')

@@ -1366,7 +1366,9 @@ export async function probePortableTool(entry: PortableProbeEntry, root: string,
   else if (entry.tool === 'php') {
     executable = join(home, process.platform === 'win32' ? 'php.exe' : 'php')
     if (!existsSync(executable)) throw new Error('The PHP archive is missing its native php executable.')
-    const php = await spawnTool(executable, ['-n', '-r', 'echo PHP_VERSION;'], 30_000, env, signal, scratch)
+    // On Windows a PHP process can leave its working directory locked after
+    // exit. Keep the probe in the verified runtime, with an isolated temp env.
+    const php = await spawnTool(executable, ['-n', '-r', 'echo PHP_VERSION;'], 30_000, env, signal, home)
     if (php.exitCode === 3221225781 || php.exitCode === -1073741515) throw new Error('PHP could not load a required DLL. Install Microsoft Visual C++ Redistributable x64, then retry Project setup.')
     if (php.exitCode !== 0 || php.stdout.trim() !== entry.version) throw new Error('PHP did not report the expected runtime version. ' + php.stderr.trim().slice(0, 260))
     return { tool: entry.tool, home, executable, version: entry.version }

@@ -58,13 +58,14 @@ export class ExtensionRuntimeStateService {
   /** Snapshot loaded at host activation; `get()` in the extension stays synchronous. */
   snapshot(extensionId: string, workspaceId: string | null): ExtensionStateSnapshot {
     const read = (scope: ExtensionStateScope): Record<string, ExtensionStateValue> => {
-      const out: Record<string, ExtensionStateValue> = {}
+      const out: Record<string, ExtensionStateValue> = Object.create(null)
       let bytes = 0
       for (const row of this.#repository.listState(extensionId, scope, this.#workspaceKey(scope, workspaceId))) {
         const value = this.#parse(row.valueJson)
         if (value === undefined) continue
-        bytes += row.valueJson.length
-        if (bytes > MAX_SNAPSHOT_BYTES) break
+        const cost = Buffer.byteLength(row.valueJson) + Buffer.byteLength(row.key)
+        if (bytes + cost > MAX_SNAPSHOT_BYTES) continue
+        bytes += cost
         out[row.key] = value
       }
       return out
@@ -79,7 +80,8 @@ export class ExtensionRuntimeStateService {
   get(extensionId: string, scope: ExtensionStateScope, workspaceId: string | null, key: string, fallback: ExtensionStateValue | undefined): ExtensionStateValue | undefined {
     const row = this.#repository.getState(extensionId, scope, this.#workspaceKey(scope, workspaceId), key)
     if (row === undefined) return fallback
-    return this.#parse(row.valueJson) ?? fallback
+    const value = this.#parse(row.valueJson)
+    return value === undefined ? fallback : value
   }
 
   /** `undefined` removes the key (VS Code Memento update semantics). */
@@ -96,9 +98,14 @@ export class ExtensionRuntimeStateService {
     } catch {
       throw new Error('State values must be JSON-serializable.')
     }
-    if (serialized.length > MAX_STATE_BYTES) throw new Error('State values are limited to 64 KB.')
-    if (this.#repository.listState(extensionId, scope, ws).length >= MAX_STATE_KEYS && this.#repository.getState(extensionId, scope, ws, key) === undefined) {
+    if (typeof serialized !== 'string' || Buffer.byteLength(serialized) > MAX_STATE_BYTES) throw new Error('State values are limited to 64 KB.')
+    const other = this.#repository.listState(extensionId, scope, ws).filter(row => row.key !== key)
+    if (other.length >= MAX_STATE_KEYS) {
       throw new Error(`An extension may store at most ${MAX_STATE_KEYS} keys in one scope.`)
+    }
+    const used = other.reduce((sum, row) => sum + Buffer.byteLength(row.valueJson) + Buffer.byteLength(row.key), 0)
+    if (used + Buffer.byteLength(key) + Buffer.byteLength(serialized) > MAX_SNAPSHOT_BYTES) {
+      throw new Error('This extension has reached its 1 MB state limit. Remove unused keys and retry.')
     }
     this.#repository.setState(extensionId, scope, ws, key, serialized, Date.now())
   }
@@ -119,7 +126,7 @@ export class ExtensionRuntimeStateService {
 
   async storeSecret(extensionId: string, key: string, value: string): Promise<void> {
     if (!keyIsValid(key) || key.length > MAX_SECRET_KEY) throw new Error('Secret keys must be 1-200 characters.')
-    if (typeof value !== 'string' || value.length > MAX_SECRET_BYTES) throw new Error('Secret values are limited to 64 KB.')
+    if (typeof value !== 'string' || Buffer.byteLength(value) > MAX_SECRET_BYTES) throw new Error('Secret values are limited to 64 KB.')
     const reference = secretReference(extensionId, key)
     try {
       await this.#secrets.set(createSecretReference(reference), value)

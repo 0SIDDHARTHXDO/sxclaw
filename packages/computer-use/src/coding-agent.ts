@@ -1,16 +1,24 @@
 import { spawn } from 'node:child_process'
-import { accessSync, existsSync } from 'node:fs'
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { extname, join, relative, resolve } from 'node:path'
+import { accessSync, existsSync, readdirSync } from 'node:fs'
+import { lstat, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import { stripSensitiveEnvKeys } from '@openassist/shared-contracts'
 import { ERROR_RULES, matchDiagnostics, type ErrorLanguage } from './error-map'
 
-export type ProjectKind = 'node' | 'python' | 'unknown'
+export type ProjectKind = 'node' | 'python' | 'dotnet' | 'cpp' | 'java' | 'android' | 'rust' | 'go' | 'flutter' | 'unknown'
 
 export interface RepoFile {
   readonly path: string
   readonly bytes: number
+  readonly mtimeMs?: number
+}
+
+export interface RepoIndexStats {
+  readonly files: number
+  readonly scanned: number
+  readonly reused: number
+  readonly truncated: boolean
 }
 
 export interface PatchHunk {
@@ -61,7 +69,13 @@ export interface BaselineCapture {
   readonly failingTests: readonly string[]
 }
 
-const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.py', '.json', '.md', '.css', '.html', '.mjs', '.cjs'])
+const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.py', '.json', '.md', '.css', '.html', '.mjs', '.cjs',
+  '.mts', '.cts', '.rs', '.go', '.mod', '.toml', '.dart', '.yaml', '.yml', '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp',
+  '.cs', '.csproj', '.fs', '.fsproj', '.vb', '.vbproj', '.sln', '.slnx', '.xaml', '.java', '.kt', '.kts', '.xml', '.gradle', '.sql'])
+const ignored = new Set(['node_modules', '.git', '.gradle', '.dart_tool', '.venv', '__pycache__', 'dist', 'out', 'build', 'obj', 'bin', 'target', '.next', 'vendor'])
+const solution = /\.slnx?$/i
+const managedProject = /\.(cs|fs|vb)proj$/i
+const secretName = /^(?:\.env(?:\.|$)|id_(?:rsa|dsa|ecdsa|ed25519)$)|\.(?:pem|key|p12|pfx|keystore)$/iu
 
 /**
  * A flat view of the curated error table in `error-map.ts`, kept for callers
@@ -86,15 +100,35 @@ export class RepoIndex {
   readonly root: string
   readonly files: RepoFile[] = []
   kind: ProjectKind = 'unknown'
+  stats: RepoIndexStats = { files: 0, scanned: 0, reused: 0, truncated: false }
+  #cache = new Map<string, RepoFile>()
 
   constructor(root: string) {
     this.root = resolve(root)
   }
 
-  async build(maxFiles = 4_000): Promise<void> {
+  truncated = false
+
+  async build(maxFiles = 4_000, signal?: AbortSignal): Promise<void> {
+    if (!Number.isSafeInteger(maxFiles) || maxFiles < 1) throw new RangeError('Invalid file limit')
+    signal?.throwIfAborted()
+    const files: RepoFile[] = []
+    const kind = detectProjectKind(this.root)
+    const nextCache = new Map<string, RepoFile>()
+    let scanned = 0
+    let reused = 0
+    const truncated = await walk(this.root, files, maxFiles, signal, this.#cache, nextCache, () => {
+      scanned++
+    }, () => {
+      reused++
+    })
+    signal?.throwIfAborted()
     this.files.length = 0
-    this.kind = detectProjectKind(this.root)
-    await walk(this.root, this.root, this.files, maxFiles)
+    for (const file of files) this.files.push(file)
+    this.kind = kind
+    this.truncated = truncated
+    this.#cache = nextCache
+    this.stats = { files: files.length, scanned, reused, truncated }
   }
 
   find(name: string): readonly RepoFile[] {
@@ -103,22 +137,72 @@ export class RepoIndex {
   }
 }
 
-export function detectProjectKind(root: string): ProjectKind {
-  if (existsSync(join(root, 'package.json'))) return 'node'
-  if (existsSync(join(root, 'pyproject.toml')) || existsSync(join(root, 'requirements.txt')) || existsSync(join(root, 'setup.py'))) {
-    return 'python'
-  }
+function listProject(root: string) {
+  try {
+    return readdirSync(root, { withFileTypes: true })
+  } catch { return [] }
+}
+
+function sourceKind(names: readonly string[]): ProjectKind {
+  if (names.some(name => managedProject.test(name) || solution.test(name) || /\.(?:cs|fs|vb)$/i.test(name))) return 'dotnet'
+  if (names.some(name => /\.(?:cpp|cc|cxx|c|h|hpp)$/i.test(name))) return 'cpp'
+  if (names.some(name => /\.(?:java|kt)$/i.test(name))) return 'java'
+  if (names.some(name => /\.py$/i.test(name))) return 'python'
   return 'unknown'
 }
 
-export function selectOracle(kind: ProjectKind, cwd: string): CodingOracle | null {
-  if (kind === 'node') {
-    if (existsSync(join(cwd, 'package.json'))) {
-      return { command: process.platform === 'win32' ? 'npx.cmd' : 'npx', args: ['--no-install', 'tsc', '--noEmit', '-p', '.'], cwd }
+export function detectProjectKind(root: string): ProjectKind {
+  const entries = listProject(root)
+  const files = entries.filter(e => e.isFile()).map(e => e.name)
+  const children = entries.filter(e => e.isDirectory() && !ignored.has(e.name.toLowerCase())).slice(0, 64)
+  if (files.includes('pubspec.yaml')) return 'flutter'
+  if (files.includes('Cargo.toml')) return 'rust'
+  if (files.includes('go.mod')) return 'go'
+  if (files.includes('AndroidManifest.xml')) return 'android'
+  if (files.some(name => /^(?:gradlew(?:\.bat)?|(?:settings|build)\.gradle(?:\.kts)?)$/i.test(name))) {
+    for (const dir of ['', ...children.map(e => e.name)]) {
+      if (existsSync(join(root, dir, 'src', 'main', 'AndroidManifest.xml'))) return 'android'
     }
+    return 'java'
   }
-  if (kind === 'python') {
-    return { command: process.platform === 'win32' ? 'py' : 'python', args: ['-m', 'pytest', '-q'], cwd }
+  if (files.includes('pom.xml')) return 'java'
+  if (files.some(name => solution.test(name) || managedProject.test(name))) return 'dotnet'
+  if (files.includes('CMakeLists.txt')) return 'cpp'
+  if (files.includes('package.json')) return 'node'
+  if (files.some(name => ['pyproject.toml','requirements.txt','setup.py'].includes(name))) return 'python'
+  if (files.some(name => ['global.json','Directory.Build.props','Directory.Build.targets'].includes(name))) return 'dotnet'
+  const direct = sourceKind(files)
+  if (direct !== 'unknown') return direct
+  const nested = new Set<ProjectKind>()
+  for (const dir of children) {
+    const kind = sourceKind(listProject(join(root, dir.name)).filter(e => e.isFile()).map(e => e.name))
+    if (kind !== 'unknown') nested.add(kind)
+    if (nested.size > 1) return 'unknown'
+  }
+  return [...nested][0] ?? 'unknown'
+}
+
+// This helper only selects a check. The IDE's approved task service owns
+// multi-project builds, dependency restoration and Windows batch wrappers.
+export function selectOracle(kind: ProjectKind, cwd: string): CodingOracle | null {
+  const has = (file: string) => existsSync(join(cwd, file))
+  if (kind === 'node' && has('tsconfig.json') && has('node_modules/typescript/bin/tsc')) {
+    return { command: 'node', args: ['./node_modules/typescript/bin/tsc', '--noEmit', '-p', '.'], cwd }
+  }
+  if (kind === 'python') return { command: process.platform === 'win32' ? 'py' : 'python', args: ['-m', 'pytest', '-q'], cwd }
+  if (kind === 'dotnet') {
+    const files = listProject(cwd).filter(e => e.isFile()).map(e => e.name)
+    const solutions = files.filter(name => solution.test(name))
+    const targets = solutions.length ? solutions : files.filter(name => managedProject.test(name))
+    if (targets.length === 1) return { command: 'dotnet', args: ['build', './' + targets[0], '--no-restore', '--nologo'], cwd }
+  }
+  if (kind === 'cpp' && has('build/CMakeCache.txt')) return { command: 'cmake', args: ['--build', 'build', '--config', 'Debug', '--parallel'], cwd }
+  if (kind === 'rust' && has('Cargo.toml')) return { command: 'cargo', args: ['test', '--all-targets'], cwd }
+  if (kind === 'go' && has('go.mod')) return { command: 'go', args: ['test', './...'], cwd }
+  if (process.platform !== 'win32') {
+    if (kind === 'flutter' && has('pubspec.yaml')) return { command: 'flutter', args: ['test'], cwd }
+    if (kind === 'java' && has('pom.xml')) return { command: 'mvn', args: ['-q', 'test'], cwd }
+    if ((kind === 'android' || kind === 'java') && has('gradlew')) return { command: './gradlew', args: ['test'], cwd }
   }
   return null
 }
@@ -133,11 +217,19 @@ export function validatePatch(hunk: PatchHunk): { ok: true } | { ok: false; reas
 export async function applyPatch(root: string, hunk: PatchHunk): Promise<{ ok: true } | { ok: false; reason: string }> {
   const gate = validatePatch(hunk)
   if (!gate.ok) return gate
-  const full = resolve(root, hunk.path)
-  if (!full.startsWith(resolve(root))) return { ok: false, reason: 'Patch path escapes the workspace.' }
+  const base = await realpath(root)
+  const parts = hunk.path.split(/[\\/]/)
+  if (isAbsolute(hunk.path) || hunk.path.includes(':') || parts.some(p => p === '..' || p.toLowerCase() === '.git') ||
+      secretName.test(basename(hunk.path))) return { ok: false, reason: 'A protected or external path cannot be patched.' }
+  const full = resolve(base, hunk.path)
+  const info = await lstat(full)
+  if (!info.isFile() || info.nlink !== 1 || relative(full, await realpath(full)) !== '' || info.size > 2_000_000)
+    return { ok: false, reason: 'Choose a regular unlinked workspace text file under 2 MB.' }
   const current = await readFile(full, 'utf8')
-  if (!current.includes(hunk.oldText)) return { ok: false, reason: 'oldText was not found; refusing to rewrite the file.' }
-  const next = current.replace(hunk.oldText, hunk.newText)
+  if (current.includes('\u0000') || current.includes('\ufffd')) return { ok: false, reason: 'Expected UTF-8 text.' }
+  const at = current.indexOf(hunk.oldText)
+  if (at < 0 || at !== current.lastIndexOf(hunk.oldText)) return { ok: false, reason: 'oldText must match exactly once.' }
+  const next = current.replace(hunk.oldText, () => hunk.newText)
   await writeFile(full, next, 'utf8')
   return { ok: true }
 }
@@ -213,10 +305,10 @@ export function runOracle(oracle: CodingOracle, signal: AbortSignal): Promise<{ 
     let stdout = ''
     let stderr = ''
     child.stdout?.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8').slice(0, 20_000)
+      stdout = (stdout + chunk.toString('utf8')).slice(-64_000)
     })
     child.stderr?.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8').slice(0, 20_000)
+      stderr = (stderr + chunk.toString('utf8')).slice(-64_000)
     })
     child.on('error', reject)
     child.on('close', (code) => {
@@ -301,7 +393,7 @@ export function gateAgentTool(input: AgentGateInput): AgentGateVerdict {
   const have = LEVEL_RANK[input.level]
   const need = LEVEL_RANK[required]
 
-  if (have < need) {
+  if (typeof have !== 'number' || typeof need !== 'number' || have < need) {
     return {
       outcome: 'deny',
       reason: `This action needs the "${required}" permission level; the workspace is "${input.level}".`
@@ -373,19 +465,51 @@ export function nextRepairDecision(budget: RepairBudget): RepairDecision {
   }
 }
 
-async function walk(root: string, current: string, files: RepoFile[], maxFiles: number): Promise<void> {
-  if (files.length >= maxFiles) return
-  const entries = await readdir(current, { withFileTypes: true })
-  for (const entry of entries) {
-    if (files.length >= maxFiles) return
-    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'out') continue
-    const full = join(current, entry.name)
-    if (entry.isDirectory()) {
-      await walk(root, full, files, maxFiles)
+async function walk(
+  root: string,
+  files: RepoFile[],
+  maxFiles: number,
+  signal?: AbortSignal,
+  previous = new Map<string, RepoFile>(),
+  next = new Map<string, RepoFile>(),
+  onScanned = () => undefined,
+  onReused = () => undefined
+): Promise<boolean> {
+  const queue = [root]
+  let truncated = false
+  for (const current of queue) {
+    signal?.throwIfAborted()
+    let entries
+    try { entries = await readdir(current, { withFileTypes: true }) }
+    catch (error) {
+      if (current === root) throw error
+      truncated = true
       continue
     }
-    if (!TEXT_EXTS.has(extname(entry.name))) continue
-    const info = await stat(full)
-    files.push({ path: relative(root, full).replaceAll('\\', '/'), bytes: info.size })
+    for (const entry of entries) {
+      signal?.throwIfAborted()
+      const full = join(current, entry.name)
+      if (entry.isDirectory()) {
+        if (ignored.has(entry.name.toLowerCase())) continue
+        if (queue.length >= 10_000) truncated = true
+        else queue.push(full)
+        continue
+      }
+      if (!entry.isFile() || secretName.test(entry.name)) continue
+      if (entry.name !== 'CMakeLists.txt' && !TEXT_EXTS.has(extname(entry.name).toLowerCase())) continue
+      if (files.length >= maxFiles) return true
+      const info = await lstat(full).catch(() => null)
+      if (!info?.isFile()) { truncated = true; continue }
+      const path = relative(root, full).replaceAll('\\', '/')
+      const old = previous.get(path)
+      const file = old?.bytes === info.size && old.mtimeMs === info.mtimeMs
+        ? old
+        : { path, bytes: info.size, mtimeMs: info.mtimeMs }
+      if (old?.bytes === info.size && old.mtimeMs === info.mtimeMs) onReused()
+      else onScanned()
+      next.set(path, file)
+      files.push(file)
+    }
   }
+  return truncated
 }

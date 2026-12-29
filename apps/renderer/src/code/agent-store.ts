@@ -92,7 +92,7 @@ interface AgentState {
 
   readonly hydrate: () => Promise<void>
   readonly setPermission: (level: CodePermissionLevel) => Promise<void>
-  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions } & Pick<CodeAgentStartInput, 'workflow' | 'fallbackModelId' | 'teamModelRef' | 'resumeCheckpoint'>) => Promise<void>
+  readonly start: (input: { modelRef: string; message: string; context: readonly CodeChatContextBlock[]; verifyEdits?: boolean; profile?: CodingProfile; reasoning?: ModelReasoningOptions } & Pick<CodeAgentStartInput, 'workflow' | 'fallbackModelId' | 'fallbackModelRef' | 'teamModelRef' | 'resumeCheckpoint'>) => Promise<void>
   readonly stop: () => Promise<void>
   readonly pause: () => Promise<void>
   readonly resume: () => Promise<void>
@@ -294,7 +294,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ permissionLevel: result.data.level })
   },
 
-  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, resumeCheckpoint }) => {
+  start: async ({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, fallbackModelRef, teamModelRef, resumeCheckpoint }) => {
     if (isAgentActive(get().turnState) || starting) return
     const generation = workspaceGeneration
     starting = true; queuedEvents = []
@@ -317,6 +317,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         ...(verifyEdits ? { verifyEdits } : {}),
         ...(workflow && workflow !== 'standard' ? { workflow } : {}),
         ...(fallbackModelId ? { fallbackModelId } : {}),
+        ...(fallbackModelRef ? { fallbackModelRef } : {}),
         ...(workflow === 'team' && teamModelRef ? { teamModelRef } : {}),
         ...(resumeCheckpoint ? { resumeCheckpoint } : {}),
         ...(profile === undefined ? {} : { profile }),

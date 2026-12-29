@@ -926,7 +926,7 @@ const GUI_TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: 'code_index',
-    description: 'Index a JS/TS or Python workspace. Headless coding path — prefer this over GUI clicks in an editor.',
+    description: 'Count source files and identify the project family in the open workspace. Read only. Use Code mode for edits and builds.',
     inputSchema: {
       type: 'object',
       properties: {

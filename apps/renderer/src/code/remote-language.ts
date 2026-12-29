@@ -29,15 +29,26 @@ export function connectLanguage(api:MonacoApi, model:editor.ITextModel, sessionI
   function fail(message:string) {
     if (!closed) { close(); report(message) }
   }
-  let synced = model.getVersionId()
-  async function flush() {
+  let synced = -1
+  let syncing: Promise<void> | undefined
+  async function drain() {
+    while (connected && !closed && synced !== model.getVersionId()) {
+      const revision = model.getVersionId()
+      const text = model.getValue()
+      if (text.length > 524288) return fail('The draft exceeds the remote language tools limit.')
+      const result = await send({action:'change', version:++version, text})
+      if (result.kind === 'error') return fail(result.message)
+      synced = revision
+    }
+  }
+  // Hover, symbols and save must wait for the acknowledged revision. Read the
+  // latest draft after each write so rapid edits never queue full text copies.
+  async function flush(): Promise<void> {
     clearTimeout(pending)
-    if (closed || !connected || synced === model.getVersionId()) return
-    const text = model.getValue()
-    if (text.length > 524288) return fail('The draft exceeds the remote language tools limit.')
-    synced = model.getVersionId()
-    const result = await send({action:'change',version:++version,text})
-    if (result.kind === 'error') fail(result.message)
+    while (connected && !closed && synced !== model.getVersionId()) {
+      syncing ??= drain().finally(() => { syncing = undefined })
+      await syncing
+    }
   }
   let checking = false
   async function diagnostics() {
@@ -63,7 +74,6 @@ export function connectLanguage(api:MonacoApi, model:editor.ITextModel, sessionI
     if (ready.kind !== 'ready') return fail(ready.kind==='error'?ready.message:'Language server unavailable.')
     connected = true
     // A file may have changed between opening the editor and connecting.
-    synced = -1
     await flush()
     if (closed) return
     const selector = {scheme:model.uri.scheme,language:model.getLanguageId()}
@@ -71,7 +81,7 @@ export function connectLanguage(api:MonacoApi, model:editor.ITextModel, sessionI
       const at = model.getVersionId()
       try {
         await flush()
-        if (closed) return
+        if (closed || model.getVersionId() !== at) return
         const result = await send({action,position:{line:line-1,character:character-1}})
         if (!closed && model.getVersionId() === at) return result
       } catch {fail('Remote language connection interrupted.')}
@@ -117,13 +127,17 @@ export function connectLanguage(api:MonacoApi, model:editor.ITextModel, sessionI
       monaco.languages.registerDocumentSymbolProvider(selector,{
         async provideDocumentSymbols(doc,token) {
           if (doc !== model || closed) return []
+          const at = model.getVersionId()
+          try {
           await flush()
+          if (closed || token.isCancellationRequested || model.getVersionId() !== at) return []
           const result = await send({action:'symbols'})
-          if (closed || token.isCancellationRequested || result.kind !== 'symbols') return []
+          if (closed || token.isCancellationRequested || model.getVersionId() !== at || result.kind !== 'symbols') return []
           return result.items.map(({name,position:p})=>{
             const range = new monaco.Range(p.line+1,p.character+1,p.line+1,p.character+1)
             return {name,range,selectionRange:range,detail:'Remote',kind:monaco.languages.SymbolKind.Variable,tags:[]}
           })
+          } catch { fail('Remote language connection interrupted.'); return [] }
         }
       }),
       monaco.languages.registerCompletionItemProvider(selector,{
@@ -144,5 +158,12 @@ export function connectLanguage(api:MonacoApi, model:editor.ITextModel, sessionI
     void diagnostics()
   }
   void start().catch(()=>fail('Could not start remote language tools.'))
-  return {close, saved:async()=>{if(connected && !closed){await flush(); if(!closed) await send({action:'saved'})}}}
+  return {close, saved:async()=>{
+    if (!connected || closed) return
+    const at = model.getVersionId()
+    await flush()
+    if (closed || model.getVersionId() !== at) return
+    const result = await send({action:'saved'})
+    if (result.kind === 'error') fail(result.message)
+  }}
 }

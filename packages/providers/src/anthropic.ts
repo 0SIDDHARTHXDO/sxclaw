@@ -88,7 +88,7 @@ export class AnthropicAdapter implements ModelAdapter {
       method: 'POST', headers: { ...this.headers(), Accept: 'text/event-stream, application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }
     if (request.signal) init.signal = request.signal
-    const response = await fetchWithRetry(`${this.baseUrl}/messages`, init, this.dependencies)
+    const response = await fetchWithRetry(`${this.baseUrl}/messages`, init, this.dependencies, request.preferBackup ? 0 : 2, request.onRepairWait)
     if (/application\/json/iu.test(response.headers.get('content-type') ?? '')) {
       const message = await parseJsonResponse(response, request.signal)
       if (!isRecord(message) || message.type !== 'message' || !Array.isArray(message.content) ||

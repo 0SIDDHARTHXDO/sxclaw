@@ -1,6 +1,7 @@
 // Editorial summaries of tagged releases and documented development builds.
 // The live release feed is the only authority for downloads and current release notes.
 const entries = [
+  ["78", "A clearer Windows release", "SXCLAW 0.1.78 brings a cleaner chat and settings layout, readable project refactoring, example verification for coding tasks and a documented Cursor comparison. The gallery now shows the packaged Windows build."],
   ["73", "Competition-ready IDE workflow", "SXCLAW 0.1.73 adds a local app builder, focused code edits, same-provider backup routing, project context, recovery checks and a verified Windows x64 installer candidate."],
   ["69", "Keep a reply in view", "If another Chrome window comes forward while you wait for a reply, Computer Use checks the original window and can restore it once. It checks the recipient control again before continuing. This unsigned Windows release includes the previous three previews."],
   ["68", "Return to the right Chrome window", "Computer Use checks the original Chrome window before reading after a focus change. It verifies the target after approval and never replays a click or a send to recover focus."],
@@ -77,7 +78,7 @@ const entries = [
 ];
 
 // Only mark versions with a recorded release tag as releases.
-const releases = new Set(["1-rc.1", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "33", "35", "38", "39", "40", "41", "65", "69"]);
+const releases = new Set(["1-rc.1", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "33", "35", "38", "39", "40", "41", "65", "69", "73", "78"]);
 
 export const journal = entries.map(([id, title, description]) => ({
   version: "0.1." + id,

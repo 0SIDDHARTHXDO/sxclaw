@@ -114,6 +114,7 @@ export {
 
 export {
   buildProjectGraph,
+  staticMsbuildReferences,
   type ProjectGraph,
   type ProjectGraphEdge,
   type ProjectGraphEdgeKind,

@@ -85,6 +85,16 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
   let since = start
   let seen = false
   let misses = 0
+  // Manual intervention can change a conversation or dismiss a control.
+  // Do not attribute those changes to the action we were verifying.
+  const resetObservation = () => {
+    initial = undefined
+    seen = false
+    candidate = ''
+    misses = 0
+    recoverable = false
+    obscuredBy = undefined
+  }
   const backoff = [100, 200, 350, 600, 1000, 2000, 3500, 5000]
   let nextUpdate = 0
   let previous = ''
@@ -105,15 +115,11 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
     signal.throwIfAborted()
     if (input.guidanceWaiting?.()) return fail('The user supplied a correction. Read it before continuing.')
     if (revision !== input.pauseRevision?.()) {
-      misses = 0
-      recoverable = false
+      resetObservation()
       revision = input.pauseRevision?.()
-      candidate = ''
     }
     if (input.isPaused()) {
-      misses = 0
-      recoverable = false
-      candidate = ''
+      resetObservation()
       report('Paused')
       if (input.waitUntilResumed) await input.waitUntilResumed(signal)
       else await sleep(250, signal)

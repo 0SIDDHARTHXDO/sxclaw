@@ -151,6 +151,7 @@ export function CodeDesignerView({ text }: { text: LocalizedText }): React.JSX.E
   const discardDocument = useDesignerStore((state) => state.discardDocument)
   const openFile = useCodeStore((state) => state.openFile)
   const [insertTag, setInsertTag] = useState<'h2' | 'p' | 'button' | 'div'>('h2')
+  const [compare, setCompare] = useState(false)
 
   const byId = useMemo(() => new Map((document?.components ?? []).map((component) => [component.id, component])), [document])
   const selected = selectedId === null ? undefined : byId.get(selectedId)
@@ -254,16 +255,18 @@ export function CodeDesignerView({ text }: { text: LocalizedText }): React.JSX.E
                       key={entry.id}
                       type="button"
                       className="code-icon-button"
-                      data-active={viewport === entry.id}
-                      aria-pressed={viewport === entry.id}
+                      data-active={!compare && viewport === entry.id}
+                      aria-pressed={!compare && viewport === entry.id}
                       title={`${text.codeDesignerViewport}: ${entry.label}`}
-                      onClick={() => setViewport(entry.id)}
+                      onClick={() => { setCompare(false); setViewport(entry.id) }}
                     >
                       <Icon size={13} />
                     </button>
                   )
                 })}
               </div>
+              <button type="button" className="code-text-button" aria-pressed={compare} data-active={compare}
+                title="Compare desktop and phone widths" onClick={() => { setCompare(!compare); setZoom(1) }}>Compare</button>
               <button type="button" className="code-icon-button" title={text.codeDesignerZoomOut} onClick={() => setZoom(zoom - 0.1)}>
                 <ZoomOut size={14} />
               </button>
@@ -360,14 +363,18 @@ export function CodeDesignerView({ text }: { text: LocalizedText }): React.JSX.E
 
         <div className="code-designer-center">
           {mode !== 'source' && (
-            <CodeDesignerCanvas
+            <div className="code-designer-previews" data-compare={compare}>
+            {(compare ? (['desktop','mobile'] as const) : [viewport]).map(size => <CodeDesignerCanvas
+              key={size}
               previewUrl={document.previewUrl}
               selectedId={selectedId}
-              viewport={viewport}
+              viewport={size}
+              fit={compare}
               zoom={zoom}
-              title={`${text.codeDesignerPreview}: ${document.path}`}
+              title={`${text.codeDesignerPreview}: ${document.path}${compare ? ' · '+size : ''}`}
               onSelect={onSelect}
-            />
+            />)}
+            </div>
           )}
           {(mode === 'source' || mode === 'split') && (
             <div className="code-designer-source" data-mode={mode}>

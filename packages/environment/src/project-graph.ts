@@ -19,8 +19,8 @@
  * "fixed" by guessing.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, normalize as normalizePath, resolve } from 'node:path'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
+import { dirname, join, normalize as normalizePath, resolve, sep } from 'node:path'
 import type { ProjectDescriptor, ProjectKind } from './project-detection'
 
 export type ProjectGraphEdgeKind = 'reference' | 'contains'
@@ -53,7 +53,8 @@ const MAX_TEXT_READ = 256 * 1024
 
 const readText = (path: string): string => {
   try {
-    if (statSync(path).size > MAX_TEXT_READ) return ''
+    const info = lstatSync(path)
+    if (!info.isFile() || info.nlink !== 1 || info.size > MAX_TEXT_READ) return ''
     return readFileSync(path, 'utf8')
   } catch {
     return ''
@@ -101,12 +102,17 @@ const stringRecord = (value: unknown): Record<string, unknown> =>
 /** Node package name per project (for dependency resolution). */
 const nodeNames = (entries: readonly ProjectEntry[]): Map<string, string> => {
   const names = new Map<string, string>()
+  const ambiguous = new Set<string>()
   for (const entry of entries) {
     if (entry.descriptor.kind !== 'node') continue
     const manifest = readJson(join(entry.absolute, 'package.json'))
     const name = manifest?.['name']
-    if (typeof name === 'string' && name.length > 0 && name.length <= 214) names.set(name, entry.id)
+    if (typeof name === 'string' && name.length > 0 && name.length <= 214) {
+      if (names.has(name)) ambiguous.add(name)
+      names.set(name, entry.id)
+    }
   }
+  for (const name of ambiguous) names.delete(name)
   return names
 }
 
@@ -170,22 +176,59 @@ const mavenContainment = (entry: ProjectEntry, entries: readonly ProjectEntry[])
   return ids
 }
 
-const csharpProjectReferences = (entry: ProjectEntry, entries: readonly ProjectEntry[]): string[] => {
+/** Only literal project references. Never evaluate MSBuild expressions. */
+export function staticMsbuildReferences(source: string): string[] {
+  const references = new Set<string>()
+  const text = source.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/gu, '')
+  for (const match of text.matchAll(/<ProjectReference\b[^<>]*?\sInclude\s*=\s*(['"])([^'"<>]+)\1/giu)) {
+    const target = (match[2] ?? '').replace(/\\/gu, '/')
+    if (/[$%*?;:\0]|^\//u.test(target) || !/\.(?:cs|vcx)proj$/iu.test(target)) continue
+    references.add(target)
+  }
+  return [...references]
+}
+
+const msbuildReferences = (entry: ProjectEntry, entries: readonly ProjectEntry[]): string[] => {
   let files: string[] = []
   try {
-    files = readdirSync(entry.absolute).filter((name) => name.toLowerCase().endsWith('.csproj'))
+    const suffix = entry.descriptor.kind === 'csharp' ? '.csproj' : '.vcxproj'
+    files = readdirSync(entry.absolute).filter((name) => name.toLowerCase().endsWith(suffix))
   } catch {
     return []
   }
   const ids: string[] = []
   for (const file of files) {
-    const text = readText(join(entry.absolute, file))
-    for (const match of text.matchAll(/<ProjectReference\s+Include\s*=\s*"([^"]+)"/gu)) {
-      const target = (match[1] ?? '').replace(/\\/gu, '/')
-      // The include points at a .csproj; the project root is its directory.
-      const id = projectIdAt(entries, dirname(resolve(entry.absolute, target))) ?? projectIdAt(entries, resolve(entry.absolute, target), entry.descriptor.kind)
+    for (const target of staticMsbuildReferences(readText(join(entry.absolute, file)))) {
+      const kind = /\.vcxproj$/iu.test(target) ? 'cpp' : 'csharp'
+      const id = projectIdAt(entries, dirname(resolve(entry.absolute, target)), kind)
       if (id !== null && id !== entry.id) ids.push(id)
     }
+  }
+  return ids
+}
+
+// Static Gradle project dependencies. A custom projectDir or dynamically
+// computed module address needs Gradle evaluation, never guess its location.
+const gradleReferences = (entry: ProjectEntry, entries: readonly ProjectEntry[], root: string): string[] => {
+  const text = ['build.gradle.kts','build.gradle'].map(file => readText(join(entry.absolute,file)))
+    .join('\n').replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/gu,'')
+  if (!text.includes('project')) return []
+  let base = resolve(entry.absolute)
+  const boundary = resolve(root)
+  while (base !== boundary && base.startsWith(boundary + sep)) {
+    if (existsSync(join(base,'settings.gradle.kts')) || existsSync(join(base,'settings.gradle'))) break
+    base = dirname(base)
+  }
+  if (base !== boundary && !base.startsWith(boundary + sep)) return []
+  const settings = ['settings.gradle.kts','settings.gradle'].map(file => readText(join(base,file))).join('\n')
+  if (!settings.trim() || /\.projectDir\b/u.test(settings)) return []
+  const ids: string[] = []
+  for (const match of text.matchAll(/^\s*(?:api|implementation|compileOnly|runtimeOnly|[a-z]\w*Implementation)\s*\(?\s*project\s*\(\s*(?:path\s*[:=]\s*)?(['"])(:[\w.-]+(?::[\w.-]+)*)\1\s*\)/gmu)) {
+    const parts = match[2]!.slice(1).split(':')
+    if (parts.some(part => part === '.' || part === '..')) continue
+    const target = resolve(base,...parts)
+    const id = projectIdAt(entries,target,'android') ?? projectIdAt(entries,target,'java')
+    if (id && id !== entry.id) ids.push(id)
   }
   return ids
 }
@@ -228,11 +271,16 @@ const looksRunnable = (entry: ProjectEntry): boolean => {
   }
 }
 
-const collectReferences = (entry: ProjectEntry, entries: readonly ProjectEntry[], names: ReadonlyMap<string, string>): string[] => {
+const collectReferences = (entry: ProjectEntry, entries: readonly ProjectEntry[], names: ReadonlyMap<string, string>, root:string): string[] => {
   const found = new Set<string>(entry.descriptor.kind === 'node' ? nodeReferences(entry, names) : [])
   if (entry.descriptor.kind === 'rust') for (const id of rustDependencyPaths(entry, entries)) found.add(id)
   if (entry.descriptor.kind === 'go') for (const id of goModuleReferences(entry, entries)) found.add(id)
-  if (entry.descriptor.kind === 'csharp') for (const id of csharpProjectReferences(entry, entries)) found.add(id)
+  if (entry.descriptor.kind === 'csharp' || entry.descriptor.kind === 'cpp') {
+    for (const id of msbuildReferences(entry, entries)) found.add(id)
+  }
+  if (entry.descriptor.kind === 'android' || entry.descriptor.kind === 'java') {
+    for (const id of gradleReferences(entry, entries, root)) found.add(id)
+  }
   return [...found].sort()
 }
 
@@ -288,7 +336,7 @@ export function buildProjectGraph(root: string, projects: readonly ProjectDescri
   const referencesById = new Map<string, string[]>()
   const edges: ProjectGraphEdge[] = []
   for (const entry of entries) {
-    const references = collectReferences(entry, entries, names)
+    const references = collectReferences(entry, entries, names, root)
     referencesById.set(entry.id, references)
     for (const target of references) edges.push({ from: entry.id, to: target, kind: 'reference' })
   }

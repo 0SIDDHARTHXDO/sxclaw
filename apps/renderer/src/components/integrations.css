@@ -1,0 +1,307 @@
+button.sx-int-entry,
+.sx-int {
+  --edge: #3f4148;
+  --ink: #f3f3f6;
+  --muted: #b8bbc6;
+  --accent: #c7b6ff;
+  --base: #202125;
+  color: var(--ink);
+  background: var(--base);
+  border: 1px solid var(--edge);
+  font:
+    400 14px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  text-align: left;
+}
+button.sx-int-entry {
+  width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button.sx-int-entry:hover {
+  background: #2d2b36;
+  border-color: var(--accent);
+}
+.sx-int header div,
+.sx-int .int-fill {
+  flex: 1;
+  min-width: 0;
+}
+.sx-int-entry svg:first-child {
+  color: var(--accent);
+}
+@media (max-width: 920px) {
+  button.sx-int-entry span { display: none }
+  button.sx-int-entry { padding: 6px }
+}
+.sx-int small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+dialog.sx-int {
+  width: min(854px, 95vw);
+  height: min(672px, 92vh);
+  padding: 0;
+  border-radius: 17px;
+  box-shadow: 0 28px 90px #0008;
+  margin: auto;
+  color-scheme: dark;
+  overflow: hidden;
+}
+.sx-int[open] {
+  display: flex;
+  flex-direction: column;
+}
+.sx-int::backdrop {
+  background: #06070acc;
+  backdrop-filter: blur(5px);
+}
+.sx-int header,
+.sx-int nav,
+.sx-int .int-row,
+.sx-int .int-buttons,
+.sx-int .int-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sx-int header {
+  padding: 19px 22px 12px;
+}
+.sx-int header strong {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+}
+.sx-int header small {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sx-int nav {
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.sx-int aside {
+  padding: 10px 22px;
+  background: #203e34;
+  color: #afffd3;
+  overflow-wrap: anywhere;
+}
+.sx-int aside[role='alert'] {
+  background: #44272b;
+  color: #ffbec3;
+}
+.sx-int fieldset {
+  margin: 0;
+  border: 0;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 20px 22px;
+  scrollbar-gutter: stable;
+}
+.sx-int section,
+.sx-int .int-item {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: 16px;
+  background: #26272c;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.sx-int .int-item {
+  background: #1d1e22;
+  padding: 10px 14px;
+}
+.sx-int .int-row {
+  align-items: end;
+  margin-bottom: 14px;
+}
+.sx-int .int-item .int-row {
+  align-items: center;
+  margin-bottom: 4px;
+}
+.sx-int .int-buttons {
+  margin: 14px 0;
+}
+.sx-int button,
+.sx-int input:not([type='checkbox']),
+.sx-int select,
+.sx-int textarea {
+  min-height: 36px;
+  max-width: 100%;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  color: var(--ink);
+  background: #191a1e;
+  border: 1px solid #474950;
+  font: inherit;
+  border-radius: 8px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+}
+.sx-int button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  background: #303137;
+  white-space: normal;
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    transform 0.12s;
+}
+.sx-int button:enabled:hover {
+  background: #41404c;
+  border-color: #9993b0;
+}
+.sx-int button:enabled:active {
+  transform: scale(0.98);
+}
+.sx-int button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sx-int button[aria-pressed='true'] {
+  background: #393347;
+  color: #e1d7ff;
+  border-color: #766693;
+}
+.sx-int button.int-primary {
+  background: var(--accent);
+  color: #201b2e;
+  font-weight: 600;
+}
+.sx-int button.int-primary:enabled:hover {
+  background: #e1d8ff;
+}
+.sx-int :focus-visible,
+.sx-int-entry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sx-int section > button,
+.sx-int .int-call button {
+  margin: 8px 6px 0 0;
+}
+.sx-int label {
+  display: grid;
+  gap: 5px;
+  color: #dadbe5;
+}
+.sx-int section > label {
+  margin-bottom: 12px;
+}
+.sx-int label.int-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.sx-int input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.sx-int textarea {
+  min-height: 96px;
+  font-family: Consolas, monospace;
+  resize: vertical;
+}
+.sx-int .int-grid {
+  display: grid;
+  grid-template-columns: minmax(145px, 26%) minmax(0, 1fr);
+  gap: 14px;
+}
+.sx-int .int-list button {
+  width: 100%;
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  gap: 2px;
+  padding: 10px 13px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.sx-int .int-event {
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.sx-int .int-event span {
+  flex: 1;
+}
+.sx-int summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-top: 6px;
+}
+.sx-int h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.sx-int p {
+  margin: 10px 0;
+  color: #c3c6d0;
+  white-space: pre-wrap;
+}
+.sx-int p.int-warn {
+  color: #ffcb97;
+}
+.sx-int pre {
+  font:
+    13px/1.6 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  max-height: 250px;
+  overflow: auto;
+  user-select: text;
+}
+.sx-int img {
+  max-width: 160px;
+  max-height: 100px;
+  object-fit: contain;
+}
+@media (max-width: 680px) {
+  .sx-int .int-grid {
+    grid-template-columns: 1fr;
+  }
+  .sx-int .int-row > .int-fill {
+    flex-basis: 100%;
+  }
+  .sx-int button,
+  .sx-int select {
+    min-height: 44px;
+  }
+  .sx-int nav,
+  .sx-int fieldset {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-int button,
+  button.sx-int-entry {
+    transition: none;
+  }
+}

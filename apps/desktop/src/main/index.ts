@@ -28,6 +28,7 @@ import { probeNativeAdapter } from './native-adapter-probe'
 import { prepareClangdConfiguration, cppIntelligenceStatus, CppConfigurationError } from './cpp-intelligence'
 import { CompilationDatabaseError } from './compilation-database'
 import { configureRefactorWorker } from './refactor-client'
+import { configureExampleWorker } from './code-examples'
 import { configureSolutionWorker, indexSolutions } from './solution-index'
 import { developmentModels, developmentCommand, DevelopmentWorkspaceError, confinedPath } from './development-workspace'
 import { CtestError, CtestService } from './ctest-service'
@@ -675,8 +676,9 @@ import { PreviewSession } from './preview-session'
 import { WebDesignerService } from './designer-service'
 import { spawn, spawnSync } from 'node:child_process'
 import { CloudService, CloudServiceError } from './cloud-service'
+import { hostedAgent } from './hosted-agent'
 import { BuildScheduler, BuildSchedulerError, type BuildRunnerResult } from './build-scheduler'
-import { planBuilds, type BuildConfiguration } from './build-plan'
+import { planBuilds, selectedBuildPlan, type BuildConfiguration } from './build-plan'
 import { BuildProfileError, BuildProfileService, envReferenceStatus, overridesForNode, redactSecretValues, type NodeOverrides } from './build-profile'
 import { discoverProjectArtifacts } from './artifact-discovery'
 import { TestRunService } from './test-orchestrator'
@@ -720,6 +722,7 @@ import { lstatSync } from 'node:fs'
 import type { CodeTaskOverrides } from './code-task-service'
 import { ExtensionHostManager, type WorkspaceContext } from './extension-host-manager'
 import { CodeServiceError, CodeWorkspaceService } from './code-workspace-service'
+import { BuildPerformanceLedger, toolInventory } from './capability-closure'
 import { bindContainerContext } from './remote-runtime'
 import { devContainerConfig, upDevContainer } from './dev-container'
 import { CodeTerminalError, CodeTerminalService } from './code-terminal-service'
@@ -736,6 +739,15 @@ import { cronValidationIssue, previewCronSchedule } from '@openassist/gateway'
 import { AppScheduleExecutor } from './schedule-executor'
 import { GatewayProcessController } from './gateway-process-controller'
 import { SkillManager } from './skill-manager'
+import { IntegrationHub, HubError, type HubLookup } from './integration-hub'
+import { integrationResultSchema, type IntegrationResult } from '@openassist/shared-contracts'
+
+const hubs = new Map<string, IntegrationHub>()
+function closeHub(id: string) {
+  const hub = hubs.get(id)
+  hubs.delete(id)
+  void hub?.dispose().catch(() => undefined)
+}
 import { BUILTIN_SKILLS } from './builtin-skills'
 import { ToolRunner } from './tool-runner'
 import { PermissionService } from './permission-service'
@@ -751,6 +763,7 @@ import { CheckpointStore } from './checkpoint-store'
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url))
 configureRefactorWorker(join(currentDirectory, 'refactor-worker.js'))
+configureExampleWorker(join(currentDirectory, 'code-example-worker.js'))
 configureSolutionWorker(join(currentDirectory, 'solution-worker.js'))
 const RENDERER_RECOVERY_HTML = `<!doctype html>
 <html lang="en">
@@ -1171,6 +1184,7 @@ interface WorkspaceServices {
   readonly codeAgent: CodeAgentService
   readonly codeAI: CodeAIService
   readonly buildScheduler: BuildScheduler
+  readonly buildTimings: BuildPerformanceLedger
   readonly testRuns: TestRunService
   readonly ctest: CtestService
   readonly androidBuild: AndroidBuildSession
@@ -1298,6 +1312,7 @@ function registerIpcHandlers(
   search: SearchProviderManager,
   browser: BrowserWorker,
   skills: SkillManager,
+  integrationFor: HubLookup,
   gateway: GatewayProcessController,
   appSettings: AppSettingsService,
   telegram: TelegramChannelService,
@@ -1484,20 +1499,6 @@ function registerIpcHandlers(
       if (!window.isDestroyed()) window.webContents.send(IPC_CHANNELS.runsEvent, validated.data)
     }
   })
-
-  const saveTextFile = async (
-    event: Electron.IpcMainInvokeEvent,
-    suggestedName: string,
-    contents: string
-  ): Promise<string | undefined> => {
-    const window = BrowserWindow.fromWebContents(event.sender)
-    const selection = window === null
-      ? await dialog.showSaveDialog({ defaultPath: suggestedName })
-      : await dialog.showSaveDialog(window, { defaultPath: suggestedName })
-    if (selection.canceled || selection.filePath === undefined) return undefined
-    writeFileSync(selection.filePath, contents, { encoding: 'utf8' })
-    return selection.filePath
-  }
 
   const gatewayFailure = (code: string, message: string) => ({
     ok: false as const,
@@ -2037,6 +2038,7 @@ function registerIpcHandlers(
     const parsed = workspaceTrustSetInputSchema.safeParse(input)
     if (!parsed.success) return { ok: false, error: { code: 'E-WORKSPACE-TRUST-INVALID', message: 'The workspace trust choice is invalid.' } }
     const result = writeWorkspaceTrust(database, parsed.data.trust)
+    if (parsed.data.trust !== 'trusted') for (const id of hubs.keys()) closeHub(id)
     if (result.ok && parsed.data.trust === 'untrusted') {
       const owner = activeWorkspaceRuntime?.current()
       if (owner !== undefined) {
@@ -3181,10 +3183,15 @@ function registerIpcHandlers(
       return buildStartResultSchema.parse({ ok: false, error: { code: 'E-BUILD-NO-WORKSPACE', message: 'Open a workspace before building.' } })
     }
     try {
-      const profile = buildProfiles.get(root)
-      const detected = detectProjects(root)
+      const profile = { ...buildProfiles.get(root), configuration: parsed.data.configuration }
+      const session = activeWorkspaceRuntime?.current()
       const tasks = (await codeTasks.detect()).tasks
-      const plan = planBuilds(detected.projects, buildProjectGraph(root, detected.projects), tasks, profile.configuration)
+      if (session !== activeWorkspaceRuntime?.current() || readWorkspace(database)?.path !== root) {
+        throw new Error('The active workspace changed. Check the project and start the build again.')
+      }
+      const detected = detectProjects(root)
+      const plan = selectedBuildPlan(planBuilds(detected.projects, buildProjectGraph(root, detected.projects),
+        tasks, profile.configuration), parsed.data.selection)
       // Validate args/target for EVERY node before anything runs; a target on a provider
       // that cannot use one is refused here rather than silently ignored.
       const overrides = new Map<string, NodeOverrides>()
@@ -3192,10 +3199,11 @@ function registerIpcHandlers(
         if (node.taskId === null) continue
         overrides.set(node.taskId, overridesForNode(profile, { id: node.id, kind: node.projectKind }))
       }
-      const session = activeWorkspaceRuntime?.current()
       if (session === null || session === undefined) {
         return buildStartResultSchema.parse({ ok: false, error: { code: 'E-BUILD-NO-WINDOW', message: 'The build must start from an IDE window.' } })
       }
+      // A second request must not overwrite or clear the first build's arguments and redaction list.
+      if (buildScheduler.isBusy()) throw new BuildSchedulerError('E-BUILD-BUSY', 'A build is already running.')
       session.buildOverrides = overrides
       session.buildSecretValues = []
       try {
@@ -4612,7 +4620,11 @@ function registerIpcHandlers(
   // cleanup deletes ONLY downloaded archives and stale installer work directories.
   handle(IPC_CHANNELS.systemDiagnostics, async () => {
     try {
-      return systemDiagnosticsResultSchema.parse({ ok: true, data: await diagnostics.snapshot() })
+      const timings = activeWorkspaceRuntime?.current()?.services?.buildTimings
+      const tools = toolInventory()
+      return systemDiagnosticsResultSchema.parse({ ok: true, data: {
+        ...await diagnostics.snapshot(), tools, builds: timings?.summaries() ?? []
+      } })
     } catch (error) {
       return systemDiagnosticsResultSchema.parse({
         ok: false,
@@ -7268,8 +7280,6 @@ function registerIpcHandlers(
     const account = auth.currentUserId() ?? 'local'
     const current = () => !!root && !sender.isDestroyed() && (auth.currentUserId() ?? 'local') === account && scope?.workspace?.path === root && readWorkspaceTrustForPath(database, root) === 'trusted'
     if (!root || !owner || !current()) throw new Error('Open and trust a coding project before using its extension runtime.')
-    const primary = detectProjects(root).projects[0]?.kind ?? ''
-    if (['android', 'flutter', 'csharp', 'cpp', 'c'].includes(primary)) throw new Error('Workspace extensions are available in language and web projects.')
     return {owner, root, current, account}
   }
   handle(IPC_CHANNELS.remoteWorkspace, async (event,raw:unknown)=>{
@@ -7320,7 +7330,7 @@ function registerIpcHandlers(
     if (request.dockId && request.action !== 'invoke') throw Error('Choose an installed sidebar view.')
     if (request.action === 'list') {
       const folder = activeWorkspaceRuntime?.fromSender(event.sender)?.scope.workspace?.path
-      if (!folder || ['android','flutter','csharp','cpp','c'].includes(detectProjects(folder).projects[0]?.kind ?? '')) return []
+      if (!folder) return []
       return runtimePackages()
     }
     const {owner, root, current, account} = runtimeWorkspace(event.sender)
@@ -7339,6 +7349,13 @@ function registerIpcHandlers(
       if (choice.canceled) return []
       if (!current() || !choice.filePaths[0]?.toLowerCase().endsWith('.vsix')) throw new Error('The workspace or package changed.')
       await extensions.installLocalRuntime(choice.filePaths[0], async (archive, expected) => {
+        if (!current()) throw new Error('The project changed during review.')
+        const answer = await dialog.showMessageBox(owner, {
+          type: 'warning', title: 'Install in extension host', message: expected.id + ' · ' + expected.version,
+          detail: 'Only install packages from publishers you trust. This host can run extension code with your user permissions. The selected package is installed for the local extension host across projects.',
+          buttons: ['Cancel', 'Install in host'], cancelId: 0, defaultId: 0
+        })
+        if (answer.response !== 1) throw new Error('Installation cancelled.')
         if (!current()) throw new Error('The project changed during review.')
         await installRuntimePackage(archive, env, expected)
       })
@@ -8584,6 +8601,7 @@ function registerIpcHandlers(
         }
       })
       const codeChat = new CodeChatService({
+        guidance: async message => integrationFor(state.id)?.guidance(message).catch(() => '') ?? '',
         database,
         createAdapter: (provider) => createModelAdapter(provider, secretStore, database),
         getWorkspacePath: () => state.scope.workspace?.path ?? null,
@@ -8606,6 +8624,7 @@ function registerIpcHandlers(
       }
       const scopedToolRunner = new ToolRunner({
         registry: createDefaultToolRegistry(), approvals,
+        integrations: () => integrationFor(state.id),
         getWorkspace: () => state.scope.workspace,
         getWorkspaceTrust: () => readWorkspaceTrustForPath(database, state.scope.workspace?.path ?? null),
         getOwnerIdentity,
@@ -8622,6 +8641,7 @@ function registerIpcHandlers(
       })
       const codeAgent = new CodeAgentService({
         indexWorkerFile: join(currentDirectory, 'code-project-worker.js'),
+        indexCacheDir: join(app.getPath('userData'), 'cache', 'project-lens'),
         onDraft: sendCodeEvent,
         database,
         keepDevPreview: (id, target) => {
@@ -8683,7 +8703,14 @@ function registerIpcHandlers(
         getWorkspaceTrust: () => readWorkspaceTrustForPath(database, state.scope.workspace?.path ?? null),
         getChildEnv: () => getChildEnv()
       })
+      const buildTimings = new BuildPerformanceLedger()
       const buildScheduler = new BuildScheduler({
+        onMetric: metric => {
+          if (metric.state === 'passed') buildTimings.add({
+            key: metric.projectKind + ' / ' + metric.configuration,
+            durationMs: metric.durationMs, cacheHit: metric.cacheHit
+          })
+        },
         runTask: async (taskId, signal) => {
           const override = state.buildOverrides.get(taskId)
           let env: Record<string, string> | undefined
@@ -8839,6 +8866,7 @@ function registerIpcHandlers(
         codeAgent,
         codeAI,
         buildScheduler,
+        buildTimings,
         testRuns,
         ctest,
         androidBuild,
@@ -8896,6 +8924,7 @@ function registerIpcHandlers(
           try {
             database.settings.set(WORKSPACE_STATE_KEY, workspaceStateSchema.parse({ workspace: next }))
           } catch { /* the durable window row is the source of truth */ }
+          closeHub(id)
           state.services?.extensionHost.stop().catch(() => undefined)
           void state.services?.ide.disposeForWorkspaceChange().catch(() => undefined)
           state.services?.webDesigner.dispose()
@@ -8988,6 +9017,7 @@ function registerIpcHandlers(
       }
     }, 0),
     disposeWindow: async (state) => {
+      closeHub(state.id)
       projectSetup.cancelOwner(state.id)
       closeCodeBrowser(state.id)
       const services = state.services
@@ -9939,6 +9969,21 @@ if (!hasSingleInstanceLock) {
 
     // Reading the panel creates the device identity on first use, so the first paint
     // shows the real fingerprint instead of a placeholder that only fills in later.
+    handle(IPC_CHANNELS.hostedAgent, async (event, input:unknown) => {
+      const owner = BrowserWindow.fromWebContents(event.sender)
+      if (!owner || event.senderFrame !== event.sender.mainFrame) throw new Error('Open this action in SXCLAW.')
+      return hostedAgent(input,{
+        workflow:readFileSync(join(currentDirectory,'hosted-agent.yml'),'utf8'),
+        exportWorkflow:async contents => Boolean(await saveTextFile(event,'sxclaw-multi.yml',contents)),
+        open:url => shell.openExternal(url),
+        approve:async (message,detail) => {
+          if (owner.isDestroyed()) return false
+          const result=await dialog.showMessageBox(owner,{type:'question',message,detail,
+            buttons:['Go back','Confirm'],defaultId:0,cancelId:0})
+          return result.response===1 && !owner.isDestroyed()
+        }
+      })
+    })
     handle(IPC_CHANNELS.cloudStatus, async () => {
       try {
         await cloud.ensureIdentity()
@@ -10109,6 +10154,51 @@ if (!hasSingleInstanceLock) {
     // Phase 11 host adapters. No event stream: these are request/response probes
     // with no background state, so there is nothing to push at the renderer.
     const phase11 = new Phase11Service()
+    const integrationFor: HubLookup = (id = currentWindowScope()?.windowId) => {
+      if (!id) return
+      const owner = managedWindows.get(id)
+      if (!owner || owner.window.isDestroyed()) return
+      const cached = hubs.get(id)
+      if (cached) return cached
+      const root = owner.scope.workspace?.path ?? ''
+      const account = auth.currentUserId() ?? 'local'
+      const current = () => managedWindows.get(id) === owner && !owner.window.isDestroyed()
+        && (auth.currentUserId() ?? 'local') === account && (owner.scope.workspace?.path ?? '') === root
+      const hub = new IntegrationHub({
+        root, account, settings: database.settings, skills, secrets: secretStore, current,
+        trusted: () => !!root && readWorkspaceTrustForPath(database, root) === 'trusted',
+        choose: async () => {
+          const selected = await dialog.showOpenDialog(owner.window, {
+            title: 'Import a skill or plugin', properties: ['openDirectory']
+          })
+          return selected.filePaths[0]
+        },
+        approve: async (title, description, preview, signal) => {
+          if (!current() || signal.aborted) return false
+          const answer = await dialog.showMessageBox(owner.window, {
+            type: 'question', title: 'SXCLAW · Integrations', message: title,
+            detail: description + '\n\n' + preview, buttons: ['Cancel', 'Allow once'],
+            defaultId: 0, cancelId: 0, noLink: true, signal
+          })
+          return current() && !signal.aborted && answer.response === 1
+        },
+        browser: async (url, signal) => {
+          const worker = new BrowserWorker({guardUrl: async target => {await assertSafeUrl(target)}})
+          const stop = () => void worker.close()
+          signal.addEventListener('abort', stop, {once:true})
+          try {
+            signal.throwIfAborted()
+            return await worker.open(url)
+          } finally {
+            signal.removeEventListener('abort', stop)
+            await worker.close()
+          }
+        }
+      })
+      hubs.set(id, hub)
+      return hub
+    }
+    app.once('will-quit', () => { for (const id of hubs.keys()) closeHub(id) })
     const desktopSearchTool = createDefaultToolRegistry().get('web_search')
     const operatorChecks = new OperatorStartup()
     const computerUse = new ComputerUseService({
@@ -10242,6 +10332,7 @@ if (!hasSingleInstanceLock) {
     })
     const toolRunner = new ToolRunner({
       registry: createDefaultToolRegistry(),
+      integrations: () => integrationFor(),
       approvals,
       getWorkspace: () => readWorkspace(database),
       getWorkspaceTrust: () => readWorkspaceTrust(database),
@@ -10340,6 +10431,7 @@ if (!hasSingleInstanceLock) {
     let historyAccount: string | null = null
     const syncHistory = (next: string | null) => {
       if (next === historyAccount) return
+      for (const id of hubs.keys()) closeHub(id)
       chat.abortAll()
       for (const state of activeWorkspaceRuntime?.list() ?? []) {
         state.services?.codeChat.shutdown()
@@ -10685,6 +10777,7 @@ if (!hasSingleInstanceLock) {
       search,
       browser,
       skills,
+      integrationFor,
       gateway,
       appSettings,
       telegram,
@@ -10706,6 +10799,15 @@ if (!hasSingleInstanceLock) {
       getChildEnv
     )
     activeWorkspaceRuntime = workspaceRuntime
+    handle(IPC_CHANNELS.integrations, async (_event, input: unknown): Promise<IntegrationResult> => {
+      try {
+        const hub = integrationFor()
+        if (!hub) throw new HubError('Open a workspace window first.')
+        return integrationResultSchema.parse({ok:true, data:await hub.manage(input)})
+      } catch (error) {
+        return {ok:false, error:error instanceof HubError ? error.message : 'Check your project trust, server connection and configuration.'}
+      }
+    })
     logStartup('info', 'ipc_registered')
 
     const windowList = (): ReturnType<typeof windowListResultSchema.parse> => {
@@ -10899,4 +11001,18 @@ if (!hasSingleInstanceLock) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
+}
+
+async function saveTextFile(
+  event: Electron.IpcMainInvokeEvent,
+  suggestedName: string,
+  contents: string
+): Promise<string | undefined> {
+  const window = BrowserWindow.fromWebContents(event.sender)
+  const selection = window === null
+    ? await dialog.showSaveDialog({ defaultPath: suggestedName })
+    : await dialog.showSaveDialog(window, { defaultPath: suggestedName })
+  if (selection.canceled || selection.filePath === undefined) return undefined
+  writeFileSync(selection.filePath, contents, { encoding: 'utf8' })
+  return selection.filePath
 }

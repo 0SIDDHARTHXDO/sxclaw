@@ -47,6 +47,15 @@ export interface BuildRunNode {
   readonly note: 'nothing-to-build' | null
 }
 
+export interface BuildMetric {
+  readonly configuration: BuildConfiguration
+  readonly taskId: string
+  readonly projectKind: string
+  readonly state: BuildRunnerResult['state']
+  readonly durationMs: number
+  readonly cacheHit: boolean
+}
+
 export interface BuildRun {
   readonly id: string
   readonly configuration: BuildConfiguration
@@ -73,6 +82,8 @@ export interface BuildSchedulerOptions {
   readonly onUpdate?: (run: BuildRun) => void
   /** Live output chunks per node (already redacted by the caller's runner). */
   readonly onOutput?: (nodeId: string, chunk: string) => void
+  /** Optional performance sink. It receives only bounded, non-secret metrics. */
+  readonly onMetric?: (metric: BuildMetric) => void
   readonly now?: () => number
   readonly createId?: () => string
   readonly concurrency?: number
@@ -90,13 +101,15 @@ const findCycle = (nodes: readonly BuildPlanNode[]): string[] => {
     const deps = node.dependencies.filter((dependency) => ids.has(dependency))
     indegree.set(node.id, deps.length)
     for (const dependency of deps) {
-      dependents.set(dependency, [...(dependents.get(dependency) ?? []), node.id])
+      const list = dependents.get(dependency) ?? []
+      list.push(node.id)
+      dependents.set(dependency, list)
     }
   }
   const queue = [...indegree.entries()].filter(([, degree]) => degree === 0).map(([id]) => id)
   let resolved = 0
-  while (queue.length > 0) {
-    const id = queue.shift() as string
+  while (resolved < queue.length) {
+    const id = queue[resolved]!
     resolved += 1
     for (const dependent of dependents.get(id) ?? []) {
       const next = (indegree.get(dependent) ?? 0) - 1
@@ -117,7 +130,7 @@ export class BuildScheduler {
   readonly #concurrency: number
   readonly #maxHistory: number
   #current: BuildRun | null = null
-  #active: { controller: AbortController; completion: Promise<BuildRun> } | null = null
+  #active: AbortController | null = null
   #history: BuildRun[] = []
   /** Per-node controllers for scoped cancellation; cleared when the run ends. */
   readonly #taskControllers = new Map<string, AbortController>()
@@ -130,6 +143,8 @@ export class BuildScheduler {
     this.#maxHistory = Math.max(1, options.maxHistory ?? 20)
   }
 
+  isBusy(): boolean { return this.#active !== null }
+
   state(): BuildRun | null {
     return this.#current
   }
@@ -140,7 +155,7 @@ export class BuildScheduler {
 
   /** Abort the active run. Safe to call when idle. */
   cancel(): void {
-    this.#active?.controller.abort()
+    this.#active?.abort()
   }
 
   /**
@@ -205,10 +220,9 @@ export class BuildScheduler {
       this.#finish(run)
       return run
     }
-    const completion = this.#execute(run, plan, controller.signal)
-    this.#active = { controller, completion }
+    this.#active = controller
     try {
-      return await completion
+      return await this.#execute(run, plan, controller.signal)
     } finally {
       this.#active = null
     }
@@ -230,11 +244,33 @@ export class BuildScheduler {
   async #execute(run: BuildRun, plan: readonly BuildPlanNode[], signal: AbortSignal): Promise<BuildRun> {
     const specById = new Map(plan.map((node) => [node.id, node]))
     const nodeById = new Map(run.nodes.map((node) => [node.id, node]))
+    // Unlock each edge once. No-op nodes may finish synchronously and unblock
+    // another node earlier in the original plan, including a reverse-ordered DAG.
+    const dependents = new Map<string, string[]>()
+    const waiting = new Map<string, number>()
+    const ready: string[] = []
+    for (const node of run.nodes) {
+      const dependencies = new Set(node.dependencies.filter(id => nodeById.has(id)))
+      waiting.set(node.id, dependencies.size)
+      if (!dependencies.size) ready.push(node.id)
+      for (const id of dependencies) {
+        const list = dependents.get(id) ?? []
+        list.push(node.id)
+        dependents.set(id, list)
+      }
+    }
     const updateNode = (id: string, patch: Partial<BuildRunNode>): BuildRun => {
       const current = nodeById.get(id)
       if (current === undefined) return run
       const next = { ...current, ...patch }
       nodeById.set(id, next)
+      if (next.state !== 'running' && next.state !== 'queued') {
+        for (const dependent of dependents.get(id) ?? []) {
+          const left = waiting.get(dependent)! - 1
+          waiting.set(dependent, left)
+          if (!left) ready.push(dependent)
+        }
+      }
       run = { ...run, nodes: run.nodes.map((node) => (node.id === id ? next : node)) }
       this.#publish(run)
       return run
@@ -297,18 +333,33 @@ export class BuildScheduler {
               ? `The build task ended with ${result.state}${result.reason === undefined ? '' : ` (${result.reason})`}.`
               : null
         })
+        try {
+          this.#options.onMetric?.({
+            taskId: spec.taskId as string,
+            projectKind: spec.projectKind,
+            configuration: run.configuration,
+            state: cancelled ? 'stopped' : result.state,
+            durationMs: Math.max(0, finishedAt - startedAt),
+            // A build runner can explicitly report a cache hit in its reason.
+            // Unknown runners remain false, so the metric never overclaims.
+            cacheHit: !cancelled && !failed && result.reason === 'cache-hit'
+          })
+        } catch {
+          // A metrics sink must never change build correctness.
+        }
       })()
       running.set(node.id, task.finally(() => running.delete(node.id)))
     }
 
+    let cursor = 0
     while (true) {
       if (signal.aborted) {
         for (const id of nodeById.keys()) {
           if (nodeById.get(id)?.state === 'queued') updateNode(id, { state: 'cancelled', error: 'Build cancelled.' })
         }
       } else {
-        for (const node of run.nodes) {
-          const current = nodeById.get(node.id)
+        while (cursor < ready.length && running.size < this.#concurrency && !signal.aborted) {
+          const current = nodeById.get(ready[cursor++]!)
           if (current === undefined || current.state !== 'queued') continue
           const deps = current.dependencies
           if (deps.some((dependency) => !nodeById.has(dependency))) {
@@ -323,7 +374,6 @@ export class BuildScheduler {
             }).join(', ')}).`)
             continue
           }
-          if (running.size >= this.#concurrency) break
           if (states.every((state) => state === 'passed')) launch(current)
         }
       }

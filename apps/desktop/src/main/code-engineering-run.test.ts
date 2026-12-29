@@ -14,6 +14,38 @@ const pass = (run: EngineeringRun, project: string) => {
 }
 
 describe('Multi-project engineering handoff', () => {
+  it('keeps completed checks visible before skipped stages in a large project', () => {
+    const run = setup()
+    for (const pkg of ['app','server','ui','api','docs']) {
+      pass(run, pkg)
+      for (const stage of ['lint','typecheck']) run.recordCheck(pkg, stage, 'skipped')
+    }
+    const summary = run.report(state,['applied'],2)
+    expect(summary).toContain('app · test — passed')
+    expect(summary).toContain('docs · build — passed')
+    expect(summary).toContain('4 additional check results omitted')
+  })
+
+  it('does not reuse stale builds after checks disappear or a verification stops', () => {
+    const run = setup()
+    pass(run, 'app')
+    pass(run, 'server')
+    run.recordCheck('app', 'verification', 'no runnable checks')
+    expect(run.report(state, ['applied'], 2)).toContain('app needs a passing build and test')
+    run.recordCheck('app', 'test', 'passed')
+    expect(run.report(state, ['applied'], 2)).toContain('app needs a passing build')
+    pass(run, 'app')
+    expect(run.report(state, ['applied'], 2)).toContain('Local build and test passed for 2 affected')
+    expect(run.checks).toHaveLength(4)
+  })
+
+  it('keeps separate receipts when long project labels share the same prefix', () => {
+    const run = setup()
+    pass(run, 'x'.repeat(240) + '/a')
+    pass(run, 'x'.repeat(240) + '/b')
+    expect(run.checks).toHaveLength(4)
+  })
+
   it('needs separate evidence for every owner, and rejects stale receipts after a new patch', () => {
     const run = setup()
     pass(run, 'app')

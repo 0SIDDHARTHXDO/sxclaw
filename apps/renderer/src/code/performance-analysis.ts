@@ -73,13 +73,23 @@ export function gpuPasses(rows: readonly Series[], budget: number) {
       let misses = 0,
         streak = 0,
         longest = 0,
-        slowest = 0
+        slowest = -1,
+        excessMs = 0,
+        longestStart = 0
       for (const [i, p] of row.points.entries()) {
+        if (!Number.isFinite(p.value) || p.value < 0) {
+          streak = 0
+          continue
+        }
         if (p.value > budget) {
           misses++
-          longest = Math.max(longest, ++streak)
+          excessMs += p.value - budget
+          if (++streak > longest) {
+            longest = streak
+            longestStart = i + 2 - streak
+          }
         } else streak = 0
-        if (p.value > row.points[slowest]!.value) slowest = i
+        if (slowest === -1 || p.value > row.points[slowest]!.value) slowest = i
       }
       return {
         key: row.key,
@@ -87,6 +97,7 @@ export function gpuPasses(rows: readonly Series[], budget: number) {
         ...stats,
         misses,
         longest,
+        excessMs, longestStart,
         slowest: slowest + 1
       }
     })

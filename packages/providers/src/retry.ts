@@ -45,9 +45,10 @@ export async function fetchWithRetry(
   url: string,
   init: RequestInit,
   dependencies: RetryDependencies,
-  maxRetries = 2
+  maxRetries = 2,
+  onRepairWait?: (delayMs: number) => void
 ): Promise<Response> {
-  return requestWithRetry(url, init, dependencies, maxRetries, response => response)
+  return requestWithRetry(url, init, dependencies, maxRetries, response => response, onRepairWait)
 }
 
 export function fetchCatalogJson(url: string, init: RequestInit, dependencies: RetryDependencies): Promise<unknown> {
@@ -55,7 +56,7 @@ export function fetchCatalogJson(url: string, init: RequestInit, dependencies: R
 }
 
 async function requestWithRetry<T>(url: string, init: RequestInit, dependencies: RetryDependencies, maxRetries: number,
-  read: (response: Response, signal?: AbortSignal) => T | Promise<T>): Promise<T> {
+  read: (response: Response, signal?: AbortSignal) => T | Promise<T>, onRepairWait?: (delayMs:number)=>void): Promise<T> {
   const signal = init.signal ?? undefined
   for (let attempt = 0; ; attempt += 1) {
     const catalog = (init.method ?? 'GET').toUpperCase() === 'GET'
@@ -84,10 +85,16 @@ async function requestWithRetry<T>(url: string, init: RequestInit, dependencies:
     if (signal?.aborted) throw new AdapterError('ABORTED', 'Provider request was aborted')
     if (response && (!retryable || attempt >= maxRetries)) throw httpError(response.status)
 
-    const delay = response ? retryDelay(response, attempt) : 250 * (2 ** attempt)
+    const repairing = response?.status === 429 && onRepairWait !== undefined
+    // A second model turn can hit a per-minute quota immediately after a
+    // successful proposal. Keep the same request count and respect Retry-After.
+    const delay = repairing && !response?.headers.get('retry-after')
+      ? (attempt===0 ? 15_000 : 60_000)
+      : response ? retryDelay(response, attempt) : 250 * (2 ** attempt)
     // Never turn a long Retry-After into a hung turn or timer overflow.
     // Surface the limit immediately instead of retrying earlier than allowed.
-    if (response && delay > 15_000) throw httpError(response.status)
+    if (response && delay > (repairing ? 60_000 : 15_000)) throw httpError(response.status)
+    if (repairing) onRepairWait(delay)
     try {
       await dependencies.sleep(delay, signal)
     } catch (error) {

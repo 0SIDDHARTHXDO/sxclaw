@@ -214,6 +214,23 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     })
   })
 
+  it('keeps global snippets scoped and bounded even with duplicate and invalid scopes', async () => {
+    const harness = makeHarness()
+    const vsix = writeVsix(harness.directory, 'global.vsix', buildVsix(packageJson({
+      contributes: { snippets: [{ path: './global.code-snippets' }] }
+    }), [{ name:'extension/global.code-snippets', data:Buffer.from(JSON.stringify({
+      shared: {prefix:'sx', body:'shared', scope:'typescript, javascript,typescript'},
+      everywhere: {prefix:'all', body:'all'},
+      invalid: {prefix:'invalid', body:'invalid', scope:'../../x'},
+      malformed: {prefix:'broken', body:'broken', scope:42}
+    })) }]))
+    await harness.service.installFromVsixArchive(vsix, 'vsix')
+    const snippets = harness.service.state().activation.snippets
+    expect(snippets.map(s => [s.name,s.language])).toEqual([
+      ['shared','typescript'], ['shared','javascript'], ['everywhere','*']
+    ])
+  })
+
   it('reports snippet-only packages as compatible, including after reload', async () => {
     const harness = makeHarness()
     const vsix = writeVsix(harness.directory, 'snippets.vsix', buildVsix(packageJson({
@@ -317,7 +334,8 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     const review = await harness.service.reviewRegistryInstall('acme','sample-language','1.0.0',true)
     expect(review.requirements).toEqual({
       status:'matches', host:'1.143.17232', engine:'^1.90.0', dependencies:['first.dep'],
-      bundled:['one.two'], proposed:['testApi@2'], limited:false
+      bundled:['one.two'], proposed:['testApi@2'], limited:false,
+      notes:expect.arrayContaining([expect.stringContaining('runs code'),expect.stringContaining('required extensions')])
     })
     expect(harness.database.extensions.list()).toEqual([])
   })
@@ -337,6 +355,17 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
       await h.service.installReviewed(review.token, async (_, expected) => { identity = expected })
       expect(identity).toEqual({id:'acme.sample-language',version:'1.0.0'})
     })
+
+  it('preserves typed defaults alongside a language contribution using the full host', async () => {
+    const h = makeHarness()
+    const manifest = JSON.parse(packageJson({}).toString('utf8'))
+    manifest.contributes.configuration = {properties:{'sample.limit':{type:'integer',default:42}}}
+    const file = writeVsix(h.directory,'mixed.vsix',buildVsix(Buffer.from(JSON.stringify(manifest))))
+    await expect(h.service.installFromVsixArchive(file,'vsix')).rejects.toMatchObject({code:'E-EXT-VSCODE-API'})
+    const install = vi.fn(async()=>{})
+    await h.service.installLocalRuntime(file,install)
+    expect(install).toHaveBeenCalledWith(expect.any(String),{id:'acme.sample-language',version:'1.0.0'})
+  })
 
   it('keeps native language highlighting when a grammar also ships problem matchers', async () => {
     const h = makeHarness()
@@ -651,6 +680,19 @@ describe('ExtensionService — declarative VSIX install and lifecycle', () => {
     const activation = harness.service.state().activation
     expect(activation.grammars).toEqual([])
     expect(activation.notes.join(' ')).toContain('leaves the extension directory')
+  })
+
+  it('routes grammar-only overrides for a built-in language to the host', async () => {
+    const h=makeHarness()
+    const grammars=[{language:'cpp',scopeName:'source.cpp',path:'./cpp.json'}]
+    const bytes=buildVsix(packageJson({contributes:{grammars}}),[
+      {name:'extension/cpp.json',data:Buffer.from('{"scopeName":"source.cpp","patterns":[]}')}
+    ])
+    const file=writeVsix(h.directory,'override.vsix',bytes)
+    await expect(h.service.installFromVsixArchive(file,'vsix')).rejects.toMatchObject({code:'E-EXT-VSCODE-API'})
+    const install=vi.fn(async()=>{})
+    await h.service.installLocalRuntime(file,install)
+    expect(install).toHaveBeenCalledTimes(1)
   })
 
   it('ignores a grammar for a language the package does not declare', async () => {

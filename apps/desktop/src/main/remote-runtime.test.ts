@@ -50,8 +50,8 @@ it.runIf(process.env.SXCLAW_TEST_PYTHON)('relays full-duplex binary streams, rej
       const denied=connect(relay.port,'127.0.0.1')
       await once(denied,'close')
       const closed=sockets.map(socket=>once(socket,'close'))
-      relay.stop()
       await Promise.all(closed)
+      relay.stop()
       await expect(forwardGuest(spec,()=>active)).rejects.toThrow(/disconnected/)
     }finally{relay.stop()}
   }finally{echo.close()}

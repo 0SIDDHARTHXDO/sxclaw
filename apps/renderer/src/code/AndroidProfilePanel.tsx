@@ -8,7 +8,9 @@ import type { AndroidPairReport, AndroidProfile } from '@openassist/shared-contr
 const metrics = [
   ['cpu','CPU · 1 second','%'], ['pss','Memory PSS','MiB'], ['rss','Resident memory','MiB'],
   ['javaHeap','Java heap','MiB'], ['nativeHeap','Native heap','MiB'], ['graphics','Graphics','MiB'],
-  ['frames','Frames',''], ['janky','Janky frames',''], ['p95','Frame time p95','ms']
+  ['frames','Frames',''], ['janky','Janky frames',''], ['p50','Median frame time','ms'],
+  ['p95','Frame time p95','ms'], ['p99','Frame time p99','ms'], ['missedVsync','Missed vsync',''],
+  ['slowUi','Slow UI thread',''], ['slowDraw','Slow draw commands','']
 ] as const
 type Result = {serial:string; sample?:AndroidProfile; error?:string}
 function value(raw:number|null|undefined, unit:string) {

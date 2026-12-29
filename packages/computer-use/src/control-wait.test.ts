@@ -109,6 +109,15 @@ it('does not mistake another window or a misspelled label for progress disappear
   expect((await wait({ until_gone: 'Misspelled' })).ok).toBe(false)
 })
 
+it.each(['text', 'control'])('does not credit a manual %s change across a pause', async mode => {
+  const { host, input, front, sleep, progress } = await setup()
+  vi.spyOn(host, 'readText').mockImplementation(async () => Date.now() ? 'User typed' : 'Waiting')
+  vi.spyOn(host, 'findElements').mockImplementation(async () => Date.now() ? [] : [field])
+  const result = await waitForDesktop({ ...input, pauseRevision: () => Number(Date.now() > 0) },
+    front, { ms: 2000, ...(mode === 'text' ? { text_changes: true } : { until_gone: field.name }) }, sleep, progress)
+  expect(result.ok).toBe(false)
+})
+
 it('restarts the stability interval after pause and keeps the original deadline', async () => {
   const { host, input, wait, progress } = await setup()
   input.isPaused = () => Date.now() >= 300 && Date.now() < 1500

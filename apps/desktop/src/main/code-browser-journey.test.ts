@@ -5,6 +5,17 @@ import { BrowserWorker } from '@openassist/browser'
 import { browserJourney, runJourney } from './code-browser-journey'
 
 const steps = browserJourney.parse([{action:'click',id:'save'},{action:'visible',id:'saved'}])
+it('does not click when a control disappears during approval', async () => {
+  let ready = true
+  const url = 'http://localhost:3000/'
+  const worker = {
+    currentUrl: url, faultCount: 0, click: vi.fn(),
+    visible: async (selector: string) => ready && selector === 'button#save'
+  }
+  await expect(runJourney(worker as unknown as BrowserWorker, url, steps, new AbortController().signal,
+    async () => { ready = false }, vi.fn())).rejects.toThrow(/no longer visible/)
+  expect(worker.click).not.toHaveBeenCalled()
+})
 it('rejects raw selectors, arbitrary form values and unchecked interactions', () => {
   for (const invalid of [[], steps.slice(0,1), [{action:'fill',id:'field',value:'hello'},steps[1]],
     [{action:'click',id:'button, #other'},steps[1]], [steps[1],steps[1]], [...steps,...steps,...steps,...steps,...steps,...steps]]) {

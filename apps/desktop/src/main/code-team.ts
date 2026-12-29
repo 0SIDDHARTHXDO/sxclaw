@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, realpath, lstat, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, isAbsolute, sep } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -95,7 +96,31 @@ function applyWorkerEdits(source: string, response: string, create = false): str
 }
 
 type FileData = { content: string; hash: string; secretGuarded: boolean }
+// Window-local recovery for a partially completed team request. No credential,
+// message, source path or worker response is persisted to the user profile.
+export class TeamCheckpoints {
+  readonly #rows = new Map<string, {response: string; expires: number}>()
+  constructor(private readonly now = Date.now) {}
+  clear() { this.#rows.clear() }
+  read(key: string) {
+    const row = this.#rows.get(key)
+    if (!row || row.expires <= this.now()) {
+      this.#rows.delete(key)
+      return undefined
+    }
+    return row.response
+  }
+  remember(key: string, response: string) {
+    if (response.length > 96_000 || redact.redactText(response) !== response) return
+    this.#rows.delete(key)
+    if (this.#rows.size >= 8) this.#rows.delete(this.#rows.keys().next().value!)
+    this.#rows.set(key, { response, expires: this.now() + 10 * 60 * 1000 })
+  }
+  remove(keys: string[]) { for (const key of keys) this.#rows.delete(key) }
+}
+
 type TeamOptions = {
+  recovery?: { store: TeamCheckpoints; scope: string }
   root: string; signal: AbortSignal; jobs: Assignment[]
   read: (path: string) => Promise<FileData>
   guard: () => Promise<void>
@@ -154,6 +179,10 @@ export async function runFileTeam(options: TeamOptions) {
       redact.redactText(file.content) !== file.content) throw new Error('A selected file is guarded, empty, sensitive or exceeds 48,000 characters.')
     originals.set(path, file)
   }
+  const recovery = options.recovery
+  const used: string[] = []
+  const batchKey = recovery && JSON.stringify([recovery.scope, realRoot, head, jobs,
+    [...originals].map(([path, file]) => [path, file.hash])])
   const temp = await mkdtemp(join(tempParent, 'sxclaw-team-'))
   const dirs: string[] = []
   const stop = new AbortController()
@@ -182,7 +211,11 @@ export async function runFileTeam(options: TeamOptions) {
         if (dependencies.reduce((size, file) => size + file.content.length, 0) > 48_000) {
           throw new Error('Prerequisite files exceed 48,000 characters. Use fewer dependencies or smaller jobs.')
         }
-        const response = await options.generate(job, source, shared, dependencies)
+        const key = createHash('sha256').update(JSON.stringify([batchKey, index, source, dependencies])).digest('hex')
+        used.push(key)
+        const cached = recovery?.store.read(key)
+        if (cached !== undefined) options.progress('Rechecking saved candidate · ' + job.path)
+        const response = cached ?? await options.generate(job, source, shared, dependencies)
         shared.throwIfAborted()
         const result = applyWorkerEdits(source, response, job.create)
         await writeFile(file, result)
@@ -195,6 +228,8 @@ export async function runFileTeam(options: TeamOptions) {
           if (json) JSON.parse(content)
         } catch { throw new Error('Candidate syntax check failed for ' + job.path) }
         options.progress((script || json ? 'Syntax checked · ' : 'Edit spans checked · ') + job.path)
+        shared.throwIfAborted()
+        if (cached === undefined) recovery?.store.remember(key, response)
         checked.set(job.path, content)
       } catch (error) {
         firstFailure ??= error
@@ -219,10 +254,12 @@ export async function runFileTeam(options: TeamOptions) {
       const after = await options.read(path)
       if (before.hash !== after.hash || after.secretGuarded) throw new Error('File changed during parallel work. Re-read ' + path + ' before proposing edits.')
     }
+    recovery?.store.remove(used)
     return { originals, ops: jobs.map((job):CodePatchOp => ({
       op: job.create ? 'CREATE_FILE' : 'REPLACE_FILE', path: job.path, content:checked.get(job.path)!
     })) }
   } finally {
+    if (signal.aborted) recovery?.store.remove(used)
     let failed = false
     for (const dir of dirs.reverse()) {
       try { await localGit(root, ['worktree', 'remove', '--force', dir]) } catch { failed = true }

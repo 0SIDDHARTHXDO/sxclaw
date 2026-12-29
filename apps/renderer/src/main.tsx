@@ -32,6 +32,9 @@ import './styles/charcoal.css'
 import './styles/operator-live.css'
 import './code/ide-conversation.css'
 import './styles/charcoal-polish.css'
+/* Load the readability and shared desktop layers after the compact defaults. */
+import './styles/ide-readable-polish.css'
+import './styles/product-premium.css'
 
 // Before React mounts: the trace window must include module evaluation, which is
 // where the entry chunk's own cost lands. No-op unless OPENASSIST_STARTUP_TRACE=1.

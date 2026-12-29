@@ -380,7 +380,11 @@ export interface ProbeOptions {
 
 /** The value of a variable in the probe environment: the composed env, else the process. */
 function probeVariable(options: ProbeOptions, name: string): string | undefined {
-  if (options.env !== undefined) return options.env[name]
+  if (options.env !== undefined) {
+    if (process.platform !== 'win32' || options.env[name] !== undefined) return options.env[name]
+    const key = Object.keys(options.env).find(k => k.toUpperCase() === name)
+    return key ? options.env[key] : undefined
+  }
   return process.env[name]
 }
 
@@ -404,7 +408,8 @@ export function resolveExecutable(command: string, options: ProbeOptions = {}): 
   // The composed PATH, when one was supplied. It already ends with the inherited
   // PATH (E11's order), so a global server is still found.
   for (const dir of (probeVariable(options, 'PATH') ?? '').split(delimiter)) {
-    if (dir.length > 0) dirs.push(dir)
+    const directory = process.platform === 'win32' ? dir.replace(/^"(.*)"$/u, '$1') : dir
+    if (isAbsolute(directory)) dirs.push(directory)
   }
   for (const dir of dirs) {
     for (const extension of extensions) {

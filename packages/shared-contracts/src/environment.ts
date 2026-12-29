@@ -591,6 +591,14 @@ export const systemStorageAreaSchema = z.object({
 }).strict()
 
 export const systemDiagnosticsSchema = z.object({
+  tools: z.object({
+    remote: z.array(z.string().max(64)).max(5),
+    gpu: z.array(z.string().max(64)).max(3)
+  }).strict().optional(),
+  builds: z.array(z.object({
+    key: z.string().max(128), count: z.number().int().positive(),
+    medianMs: z.number().nonnegative().nullable(), cacheHitRate: z.number().min(0).max(1)
+  }).strict()).max(40).optional(),
   generatedAt: z.number().int().nonnegative(),
   memory: z.object({
     workingSetBytes: z.number().int().nonnegative(),

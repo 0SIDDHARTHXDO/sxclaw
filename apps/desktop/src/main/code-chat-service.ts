@@ -42,6 +42,7 @@ export class CodeChatError extends Error {
 }
 
 export interface CodeChatServiceOptions {
+  readonly guidance?: (message:string) => Promise<string>
   readonly database: OpenAssistDatabase
   /** Same factory the main chat and computer-use use (provider + vault key). */
   readonly createAdapter: (provider: ProviderRecord) => Promise<ModelAdapter | null>
@@ -287,6 +288,8 @@ export class CodeChatService {
       ? Math.min(requestedLimit, HISTORY_MAX_PAGE_SIZE - 2) : DEFAULT_HISTORY_LIMIT
     const history = this.#options.database.codeChat.listMessagesPage(sessionId, { limit: historyLimit + 2 }).items
     const messages = this.#buildMessages(history, input.context)
+    const guide = await this.#options.guidance?.(input.message)
+    if (guide) messages.splice(messages.length-1,0,{role:'user',content:guide})
 
     const controller = new AbortController()
     const turnId = randomUUID()

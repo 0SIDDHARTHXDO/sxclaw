@@ -202,12 +202,12 @@ document.addEventListener("keydown", (event) => {
 });
 
 const previews = {
-  review: ["aurora-73.png", "TypeScript trail data in the Aurora workspace", "Aurora · TypeScript editor", "0.1.73"],
-  desktop: ["atlas-73.png", "C++ route planner in the Atlas workspace", "Atlas · C++ and CMake", "0.1.73"],
-  mobile: ["orbit-73.png", "Kotlin forecast data in an Android project", "Orbit · Android and Kotlin", "0.1.73"],
-  refactor: ["move-73.png", "Reviewing imports across files before moving a module", "JavaScript · Cross-file refactor", "0.1.73"],
-  operator: ["operator-73.png", "Reviewing permissions for a Computer Use task", "Computer Use · Task settings", "0.1.73"],
-  about: ["about-73.png", "About SXCLAW with founder information, update check and privacy policy", "About · Founder and developer", "0.1.73"],
+  review: ["aurora-78.png", "TypeScript trail data in the Aurora workspace", "Aurora · TypeScript editor", "0.1.78"],
+  desktop: ["atlas-78.png", "C++ route planner in the Atlas workspace", "Atlas · C++ and CMake", "0.1.78"],
+  mobile: ["orbit-78.png", "Kotlin forecast data in an Android project", "Orbit · Android and Kotlin", "0.1.78"],
+  refactor: ["move-78.png", "Reviewing imports across files before moving a module", "JavaScript · Cross-file refactor", "0.1.78"],
+  operator: ["operator-78.png", "Reviewing permissions for a Computer Use task", "Computer Use · Task settings", "0.1.78"],
+  about: ["about-78.png", "About SXCLAW with founder information, update check and privacy policy", "About · Founder and developer", "0.1.78"],
 };
 const viewButtons = [...all("[data-mode]")];
 const viewer = $("#viewer");
@@ -339,7 +339,7 @@ async function loadRelease() {
   if (!match || data.version !== match[1] || !Number.isSafeInteger(data.size) || data.size <= 0)
     throw Error("Invalid release");
   const label = (local ? "Local preview · " : "") +
-    "Windows x64 · " + (data.size / 1e6).toFixed(1) + " MB" + (match[2] ? " · Unsigned build" : "");
+    "Windows x64 · " + (data.size / 1e6).toFixed(1) + " MB" + (match[2] || data.unsigned === true ? " · Unsigned build" : "");
   for (const button of all("[data-download]")) button.href = data.download;
   $("[data-news]").textContent = "New in SXCLAW v" + data.version;
   $("[data-release]").textContent = label;

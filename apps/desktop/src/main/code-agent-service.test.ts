@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import type { ChatRequest, ModelAdapter, ModelMetadata, StreamEvent } from '@openassist/providers'
+import { AdapterError } from '@openassist/providers'
 import type { CodeAgentEvent, CodeAgentStartInput, CodePatchOp, Workspace } from '@openassist/shared-contracts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CodeAgentService, type CodeAgentServiceOptions } from './code-agent-service'
@@ -11,6 +12,7 @@ import { CodeWorkspaceService } from './code-workspace-service'
 import { CodePatchService } from './code-patch-service'
 import { CodeTaskService } from './code-task-service'
 import { ApprovalGateway } from './approval-gateway'
+import { challengeFiles, challenges } from './code-agent-challenges.fixture'
 
 /**
  * End-to-end integration of the coding agent (PRDIDE §7.4–§7.10, §13.2) with NO
@@ -48,7 +50,7 @@ class ScriptedModelAdapter implements ModelAdapter {
 
   readonly requests: ChatRequest[] = []
   async *streamChat(request: ChatRequest): AsyncIterable<StreamEvent> {
-    const { signal: _signal, onActivity: _onActivity, ...snapshot } = request
+    const { signal: _signal, onActivity: _onActivity, onRepairWait: _onRepairWait, ...snapshot } = request
     this.requests.push(structuredClone(snapshot))
     const index = this.#cursor
     this.#cursor += 1
@@ -232,6 +234,52 @@ afterEach(async () => {
   }
 })
 
+it.each([true, false])('routes the turn only to an explicitly selected enabled backup (enabled %s)', async enabled => {
+  const primary = new ScriptedModelAdapter([], async () => { throw new AdapterError('RATE_LIMITED', 'limit', 429) })
+  const second = new ScriptedModelAdapter([{kind:'tool',id:'files',name:'list_dir',args:{path:'.'}},{kind:'finish'}])
+  const {service, database, events} = createHarness(primary, {}, {
+    createAdapter: async provider => provider.id === 'second' ? second : primary
+  })
+  database.providers.create({id:'second', kind:'openai-compatible', label:'Other', enabled, defaultModel:'family/model'})
+  const {turnId} = service.start({...startInput('List the workspace files'), fallbackModelRef:'second/family/model'})
+  await waitFor(() => findDone(events,turnId))
+  expect(primary.requests).toHaveLength(1)
+  expect(second.requests.map(item=>item.model)).toEqual(enabled ? ['family/model','family/model'] : [])
+})
+
+describe.runIf(process.env.SXCLAW_REPAIR_MATRIX === '1')('Approved repair matrix', () => {
+  it('contains 50 independent tasks', () => {
+    expect(new Set(challenges.map(([title]) => title)).size).toBe(50)
+  })
+  for (const challenge of challenges) {
+    const [title, solution] = challenge
+    it(title, async () => {
+      const propose = (id: string, expression: string): ScriptedTurn => ({
+        kind:'tool', id, name:'propose_patch', args:{ops:[
+          {op:'REPLACE_FILE', path:'solution.cjs', content:'module.exports = ' + expression + '\n'}
+        ]}
+      })
+      const adapter = new ScriptedModelAdapter([propose('broken','() => Symbol("wrong")'),
+        propose('fix',solution), {kind:'finish'}])
+      const fixture = challengeFiles(challenge)
+      const {service, patchService, root, events} = createHarness(adapter, fixture,
+        {approvals:{ request: async () => true } as unknown as ApprovalGateway})
+      service.setPermission('execute')
+      const {turnId} = service.start({...startInput(title), verifyEdits:true, maxRepairAttempts:1})
+      for (let index = 0; index < 2; index++) {
+        const patchId = await waitFor(() => events.filter(e=>e.type==='proposal')[index]?.patchId, 30_000)
+        expect((await patchService.apply({patchId, dirtyPaths:[]})).status).toBe('applied')
+      }
+      await waitFor(() => findDone(events,turnId),30_000)
+      const observed = adapter.requests.map(request => String(request.messages.filter(m=>m.role==='tool').at(-1)?.content))
+      expect(observed[1]).toContain('repair check failed')
+      expect(observed[2]).toContain('stage(s) passed')
+      expect(readFileSync(join(root,'check.cjs'),'utf8')).toBe(fixture['check.cjs'])
+      expect(readFileSync(join(root,'solution.cjs'),'utf8')).toBe('module.exports = ' + solution + '\n')
+    }, 95_000)
+  }
+})
+
 describe('CodeAgentService (real subsystems, deterministic transport)', () => {
   it('limits project metadata to an explicit trusted request and updates a path query', async () => {
     const adapter = new ScriptedModelAdapter([
@@ -339,12 +387,13 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     }
   }, 85_000)
 
-  it('checks both modified packages after one reviewed engineering patch without running sibling scripts', async () => {
+  it('checks five modified packages after one reviewed engineering patch without running sibling scripts', async () => {
+    const packages = ['client', 'server', 'shared', 'worker', 'admin']
     const agent = new ScriptedModelAdapter([{ kind: 'tool', id: 'pair', name: 'propose_patch', args: {
-      ops: ['client', 'server'].map(dir => ({ op: 'CREATE_FILE', path: dir + '/contract.cjs', content: 'module.exports = 42\n' }))
+      ops: packages.map(dir => ({ op: 'CREATE_FILE', path: dir + '/contract.cjs', content: 'module.exports = 42\n' }))
     } }])
     const fixture: Record<string,string> = {}
-    for (const name of ['client', 'server', 'unrelated']) {
+    for (const name of [...packages, 'unrelated']) {
       fixture[name + '/package.json'] = JSON.stringify({ name, private: true, scripts: { test: 'node check.cjs' } })
       fixture[name + '/check.cjs'] = "require('node:fs').writeFileSync('ran.txt','ran');require('node:assert').equal(require('./contract.cjs'),42)"
     }
@@ -357,11 +406,52 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     const patchId = await waitFor(() => events.find(e => e.type === 'proposal')?.patchId)
     expect((await patchService.apply({ patchId, dirtyPaths: [] })).status).toBe('applied')
     const done = await waitFor(() => findDone(events, turnId), 45_000)
-    expect(done.summary).toContain('client · test — passed')
-    expect(done.summary).toContain('server · test — passed')
-    expect(request).toHaveBeenCalledTimes(2)
+    for (const name of packages) expect(done.summary).toContain(name + ' · test — passed')
+    expect(request).toHaveBeenCalledTimes(packages.length)
     expect(existsSync(join(root, 'unrelated', 'ran.txt'))).toBe(false)
   }, 55_000)
+
+  it.each(['pass','regression','decline','source only'])('follows shared code through a real server into an untouched app after review (%s)', async scenario => {
+    const adapter = new ScriptedModelAdapter([{kind:'tool', id:'price', name:'propose_patch',args:{ops:[
+      {op:'CREATE_FILE',path:'shared/price.cjs',content:'module.exports = cents => Math.round(cents / 100)\n'}
+    ]}}])
+    const files: Record<string,string> = {
+      'shared/check.cjs': "require('node:assert').equal(require('./price.cjs')(200),2)",
+      'server/api.cjs': "exports.amount = require('../shared/price.cjs')",
+      'server/check.cjs': "require('node:assert').equal(require('./api.cjs').amount(200),2)",
+      'client/check.cjs': "require('node:assert').equal(require('../server/api.cjs').amount(250),"+(scenario==='regression'?2:3)+")",
+      'unrelated/check.cjs': "// require('../shared/price.cjs')\nthrow new Error('should never run')"
+    }
+    for (const name of ['shared','server','client','unrelated']) {
+      const log = (stage:string) => "node -e \"require('node:fs').appendFileSync('../order.txt','"+name+"-"+stage+" ')\""
+      files[name+'/package.json'] = JSON.stringify({name,private:true,scripts:{
+        build:log('build')+' && node --check check.cjs',test:log('test')+' && node check.cjs'
+      }})
+    }
+    let approvals = 0
+    if (scenario==='source only') files['shared/package.json']=JSON.stringify({name:'shared',scripts:{start:'node price.cjs'}})
+    const request = vi.fn(async () => ++approvals !== 3 || scenario !== 'decline')
+    const {root,service,events,patchService} = createHarness(adapter,files,{
+      getWorkspaceTrust: ()=>'trusted', approvals:{request} as unknown as ApprovalGateway
+    })
+    service.setPermission('execute')
+    const {turnId} = service.start({...startInput('Add the shared price calculation'),workflow:'engineering'})
+    const patchId = await waitFor(()=>events.find(e=>e.type==='proposal')?.patchId)
+    expect(approvals).toBe(0)
+    expect((await patchService.apply({patchId,dirtyPaths:[]})).status).toBe('applied')
+    const done = await waitFor(()=>findDone(events,turnId), 50_000)
+    const order = readFileSync(join(root,'order.txt'),'utf8').trim().split(' ')
+    const expected = ['shared-test','shared-build','server-test','server-build','client-test','client-build']
+    expect(order).toEqual(scenario==='decline' ? expected.slice(0,2) : scenario==='source only' ? expected.slice(2) : expected)
+    expect(approvals).toBe(scenario==='decline'?3:order.length)
+    expect(done.summary).toContain('Dependent projects (2)')
+    if (scenario==='pass') expect(done.summary).toContain('Local build and test passed for 3 affected')
+    else {
+      expect(done.summary).toContain('Review required')
+      expect(done.summary).not.toContain('Local build and test passed')
+      expect(done.summary).toContain(scenario==='decline'?'not approved':scenario==='source only'?'no runnable checks':'client · test — failed')
+    }
+  },65_000)
 
   it('blocks worker calls when approval is declined', async () => {
     const jobs = [{ path: 'file.ts', task: 'One' }, { path: 'other.ts', task: 'Two' }]
@@ -409,6 +499,22 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     await waitFor(() => findDone(events, next.turnId))
     expect(service.reconnect().activeTurn).toBeUndefined()
     expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('includes selected skills and forwards only the connected MCP tool in an execute turn', async () => {
+    const execute=vi.fn(async()=>({content:'README evidence',isError:false}))
+    const adapter=new ScriptedModelAdapter([{kind:'tool',id:'mcp',name:'mcp_read',args:{}}])
+    const {service,events}=createHarness(adapter,{}, {toolRunner:{
+      execute,definitions:()=>[{name:'mcp_read',description:'Read docs',inputSchema:{type:'object'}}],
+      skillGuidance:async()=> 'Check prerequisites'
+    }})
+    service.setPermission('execute')
+    const {turnId}=service.start(startInput('/demo:onboard'))
+    await waitFor(()=>findDone(events,turnId))
+    expect(JSON.stringify(adapter.requests[0]?.messages)).toContain('Check prerequisites')
+    expect(adapter.requests[0]?.tools?.some(t=>t.name==='mcp_read')).toBe(true)
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('README evidence')
   })
 
   it('forwards only guarded registry tools with the exact turn signal and run identity; bounds untrusted output', async () => {
@@ -474,6 +580,7 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     await waitFor(() => findDone(events,turnId),30_000)
     expect(readFileSync(join(root,'history.txt'),'utf8')).toBe('-6;42;')
     expect(String(adapter.requests[1]?.messages.find(m=>m.role==='tool')?.content)).toContain('incorrect total')
+    expect(String(adapter.requests[1]?.messages.find(m=>m.role==='tool')?.content)).toContain('No pre-edit check')
     expect(String(adapter.requests.at(-1)?.messages.filter(m=>m.role==='tool').at(-1)?.content)).toContain('stage(s) passed')
   },70_000)
 
@@ -641,6 +748,30 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
       if (!project) expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('Multiple project folders')
       if (broken) expect(JSON.stringify(adapter.requests[1]?.messages)).toContain('stale CTest')
     })
+  it('keeps failed and empty checks visible across green sibling projects in the same folder', async () => {
+    const ids = ['npm:test', 'npm:jest', 'gradle:test#:app', 'gradle:test#:lib', 'gradle:build#:app', 'gradle:build#:lib']
+    const calls: string[] = []
+    const taskService = {
+      detect: async () => ({tasks:ids.map(id => ({ id, label:id, argv:['unit'] })),runs:[]}),
+      runToCompletion: async (id:string) => {
+        calls.push(id)
+        const bad = id === 'npm:test'
+        return {run:{state:bad?'failed':'passed',exitCode:bad?1:0,durationMs:2},
+          output:bad?'FAIL client.spec.ts':id === 'gradle:test#:app'?'> Task :app:testDebugUnitTest NO-SOURCE':'OK'}
+      }
+    } as unknown as CodeTaskService
+    const adapter = new ScriptedModelAdapter([{kind:'tool',id:'checks',name:'verify',args:{}}])
+    const {service,events} = createHarness(adapter,{}, {taskService,approvals:{request:async()=>true} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start(startInput('Check the entire project'))
+    await waitFor(() => findDone(events,turnId))
+    expect(calls).toEqual(ids.filter(id => id !== 'npm:jest'))
+    const report = String(adapter.requests[1]?.messages.find(m => m.role === 'tool')?.content)
+    expect(report).toContain('2 stage(s) failed')
+    expect(report).toContain('No tests ran')
+    expect(report).toContain('FAIL client.spec.ts')
+  })
+
   it('blocks a changed dependency even if the root task still matches', async () => {
     const tasks = [{id:'npm:build',label:'Build',argv:['npm','run','build'],dependsOn:['npm:prepare']},
       {id:'npm:prepare',label:'Prepare',argv:['npm','run','prepare']}]
@@ -789,6 +920,101 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(done.outcome).toBe('failed')
     expect(done.errorMessage).toContain('differs from disk')
     expect(adapter.requests).toHaveLength(0)
+  })
+
+  it('checks a draft and repairs only from user examples before showing a single review',async()=>{
+    const adapter = new ScriptedModelAdapter(['n=>n+2','n=>n*2'].map((fn,i)=>({
+      kind:'tool' as const,id:'proposal'+i,name:'propose_patch',args:{ops:[
+        {op:'REPLACE_FILE',path:'double.cjs',content:'module.exports='+fn}
+      ]}
+    })))
+    const {service,root,events}=createHarness(adapter,{'double.cjs':'module.exports=null'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const {turnId}=service.start({...startInput('Edit double.cjs\nExamples: [[[2],4],[[5],10]]'),profile:'code',workflow:'map',maxRepairAttempts:1})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(adapter.requests).toHaveLength(2)
+    expect(adapter.requests[1]?.messages.find(m=>m.role==='tool')?.content).toContain('expected 10')
+    expect(done.summary).toContain('Examples passed · 2/2')
+    expect(done.patchIds).toHaveLength(1)
+    expect(events.filter(e=>e.type==='proposal')).toHaveLength(1)
+    expect(readFileSync(join(root,'double.cjs'),'utf8')).toBe('module.exports=null')
+  })
+
+  it('corrects wrapped argument lists locally and keeps the original file untouched until approval',async()=>{
+    const adapter = new ScriptedModelAdapter([{kind:'tool',id:'wrapped',name:'propose_patch',
+      args:{ops:[{op:'REPLACE_FILE',path:'math.cjs',content:'module.exports=[([a,b])=>a/b, ([x,y])=>x*y, ([a])=>a.length]'}]}}])
+    const {service,events,patchService,root}=createHarness(adapter,{'math.cjs':'module.exports=[]'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const prompt=['Edit math.cjs as module.exports = [ ... ] with examples',
+      '01 Divide [[[8,2],4],[[15,3],5]]','02 Product of two coordinates [[[[2,3]],6],[[[4,5]],20]]',
+      '03 Array length [[[[7,8]],2],[[[]],0]]'].join('\n')
+    const {turnId}=service.start({...startInput(prompt),profile:'code',workflow:'map',maxRepairAttempts:1})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(done.summary).toContain('Examples passed · 6/6')
+    expect(adapter.requests).toHaveLength(1)
+    expect(done.patchIds).toHaveLength(1)
+    expect((await patchService.reviewExisting(done.patchIds[0]!)).files[0]?.after).toBe('module.exports=[(a,b)=>a/b, ([x,y])=>x*y, (a)=>a.length]')
+    expect(readFileSync(join(root,'math.cjs'),'utf8')).toBe('module.exports=[]')
+  })
+
+  it('repairs only failed function spans and rechecks every example before review',async()=>{
+    const adapter=new ScriptedModelAdapter([
+      {kind:'tool',id:'initial',name:'propose_patch',args:{ops:[{op:'REPLACE_FILE',path:'math.cjs',
+        content:'module.exports=[x=>x*3, n=>n+1, a=>a-4]'}]}},
+      {kind:'tool',id:'correction',name:'propose_patch',args:{replacements:[
+        {number:3,code:'a=>a-5'}, {number:1,code:'x=>x*4'}
+      ]}}
+    ])
+    const {service,events,patchService}=createHarness(adapter,{'math.cjs':'module.exports=[]'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const prompt='Edit math.cjs as module.exports = [ ... ] with examples\n01 Quadruple [[[3],12]]\n02 Add one [[[5],6]]\n03 Subtract five [[[8],3]]'
+    const {turnId}=service.start({...startInput(prompt),profile:'code',workflow:'map',maxRepairAttempts:1})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(done.summary).toContain('Examples passed · 3/3')
+    expect(adapter.requests).toHaveLength(2)
+    const correction=adapter.requests[1]!
+    expect(correction.tools?.map(t=>t.name)).toEqual(['propose_patch'])
+    expect(JSON.stringify(correction.messages)).not.toContain('n=>n+1')
+    expect((await patchService.reviewExisting(done.patchIds[0]!)).files[0]?.after).toBe('module.exports=[x=>x*4, n=>n+1, a=>a-5]')
+  })
+
+  it('keeps the first draft if a correction breaks a previously passing example',async()=>{
+    const adapter=new ScriptedModelAdapter([
+      {kind:'tool',id:'partial',name:'propose_patch',args:{ops:[{op:'REPLACE_FILE',path:'f.js',content:'module.exports=x=>x'}]}},
+      {kind:'tool',id:'regressed',name:'propose_patch',args:{ops:[{op:'REPLACE_FILE',path:'f.js',content:'module.exports=x=>x+2'}]}}
+    ])
+    const {service,events,patchService}=createHarness(adapter,{'f.js':'module.exports=null'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const {turnId}=service.start({...startInput('Edit f.js\nExamples: [[[0],0],[[2],4]]'),profile:'code',workflow:'map',maxRepairAttempts:2})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(done.summary).toContain('Repair discarded')
+    expect(done.patchIds).toHaveLength(1)
+    expect((await patchService.reviewExisting(done.patchIds[0]!)).files[0]?.after).toBe('module.exports=x=>x')
+  })
+  it('keeps the first draft for review when the repair provider is unavailable',async()=>{
+    const adapter=new ScriptedModelAdapter([{kind:'tool',id:'bad',name:'propose_patch',
+      args:{ops:[{op:'REPLACE_FILE',path:'f.js',content:'module.exports=x=>x'}]}}],
+      async i=>{if (i>0) throw new Error('provider unavailable')})
+    const {service,root,events,patchService}=createHarness(adapter,{'f.js':'module.exports=null'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const {turnId}=service.start({...startInput('Edit f.js\nExample: [[3],9]'),profile:'code',workflow:'map',maxRepairAttempts:1})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(done.outcome).toBe('failed')
+    expect(done.patchIds).toHaveLength(1)
+    expect(patchService.get(done.patchIds[0]!).status).toBe('proposed')
+    expect(readFileSync(join(root,'f.js'),'utf8')).toBe('module.exports=null')
+  })
+
+  it.each([0,3])('stops repairs at a zero cap or an identical failed draft (cap %i)',async cap=>{
+    const adapter=new ScriptedModelAdapter([1,2,3].map(id=>({kind:'tool' as const,id:String(id),name:'propose_patch',
+      args:{ops:[{op:'REPLACE_FILE',path:'f.js',content:'module.exports=x=>x'}]}})))
+    const {service,events}=createHarness(adapter,{'f.js':'module.exports=null'},{getWorkspaceTrust:()=>'trusted'})
+    service.setPermission('propose')
+    const {turnId}=service.start({...startInput('Edit f.js\nExample: [[3],9]'),profile:'code',workflow:'map',maxRepairAttempts:cap})
+    const done=await waitFor(()=>findDone(events,turnId))
+    expect(adapter.requests).toHaveLength(cap ? 2 : 1)
+    expect(done.summary).toContain('Automatic repair stopped')
+    expect(done.patchIds).toHaveLength(1)
   })
 
   it('ends a map proposal at review without waiting for an extra model call or writing files', async () => {

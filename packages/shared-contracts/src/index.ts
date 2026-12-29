@@ -193,6 +193,7 @@ export * from './sentinel/hard-guards'
 export * from './memory'
 export * from './shell-preferences'
 export * from './skills'
+export * from './integrations'
 export * from './tools'
 export * from './workspace-trust'
 export * from './window'
@@ -812,6 +813,7 @@ export const IPC_CHANNELS = {
   searchProviderClear: 'search-provider:clear',
   browserStatus: 'browser:status',
   browserClose: 'browser:close',
+  integrations: 'integrations:manage',
   skillsList: 'skills:list',
   skillsSearch: 'skills:search',
   skillsInstall: 'skills:install',
@@ -882,6 +884,7 @@ export const IPC_CHANNELS = {
   previewState: 'preview:state',
   previewEvent: 'preview:event',
   cloudStatus: 'cloud:status',
+  hostedAgent: 'cloud:hosted-agent',
   cloudStartPairing: 'cloud:start-pairing',
   cloudConfirmPairing: 'cloud:confirm-pairing',
   cloudRevoke: 'cloud:revoke',
@@ -2165,6 +2168,7 @@ export {
   type CloudConnection
 } from './cloud'
 export type { CloudStore, CloudSecrets } from './cloud-store'
+export * from './hosted-agent'
 import type { CloudStatus, CloudPairingCode, CloudPairConfirm } from './cloud'
 export {
   previewStartInputSchema,
@@ -2297,6 +2301,7 @@ export interface DesktopApi {
     get: () => Promise<TutorialStateResult>
     setCompletion: (completion: TutorialCompletion) => Promise<TutorialStateResult>
   }
+  readonly integrations: { manage: (input: import('./integrations').IntegrationInput) => Promise<import('./integrations').IntegrationResult> }
   readonly skills: {
     list: () => Promise<SkillsResult>
     search: (input: SkillSearchInput) => Promise<SkillsResult>
@@ -2462,6 +2467,7 @@ export interface DesktopApi {
    * relay configured `connect` fails with E-CLOUD-NO-RELAY rather than faking a link.
    */
   readonly cloud: {
+    hostedAgent: (input: import('./hosted-agent').HostedRequest) => Promise<import('./hosted-agent').HostedResult>
     openDesktop: () => Promise<EmptyOkResult>
     status: () => Promise<
       { readonly ok: true; readonly data: CloudStatus }

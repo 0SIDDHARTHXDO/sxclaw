@@ -218,6 +218,7 @@ function DetailPanel({ detail, text }: { detail: ExtensionCatalogDetail; text: L
               <span>{review.requirements.status === 'matches'
                 ? 'Version matches. Activation still needs testing.'
                 : 'Version compatibility could not be confirmed.'}</span>
+              {review.requirements.notes?.map(note => <span key={note}>{note}</span>)}
               {review.requirements.proposed.length > 0 && <span>Experimental APIs may be unavailable.</span>}
               {([['Required extensions', review.requirements.dependencies], ['Extension pack', review.requirements.bundled],
                  ['Experimental APIs', review.requirements.proposed]] as const).map(([label, entries]) => entries.length > 0 && (

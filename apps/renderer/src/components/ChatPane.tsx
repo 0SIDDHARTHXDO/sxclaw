@@ -57,6 +57,7 @@ import { ModelMenu } from './ModelMenu'
 import { BrandMark } from './BrandMark'
 import { CHAT_SECTION_PROFILES, PROFILE_LABELS, type ChatProfile } from '../chat-options'
 import { ReasoningControl } from './ReasoningControl'
+import { IntegrationsPanel } from './IntegrationsPanel'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
 import { buildErrorChrome } from '../errors/errorStrings'
 
@@ -100,6 +101,7 @@ interface ChatPaneProps {
     newChat: string
     // The rail inside this workspace needs these four (M34).
     commandEntryLabel: string
+    commandShortLabel: string
     agentRailRecent: string
     agentRailEmpty: string
     navigatorLabel: string
@@ -833,6 +835,7 @@ export function ChatPane({ text }: ChatPaneProps): React.JSX.Element {
           )}
         </div>
         <div className="chat-header-actions">
+          <IntegrationsPanel />
           <button className="icon-action" aria-label={text.searchChats} title={text.searchChats} onClick={() => setSearchOpen((open) => !open)}>
             <Search size={15} />
           </button>

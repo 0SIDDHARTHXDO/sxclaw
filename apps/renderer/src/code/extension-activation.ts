@@ -7,7 +7,7 @@
  *  - Contributed snippets become real Monaco completion providers; disabling or
  *    uninstalling disposes them immediately.
  *  - Themes apply through the documented Monaco scope mapping; contributed grammars
- *    use TextMate. Native/mobile workspace families disable these VSIX contributions.
+ *    use TextMate across web, native and mobile workspace families.
  */
 
 import type * as MonacoNamespace from 'monaco-editor'

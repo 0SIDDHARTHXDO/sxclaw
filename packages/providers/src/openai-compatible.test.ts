@@ -6,6 +6,13 @@ import { collect, jsonResponse, sseResponse } from './test-helpers'
 const key = 'sk-never-expose-this'
 
 describe('OpenAICompatibleAdapter', () => {
+  it('returns a transient error immediately when a backup is selected and keeps that preference local', async () => {
+    const fetch = vi.fn(async (_url: string | URL | Request, _options?: RequestInit) => new Response('', {status:429}))
+    const adapter = new OpenAICompatibleAdapter({ provider:'openai', apiKey:key, fetch })
+    await expect(collect(adapter.streamChat({model:'m', messages:[], preferBackup:true}))).rejects.toMatchObject({code:'RATE_LIMITED'})
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).not.toHaveProperty('preferBackup')
+  })
   it('requests low-latency routing for the selected OpenRouter model', async () => {
     const fetch = vi.fn(async (_input: string | URL | Request, _init?: RequestInit) => sseResponse(['data: [DONE]\n\n']))
     const adapter = new OpenAICompatibleAdapter({ provider: 'openrouter', apiKey: key, fetch })

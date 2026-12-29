@@ -73,7 +73,7 @@ describe('Timing analysis', () => {
     const stats = gpuPasses(series(values), 95)
     expect(stats[0]).toMatchObject({ p95: 95, p99: 99, median: 50, worst: 100, slowest: 1, misses: 5, longest: 5 })
     expect(values[0]).toBe(100)
-    expect(gpuPasses(series([1, 5, 7, 4, 8], 'Vulkan GPU elapsed (ms)'), 4)[0]).toMatchObject({ misses: 3, longest: 2 })
+    expect(gpuPasses(series([1, 5, 7, 4, 8], 'Vulkan GPU elapsed (ms)'), 4)[0]).toMatchObject({ misses: 3, longest: 2, longestStart: 2, excessMs: 8 })
     expect(gpuPasses(series([0]), 0)).toEqual([])
     expect(distribution([])).toMatchObject({ count: 0, total: 0 })
   })

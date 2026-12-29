@@ -1,11 +1,124 @@
 import { describe, expect, it } from 'vitest'
-import { mkdtemp, mkdir, writeFile, rm, unlink, symlink } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, writeFile, rm, unlink, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { ProjectLens } from './code-project-lens'
+import { ProjectClient } from './code-project-client'
 
 const signal = new AbortController().signal
 describe('Project intelligence', () => {
+  it('keeps the top six stable, promotes a late exact symbol and invalidates on removal', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sxclaw-ranking-'))
+    try {
+      for (let i=0;i<20;i++) await writeFile(join(root,'price'+i+'.ts'), 'export const priceValue = 1')
+      const lens = new ProjectLens(root)
+      await lens.refresh(signal)
+      const paths = () => lens.query('price').matches.map(hit=>hit.path)
+      const first = paths()
+      expect(first).toEqual(['price0.ts','price1.ts','price10.ts','price11.ts','price12.ts','price13.ts'])
+      expect(paths()).toEqual(first)
+      await writeFile(join(root,'z.ts'), 'export const price = 2')
+      await lens.refresh(signal)
+      expect(paths()).toEqual(['z.ts'])
+      await unlink(join(root,'z.ts'))
+      await lens.refresh(signal)
+      expect(paths()).toEqual(first)
+    } finally { await rm(root, {recursive:true,force:true}) }
+  })
+  it('rebuilds 100 cross-file test links when only a JSONC path mapping changes', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sxclaw-alias-'))
+    try {
+      for (const dir of ['ui','data','old','tests']) await mkdir(join(root,dir))
+      const configure = (folder:string) => writeFile(join(root,'tsconfig.json'),
+        '{"compilerOptions": { // prefer the scoped path over the wildcard\n"baseUrl":".","paths":{"@lib/*":["old/*"],"@lib/data/*":["absent/*","'+folder+'/*"],},},}')
+      await configure('data')
+      for (let i=0; i<100; i++) {
+        await Promise.all([
+          writeFile(join(root,'data',i+'.ts'),'export const product'+i+' = 1'),
+          writeFile(join(root,'old',i+'.ts'),'export const legacy'+i+' = 2'),
+          writeFile(join(root,'ui',i+'.ts'),'export * from "@lib/data/'+i+'"'),
+          writeFile(join(root,'tests',i+'.test.ts'),'import "../ui/'+i+'"')
+        ])
+      }
+      const lens = new ProjectLens(root)
+      expect((await lens.refresh(signal)).parsed).toBe(400)
+      for (let i=0; i<100; i++) {
+        expect(lens.query('', 'data/'+i+'.ts').matches[0]?.tests).toEqual([{path:'tests/'+i+'.test.ts',depth:2}])
+      }
+      await configure('old')
+      expect(await lens.refresh(signal)).toMatchObject({parsed:0,reused:400})
+      for (let i=0; i<100; i++) {
+        expect(lens.query('', 'data/'+i+'.ts').matches[0]?.tests).toEqual([])
+        expect(lens.query('', 'old/'+i+'.ts').matches[0]?.tests).toEqual([{path:'tests/'+i+'.test.ts',depth:2}])
+      }
+    } finally { await rm(root, {recursive:true, force:true, maxRetries:4}) }
+  })
+
+  it('keeps cache snapshots private to the profile, workspace and owner', async () => {
+    const dir=await mkdtemp(join(tmpdir(),'sxclaw-client-'))
+    const root=join(dir,'workspace')
+    try {
+      await mkdir(root)
+      await writeFile(join(root,'sample.ts'),'export const sessionName = 1')
+      for (const [owner,reused] of [['a',0],['a',1],['b',0]] as const) {
+        const client=new ProjectClient(root,owner,undefined,join(dir,'private'))
+        try {
+          const result=await client.query('sessionName',undefined,true,signal)
+          expect(result.stats?.reused).toBe(reused)
+        } finally { client.close() }
+      }
+      expect(await readdir(root)).toEqual(['sample.ts'])
+      expect(await readdir(join(dir,'private'))).toHaveLength(2)
+    } finally { await rm(dir,{recursive:true,force:true,maxRetries:4}) }
+  })
+
+  it('hydrates a bounded metadata cache across lens instances without persisting source text', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sxclaw-lens-cache-'))
+    try {
+      await writeFile(join(root, 'index.ts'), 'import "https://example.org/app.js?key=neverEcho"; export function checkout() { return true }')
+      await writeFile(join(root, 'store.ts'), 'export const cart = 1')
+      const cachePath = join(root, 'profile', 'cache.json')
+      const first = new ProjectLens(root, cachePath)
+      await expect(first.refresh(signal)).resolves.toMatchObject({ indexed: 2, parsed: 2, reused: 0 })
+      const cache = await readFile(cachePath, 'utf8')
+      expect(cache).not.toContain('checkout()')
+      expect(cache).not.toContain('neverEcho')
+      expect(await readdir(root)).not.toContain('.sxclaw')
+      const second = new ProjectLens(root, cachePath)
+      await expect(second.refresh(signal)).resolves.toMatchObject({ indexed: 2, parsed: 0, reused: 2 })
+      expect(second.query('checkout').matches[0]?.path).toBe('index.ts')
+      await unlink(join(root,'index.ts'))
+      await writeFile(join(root,'store.ts'),'export const cart2 = true')
+      const third = new ProjectLens(root, cachePath)
+      await expect(third.refresh(signal)).resolves.toMatchObject({ indexed:1, parsed:1, reused:0 })
+      expect(third.query('checkout').matches).toEqual([])
+      await writeFile(cachePath,'{ invalid cache')
+      await expect(new ProjectLens(root, cachePath).refresh(signal)).resolves.toMatchObject({indexed:1,parsed:1})
+    } finally { await rm(root, { recursive: true, force: true, maxRetries: 4 }) }
+  })
+
+  it('resolves package-relative Python imports and avoids ambiguous cross-language edges', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sxclaw-modules-'))
+    try {
+      await mkdir(join(root,'orders','tests'),{recursive:true})
+      const put = (path:string, body:string) => writeFile(join(root,path), body)
+      await put('orders/store.py', 'def read_order(): pass')
+      await put('orders/store.ts', 'export const order = 1')
+      await put('orders/api.py', 'from . import store as storage')
+      await put('orders/tests/test_api.py', 'from ..api import get_order')
+      await put('orders/page.ts', 'import "./store"')
+      const lens = new ProjectLens(root)
+      const first = lens.refresh(signal)
+      const latest = lens.refresh(signal)
+      await expect(first).rejects.toThrow(/superseded/)
+      await latest
+      expect(lens.query('', 'orders/store.py').matches[0]?.tests).toEqual([{path:'orders/tests/test_api.py', depth:2}])
+      expect(lens.query('', 'orders/page.ts').matches[0]?.related).toEqual([])
+      await put('orders/page.ts', 'import "./store.ts"')
+      await lens.refresh(signal)
+      expect(lens.query('', 'orders/page.ts').matches[0]?.related).toContainEqual({path:'orders/store.ts', via:'import'})
+    } finally { await rm(root, {recursive:true, force:true, maxRetries:4}) }
+  })
   it('traces UI through an API and storage module without including query values', async () => {
     const root = await mkdtemp(join(tmpdir(), 'sxclaw-stack-'))
     try {
@@ -147,18 +260,33 @@ describe('Project intelligence', () => {
           return writeFile(join(dir, 'item' + id + '.ts'), body)
         }))
       }
-      const lens = new ProjectLens(root)
+      const cachePath = join(root,'.test-profile','lens.json')
+      const lens = new ProjectLens(root,cachePath)
       const start = performance.now()
       const cold = await lens.refresh(signal)
       const indexed = performance.now()
       expect(cold).toMatchObject({ indexed: 50_000, parsed: 50_000, astFiles: 50_000 })
       expect(lens.query('calculateOrder49999').matches[0]?.path).toBe('part499/item49999.ts')
       const query = performance.now()
+      const broad = lens.query('calculate')
+      const ranked = performance.now()
+      expect(broad.matches).toHaveLength(6)
+      const repeated = lens.query('calculate')
+      const repeatedAt = performance.now()
+      expect(repeated).toEqual(broad)
+      console.log(JSON.stringify({ broadMs:ranked-query, repeatedMs:repeatedAt-ranked }))
+      const updateStart = performance.now()
       await writeFile(join(root, 'part0', 'item0.ts'), 'export const freshMarker = true')
       const warm = await lens.refresh(signal)
       expect(warm).toMatchObject({ indexed: 50_000, parsed: 1, reused: 49_999 })
       expect(lens.query('freshMarker').matches[0]?.path).toBe('part0/item0.ts')
-      console.log(JSON.stringify({ coldMs: indexed - start, queryMs: query - indexed, updateMs: performance.now() - query, cold, warm }))
+      const updated = performance.now()
+      const reopened = new ProjectLens(root,cachePath)
+      const restart = await reopened.refresh(signal)
+      expect(restart).toMatchObject({indexed:50_000, parsed:0, reused:50_000})
+      expect(reopened.query('freshMarker').matches[0]?.path).toBe('part0/item0.ts')
+      expect(reopened.query('calculateOrder49999').matches[0]?.path).toBe('part499/item49999.ts')
+      console.log(JSON.stringify({ coldMs: indexed - start, queryMs: query - indexed, updateMs: updated - updateStart, reopenMs:performance.now()-updated, cold, warm, restart }))
     } finally { await rm(root, { recursive: true, force: true, maxRetries: 4 }) }
   }, 600_000)
 })

@@ -358,6 +358,7 @@ export const extensionInstallReviewSchema = z.object({
   /** Publisher declarations for the workspace host, before activation. */
   hostContributions: z.array(z.string().min(1).max(80)).max(60).optional(),
   requirements: z.object({
+    notes: z.array(z.string().max(256)).max(10).optional(),
     engine: z.string().max(256).nullable(),
     host: z.string().max(64).nullable(),
     status: z.enum(['matches', 'check', 'unknown']),

@@ -2483,8 +2483,9 @@ export class OperatorLoop {
     }
     if (parsed.name === 'code_index') {
       const index = new RepoIndex(root)
-      await index.build()
-      return { ok: true, note: `Indexed ${index.files.length} files (${index.kind}).` }
+      await index.build(4_000, input.signal)
+      const scope = index.truncated ? ' Partial index. Some files were inaccessible or exceeded the scan limit.' : ''
+      return { ok: true, note: `Indexed ${index.files.length} files (${index.kind}).` + scope }
     }
     if (parsed.name === 'code_read') {
       const path = String(parsed.arguments.path ?? '')

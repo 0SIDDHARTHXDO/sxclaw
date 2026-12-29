@@ -64,3 +64,48 @@ it('routes a gateway outage once and never carries over model limits',async()=>{
   await expect(consume(timing.route(adapter,{...request,contextWindowTokens:1234},()=>{},backup))).rejects.toThrow('gateway')
   expect(models.map(r=>[r.model,r.contextWindowTokens])).toEqual([['main',1234],['fast',undefined]])
 })
+
+it.each([408, 429, 500, 502, 503, 504])('uses the chosen second adapter after HTTP %i even for equal model IDs', async status => {
+  const timing = new TurnPerformance()
+  const log: string[] = []
+  const primary = adapterFor(async function* () {
+    log.push('primary')
+    throw new AdapterError(status === 429 ? 'RATE_LIMITED' : 'HTTP_ERROR', 'retry later', status)
+  })
+  const other = adapterFor(async function* (input) {
+    log.push('other/' + input.model)
+    expect(input.contextWindowTokens).toBe(5000)
+    expect(input.reasoningCapabilities).toBeUndefined()
+    yield { type: 'text_delta', text: 'done' }
+  })
+  for (let i = 0; i < 2; i++) {
+    await consume(timing.route(primary, request, () => {}, async () => ({
+      adapter: other, options: {model: 'main', contextWindowTokens: 5000}
+    })))
+  }
+  expect(log).toEqual(['primary', 'other/main', 'other/main'])
+})
+
+it('honours cancellation while the other provider is being prepared', async () => {
+  const cancel = new AbortController()
+  const timing = new TurnPerformance()
+  const primary = adapterFor(async function* () { throw new AdapterError('NETWORK_ERROR', 'offline') })
+  await expect(consume(timing.route(primary, {...request, signal:cancel.signal}, () => {}, async () => {
+    cancel.abort()
+    return { model: 'unused' }
+  }))).rejects.toMatchObject({name:'AbortError'})
+  expect(timing.requests).toBe(1)
+  expect(timing.fallbackModel).toBeUndefined()
+})
+
+it('does not replay a tool call or switch on forbidden, billing or invalid requests', async () => {
+  for (const status of [400, 401, 402, 403, 404, 503]) {
+    const timing = new TurnPerformance()
+    const primary = adapterFor(async function* () {
+      if (status === 503) yield {type:'tool_call_delta', index:0, id:'first', name:'propose_patch'}
+      throw new AdapterError('HTTP_ERROR', 'failed', status)
+    })
+    await expect(consume(timing.route(primary, request, () => {}, backup))).rejects.toThrow('failed')
+    expect(timing.requests).toBe(1)
+  }
+})

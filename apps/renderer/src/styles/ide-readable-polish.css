@@ -1,0 +1,313 @@
+/* SXCLAW IDE readable polish
+   The workbench keeps its charcoal identity while giving every important
+   control a clear hierarchy. This sheet is intentionally scoped to CODE so
+   chat, auth and settings retain their established density. */
+
+.code-root {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.code-ide {
+  --ide-section-gap: 10px;
+  --ide-control-height: 34px;
+  --ide-panel-radius: 10px;
+  background: var(--bg-stage);
+}
+
+.code-ide .code-topbar {
+  flex-basis: 48px;
+  min-height: 48px;
+  padding-inline: 14px;
+  gap: 14px;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--studio-accent, var(--accent)) 8%, var(--bg-panel)),
+    var(--bg-panel) 58%,
+    color-mix(in srgb, var(--bg-panel) 92%, var(--bg-stage)));
+  border-bottom-color: color-mix(in srgb, var(--studio-accent, var(--accent)) 24%, var(--border));
+}
+
+.code-ide .code-workspace-name { font-size: 13px; }
+.code-ide .code-workspace-path { font-size: 12px; }
+.code-ide .code-topbar-kind,
+.code-ide .code-topbar-count,
+.code-ide .code-topbar-branch { font-size: 12px; }
+
+.code-ide .code-activity-bar {
+  flex-basis: 52px;
+  padding-top: 10px;
+  gap: 6px;
+  background: color-mix(in srgb, var(--bg-panel) 90%, var(--bg-canvas));
+}
+
+.code-ide .code-activity-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+
+.code-ide .code-sidebar {
+  min-width: 220px;
+  max-width: 360px;
+  background: color-mix(in srgb, var(--bg-panel) 96%, var(--bg-stage));
+}
+
+.code-ide .code-sidebar-header {
+  min-height: 46px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.code-ide .code-sidebar-title {
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+
+.code-ide .code-icon-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.code-ide .code-text-button,
+.code-ide .code-secondary-button {
+  min-height: var(--ide-control-height);
+  height: auto;
+  padding-inline: 12px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.code-ide .code-primary-button {
+  min-height: 38px;
+  height: auto;
+  padding-inline: 16px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+.code-ide .code-mini-toggle {
+  min-height: 28px;
+  height: auto;
+  padding-inline: 9px;
+  font-size: 11px;
+  letter-spacing: 0;
+  border-radius: 7px;
+}
+
+.code-ide .code-tree {
+  padding: 6px 8px 14px;
+}
+
+.code-ide .code-tree-row {
+  min-height: 32px;
+  height: auto;
+  gap: 8px;
+  padding-block: 5px;
+  border-radius: 8px;
+}
+
+.code-ide .code-tree-name { font-size: 13px; }
+.code-ide .code-tree-badge { font-size: 10px; }
+.code-ide .code-tree-empty p,
+.code-ide .code-tree-empty-dir { font-size: 12px; }
+
+.code-ide .code-editor-column {
+  background: var(--bg-stage);
+}
+
+.code-ide .code-tabstrip {
+  min-height: 42px;
+  padding: 5px 8px 0;
+  gap: 4px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-ide .code-tab {
+  min-height: 37px;
+  height: auto;
+  padding-inline: 12px 8px;
+  font-size: 12.5px;
+  border-radius: 8px 8px 0 0;
+}
+
+.code-ide .code-editor-surface,
+.code-ide .code-editor-empty {
+  background: var(--bg-stage);
+}
+
+.code-ide .code-ai-sidebar {
+  min-width: 320px;
+  max-width: 38%;
+  background: color-mix(in srgb, var(--bg-panel) 97%, var(--bg-stage));
+  border-left-color: var(--border);
+}
+
+.code-ide .code-ai-header {
+  min-height: 48px;
+  padding: 8px 12px;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--agent) 8%, var(--bg-panel)),
+    var(--bg-panel));
+  border-bottom-color: var(--border-subtle);
+}
+
+.code-ide .code-ai-title {
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.code-ide .code-ai-title .sx-brand-symbol { width: 22px; height: 22px; }
+
+.code-ide .code-ai-dock {
+  min-width: 0;
+  background: var(--bg-panel);
+}
+
+.code-ide .code-ai-transcript,
+.code-ide .code-agent-scroll {
+  padding: 12px 14px;
+  scrollbar-gutter: stable both-edges;
+}
+
+.code-ide .code-ai-message,
+.code-ide .code-agent-history article,
+.code-ide .code-ai-action-card {
+  margin-block: 8px;
+  padding: 12px 14px;
+  border-radius: var(--ide-panel-radius);
+  border-color: var(--border);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+}
+
+.code-ide .code-ai-message,
+.code-ide .code-ai-body,
+.code-ide .code-agent-summary,
+.code-ide .code-agent-activity-row {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.code-ide .code-ai-composer,
+.code-ide .code-agent-composer {
+  margin: 10px 12px 12px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--surface-input);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 8px 22px rgba(0, 0, 0, .15);
+}
+
+.code-ide .code-ai-input {
+  min-height: 76px;
+  max-height: 220px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.code-ide .code-ai-model-row,
+.code-ide .code-agent-controls,
+.code-ide .code-agent-composer-actions {
+  gap: 8px;
+  padding: 8px 0 0;
+}
+
+.code-ide .code-ai-model,
+.code-ide .code-ai-model .ap-select-trigger,
+.code-ide .code-agent-controls select {
+  min-height: 34px;
+  font-size: 12px;
+}
+
+.code-ide .ide-chat-options {
+  margin: 8px 12px 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg-stage) 72%, var(--bg-panel));
+}
+
+.code-ide .ide-chat-options > summary {
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.code-ide .code-ai-chips {
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.code-ide .code-bottom-panel {
+  border-top-color: var(--border);
+  background: var(--bg-panel);
+}
+
+.code-ide .code-bottom-tabs {
+  min-height: 42px;
+  padding-inline: 10px;
+  gap: 4px;
+}
+
+.code-ide .code-bottom-tab {
+  min-height: 34px;
+  padding-inline: 11px;
+  font-size: 12px;
+  border-radius: 7px 7px 0 0;
+}
+
+.code-ide .code-status-bar {
+  min-height: 30px;
+  padding-inline: 12px;
+  font-size: 11px;
+}
+
+.code-ide :is(.code-android-section, .code-build, .code-debug-panel, .code-designer-panel,
+  .code-extensions, .code-languages, .code-git-panel, .code-search-panel) {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.code-ide :is(.code-android-heading, .code-build-title, .code-debug-panel h2,
+  .code-designer-head, .code-ext-heading, .code-languages-heading) {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.code-ide :is(.code-android-section, .code-build, .code-debug-panel, .code-designer-panel,
+  .code-extensions, .code-languages, .code-git-panel, .code-search-panel) button {
+  font-size: 12.5px;
+}
+
+.code-ide :is(input, select, textarea) {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.code-ide :is(input, select):focus-visible,
+.code-ide button:focus-visible,
+.code-ide [role="button"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--studio-accent, var(--accent)) 70%, white);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+  .code-ide .code-ai-sidebar { min-width: 290px; max-width: 42%; }
+  .code-ide .code-sidebar { min-width: 200px; }
+}
+
+@media (max-width: 820px) {
+  .code-ide .code-ai-sidebar { min-width: 270px; max-width: 48%; }
+  .code-ide .code-sidebar { min-width: 190px; }
+  .code-ide .code-workspace-path { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-ide *, .code-ide *::before, .code-ide *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

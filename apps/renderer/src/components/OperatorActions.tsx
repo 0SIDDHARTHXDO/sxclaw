@@ -2,6 +2,14 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, CheckCheck, Search, X } from 'lucide-react'
 import { browseDesktopMenus, desktopApps, desktopMenuCount, menuTask, type DesktopMenu } from '@openassist/shared-contracts'
 
+import { Select } from '../primitives/Select'
+
+const actionFilters = [
+  { value: '', label: 'All actions' },
+  { value: 'tasks', label: 'Daily tasks' },
+  ...desktopApps.map(value => ({ value, label: value }))
+]
+
 const starters: readonly DesktopMenu[] = [
   ['Browser', 'Check the source and playback status', 'Find a video and verify playback'],
   ['Browser', 'Collect links and check conflicting claims', 'Compare sources across tabs'],
@@ -74,11 +82,8 @@ export function OperatorActions({ onPick }: { onPick: (task: string) => void }) 
             <input type="search" aria-label="Search actions" placeholder="Search tasks and LibreOffice actions" maxLength={140}
               ref={search} value={query} onChange={event => { setQuery(event.target.value); reset() }} />
           </label>
-          <select aria-label="Filter actions" value={app} onChange={event => { setApp(event.target.value); reset() }}>
-            <option value="">All actions</option>
-            <option value="tasks">Daily tasks</option>
-            {desktopApps.map(value => <option key={value}>{value}</option>)}
-          </select>
+          <Select label="Filter actions" options={actionFilters} value={app} searchable={false}
+            onValueChange={value => { setApp(value); reset() }} />
         </div>
         <div className="op-actions-stats" role="status">
           <span>{results.length.toLocaleString('en-US')} {results.length === 1 ? 'result' : 'results'}</span>

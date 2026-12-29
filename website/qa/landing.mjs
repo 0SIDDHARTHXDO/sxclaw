@@ -148,9 +148,9 @@ try {
       await page.locator("#viewer[open] img").evaluate((img) => img.decode());
       if (mode === "about") {
         await page.keyboard.press("ArrowRight");
-        assert.match(await page.locator("#viewer img").getAttribute("src"), /aurora-65/);
+        assert.match(await page.locator("#viewer img").getAttribute("src"), /aurora-78/);
         await page.locator('[data-step="-1"]').click();
-        assert.match(await page.locator("#viewer img").getAttribute("src"), /about-65/);
+        assert.match(await page.locator("#viewer img").getAttribute("src"), /about-78/);
       }
       await page.locator("#viewer .dismiss").click();
     }
@@ -208,3 +208,4 @@ try {
   server.kill();
   await browser?.close();
 }
+

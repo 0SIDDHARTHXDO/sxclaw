@@ -29,7 +29,9 @@ describe('custom composer selectors', () => {
   })
   it('model picker identifies the selected cached model instead of provider default', () => {
     const markup = renderToStaticMarkup(createElement(ModelMenu, { models: [{ id: 'p/default', providerId: 'p', label: 'Vendor', model: 'default' }, { id: 'p/second', providerId: 'p', label: 'Vendor', model: 'second' }], selectedId: 'p/second', onSelect: () => undefined, label: 'Choose model' }))
-    expect(markup).toContain('second · Vendor')
+    expect(markup).toContain('data-value="p/second"')
+    expect(markup).toContain('class="ap-select-value">Vendor · second</span>')
+    expect(markup).not.toContain('Vendor · default')
     expect(markup).not.toMatch(/<select\b|<option\b/)
   })
 })

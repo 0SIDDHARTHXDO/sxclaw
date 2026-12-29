@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { link, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -41,6 +41,41 @@ beforeEach(() => {
 })
 afterEach(() => { manager.dispose(); vi.useRealTimers() })
 
+it('requires workspace-read for file and editor reads even in a trusted folder', async () => {
+  vi.useRealTimers()
+  const root = await mkdtemp(join(tmpdir(), 'ext-permissions-'))
+  const file = join(root, 'main.ts')
+  const onDocumentRequest = vi.fn()
+  manager = new ExtensionHostManager({
+    entryPath: 'fixture-host.js',
+    workspaceContext: () => ({ id: root, root, name: 'fixture' }),
+    workspaceTrusted: () => true,
+    onDocumentRequest,
+    extensions: { hostLaunchPlan: async () => ({
+      source: '', filename: 'extension.js', packageDir: root, permissions: [],
+      contributions: { views: [], commands: [], configuration: [] }, configuration: { values: {} }
+    }) } as unknown as ExtensionService
+  })
+  try {
+    await writeFile(file, 'private workspace text')
+    const starting = manager.start('fixture.unprivileged')
+    await vi.waitFor(() => expect(children).toHaveLength(1))
+    const child = children[0]!
+    child.emit('message', {type:'ready'})
+    expect((await starting).state).toBe('running')
+    const uri = {scheme:'file',authority:'',path:pathToFileURL(file).pathname}
+    for (const [index,type] of ['fs-read-text','fs-read','document-open','fs-stat','fs-read-directory'].entries()) {
+      const requestId = index+1
+      child.emit('message',{type,requestId,path:'main.ts',uri})
+      await vi.waitFor(() => expect(child.sent).toContainEqual(expect.objectContaining({requestId,ok:false})))
+    }
+    expect(onDocumentRequest).not.toHaveBeenCalled()
+  } finally {
+    manager.dispose()
+    await rm(root,{recursive:true,force:true})
+  }
+})
+
 it('reads the owning editor, rejects trust revocation and confines document URIs', async () => {
   vi.useRealTimers()
   const root = await mkdtemp(join(tmpdir(), 'ext-doc-'))
@@ -66,6 +101,12 @@ it('reads the owning editor, rejects trust revocation and confines document URIs
     expect((await starting).state).toBe('running')
     const uri = { scheme: 'file', authority: '', path: pathToFileURL(file).pathname, query: '', fragment: '' }
     const event = { root, path: 'main.ts', kind: 'changed' as const, selections: [], document: { text: 'live', version: 2, languageId: 'typescript', isDirty: true } }
+    child.emit('message',{type:'fs-read-text',path:'main.ts',requestId:200})
+    await vi.waitFor(()=>expect(child.sent).toContainEqual(expect.objectContaining({requestId:200,ok:true,value:{content:'saved disk'}})))
+    await link(file,join(root,'duplicate.ts'))
+    child.emit('message',{type:'fs-read',uri,requestId:201})
+    await vi.waitFor(()=>expect(child.sent).toContainEqual(expect.objectContaining({requestId:201,ok:false})))
+    await rm(join(root,'duplicate.ts'))
     // Submit both in one turn. An extension holding a document reference must
     // see the current editor text by the time its command runs.
     const start = child.sent.length
@@ -163,6 +204,21 @@ describe('extension host startup lifecycle', () => {
     children[0]!.emit('exit', 1)
     expect((await starting).state).toBe('failed')
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('recovers a crashed host with a bounded explicit restart', async () => {
+    const starting = manager.start('sample.recover')
+    await vi.advanceTimersByTimeAsync(0)
+    children[0]!.emit('message', { type: 'ready' })
+    expect((await starting).state).toBe('running')
+    children[0]!.emit('exit', 7)
+    expect(manager.statusFor('sample.recover')).toMatchObject({ state: 'failed', error: expect.stringContaining('unexpectedly') })
+    const recovery = manager.recover('sample.recover')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(children).toHaveLength(2)
+    children[1]!.emit('message', { type: 'ready' })
+    expect((await recovery).state).toBe('running')
+    expect(manager.statusFor('sample.recover').messages.join(' ')).toContain('Recovery attempt 1/2')
   })
 
   it('evicts the oldest of four hosts without deadlocking its serialized start queue', async () => {

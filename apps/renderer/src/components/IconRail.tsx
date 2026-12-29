@@ -59,19 +59,25 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
   const [feedback, setFeedback] = useState<string | null>(null)
   const [auth, setAuth] = useState<AuthStatus>({ state: 'signed-out' })
   const [authBusy, setAuthBusy] = useState(false)
-  const [profileName, setProfileName] = useState<{ id: string; name: string } | null>(null)
+  const [profileName, setProfileName] = useState<{ id: string | null; name: string } | null>(null)
   const signedInId = auth.state === 'signed-in' ? auth.user.id : null
   useEffect(() => {
-    if (!signedInId) return
     let current = true
-    void window.desktopApi.profile.get().then(result => {
-      if (current && result.ok) setProfileName({ id: signedInId, name: result.data.displayName })
-    }).catch(() => undefined)
-    return () => { current = false }
+    let request = 0
+    const refresh = () => {
+      const latest = ++request
+      void window.desktopApi.profile.get().then(result => {
+        if (!current || latest !== request || !result.ok || result.ownerId !== signedInId) return
+        setProfileName({ id: signedInId, name: result.data.displayName })
+      }).catch(() => undefined)
+    }
+    refresh()
+    window.addEventListener('sxclaw:profile-saved', refresh)
+    return () => { current = false; window.removeEventListener('sxclaw:profile-saved', refresh) }
   }, [open, signedInId])
-  const accountName = auth.state === 'signed-in'
-    ? ((profileName?.id === auth.user.id && profileName.name) || auth.user.name || auth.user.email || text.profTitle)
-    : settings?.displayName || 'SXCLAW'
+  const accountName = (profileName?.id === signedInId && profileName.name) || (auth.state === 'signed-in'
+    ? auth.user.name || auth.user.email || text.profTitle
+    : settings?.displayName || text.railLocalUser)
   const initial = Array.from(accountName.trim())[0]?.toLocaleUpperCase() || 'S'
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
@@ -175,7 +181,7 @@ export function IconRail({ text }: IconRailProps): React.JSX.Element {
         <div className="account-popover" role="dialog" aria-label={text.account} ref={popoverRef} tabIndex={-1}>
           <header>
             <div className="account-identity">
-              <strong>{auth.state === 'signed-in' ? ((profileName?.id === auth.user.id ? profileName.name : null) || auth.user.name || auth.user.email || text.profTitle) : settings?.displayName ?? text.railLocalUser}</strong>
+              <strong>{accountName}</strong>
               <small>
                 {auth.state === 'signed-in' && auth.user.email !== null
                   ? auth.user.email

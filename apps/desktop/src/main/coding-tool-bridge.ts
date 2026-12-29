@@ -4,7 +4,7 @@ import type { IdeService } from './ide-service'
 
 /** A profile is a hard tool cap, not an approval or a workspace-trust grant. */
 export type CodeAgentProfile = 'code' | 'debug' | 'plan' | 'chat'
-export type CodingToolRunner = Pick<ToolRunner, 'definitions' | 'execute'>
+export type CodingToolRunner = Pick<ToolRunner, 'definitions' | 'execute'> & Partial<Pick<ToolRunner, 'skillGuidance'>>
 export type CodingIdeService = Pick<IdeService,
   'probeServers' | 'listLspSessions' | 'symbols' | 'definition' | 'references' | 'cancelQuery' | 'listDapSessions'>
 export interface CodingToolAvailability {
@@ -15,7 +15,7 @@ export interface CodingToolAvailability {
 
 export const CODING_REGISTRY_TOOLS = ['web_search', 'web_fetch', 'browser_open', 'browser_read'] as const
 export function isCodingRegistryTool(name: string): boolean {
-  return (CODING_REGISTRY_TOOLS as readonly string[]).includes(name)
+  return name.startsWith('mcp_') || (CODING_REGISTRY_TOOLS as readonly string[]).includes(name)
 }
 
 const INSPECTION_TOOLS = new Set([
@@ -24,6 +24,7 @@ const INSPECTION_TOOLS = new Set([
   'coding_capabilities', 'web_search', 'web_fetch', 'project_dependencies', 'workspace_insights'
 ])
 export function profileAllowsTool(profile: CodeAgentProfile, name: string): boolean {
+  if (name.startsWith('mcp_')) return profile === 'code' || profile === 'debug'
   if (name === 'parallel_develop') return profile === 'code'
   if (profile === 'plan' || profile === 'chat') return INSPECTION_TOOLS.has(name)
   return INSPECTION_TOOLS.has(name) || ['propose_patch', 'run_task', 'verify', 'browser_verify', 'browser_open', 'browser_read', 'request_project_setup', 'show_project_preview'].includes(name)

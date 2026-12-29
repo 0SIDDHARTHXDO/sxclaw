@@ -113,6 +113,7 @@ export function RuntimeTools({pkg}: {pkg?: Row}) {
         useExtensionsStore.setState({ installedLocalPackage: null })
         window.dispatchEvent(new CustomEvent('sxclaw:runtime-packages-changed', { detail: 'removed' }))
       }
+      if (action === 'install') window.dispatchEvent(new CustomEvent('sxclaw:runtime-packages-changed'))
       if (!mounted.current) return
       if (action === 'workspace') setNote('Refresh any files you changed in the extension workspace before editing here.')
       else if (action === 'format') setNote(result[0]?.name ?? 'No formatting changes.')
@@ -147,6 +148,7 @@ export function RuntimeTools({pkg}: {pkg?: Row}) {
     {pkg ? <h2 className="sx-runtime-heading">{pkg.name}</h2> : <button className="sx-runtime-toggle" type="button" aria-expanded={open} onClick={() => {setOpen(!open); if (!open && !busy) void act('list')}}><Cable size={15}/> Extension tools</button>}
     {open && <div className="sx-runtime-content" aria-busy={busy}>
       <div className="sx-runtime-actions">
+        {!pkg && <button type="button" disabled={busy} title="Use the full extension host for a trusted local package, including complex themes and language packs" onClick={()=>void act('install')}><Package size={13}/>Install VSIX in host</button>}
         {!pkg && <button type="button" disabled={busy||drafts} title={drafts?'Save open files first':'Use the extension host with its native views and commands'} onClick={()=>void act('workspace')}><Boxes size={13}/>Extension workspace</button>}
         {!pkg && <button type="button" disabled={busy || dirty || !path} title="Format the selection or saved file using the workspace formatter" onClick={()=>void act('format')}><Braces size={13}/>Format with extensions</button>}
         {!pkg && <button disabled={busy} onClick={() => void act('list')}><Package size={13}/>Packages</button>}

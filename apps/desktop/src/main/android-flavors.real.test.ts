@@ -12,7 +12,9 @@ it.runIf(process.env.SXCLAW_ANDROID_MATRIX === '1')('builds distinct APKs and an
   const script = join(root, 'app/build.gradle.kts')
   const moduleText = readFileSync(script, 'utf8')
   expect(moduleText).toContain('compileSdk = 35')
-  writeFileSync(script, moduleText.replace('compileSdk = 35', 'compileSdk = 35\n    buildToolsVersion = "34.0.0"'))
+  const buildTools = process.env.SXCLAW_ANDROID_BUILD_TOOLS ?? '34.0.0'
+  expect(['34.0.0', '36.0.0']).toContain(buildTools)
+  writeFileSync(script, moduleText.replace('compileSdk = 35', 'compileSdk = 35\n    buildToolsVersion = "' + buildTools + '"'))
   const service = new CodeTaskService({ getWorkspaceRoot: () => root, getWorkspaceTrust: () => 'trusted',
     runTimeoutMs: 300_000, onEvent: () => {} })
   try {

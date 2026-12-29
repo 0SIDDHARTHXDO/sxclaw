@@ -1,14 +1,14 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { ProjectLens } from './code-project-lens'
+import { queryLens } from './code-project-client'
 
 const port = parentPort
 if (port && typeof workerData?.root === 'string') {
-  const lens = new ProjectLens(workerData.root)
+  const lens = new ProjectLens(workerData.root, workerData.cachePath)
   const signal = new AbortController().signal
-  port.on('message', async ({ id, text, path, refresh }) => {
+  port.on('message', async ({ id, text, path, refresh, impact }) => {
     try {
-      const stats = refresh ? await lens.refresh(signal) : undefined
-      port.postMessage({ id, value: { stats, map: lens.query(text, path) } })
+      port.postMessage({ id, value: await queryLens(lens,text,path,refresh,signal,impact) })
     } catch { port.postMessage({ id, error: true }) }
   })
 }

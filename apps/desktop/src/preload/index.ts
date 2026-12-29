@@ -7,6 +7,7 @@ import { toolchainSelectionInputSchema, toolchainSelectionResultSchema, type Too
 import { languageToolchainListResultSchema, languageInstallResultSchema, languageInstallInputSchema, languageAutoInstallInputSchema, languageAutoInstallResultSchema, languageToolchainEventSchema, type LanguageId, type LanguageToolchainEvent } from '@openassist/shared-contracts'
 import { androidDebugInputSchema, type AndroidDebugInput } from '@openassist/shared-contracts'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { integrationInputSchema, integrationResultSchema, type IntegrationInput } from '@openassist/shared-contracts'
 import { micInputSchema, micResultSchema, micLanguagesSchema, type MicInput } from '@openassist/shared-contracts'
 import {
   PROJECT_SETUP_CHANNELS, projectSetupPlanInputSchema, projectSetupApproveInputSchema, projectSetupIdInputSchema, projectSetupResultSchema,
@@ -212,6 +213,7 @@ import {
   ideRenameAppliedResultSchema,
   ideServersResultSchema,
   cloudPairConfirmSchema,
+  hostedRequestSchema, hostedResultSchema,
   previewStartInputSchema,
   previewPointSchema, previewElementSchema, type PreviewPoint,
   previewStateSchema,
@@ -1258,6 +1260,9 @@ const desktopApi: DesktopApi = Object.freeze({
       return heartbeatResultSchema.parse(response)
     }
   }),
+  integrations: Object.freeze({
+    manage: async (input: IntegrationInput) => integrationResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.integrations, integrationInputSchema.parse(input)))
+  }),
   skills: Object.freeze({
     list: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.skillsList)
@@ -1581,6 +1586,8 @@ const desktopApi: DesktopApi = Object.freeze({
     }
   }),
   cloud: Object.freeze({
+    hostedAgent: async (input: Parameters<DesktopApi['cloud']['hostedAgent']>[0]) =>
+      hostedResultSchema.parse(await ipcRenderer.invoke(IPC_CHANNELS.hostedAgent, hostedRequestSchema.parse(input))),
     status: async () => {
       const response: unknown = await ipcRenderer.invoke(IPC_CHANNELS.cloudStatus)
       return response as Awaited<ReturnType<DesktopApi['cloud']['status']>>

@@ -196,9 +196,10 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
   const [choice, setChoice] = useState<Workflow>('standard')
   const [backup, setBackup] = useState('')
   useEffect(() => setBackup(''), [workspacePath, modelRef])
-  const alternatives = models.filter(m => modelRef && m.ref !== modelRef && m.ref.split('/')[0] === modelRef.split('/')[0])
+  const alternatives = models.filter(m => modelRef && m.ref !== modelRef)
   const allowBackup = !reasoning || reasoning.mode === 'providerDefault'
-  const fallbackModelId = allowBackup ? alternatives.find(m => m.ref === backup)?.modelId : undefined
+  const selectedBackup = allowBackup ? alternatives.find(m => m.ref === backup) : undefined
+  const fallbackModelRef = selectedBackup?.ref
   const [worker, setWorker] = useState('')
   useEffect(() => { setChoice('standard'); setWorker('') }, [workspacePath])
   const workflow = !canVerify && (choice === 'team' || choice === 'engineering') ? 'standard' : choice
@@ -245,8 +246,8 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
     if (message.length === 0 || active || modelRef === null) return
     voice.stopListening()
     setComposer('')
-    void start({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef })
-  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, start, voice.stopListening])
+    void start({ modelRef, message, context, profile, reasoning, verifyEdits, workflow, fallbackModelRef, teamModelRef })
+  }, [composer, active, modelRef, context, profile, reasoning, verifyEdits, workflow, fallbackModelRef, teamModelRef, start, voice.stopListening])
 
   const stateLabel = ((): string => {
     switch (turnState) {
@@ -298,7 +299,7 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
             {choices.choices.map((choice, i) => <button type="button" className="choice-chip" key={i} onClick={() => { setComposer(choice); composerElement.current?.focus() }}>{choice}</button>)}
             <button type="button" className="choice-chip" onClick={() => composerElement.current?.focus()}>{text.choiceOther}</button>
           </div>}
-          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits, workflow, fallbackModelId, teamModelRef, resumeCheckpoint: true })}>Continue task</button>}
+          {!active && message.interrupted && index === messages.length - 1 && modelRef && <button type="button" className="code-agent-btn" onClick={() => void start({ modelRef, message: 'Continue the unfinished task in this conversation. Inspect the current project and previous results before doing the remaining work.', context, profile, reasoning, verifyEdits, workflow, fallbackModelRef, teamModelRef, resumeCheckpoint: true })}>Continue task</button>}
           {message.interrupted && <small>{message.error?.message ?? 'Interrupted response — not a completed action.'}</small>}
         </article>})}
       </section>
@@ -409,17 +410,17 @@ export function CodeAgentPanel({ text, modelControls, effortControl, contextCont
               <span>{workflow === 'map' && permissionLevel === 'propose' && profile === 'code'
                 ? 'Attach one saved file and type replace "old" with "new" for local review. AI edits share relevant context.'
                 : 'Shares matching file and symbol names with your model.'}
-                {engineering && ' Saves progress and checks reviewed edits. 30 min limit.'}
+                {engineering && ' Saves progress. After edit review, approve checks for changed projects and their detected dependents. 30 min limit.'}
                 {workflow === 'team' && ' Review up to 8 file requests, including shared prerequisites. Up to 4 run at once.'}
               </span></details>
             </div>}
             {allowBackup && alternatives.length > 0 && <details className="ide-fallback">
-              <summary>{fallbackModelId ? 'Backup · ' + fallbackModelId : 'Backup model · Off'}</summary>
+              <summary>{selectedBackup ? 'Backup · ' + selectedBackup.providerLabel + ' · ' + selectedBackup.modelId : 'Backup model · Off'}</summary>
               <NativeSelect searchable aria-label="Backup model" value={backup} onChange={e => setBackup(e.target.value)}>
                 <option value="">Off</option>
-                {alternatives.map(m => <option key={m.ref} value={m.ref} data-search-only={m.visibleByDefault === false}>{m.modelName ?? m.modelId}</option>)}
+                {alternatives.map(m => <option key={m.ref} value={m.ref} data-search-only={m.visibleByDefault === false}>{m.providerLabel} · {m.modelName ?? m.modelId}</option>)}
               </NativeSelect>
-              <p>Same provider. Switch once after 20 seconds without a response or a connection failure. Both requests may be billed.</p>
+              <p>If the first request stalls for 20 seconds or fails temporarily before output, the selected backup provider receives your prompt and project context for the rest of this turn. Both providers may charge you.</p>
             </details>}
             <textarea ref={composerElement}
               className="code-ai-input"

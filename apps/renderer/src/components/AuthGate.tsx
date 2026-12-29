@@ -353,6 +353,11 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
   return (
     <div className="auth-screen">
       <aside className="auth-aside" aria-hidden="true">
+        <svg className="auth-contours" viewBox="0 0 800 240" preserveAspectRatio="none" fill="none" focusable="false">
+          {Array.from({ length: 28 }, (_, line) => (
+            <path key={line} d={`M-5 ${30 + line * 7} C230 ${310 - line * 6} 450 ${-105 + line * 13} 805 ${154 - line * 4}`} />
+          ))}
+        </svg>
         <div className="auth-aside-inner">
           <div className="auth-brand-orb lg"><BrandMark /></div>
           <h1>SXCLAW</h1>
@@ -362,7 +367,7 @@ function AuthScreen({ offlineOnly, connecting, notice, onContinueOffline, text }
             <li><Lock size={15} /> {text.authPoint2}</li>
             <li><ArrowRight size={15} /> {text.authPoint3}</li>
           </ul>
-          <span className="auth-made-by">Made with ❤️ by Siddharth</span>
+          <span className="auth-made-by">Designed by Siddharth</span>
         </div>
       </aside>
 

@@ -1,0 +1,413 @@
+{
+  "revision": "65046a9e87ae00dcb603f5cec3d496456166e172",
+  "files": {
+    "Calc.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/CalcCommands.xcu",
+      "f16235877292246f97615710cde28dea41a88745dcb91f11f0d368b058632f3d"
+    ],
+    "CalcWindowState.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/CalcWindowState.xcu",
+      "ea12fb0b38c67009bd7ac81a6d5c00df63d491ca6b259a7f3cd66f0d22c537ad"
+    ],
+    "DrawImpress.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/DrawImpressCommands.xcu",
+      "02d0653e2cf76077d22dcf0e4cc7173895e42363de9998cd523a06882261b380"
+    ],
+    "DrawWindowState.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/DrawWindowState.xcu",
+      "efbd194590310e137407fffaea1aa9331f1a58a546b9ede1abc10da693b3e67a"
+    ],
+    "Generic.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/GenericCommands.xcu",
+      "b550c9af32c40a351010fd47d1528c583cd8143697914a87abff7f57de4536b7"
+    ],
+    "ImpressWindowState.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/ImpressWindowState.xcu",
+      "fb9f8efbe900c14da3bf8a5302b25cdb037bc3d564b51953a58a0d317c9d53cf"
+    ],
+    "scalc-alignmentbar.xml": [
+      "sc/uiconfig/scalc/toolbar/alignmentbar.xml",
+      "50a5680c4ba52b5ac62f2e598a8046aaa93206612f4da9f7e3207f3e820eba79"
+    ],
+    "scalc-arrowshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/arrowshapes.xml",
+      "39649a221e0a52b502335597a19aa57b3f7ffb5b35f44720425e55fe0ae41668"
+    ],
+    "scalc-basicshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/basicshapes.xml",
+      "7d41a3eabec1ee4c5e1673f4c23f975fa2b458e7120b35e5138a6a86406818b9"
+    ],
+    "scalc-calloutshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/calloutshapes.xml",
+      "a4d7abfa3498848d791eee3ba042393d9e840d4ccf688280b093fd253b1606cf"
+    ],
+    "scalc-colorbar.xml": [
+      "sc/uiconfig/scalc/toolbar/colorbar.xml",
+      "92eedd7f5ac4f4915708b76e496d1dbbeea4de562ebd97295e8855286ed363bc"
+    ],
+    "scalc-connectorsbar.xml": [
+      "sc/uiconfig/scalc/toolbar/connectorsbar.xml",
+      "fe7c6bd008d1686968349995294bb63330e07cf309107a710faa29527bfffcfd"
+    ],
+    "scalc-drawbar.xml": [
+      "sc/uiconfig/scalc/toolbar/drawbar.xml",
+      "a970e8c94cc8d3c91d998b189b4c2d0a74e64044b62751d9c6093e44ba3bca79"
+    ],
+    "scalc-extrusionobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/extrusionobjectbar.xml",
+      "20ebc66fa3c061b8f7b9b97e29f52cfbaf5be634ddc8c6df64118a6f12416ce3"
+    ],
+    "scalc-flowchartshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/flowchartshapes.xml",
+      "92268281fbe1f149a7be387a18559cae1b73ddc9ce031b21e6403c41c0f08ae2"
+    ],
+    "scalc-fontworkobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/fontworkobjectbar.xml",
+      "e30b1e98bfe47382ab7f7e77681e11a3ad2a67cbf2b9440514adcbf2a0fdb017"
+    ],
+    "scalc-formatobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/formatobjectbar.xml",
+      "c6722a5a75189cb61c3ccabb1172fdd3f2ee25d29bcbf89799ca3292030c289b"
+    ],
+    "scalc-formcontrols.xml": [
+      "sc/uiconfig/scalc/toolbar/formcontrols.xml",
+      "27198ef9e83480332bc408dd2a98142dc9334ddb25429a1be7f9f47b402ff667"
+    ],
+    "scalc-graffilterbar.xml": [
+      "sc/uiconfig/scalc/toolbar/graffilterbar.xml",
+      "3674f6bfd68440ac255987935c526c2a6226bf6a451959df7d883bb61807c35d"
+    ],
+    "scalc-graphicobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/graphicobjectbar.xml",
+      "656d98251adf7f4b71e0ae777ef1f69d63fc21fb08152a73ff755b877c17d1f6"
+    ],
+    "scalc-insertbar.xml": [
+      "sc/uiconfig/scalc/toolbar/insertbar.xml",
+      "fe1bedec90f28520f93d0d9132eb049fdb63707f6941fd52ab12f58710acbee9"
+    ],
+    "scalc-linesbar.xml": [
+      "sc/uiconfig/scalc/toolbar/linesbar.xml",
+      "6da4ac68f317bf00e0512d15ba805726693df96c29cdfd6f23a942472befa23b"
+    ],
+    "scalc-mediaobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/mediaobjectbar.xml",
+      "199d3dbc7e34b0c3e7ecbad03403837234ed0ad12426d65dfcbf9cab8f497c4a"
+    ],
+    "scalc-standardbar.xml": [
+      "sc/uiconfig/scalc/toolbar/standardbar.xml",
+      "f26fc022e91baf0b174481bd4a177dae24dd8b66692d2580b1bb7c3e698e4639"
+    ],
+    "scalc-starshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/starshapes.xml",
+      "be9873ec42bda70a4d6e9b7f99a248c7258f9c6ea091f8f07164a4271be035a7"
+    ],
+    "scalc-symbolshapes.xml": [
+      "sc/uiconfig/scalc/toolbar/symbolshapes.xml",
+      "9e59ef52bcca0aa2bbab167464c474445b0839cc7d43f82b81df18b6437aab4c"
+    ],
+    "scalc-textobjectbar.xml": [
+      "sc/uiconfig/scalc/toolbar/textobjectbar.xml",
+      "810c86528767c4e390fd6650f1cb663f395ad76c0f920c175607db94b7bfd079"
+    ],
+    "scalc.xml": [
+      "sc/uiconfig/scalc/menubar/menubar.xml",
+      "8d7ffc726832542523dc2a747f00fcd81ca2e6a0924a1d0ad2c8c214fa39c96b"
+    ],
+    "sdraw-alignmentbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/alignmentbar.xml",
+      "c99d45a1ffcb1b9b3f2fd2a4d1f51d7cda8e89771257e4ee557d3442bab3fe50"
+    ],
+    "sdraw-arrowshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/arrowshapes.xml",
+      "39649a221e0a52b502335597a19aa57b3f7ffb5b35f44720425e55fe0ae41668"
+    ],
+    "sdraw-basicshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/basicshapes.xml",
+      "7d41a3eabec1ee4c5e1673f4c23f975fa2b458e7120b35e5138a6a86406818b9"
+    ],
+    "sdraw-bezierobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/bezierobjectbar.xml",
+      "a0627cf30cc0a5c2544e30306dabac878cde72812ac27adcb9cce6f09ecfdeea"
+    ],
+    "sdraw-calloutshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/calloutshapes.xml",
+      "a4d7abfa3498848d791eee3ba042393d9e840d4ccf688280b093fd253b1606cf"
+    ],
+    "sdraw-colorbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/colorbar.xml",
+      "92eedd7f5ac4f4915708b76e496d1dbbeea4de562ebd97295e8855286ed363bc"
+    ],
+    "sdraw-connectorsbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/connectorsbar.xml",
+      "fe7c6bd008d1686968349995294bb63330e07cf309107a710faa29527bfffcfd"
+    ],
+    "sdraw-drawingobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/drawingobjectbar.xml",
+      "50465b5c8baff34ee9995d534dca2c4b5723e0b1137648d8dd3f1bc768a7afaf"
+    ],
+    "sdraw-extrusionobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/extrusionobjectbar.xml",
+      "20ebc66fa3c061b8f7b9b97e29f52cfbaf5be634ddc8c6df64118a6f12416ce3"
+    ],
+    "sdraw-flowchartshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/flowchartshapes.xml",
+      "92268281fbe1f149a7be387a18559cae1b73ddc9ce031b21e6403c41c0f08ae2"
+    ],
+    "sdraw-fontworkobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/fontworkobjectbar.xml",
+      "e30b1e98bfe47382ab7f7e77681e11a3ad2a67cbf2b9440514adcbf2a0fdb017"
+    ],
+    "sdraw-formcontrols.xml": [
+      "sd/uiconfig/sdraw/toolbar/formcontrols.xml",
+      "27198ef9e83480332bc408dd2a98142dc9334ddb25429a1be7f9f47b402ff667"
+    ],
+    "sdraw-graffilterbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/graffilterbar.xml",
+      "3674f6bfd68440ac255987935c526c2a6226bf6a451959df7d883bb61807c35d"
+    ],
+    "sdraw-graphicobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/graphicobjectbar.xml",
+      "831e81aa09ee418f2780b8188f154dbcc08db1838da082648c3cb197398a6d78"
+    ],
+    "sdraw-insertbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/insertbar.xml",
+      "9f0decf36f3c8c07aa2e8c293ce26e9cfcfcaae397dadbd09bfdc95e4e25661a"
+    ],
+    "sdraw-linesbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/linesbar.xml",
+      "6da4ac68f317bf00e0512d15ba805726693df96c29cdfd6f23a942472befa23b"
+    ],
+    "sdraw-mediaobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/mediaobjectbar.xml",
+      "199d3dbc7e34b0c3e7ecbad03403837234ed0ad12426d65dfcbf9cab8f497c4a"
+    ],
+    "sdraw-standardbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/standardbar.xml",
+      "324b04f92f1cef0d4be1a70a99770770b6bde50859cfd85c3944a16e7196bfc2"
+    ],
+    "sdraw-starshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/starshapes.xml",
+      "be9873ec42bda70a4d6e9b7f99a248c7258f9c6ea091f8f07164a4271be035a7"
+    ],
+    "sdraw-symbolshapes.xml": [
+      "sd/uiconfig/sdraw/toolbar/symbolshapes.xml",
+      "9e59ef52bcca0aa2bbab167464c474445b0839cc7d43f82b81df18b6437aab4c"
+    ],
+    "sdraw-tableobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/tableobjectbar.xml",
+      "72e6aac202de40015d670cbaebfde6d9355e2c381566d1ef86fb4c51082ca4df"
+    ],
+    "sdraw-textobjectbar.xml": [
+      "sd/uiconfig/sdraw/toolbar/textobjectbar.xml",
+      "6c49b8157674ae03c74c60f44456518fe82bebd53c1b4ac888a216d7790995d8"
+    ],
+    "sdraw.xml": [
+      "sd/uiconfig/sdraw/menubar/menubar.xml",
+      "e60480000fd7d47f286ac85b43d8b8b1aa0dde17cc26db505f67ab258246d906"
+    ],
+    "simpress-alignmentbar.xml": [
+      "sd/uiconfig/simpress/toolbar/alignmentbar.xml",
+      "cebf320de16b9ce96d7de38273bfb405c776cd7b4b622e5a1da27393e54ad611"
+    ],
+    "simpress-arrowshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/arrowshapes.xml",
+      "39649a221e0a52b502335597a19aa57b3f7ffb5b35f44720425e55fe0ae41668"
+    ],
+    "simpress-basicshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/basicshapes.xml",
+      "7d41a3eabec1ee4c5e1673f4c23f975fa2b458e7120b35e5138a6a86406818b9"
+    ],
+    "simpress-bezierobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/bezierobjectbar.xml",
+      "a0627cf30cc0a5c2544e30306dabac878cde72812ac27adcb9cce6f09ecfdeea"
+    ],
+    "simpress-calloutshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/calloutshapes.xml",
+      "a4d7abfa3498848d791eee3ba042393d9e840d4ccf688280b093fd253b1606cf"
+    ],
+    "simpress-colorbar.xml": [
+      "sd/uiconfig/simpress/toolbar/colorbar.xml",
+      "92eedd7f5ac4f4915708b76e496d1dbbeea4de562ebd97295e8855286ed363bc"
+    ],
+    "simpress-connectorsbar.xml": [
+      "sd/uiconfig/simpress/toolbar/connectorsbar.xml",
+      "fe7c6bd008d1686968349995294bb63330e07cf309107a710faa29527bfffcfd"
+    ],
+    "simpress-drawingobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/drawingobjectbar.xml",
+      "51c582cf1e70a23ad5105867808a44a8841772e6c19738d43ba918b84536c91a"
+    ],
+    "simpress-extrusionobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/extrusionobjectbar.xml",
+      "20ebc66fa3c061b8f7b9b97e29f52cfbaf5be634ddc8c6df64118a6f12416ce3"
+    ],
+    "simpress-flowchartshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/flowchartshapes.xml",
+      "92268281fbe1f149a7be387a18559cae1b73ddc9ce031b21e6403c41c0f08ae2"
+    ],
+    "simpress-fontworkobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/fontworkobjectbar.xml",
+      "e30b1e98bfe47382ab7f7e77681e11a3ad2a67cbf2b9440514adcbf2a0fdb017"
+    ],
+    "simpress-formcontrols.xml": [
+      "sd/uiconfig/simpress/toolbar/formcontrols.xml",
+      "27198ef9e83480332bc408dd2a98142dc9334ddb25429a1be7f9f47b402ff667"
+    ],
+    "simpress-graffilterbar.xml": [
+      "sd/uiconfig/simpress/toolbar/graffilterbar.xml",
+      "3674f6bfd68440ac255987935c526c2a6226bf6a451959df7d883bb61807c35d"
+    ],
+    "simpress-graphicobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/graphicobjectbar.xml",
+      "f22e3e1b17c05cf2123a05eb93c3051330e04023e375d9ec0579f1b909c0afba"
+    ],
+    "simpress-insertbar.xml": [
+      "sd/uiconfig/simpress/toolbar/insertbar.xml",
+      "883799ca30a980dd7e9503953e14f463fc99a954f41cb78a297fd713c79ed0bc"
+    ],
+    "simpress-linesbar.xml": [
+      "sd/uiconfig/simpress/toolbar/linesbar.xml",
+      "87bfc463ac4530314830b18686b61abaa96237c75df20f75145706af307177c2"
+    ],
+    "simpress-mediaobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/mediaobjectbar.xml",
+      "199d3dbc7e34b0c3e7ecbad03403837234ed0ad12426d65dfcbf9cab8f497c4a"
+    ],
+    "simpress-standardbar.xml": [
+      "sd/uiconfig/simpress/toolbar/standardbar.xml",
+      "516f917801f9d117d1dfa264f4a16318adfacf3f05fc51a7c95f9b2f5a4cf56f"
+    ],
+    "simpress-starshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/starshapes.xml",
+      "be9873ec42bda70a4d6e9b7f99a248c7258f9c6ea091f8f07164a4271be035a7"
+    ],
+    "simpress-symbolshapes.xml": [
+      "sd/uiconfig/simpress/toolbar/symbolshapes.xml",
+      "9e59ef52bcca0aa2bbab167464c474445b0839cc7d43f82b81df18b6437aab4c"
+    ],
+    "simpress-tableobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/tableobjectbar.xml",
+      "72e6aac202de40015d670cbaebfde6d9355e2c381566d1ef86fb4c51082ca4df"
+    ],
+    "simpress-textobjectbar.xml": [
+      "sd/uiconfig/simpress/toolbar/textobjectbar.xml",
+      "6c49b8157674ae03c74c60f44456518fe82bebd53c1b4ac888a216d7790995d8"
+    ],
+    "simpress.xml": [
+      "sd/uiconfig/simpress/menubar/menubar.xml",
+      "df83e00ff5fcaa9b3157f7898047a37fb78d50cc52effaf6ce4b94b20287e2c4"
+    ],
+    "swriter-alignmentbar.xml": [
+      "sw/uiconfig/swriter/toolbar/alignmentbar.xml",
+      "50a5680c4ba52b5ac62f2e598a8046aaa93206612f4da9f7e3207f3e820eba79"
+    ],
+    "swriter-arrowshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/arrowshapes.xml",
+      "39649a221e0a52b502335597a19aa57b3f7ffb5b35f44720425e55fe0ae41668"
+    ],
+    "swriter-basicshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/basicshapes.xml",
+      "7d41a3eabec1ee4c5e1673f4c23f975fa2b458e7120b35e5138a6a86406818b9"
+    ],
+    "swriter-bezierobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/bezierobjectbar.xml",
+      "a0627cf30cc0a5c2544e30306dabac878cde72812ac27adcb9cce6f09ecfdeea"
+    ],
+    "swriter-calloutshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/calloutshapes.xml",
+      "a4d7abfa3498848d791eee3ba042393d9e840d4ccf688280b093fd253b1606cf"
+    ],
+    "swriter-changes.xml": [
+      "sw/uiconfig/swriter/toolbar/changes.xml",
+      "f8f5f373dd77069e74e02471122dd9a862bfeab0eba9f3884a27983940a9e8f2"
+    ],
+    "swriter-colorbar.xml": [
+      "sw/uiconfig/swriter/toolbar/colorbar.xml",
+      "92eedd7f5ac4f4915708b76e496d1dbbeea4de562ebd97295e8855286ed363bc"
+    ],
+    "swriter-connectorsbar.xml": [
+      "sw/uiconfig/swriter/toolbar/connectorsbar.xml",
+      "fe7c6bd008d1686968349995294bb63330e07cf309107a710faa29527bfffcfd"
+    ],
+    "swriter-drawbar.xml": [
+      "sw/uiconfig/swriter/toolbar/drawbar.xml",
+      "f785069fbdac35744b9f40d4ab748ed35f142f69566cb88256fc7efc96dd3bb5"
+    ],
+    "swriter-drawingobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/drawingobjectbar.xml",
+      "1ac4b149e14c617af831b8ecde83e42220da5b35351778639baf7b33e0ee0b63"
+    ],
+    "swriter-drawtextobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/drawtextobjectbar.xml",
+      "5bb4e6ce43a6a4866d43f32057a1c67fb230790234b4f1864a3e97a0297a2775"
+    ],
+    "swriter-extrusionobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/extrusionobjectbar.xml",
+      "20ebc66fa3c061b8f7b9b97e29f52cfbaf5be634ddc8c6df64118a6f12416ce3"
+    ],
+    "swriter-flowchartshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/flowchartshapes.xml",
+      "92268281fbe1f149a7be387a18559cae1b73ddc9ce031b21e6403c41c0f08ae2"
+    ],
+    "swriter-fontworkobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/fontworkobjectbar.xml",
+      "e30b1e98bfe47382ab7f7e77681e11a3ad2a67cbf2b9440514adcbf2a0fdb017"
+    ],
+    "swriter-formcontrols.xml": [
+      "sw/uiconfig/swriter/toolbar/formcontrols.xml",
+      "27198ef9e83480332bc408dd2a98142dc9334ddb25429a1be7f9f47b402ff667"
+    ],
+    "swriter-graffilterbar.xml": [
+      "sw/uiconfig/swriter/toolbar/graffilterbar.xml",
+      "3674f6bfd68440ac255987935c526c2a6226bf6a451959df7d883bb61807c35d"
+    ],
+    "swriter-graphicobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/graphicobjectbar.xml",
+      "e4667cf9b10fe923c28153b211186b5d23bfb0caa4b08f2e854d5c50f1489cd8"
+    ],
+    "swriter-insertbar.xml": [
+      "sw/uiconfig/swriter/toolbar/insertbar.xml",
+      "4005b7623f2b171969ea48084e7e3fcdc91bd3a18f63b8b48b3f7dde88e9dc05"
+    ],
+    "swriter-linesbar.xml": [
+      "sw/uiconfig/swriter/toolbar/linesbar.xml",
+      "6da4ac68f317bf00e0512d15ba805726693df96c29cdfd6f23a942472befa23b"
+    ],
+    "swriter-mediaobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/mediaobjectbar.xml",
+      "199d3dbc7e34b0c3e7ecbad03403837234ed0ad12426d65dfcbf9cab8f497c4a"
+    ],
+    "swriter-standardbar.xml": [
+      "sw/uiconfig/swriter/toolbar/standardbar.xml",
+      "194aa6707f39d474cd9e8eaf56005b24ddba2d33d0e6eb1859622093f041498b"
+    ],
+    "swriter-starshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/starshapes.xml",
+      "be9873ec42bda70a4d6e9b7f99a248c7258f9c6ea091f8f07164a4271be035a7"
+    ],
+    "swriter-symbolshapes.xml": [
+      "sw/uiconfig/swriter/toolbar/symbolshapes.xml",
+      "9e59ef52bcca0aa2bbab167464c474445b0839cc7d43f82b81df18b6437aab4c"
+    ],
+    "swriter-tableobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/tableobjectbar.xml",
+      "5a36c02c012570ff184ec0b5668ca90e0c9ab3b60e125e73d12a7dda5bb00df8"
+    ],
+    "swriter-textobjectbar.xml": [
+      "sw/uiconfig/swriter/toolbar/textobjectbar.xml",
+      "8b17090b1e2784d84bb3c64af51fd293264f66d66b4411550966089a2d8c58b0"
+    ],
+    "swriter.xml": [
+      "sw/uiconfig/swriter/menubar/menubar.xml",
+      "24191d33b25dc753102a2f22edeedb3e663e27e8affff89fa510fbef02a65694"
+    ],
+    "Writer.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/WriterCommands.xcu",
+      "9b418f7f8a8a7f281cfc76e72c78132af8e03f98c17ee4b77951d471f4ddc7ac"
+    ],
+    "WriterWindowState.xcu": [
+      "officecfg/registry/data/org/openoffice/Office/UI/WriterWindowState.xcu",
+      "3ba7fd0bc19c6cd97aa2808069c569a7893647d44224420aaa1a1f43177bb5ae"
+    ]
+  }
+}

@@ -9,7 +9,7 @@ function run(second='142',top='142 0.0 demo.app\n142 2.1 demo.app', memoryPid='1
     if (args[1]==='package') return 'Package [demo.app] flags=[ '+(debug?'DEBUGGABLE':'')+' ]'
     if (args[0]==='pidof') return count++ ? second : '142'
     if (args[1]==='meminfo') return '** MEMINFO in pid '+memoryPid+' [demo.app] **\nJava Heap: 245 800\nNative Heap: 99\nGraphics: 0\nTOTAL PSS: 20000 TOTAL RSS: 40000'
-    if (args[1]==='gfxinfo') return '** Graphics info for pid 300 [demo.app:extra] **\nTotal frames rendered: 9\n** Graphics info for pid 142 [demo.app] **\nTotal frames rendered: 3\nJanky frames: 1 (33%)\n95th percentile: 12ms'
+    if (args[1]==='gfxinfo') return '** Graphics info for pid 300 [demo.app:extra] **\nTotal frames rendered: 9\n** Graphics info for pid 142 [demo.app] **\nTotal frames rendered: 3\nJanky frames: 1 (33%)\n50th percentile: 8ms\r\n95th percentile: 12ms\r\n99th percentile: 23.5ms\r\nNumber Missed Vsync: 2\r\nNumber Slow UI thread: 1'
     if (args[0]==='top') return top
     if (['battery','batterystats','list'].includes(args[1] ?? '')) return ''
     throw Error('Unexpected command')
@@ -18,7 +18,7 @@ function run(second='142',top='142 0.0 demo.app\n142 2.1 demo.app', memoryPid='1
 it('isolates process-specific metrics and uses the second CPU sample',async()=>{
   const result=await run()
   expect(androidProfileDataSchema.parse(result)).toMatchObject({...sample,pid:142, cpu:2.1, pss:20000,rss:40000,
-    javaHeap:245,nativeHeap:99,graphics:0,frames:3,janky:1,p95:12})
+    javaHeap:245,nativeHeap:99,graphics:0,frames:3,janky:1,p50:8,p95:12,p99:23.5,missedVsync:2,slowUi:1,slowDraw:null})
 })
 it('refuses a changed PID, wrong package output, and release apps',async()=>{
   await expect(run('211')).rejects.toThrow('changed')
@@ -56,4 +56,9 @@ it('keeps device level but refuses truncated, ambiguous or unavailable attributi
     expect(parseBattery('demo.app',state,apps,invalid)).toMatchObject({level:70,usedMah:null})
   expect(parseBattery('demo.app',state,apps.replace('uid:10150','uid:110150'),data).usedMah).toBeNull()
   expect(parseBattery('demo.app','',apps,data)).toMatchObject({plugged:null,level:null,usedMah:null})
+})
+
+it('reads Windows line endings without dropping UID data',()=>{
+  const windows = (s:string) => s.replace(/\n/g,'\r\n')
+  expect(parseBattery('demo.app',windows(state),windows(apps),windows(data))).toEqual(parseBattery('demo.app',state,apps,data))
 })

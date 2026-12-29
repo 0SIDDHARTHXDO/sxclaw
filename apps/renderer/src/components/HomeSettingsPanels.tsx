@@ -5,7 +5,10 @@ import { configuredModels } from '../chat-options'
 import { NativeSelect } from "../primitives/Select"
 import type { AppSettings, ComputerUseEngineReport, ComputerUseSnapshot, GatewayHealth, Provider, TelegramStatus } from '@openassist/shared-contracts'
 import {
+  Bell,
   Bot,
+  Boxes,
+  Palette,
   RefreshCw,
   Computer,
   Monitor,
@@ -793,9 +796,10 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [category, setCategory] = useState('models')
   const categories = [
-    ['models', text.settingsModels], ['computer', text.computerUseTitle], ['agent', text.settingsAgent],
-    ['account', text.settingsAccount], ['appearance', text.settingsAppearance], ['notifications', text.settingsNotifications],
-    ['permissions', text.settingsPermissions], ['advanced', text.settingsAdvanced]
+    ['models', text.settingsModels, Boxes], ['computer', text.computerUseTitle, Monitor],
+    ['agent', text.settingsAgent, Bot], ['account', text.settingsAccount, Users],
+    ['appearance', text.settingsAppearance, Palette], ['notifications', text.settingsNotifications, Bell],
+    ['permissions', text.settingsPermissions, ShieldCheck], ['advanced', text.settingsAdvanced, Settings2]
   ] as const
 
   return (
@@ -833,7 +837,11 @@ export function ApplicationSettings({ text, about = false, permissions }: { text
       </section>
       </>) : <>
       <nav className="settings-categories" aria-label={text.settings}>
-        {categories.map(([id,label]) => <button key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
+        {categories.map(([id, label, Icon]) => (
+          <button key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
+            <Icon size={15} aria-hidden="true" />{label}
+          </button>
+        ))}
       </nav>
       {category === 'models' && <>
       <ProviderSettings text={text} />

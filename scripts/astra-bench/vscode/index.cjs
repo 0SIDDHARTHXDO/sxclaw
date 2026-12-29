@@ -5,6 +5,7 @@ const {writeFileSync} = require('node:fs')
 const {performance} = require('node:perf_hooks')
 const sleep = ms => new Promise(r=>setTimeout(r,ms))
 exports.activate = async () => {
+  if (process.env.ASTRA_WORKSPACE_LINKS === '1') return // Driven by import-test.cjs.
   const base = process.env.ASTRA_MEASURE_ROOT
   const report = process.env.ASTRA_MEASURE_JSON
   if (!base || !report || resolve(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || '').toLowerCase() !== base.toLowerCase()) return

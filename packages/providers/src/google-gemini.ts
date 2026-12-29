@@ -98,7 +98,7 @@ export class GoogleGeminiAdapter implements ModelAdapter {
       method: 'POST', headers: { ...this.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }
     if (request.signal) init.signal = request.signal
-    const response = await fetchWithRetry(`${this.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, init, this.dependencies)
+    const response = await fetchWithRetry(`${this.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, init, this.dependencies, request.preferBackup ? 0 : 2, request.onRepairWait)
 
     let finished = false
     let nextToolIndex = 0

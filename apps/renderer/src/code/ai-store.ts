@@ -67,13 +67,13 @@ let unsubscribeComposerOptions: (() => void) | null = null
 const PAGE_SIZE = 50
 const readModeOptions = (mode: 'chat' | 'agent', sessionId: string | null) => {
   const saved = readComposerOptions(mode === 'chat' ? 'code-chat' : 'code-agent', sessionId)
-  return { ...saved, profile: mode === 'chat' ? 'chat' as const : saved.profile === 'chat' || saved.profile === 'computer' || saved.profile === 'debug' || saved.profile === 'web' ? 'code' as const : saved.profile }
+  return { ...saved, profile: mode === 'chat' ? 'chat' as const : saved.profile === 'chat' || saved.profile === 'computer' || saved.profile === 'debug' || (saved.profile === 'web' || saved.profile === 'mcp') ? 'code' as const : saved.profile }
 }
 const readOptions = (sessionId: string | null) => {
   const legacy = readComposerOptions('code', sessionId)
-  const mode = legacy.profile === 'chat' || legacy.profile === 'computer' || legacy.profile === 'web' ? 'chat' : 'agent'
+  const mode = legacy.profile === 'chat' || legacy.profile === 'computer' || (legacy.profile === 'web' || legacy.profile === 'mcp') ? 'chat' : 'agent'
   const saved = readModeOptions(mode, sessionId)
-  return saved.modelRef === null ? { ...legacy, profile: mode === 'chat' ? 'chat' as const : legacy.profile === 'computer' || legacy.profile === 'debug' || legacy.profile === 'web' ? 'code' as const : legacy.profile } : saved
+  return saved.modelRef === null ? { ...legacy, profile: mode === 'chat' ? 'chat' as const : legacy.profile === 'computer' || legacy.profile === 'debug' || (legacy.profile === 'web' || legacy.profile === 'mcp') ? 'code' as const : legacy.profile } : saved
 }
 export const useAIDockStore = create<AIDockState>((set, get) => {
   let modelRequest = 0
@@ -102,7 +102,7 @@ export const useAIDockStore = create<AIDockState>((set, get) => {
     if (source !== 'chat') return
     const state = get()
     const model = state.models.find(item => item.ref === next.modelRef)
-    const profile = next.profile === 'web' ? get().profile : next.profile === 'computer' ? 'code' as const : next.profile
+    const profile = (next.profile === 'web' || next.profile === 'mcp') ? get().profile : next.profile === 'computer' ? 'code' as const : next.profile
     set({ modelRef: model !== undefined ? next.modelRef : state.modelRef, profile,
       reasoning: validReasoning(next.reasoning, model?.reasoningCapabilities) })
     persist()

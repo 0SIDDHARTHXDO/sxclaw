@@ -70,16 +70,35 @@ internal sealed class MixedAdapter {
 
     // VS rejects calls briefly when transitioning between run and break modes.
     // Retry only COM calls that were explicitly rejected before execution.
-    static T Call<T>(Func<T> f){
-        for(int attempt=0;;attempt++){
+    static bool Rejected(COMException error){
+        return error.ErrorCode==unchecked((int)0x80010001) || error.ErrorCode==unchecked((int)0x8001010a);
+    }
+    static T Call<T>(Func<T> f, string operation=null, int budgetMs=6000){
+        var clock=System.Diagnostics.Stopwatch.StartNew();
+        int delay=100;
+        for(;;){
             try{return f();}
             catch(COMException e){
-                if(attempt>=60 || (e.ErrorCode!=unchecked((int)0x80010001) && e.ErrorCode!=unchecked((int)0x8001010a)))throw;
-                Thread.Sleep(100);
+                if(!Rejected(e))throw;
+                long remaining=budgetMs-clock.ElapsedMilliseconds;
+                if(remaining<=0){
+                    if(operation==null)throw;
+                    throw new TimeoutException("Visual Studio stayed busy while "+operation+
+                        ". Close any startup or sign-in prompt, then retry. "+e.Message,e);
+                }
+                if(delay==100 && operation!=null)Log("console","Waiting for Visual Studio while "+operation+".");
+                Thread.Sleep((int)Math.Min(remaining,delay));
+                delay=Math.Min(delay+50,400);
             }
         }
     }
     static void Call(Action f){Call(()=>{f();return true;});}
+    // A cold automation host may reject requests while loading packages. Share
+    // one startup budget, before creating a target or invoking Attach2.
+    readonly System.Diagnostics.Stopwatch startup=new System.Diagnostics.Stopwatch();
+    T Ready<T>(string operation,Func<T> action){
+        return Call(action,operation,(int)Math.Max(0,30000-startup.ElapsedMilliseconds));
+    }
     static string EngineName(Transport transport,string id){
         foreach(Engine engine in transport.Engines)
             if(String.Equals(engine.ID,id,StringComparison.OrdinalIgnoreCase))return engine.Name;
@@ -108,13 +127,16 @@ internal sealed class MixedAdapter {
             throw new ArgumentException("Choose a built managed DLL in this workspace.");
         Log("console","Starting the optional Visual Studio debugger. For independent line debugging choose .NET JIT + C++ with LLDB.");
         Type type=Type.GetTypeFromProgID("VisualStudio.DTE."+Environment.GetCommandLineArgs()[1]+".0",true);
-        ide=(DTE)Activator.CreateInstance(type);
-        Call(()=>{ ide.SuppressUI=true; ide.UserControl=false; });
-        debugger=Call(()=>(Debugger2)ide.Debugger);
+        startup.Restart();
+        ide=Ready("starting the debugger host",()=>(DTE)Activator.CreateInstance(type));
+        Ready("initializing the host",()=>ide.SuppressUI=true);
+        Ready("configuring automation",()=>ide.UserControl=false);
+        debugger=Ready("loading the debugger",()=>(Debugger2)ide.Debugger);
         Log("console","Visual Studio is ready. Checking desktop debugger engines.");
-        var transport=Call(()=>debugger.Transports.Item(1));
-        string managed=Call(()=>EngineName(transport,"{2E36F1D4-B23C-435D-AB41-18E608940038}"));
-        string native=Call(()=>EngineName(transport,"{3B476D35-A401-11D2-AAD4-00C04F990171}"));
+        var transport=Ready("loading local transports",()=>debugger.Transports.Item(1));
+        string managed=Ready("loading the managed engine",()=>EngineName(transport,"{2E36F1D4-B23C-435D-AB41-18E608940038}"));
+        string native=Ready("loading the native engine",()=>EngineName(transport,"{3B476D35-A401-11D2-AAD4-00C04F990171}"));
+        startup.Stop();
         string name=@"Local\sxclaw-"+Guid.NewGuid();
         gate=new EventWaitHandle(false,EventResetMode.ManualReset,name);
         var info=new System.Diagnostics.ProcessStartInfo(Path.ChangeExtension(program,".exe"));
@@ -139,7 +161,7 @@ internal sealed class MixedAdapter {
         Process2 local=Call(()=>{
             foreach(Process2 candidate in debugger.LocalProcesses) if(candidate.ProcessID==child.Id)return candidate;
             throw new InvalidOperationException("The new .NET process is no longer available.");
-        });
+        },"finding the gated process",10000);
         if(child.HasExited)throw new InvalidOperationException("The application closed.");
         Log("console","Attaching to the new application and loading its symbols.");
         // A stalled COM call must not let the gated program run unobserved.
@@ -150,7 +172,7 @@ internal sealed class MixedAdapter {
             Log("stderr","Visual Studio timed out attaching both engines. Stopping the gated target. Retry with the LLDB debugger.");
             try { if(!target.HasExited)target.Kill(); }catch(Exception e){ Console.Error.WriteLine(e.Message); }
         },null,55000,Timeout.Infinite)){
-            try { Call(()=>local.Attach2(new string[]{managed,native})); }
+            try { Call(()=>{local.Attach2(new string[]{managed,native});return true;},"attaching both debugger engines",15000); }
             finally { Interlocked.CompareExchange(ref attaching,0,1); }
             if(attaching<0)throw new TimeoutException("Visual Studio engine attach timed out.");
         }
@@ -235,7 +257,7 @@ internal sealed class MixedAdapter {
                     if(list.Count>=128 || frames.Count>=4096)break;
                     string path="", name="External code", language="";
                     int line=1;
-                    try{path=f.FileName; line=Math.Max(1,(int)f.LineNumber);}catch(COMException e){if(e.ErrorCode==unchecked((int)0x80010001))throw;}
+                    try{path=f.FileName; line=Math.Max(1,(int)f.LineNumber);}catch(COMException e){if(Rejected(e))throw;}
                     try{name=f.FunctionName;language=f.Language;}catch(COMException){}
                     frames[++handle]=f;
                     var source=String.IsNullOrEmpty(path)?null:new {path,name=Path.GetFileName(path)};

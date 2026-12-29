@@ -31,6 +31,7 @@ let buffer = Buffer.alloc(0)
 let seq = 1
 let pendingLaunch
 let restartCount = 0
+let pendingTrace
 const send = (message) => {
   const body = Buffer.from(JSON.stringify({ ...message, seq: seq++ }), 'utf8')
   process.stdout.write('Content-Length: ' + body.length + '\r\n\r\n')
@@ -71,16 +72,27 @@ process.stdin.on('data', (chunk) => {
       response(payload, { threads: [{ id: 1, name: 'main' }] })
     } else if (command === 'stackTrace') {
       const reply = () => response(payload, { stackFrames: [{ id: 10, name: 'main', line: 3, column: 1, source: { name: 'main.dart', path: process.env.FAKE_DART_TARGET } }] })
-      if (restartCount === 2) setTimeout(reply, 150)
-      else reply()
+      if (restartCount === 2) {
+        pendingTrace = reply
+        event('output', { output: 'Second restart awaiting stack' })
+      } else reply()
     } else if (command === 'scopes') {
       response(payload, { scopes: [{ name: 'Locals', variablesReference: 100 }] })
     } else if (command === 'variables') {
       response(payload, { variables: [{ name: 'counter', value: '7', variablesReference: 0 }] })
+      if (restartCount === 1) event('output', { output: 'First restart locals sent' })
     } else if (command === 'evaluate') {
       response(payload, { result: '7', variablesReference: 0 })
     } else if (command === 'next' || command === 'stepIn' || command === 'stepOut' || command === 'continue') {
-      if (command === 'continue') response(payload, { allThreadsContinued: true })
+      if (command === 'continue') {
+        response(payload, { allThreadsContinued: true })
+        event('continued', { threadId: 1, allThreadsContinued: true })
+        if (pendingTrace) {
+          pendingTrace()
+          pendingTrace = undefined
+          event('output', { output: 'Late stack sent' })
+        }
+      }
       else response(payload, {})
       if (command !== 'continue') setTimeout(stopped, 10)
     } else if (command === 'hotReload' || command === 'hotRestart') {
@@ -158,7 +170,7 @@ describe.skipIf(process.platform !== 'win32')('Flutter DAP protocol through IdeS
 
       const stopped = await waitFor(() => {
         const session = service.listDapSessions()[0]
-        return session !== undefined && session.state === 'stopped' && session.stackFrames.length > 0 ? session : null
+        return session !== undefined && session.state === 'stopped' && session.variables.length > 0 ? session : null
       })
       expect(stopped).not.toBeNull()
       expect(stopped?.breakpoints.some((breakpoint) => breakpoint.verified && breakpoint.line === 3)).toBe(true)
@@ -180,16 +192,23 @@ describe.skipIf(process.platform !== 'win32')('Flutter DAP protocol through IdeS
       expect(launchArgs.cwd).toBe(project)
       expect(launchArgs.toolArgs).toEqual(['-d', 'emulator-5554'])
 
+      // A restart response can arrive before the old stopped state is cleared.
+      // Wait for the specific adapter cycle, even when the host is busy.
+      const waitForOutput = async (marker: string) => {
+        await expect.poll(() => service.listDapSessions()[0]?.output.some(entry => entry.text === marker), { timeout: 15_000 }).toBe(true)
+      }
       await service.flutterCommand(launched.id, 'hotReload')
       await service.flutterCommand(launched.id, 'hotRestart')
+      await waitForOutput('First restart locals sent')
       await expect.poll(() => service.listDapSessions()[0]?.stackFrames[0]?.line).toBe(3)
       expect(service.listDapSessions()[0]?.variables.find((variable) => variable.name === 'counter')?.value).toBe('7')
       // Resume while a delayed stack request is outstanding. Its late response
       // must not put frames/locals back into the now-running session.
       await service.flutterCommand(launched.id, 'hotRestart')
+      await waitForOutput('Second restart awaiting stack')
       await expect.poll(() => service.listDapSessions()[0]?.state).toBe('stopped')
       await service.controlDap({ sessionId: launched.id, action: 'continue' })
-      await new Promise((done) => setTimeout(done, 200))
+      await waitForOutput('Late stack sent')
       expect(service.listDapSessions()[0]).toMatchObject({ state: 'running', stackFrames: [], variables: [], scopes: [] })
       const commands = JSON.parse(readFileSync(join(root, 'commands.json'), 'utf8')) as { command: string }[]
       expect(commands.map((entry) => entry.command)).toEqual(['hotReload', 'hotRestart', 'hotRestart'])

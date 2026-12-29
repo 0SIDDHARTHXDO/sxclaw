@@ -49,10 +49,9 @@ const KINDS_PYTHON: readonly CodeProjectKind[] = ['python']
 const hasKind = (kinds: readonly CodeProjectKind[], candidates: readonly CodeProjectKind[]): boolean =>
   candidates.some((candidate) => kinds.includes(candidate))
 
-/** Product surfaces belong to a workspace family, even with old persisted overrides. */
+/** Extension tools follow the profile's capabilities, independent of its language. */
 export function supportsVsCodeExtensions(profile: WorkspaceProfile | null): boolean {
-  const kind = profile?.primaryKind
-  return kind !== 'android' && kind !== 'flutter' && kind !== 'csharp' && kind !== 'cpp' && kind !== 'c'
+  return profile === null || profile.activity.includes('extensions')
 }
 
 export function activityAllowed(profile: WorkspaceProfile | null, tab: ActivityTab): boolean {
@@ -111,7 +110,6 @@ export function deriveWorkspaceProfile(
 
   const primaryKind = kinds[0] ?? null
   const activity: ActivityTab[] = ACTIVITY_TABS.filter((tab) => {
-    if (tab === 'extensions') return !['android', 'flutter', 'csharp', 'cpp', 'c'].includes(primaryKind ?? '')
     if (tab === 'android') return hasAndroid || hasFlutter
     if (tab === 'designer') return !known || hasWeb || hasNode
     return true

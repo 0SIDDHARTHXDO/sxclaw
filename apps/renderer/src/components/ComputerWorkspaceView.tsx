@@ -13,6 +13,7 @@
 
 import type { GatewayHealth } from '@openassist/shared-contracts'
 import { useEffect, useState } from 'react'
+import { Blocks, CalendarClock, Cloud, Monitor, Plug, Radio } from 'lucide-react'
 import { engineCopy, HomeStatusCard } from './HomeSettingsPanels'
 import type { ComputerTab } from '../store'
 import { PanelContent } from './PanelContent'
@@ -21,6 +22,11 @@ import type { en } from '../locales/en'
 import { useAutoRefresh } from '../useAutoRefresh'
 
 type LocalizedText = Record<keyof typeof en, string>
+
+const navigationIcons = {
+  home: Monitor, skills: Blocks, schedules: CalendarClock,
+  adapters: Plug, channels: Radio, cloud: Cloud
+} satisfies Record<ComputerTab, typeof Monitor>
 
 export interface ComputerSection {
   readonly id: ComputerTab
@@ -81,6 +87,7 @@ export function ComputerWorkspaceView(
       <div className="computer-body">
         <nav className="computer-nav" aria-label={text.computerWorkspaceTitle}>
           {sections.map((section) => {
+            const Icon = navigationIcons[section.id]
             const heading = section.group !== lastGroup ? section.group : null
             lastGroup = section.group
             return (
@@ -91,6 +98,7 @@ export function ComputerWorkspaceView(
                   aria-current={section.id === current.id ? 'true' : undefined}
                   onClick={() => onSelect(section.id)}
                 >
+                  <Icon size={16} aria-hidden="true" />
                   <span>{section.label}</span>
                 </button>
               </div>

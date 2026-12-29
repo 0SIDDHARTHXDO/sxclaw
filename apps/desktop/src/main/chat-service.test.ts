@@ -596,6 +596,28 @@ describe('ChatService attachment, model and history integration', () => {
   })
   const requestText = (request: ChatRequest | undefined): string => JSON.stringify(request?.messages ?? [])
 
+  it('isolates opted-in MCP from Talk, Web Search, Plan and the desktop agent',async()=>{
+    const database=openTestDatabase()
+    const providerId=createProvider(database)
+    const requests:ChatRequest[]=[]
+    const runner=new ToolRunner({registry:createDefaultToolRegistry(),approvals:new ApprovalGateway({send:()=>false}),getWorkspace:()=>null})
+    const definitions=runner.definitions()
+    vi.spyOn(runner,'definitions').mockReturnValue([...definitions,{name:'mcp_sample',description:'demo',inputSchema:{type:'object'}}])
+    vi.spyOn(runner,'skillGuidance').mockResolvedValue('Guide for this turn')
+    const service=new ChatService({database,createAdapter:async()=>capturedAdapter(requests),toolRunner:runner})
+    for(const profile of ['chat','web','plan','mcp'] as const){
+      const events:ChatEvent[]=[]
+      const reply=await service.send({providerId,model:'local-model',content:'/demo:check',profile},event=>events.push(event))
+      expect(reply.ok).toBe(true)
+      await waitForCompletion(events)
+      const req=requests.at(-1)
+      expect(requestText(req)).toContain('Guide for this turn')
+      const names=req?.tools?.map(t=>t.name)??[]
+      if(profile==='mcp')expect(names).toEqual(['mcp_sample'])
+      else expect(names).not.toContain('mcp_sample')
+    }
+  })
+
   it('sends desktop-sounding Talk requests without tools and restricts Web Search to web sources', async () => {
     const database = openTestDatabase()
     const providerId = createProvider(database)

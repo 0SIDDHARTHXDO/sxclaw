@@ -32,6 +32,30 @@ const project = (kind: ProjectDescriptor['kind'], root: string, name = root): Pr
 })
 
 describe('buildProjectGraph', () => {
+  it('maps mixed native and managed references without guessing from commented entries or duplicate roots', () => {
+    const root = makeRoot()
+    write(root, 'app/launch.csproj', "<ProjectReference Condition='true' Include='../native/core.vcxproj' />")
+    write(root, 'native/core.vcxproj', '<!-- <ProjectReference Include="../app/launch.csproj"/> -->\n<ProjectReference Include="../math/base.vcxproj" />')
+    write(root, 'math/base.vcxproj', '<Project />')
+    const graph = buildProjectGraph(root, [project('csharp','app'),project('node','native'),project('cpp','native'),project('cpp','math')])
+    expect(graph.edges).toEqual([{from:'app',to:'native#cpp',kind:'reference'},{from:'native#cpp',to:'math',kind:'reference'}])
+  })
+  it('follows Android and Java Gradle project references and ignores custom paths', () => {
+    const root = makeRoot()
+    write(root,'settings.gradle.kts','include(":app",":data",":lib")')
+    write(root,'app/build.gradle.kts','dependencies {\n  implementation(project(":data"))\n  // api(project(":lib"))\n}')
+    write(root,'data/build.gradle',"dependencies {\n  api project(path: ':lib')\n}")
+    const projects = [project('android','app'),project('android','data'),project('java','lib')]
+    expect(buildProjectGraph(root,projects).edges).toEqual([{from:'app',to:'data',kind:'reference'},{from:'data',to:'lib',kind:'reference'}])
+    write(root,'settings.gradle.kts','project(":lib").projectDir = file("elsewhere")')
+    expect(buildProjectGraph(root,projects).edges).toEqual([])
+  })
+  it('ignores duplicate Node package names instead of scheduling an arbitrary sibling', () => {
+    const root = makeRoot()
+    for (const folder of ['a','b']) write(root,folder+'/package.json','{"name":"core"}')
+    write(root,'app/package.json','{"dependencies":{"core":"1"}}')
+    expect(buildProjectGraph(root,['a','b','app'].map(path=>project('node',path))).edges).toEqual([])
+  })
   it('links a Node workspace consumer to the sibling package it depends on', () => {
     const root = makeRoot()
     write(root, 'packages/core/package.json', JSON.stringify({ name: '@acme/core', version: '1.0.0' }))

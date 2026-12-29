@@ -215,6 +215,29 @@ export const useDebugStore = create<DebugState>((set, get) => {
     set((state) => ({ consoleLines: [...state.consoleLines, entry].slice(-100) }))
   }
 
+  const queued = new Map<string, Set<string>>()
+  async function syncFile(path: string, only?: string): Promise<void> {
+    const breakpoints = (get().breakpoints[path] ?? []).map(({line, condition, logMessage}) => ({line, condition, logMessage}))
+    await Promise.all(get().sessions.map(async session => {
+      if (only && session.id !== only) return
+      if (session.state === 'starting' || session.state === 'launching') {
+        const paths = queued.get(session.id) ?? new Set<string>()
+        queued.set(session.id, paths.add(path))
+        return
+      }
+      if (session.state !== 'stopped' && session.state !== 'running') return
+      try {
+        const result = await window.desktopApi.dap.setBreakpoints({sessionId: session.id, path, breakpoints})
+        if (!result.ok) set({ error: opError('breakpoints', result.error) })
+        // The streaming event owns state and frame changes during this request.
+        else set(state => ({sessions: state.sessions.map(current =>
+          current.id === session.id ? {...current, breakpoints: result.data.breakpoints} : current)}))
+      } catch (error) {
+        set({error: opError('breakpoints', {code:'DAP_BREAKPOINT_WRITE', message: error instanceof Error ? error.message : String(error)})})
+      }
+    }))
+  }
+
   const refreshWatches = async (session: DapSession): Promise<void> => {
     const watches = get().watches
     if (watches.length === 0) return
@@ -273,8 +296,14 @@ export const useDebugStore = create<DebugState>((set, get) => {
             watchGeneration++
           }
           set((state) => ({ sessions: upsertSession(state.sessions, event.session) }))
+          if (event.session.state !== 'starting' && event.session.state !== 'launching') {
+            const paths = queued.get(event.session.id)
+            queued.delete(event.session.id)
+            paths?.forEach(path => void syncFile(path, event.session.id))
+          }
           if (event.session.state === 'stopped' && event.session.stackFrames.length) void refreshWatches(event.session)
         } else if (event.type === 'dap-removed') {
+          queued.delete(event.sessionId)
           set((state) => ({ sessions: state.sessions.filter((session) => session.id !== event.sessionId) }))
         } else if (event.type === 'servers') {
           set({ adapters: dapAdapters(event.servers.servers) })
@@ -298,13 +327,21 @@ export const useDebugStore = create<DebugState>((set, get) => {
       }
     },
 
-    toggleBreakpoint: (path, line) =>
-      set((state) => ({ breakpoints: toggleBreakpointLine(state.breakpoints, path, line) })),
+    toggleBreakpoint: (path, line) => {
+      set((state) => ({ breakpoints: toggleBreakpointLine(state.breakpoints, path, line), error: null }))
+      void syncFile(path)
+    },
 
-    clearFileBreakpoints: (path) =>
-      set((state) => ({ breakpoints: clearFile(state.breakpoints, path) })),
+    clearFileBreakpoints: (path) => {
+      set((state) => ({ breakpoints: clearFile(state.breakpoints, path), error: null }))
+      void syncFile(path)
+    },
 
-    clearAllBreakpoints: () => set({ breakpoints: {} }),
+    clearAllBreakpoints: () => {
+      const paths = Object.keys(get().breakpoints)
+      set({ breakpoints: {}, error: null })
+      paths.forEach(path => void syncFile(path))
+    },
 
     restoreBreakpoints: (breakpoints) => set({ breakpoints: normalizeBreakpointMap(breakpoints) }),
 
@@ -312,21 +349,7 @@ export const useDebugStore = create<DebugState>((set, get) => {
 
     updateBreakpoint: async (path, line, details) => {
       set((state) => ({ breakpoints: setBreakpointDetails(state.breakpoints, path, line, details), error: null }))
-      const entries = get().breakpoints[path] ?? []
-      // Push the whole file's set, because that is what `setBreakpoints` replaces.
-      for (const session of get().sessions.filter((candidate) => LIVE_STATES.includes(candidate.state))) {
-        const result = await window.desktopApi.dap.setBreakpoints({
-          sessionId: session.id,
-          path,
-          breakpoints: entries.map((entry) => ({
-            line: entry.line,
-            condition: entry.condition,
-            logMessage: entry.logMessage
-          }))
-        })
-        if (result.ok) set((state) => ({ sessions: upsertSession(state.sessions, result.data) }))
-        else set({ error: opError('breakpoints', result.error) })
-      }
+      await syncFile(path)
     },
 
     launch: async (program, stopOnEntry) => {

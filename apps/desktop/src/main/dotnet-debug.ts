@@ -19,8 +19,7 @@ import { MAX_DESKTOP_PROJECTS } from '@openassist/shared-contracts'
  *  - refusing C# logpoints, which NetCoreDbg does not advertise.
  *
  * The real DAP session itself is the existing `IdeService` path: NetCoreDbg is
- * started with `--server=<port> --interpreter=vscode` and the existing DAP
- * client connects over loopback TCP. No second debugger framework exists.
+ * started with --interpreter=vscode and uses the owned stdio pipes.
  *
  * HONESTY: nothing here claims a working .NET debug session. The real-process
  * acceptance test is environment-gated on an actual SDK + `netcoredbg`; this
@@ -50,12 +49,13 @@ export function inspectDotnetTools(input: {
     workspaceRoot: input.workspaceRoot,
     ...(input.env === undefined ? {} : { env: input.env })
   }
+  const candidates = dapServersFor(DOTNET_DEBUG_LANGUAGE, options)
+  const adapter = candidates.find(server => server.id === NETCOREDBG_ADAPTER_ID)
   const spec = findServerSpec(NETCOREDBG_ADAPTER_ID)
-  const adapter = dapServersFor(DOTNET_DEBUG_LANGUAGE, options).find((server) => server.id === NETCOREDBG_ADAPTER_ID)
   return {
     dotnetPath: resolveExecutable('dotnet', options),
     adapterPath: adapter?.available === true ? adapter.resolvedPath : null,
-    adapterInstallHint: spec?.installHint ?? 'Install NetCoreDbg (MIT) and put netcoredbg on PATH.'
+    adapterInstallHint: spec?.installHint ?? 'Install NetCoreDbg and put it on the composed PATH.'
   }
 }
 

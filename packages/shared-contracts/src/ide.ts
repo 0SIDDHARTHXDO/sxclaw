@@ -559,6 +559,7 @@ export const dapSessionSchema = z.object({
   id: z.uuid(),
   adapterId: z.string().min(1).max(120),
   state: dapSessionStateSchema,
+  exitCode: z.number().int().optional(),
   error: z.string().max(2_000).nullable(),
   startedAt: z.number().int().nonnegative(),
   /** Null for an attached process: SXCLAW did not launch it and does not know its file. */

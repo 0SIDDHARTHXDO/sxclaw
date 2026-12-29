@@ -18,6 +18,7 @@
  */
 
 import textmate from 'vscode-textmate'
+import { auditVsixCompatibility, nativeAddonScan } from './capability-closure'
 import { gt, lt, minVersion, prerelease, satisfies, valid, validRange } from 'semver'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
@@ -55,6 +56,7 @@ import { hasActivatableContributions, parseContributions } from './extension-con
 // Language servers and debugger bundles can ship large configuration schemas.
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 const MAX_CONTRIBUTED_FILE_BYTES = 512 * 1024
+const MAX_SNIPPET_FILE_BYTES = 4 * 1024 * 1024
 const MAX_GRAMMAR_BYTES = 8 * 1024 * 1024
 const MAX_TIER1_ENTRY_BYTES = 2 * 1024 * 1024
 const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
@@ -350,21 +352,23 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
   const rawEntry = typeof parsed['main'] === 'string' ? parsed['main'] : typeof parsed['browser'] === 'string' ? parsed['browser'] : null
   // Host-only manifests can be entirely declarative. Packs, debuggers,
   // icon themes and language packs often have no main or browser entry.
-  // Injected grammars extend a different language, and global snippet
-  // files need the host's scope selector. A per-language provider loses both.
+  // Injection-only packs need the workspace host's built-in grammars.
   const injection = Array.isArray(contributes.grammars) && contributes.grammars.some(
     entry => isRecord(entry) && Array.isArray(entry.injectTo) && entry.injectTo.length > 0)
-  const globalSnippets = Array.isArray(contributes.snippets) && contributes.snippets.some(
-    entry => isRecord(entry) && !entry.language && typeof entry.path === 'string' && entry.path.endsWith('.code-snippets'))
-  const legacyThemes = Array.isArray(contributes.themes) && contributes.themes.some(
-    entry => isRecord(entry) && typeof entry.path === 'string' && /\.tmTheme$/iu.test(entry.path))
+  // Grammar-only packages can extend a language owned by a built-in extension.
+  // Monaco deliberately keeps its built-in tokenizers, so use the full host.
+  const externalGrammar = (!Array.isArray(contributes.languages) || !contributes.languages.length) &&
+    Array.isArray(contributes.grammars) && contributes.grammars.some(entry =>
+      isRecord(entry) && typeof entry.language === 'string' && typeof entry.scopeName === 'string')
   let largeSnippets = false
+  let snippetBytes = 0
   if(Array.isArray(contributes.snippets)) {
     for(const entry of contributes.snippets.slice(0,100)){
       if(!isRecord(entry) || typeof entry.path!=='string')continue
       const file=safeWithin(dirname(packageJson),entry.path)
       const size=file ? await stat(file).then(info=>info.size,()=>0) : 0
-      if(size>MAX_CONTRIBUTED_FILE_BYTES){largeSnippets=true;break}
+      snippetBytes += size
+      if(size>MAX_SNIPPET_FILE_BYTES || snippetBytes>8*1024*1024){largeSnippets=true;break}
     }
   }
   // A language bundle may include optional task diagnostics alongside a
@@ -375,20 +379,28 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
     Array.isArray(contributes[key]) && contributes[key].length > 0)
   const needsHost = Object.keys(contributes).some(key =>
     !editorData || ['keybindings','viewsContainers','views','commands','menus'].includes(key))
-  const hostOnly = needsHost || injection || globalSnippets || legacyThemes || largeSnippets || ['extensionPack','extensionDependencies'].some(key =>
+  const hasThemes = Array.isArray(contributes.themes) && contributes.themes.length > 0
+  const alongsideEditor = new Set(['iconThemes','productIconThemes','configurationDefaults','walkthroughs'])
+  // Never discard publisher code or required dependencies. Only non-executable
+  // add-ons may use this data-only route, with extra contributions reported.
+  const dataOnly = editorData && rawEntry === null && !parsed.extensionPack && !parsed.extensionDependencies &&
+    Object.keys(contributes).every(key=>['languages','themes','snippets','grammars'].includes(key) ||
+      (alongsideEditor.has(key) && (hasThemes || key==='configurationDefaults')))
+  const hostOnly = needsHost || injection || externalGrammar || largeSnippets || ['extensionPack','extensionDependencies'].some(key =>
     Array.isArray(parsed[key]) && parsed[key].length > 0
   ) || [
+    'configuration','configurationDefaults',
     'iconThemes','productIconThemes','localizations','debuggers','breakpoints',
     'notebooks','notebookRenderer','notebookPreload','terminal','terminalProfiles',
     'walkthroughs','jsonValidation','yamlValidation','html','css','typescriptServerPlugins',
     'taskDefinitions','semanticTokenTypes','semanticTokenModifiers','semanticTokenScopes',
-    'configurationDefaults','resourceLabelFormatters','colors','icons','viewsWelcome',
+    'resourceLabelFormatters','colors','icons','viewsWelcome',
     'customEditors','authentication','chatParticipants','languageModelTools','languageModelToolSets',
     'chatModes','chatInstructions','chatPromptFiles','chatAgents','mcpServerDefinitionProviders',
     'markdown.previewScripts','markdown.previewStyles','markdown.markdownItPlugins',
     'terminalQuickFixes','terminalCompletionProviders','terminalSuggestProviders',
     'comments','continueEditSession','remoteHelp','remoteCodingAgents'
-  ].some(key => Object.hasOwn(contributes,key))
+  ].some(key => Object.hasOwn(contributes,key) && !(dataOnly && alongsideEditor.has(key)))
   const tierOne = rawEntry !== null && (sxclaw['tier'] === 1 || sxclaw['tier'] === '1')
   const runtime = !tierOne && (rawEntry !== null || hostOnly)
   if (runtime && !allowRuntime) {
@@ -432,7 +444,7 @@ const readManifest = async (extractDir: string, allowRuntime = false): Promise<{
   }
 }
 
-const readContributedJson = async (packageDir: string, relative: unknown, notes: string[]): Promise<unknown | null> => {
+const readContributedJson = async (packageDir: string, relative: unknown, notes: string[], limit = MAX_CONTRIBUTED_FILE_BYTES): Promise<unknown | null> => {
   if (typeof relative !== 'string' || relative.length === 0) return null
   const path = safeWithin(packageDir, relative)
   if (path === null) {
@@ -441,8 +453,8 @@ const readContributedJson = async (packageDir: string, relative: unknown, notes:
   }
   try {
     const info = await stat(path)
-    if (info.size > MAX_CONTRIBUTED_FILE_BYTES) {
-      notes.push(`Skipped ${relative}: the file is larger than 512 KB.`)
+    if (info.size > limit) {
+      notes.push(`Skipped ${relative}: the file is larger than ${limit/1024} KB.`)
       return null
     }
     const text = await readFile(path, 'utf8')
@@ -538,6 +550,11 @@ const readThemeBody = async (
   if (currentPath === null) {
     notes.push(`Skipped theme ${themePath}: the path leaves the extension directory.`)
     return null
+  }
+  if (/\.tmTheme$/iu.test(themePath)) {
+    const palette = await themeTokens(packageDir,join(packageDir,'package.json'),themePath,notes)
+    if (!palette.tokenColors.length && !Object.keys(palette.colors).length) return null
+    return {...palette,type:'dark'}
   }
   let depth = 0
   const visited = new Set<string>()
@@ -649,8 +666,9 @@ const buildActivation = async (
   snippetFiles: for (const entry of declaredSnippets.slice(0, 100)) {
     if (!isRecord(entry)) continue
     const language = typeof entry['language'] === 'string' ? entry['language'].trim().toLowerCase() : ''
-    if (!/^[a-z0-9][a-z0-9._-]*$/u.test(language)) continue
-    const file = await readContributedJson(packageDir, entry['path'], notes)
+    const global = !entry.language && typeof entry.path === 'string' && entry.path.endsWith('.code-snippets')
+    if (!global && !/^[a-z0-9][a-z0-9._-]{0,79}$/u.test(language)) continue
+    const file = await readContributedJson(packageDir, entry['path'], notes, MAX_SNIPPET_FILE_BYTES)
     if (!isRecord(file)) continue
     for (const [name, raw] of Object.entries(file)) {
       if (!isRecord(raw)) continue
@@ -660,18 +678,23 @@ const buildActivation = async (
         .slice(0, 20)
       const body = snippetBody(raw['body'])
       if (prefixes.length === 0 || body === null) continue
-      snippets.push({
-        language,
-        name: name.slice(0, 120),
-        prefixes,
-        body,
-        description: stringOrNull(raw['description'], 500)
-      })
-      snippetBudget -= Buffer.byteLength(JSON.stringify(snippets[snippets.length - 1]))
-      if (snippetBudget < 0 || snippets.length > 5000) {
-        snippets.pop()
-        notes.push('Additional snippets exceed the 5,000 item or 8 MiB limit for this extension.')
-        break snippetFiles
+      const targets = !global ? [language] : raw.scope === undefined ? ['*']
+        : typeof raw.scope === 'string' ? [...new Set(raw.scope.split(',',40).map(scope=>scope.trim().toLowerCase())
+          .filter(scope=>/^[a-z0-9][a-z0-9._-]{0,79}$/u.test(scope)))] : []
+      for (const target of targets) {
+        snippets.push({
+          language: target,
+          name: name.slice(0, 120),
+          prefixes,
+          body,
+          description: stringOrNull(raw['description'], 500)
+        })
+        snippetBudget -= Buffer.byteLength(JSON.stringify(snippets[snippets.length - 1]))
+        if (snippetBudget < 0 || snippets.length > 5000) {
+          snippets.pop()
+          notes.push('Additional snippets exceed the 5,000 item or 8 MiB limit for this extension.')
+          break snippetFiles
+        }
       }
     }
   }
@@ -714,6 +737,10 @@ const buildActivation = async (
   const unsupported = Object.keys(manifest.contributes)
     .filter((key) => !SUPPORTED_CONTRIBUTIONS.has(key))
     .slice(0, 60)
+
+  if (unsupported.some(key => ['iconThemes', 'productIconThemes', 'configurationDefaults', 'walkthroughs'].includes(key))) {
+    notes.push('For icons, walkthroughs and additional settings, install the full VSIX in Extension tools.')
+  }
 
   // Session F: the contributed UI/config registry is parsed and validated separately
   // from the language activation payload. Its audit lines join the same notes list.
@@ -1825,7 +1852,19 @@ export class ExtensionService {
       if (runtime) {
         const host = await this.#runtimeVersion()
         try {
-          requirements = runtimeRequirements(manifest, host)
+          const required = runtimeRequirements(manifest, host)
+          const meta = manifest.runtimeManifest
+          const scan = await nativeAddonScan(packageDir)
+          const audit = auditVsixCompatibility({
+            contributes: manifest.contributes,
+            main: typeof meta.main === 'string' ? meta.main : null,
+            browser: typeof meta.browser === 'string' ? meta.browser : null,
+            extensionDependencies: required.dependencies, extensionPack: required.bundled,
+            enabledApiProposals: required.proposed, hasNativeModules: scan === 'found'
+          })
+          const notes = [...audit.notes]
+          if (scan === 'incomplete') notes.push('Only part of the package could be checked for native components.')
+          requirements = { ...required, notes }
         } catch (error) {
           if (host && error instanceof ExtensionError && error.code === 'E-EXT-UNSUPPORTED') {
             const hint = await this.#earlierRelease(namespace + '.' + name, version, host)

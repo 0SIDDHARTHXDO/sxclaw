@@ -66,19 +66,26 @@ describe('artifact representation and resume integrity', () => {
   it('recovers a disconnected tool download without redownloading a matching prefix', async () => {
     const payload = Buffer.from('0123456789')
     const requests: (string | undefined)[] = []
+    let disconnect: (() => void) | undefined
     const fixture = await downloadFixture((req, res) => {
       requests.push(req.headers.range)
       if (requests.length === 1) {
         res.writeHead(200, { etag: '"tool"', 'content-length': 10 })
+        disconnect = () => res.destroy()
         res.write(payload.subarray(0, 4))
-        setTimeout(() => res.destroy(), 150)
         return
       }
       expect(req.headers['if-range']).toBe('"tool"')
       res.writeHead(206, { etag: '"tool"', 'content-range': 'bytes 4-9/10', 'content-length': 6 })
       res.end(payload.subarray(4))
     })
-    const result = await downloadArtifact({ ...fixture, expectedChecksum: sha256(payload), retryInterrupted: true })
+    // A timer can fire before the client has written the prefix on busy hosts.
+    const result = await downloadArtifact({
+      ...fixture, expectedChecksum: sha256(payload), retryInterrupted: true,
+      onProgress: ({ bytesReceived }) => {
+        if (bytesReceived === 4) disconnect?.()
+      }
+    })
     expect(requests).toEqual([undefined, 'bytes=4-'])
     expect(result.resumed).toBe(true)
     expect(await readFile(result.file)).toEqual(payload)

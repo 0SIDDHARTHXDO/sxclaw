@@ -1,14 +1,15 @@
 import { startSshHost, type HostTarget, type SshVsix } from './ssh-workbench'
 import { containerIcon, sidebarViews, publisherLabel, type SidebarView } from './extension-sidebar'
 import { extensionLink } from './extension-link'
+import { extensionIndex } from './extension-index'
 import { extensionSecrets } from './extension-secrets'
 import { app, BrowserWindow, dialog, shell, WebContentsView, safeStorage } from 'electron'
 import { spawn, execFile } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, extname, isAbsolute, join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { basename, dirname, extname, isAbsolute, join, relative } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { sanitiseEnv, terminateProcessTree } from './process-utils'
@@ -32,11 +33,7 @@ function inside(parent: string, file: string): boolean {
 // Read the compatibility host's installed index without activating publisher code.
 export async function runtimePackages(): Promise<Row[]> {
   const root = join(dataDir(), 'extensions')
-  const registry = await readFile(join(root, 'extensions.json'), 'utf8').catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return '[]'
-    throw error
-  })
-  const entries: unknown = JSON.parse(registry)
+  const entries = await extensionIndex(() => readFile(join(root, 'extensions.json'), 'utf8'))
   if (!Array.isArray(entries)) throw new Error('The installed extension index is invalid.')
   const rows: Row[] = []
   for (const entry of entries) {
@@ -155,7 +152,7 @@ function engineFor(owner: BrowserWindow, folder: string, current: () => boolean,
   const persist = !ssh && account && safeStorage.isEncryptionAvailable() &&
     (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text')
   const client = new WebContentsView({webPreferences: {
-    ...(persist ? {preload:join(__dirname,'../preload/extension-storage.cjs')} : {}),
+    ...(persist ? {preload:join(dirname(fileURLToPath(import.meta.url)), '../preload/extension-storage.cjs')} : {}),
     sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, partition: 'sxclaw-tools-' + randomUUID()}})
   const wc = client.webContents
   let reviewingLink = false

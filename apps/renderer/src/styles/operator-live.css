@@ -545,7 +545,8 @@ html .op-main .op-starters button:not(.op-more-tasks) { justify-content: flex-st
 .op-actions .op-actions-filters { padding-block: 2px; }
 .op-actions-filters label { position: relative; flex: 1; min-width: 0; }
 .op-actions-filters label svg { position: absolute; top: 11px; left: 11px; color: var(--muted); }
-.op-actions-filters :is(input, select) { min-height: 38px; }
+.op-actions-filters .ap-select { width: min(40%, 170px); }
+.op-actions-filters :is(input, .ap-select-trigger) { min-height: 38px; }
 .op-actions-filters label input { width: 100%; padding-left: 34px; }
 .op-actions .op-actions-stats { justify-content: space-between; color: var(--muted); font-size: 12px; padding-block: 12px 8px; }
 .op-actions-results { overflow-y: auto; padding: 4px 10px 10px; scrollbar-gutter: stable; }

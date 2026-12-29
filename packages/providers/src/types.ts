@@ -59,6 +59,10 @@ export interface ChatOptions {
 }
 
 export interface ChatRequest extends ChatOptions {
+  /** The caller has an explicit alternative for this request. Local policy only. */
+  preferBackup?: boolean
+  /** Local status callback for a pending example repair. Never serialized. */
+  onRepairWait?: (delayMs: number) => void
   /** Local liveness notification, including non-display provider events. Never serialized. */
   onActivity?: () => void
   model: string

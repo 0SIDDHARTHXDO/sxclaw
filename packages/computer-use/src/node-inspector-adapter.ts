@@ -533,7 +533,7 @@ export class NodeInspectorAdapter implements InProcessAdapter {
     child.once('close', (code) => {
       if (this.#disposed || this.#terminated) return
       this.#socket?.close()
-      this.#emit({ type: 'event', event: 'exited', body: { exitCode: code ?? 0 } })
+      if (code !== null) this.#emit({ type: 'event', event: 'exited', body: { exitCode: code } })
       this.#terminate()
     })
 
@@ -672,7 +672,7 @@ export class NodeInspectorAdapter implements InProcessAdapter {
       if (this.#launched) {
         this.#socket?.close()
       } else {
-        this.#emit({ type: 'event', event: 'exited', body: { exitCode: 0 } })
+        // An external process has no child handle to report its exit status.
         this.#terminate()
       }
       return

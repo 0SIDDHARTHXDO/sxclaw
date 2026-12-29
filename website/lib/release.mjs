@@ -78,6 +78,7 @@ export function createReleaseHandler({ repo, token, request = fetch }) {
               version: release.version,
               size: release.size,
               download: path,
+              ...(release.unsigned === true ? { unsigned: true } : {}),
               ...(typeof release.sha256 === "string" && /^[a-f0-9]{64}$/.test(release.sha256) ? { sha256: release.sha256 } : {}),
             }),
           );

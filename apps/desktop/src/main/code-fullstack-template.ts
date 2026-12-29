@@ -238,6 +238,7 @@ button:active{box-shadow:inset 0 1px 4px #142a2533}
 :focus-visible{outline:3px solid #b7652e;outline-offset:2px}
 .primary{background:var(--fern);color:white;border-color:transparent}
 .primary:hover{background:#20654e}
+button:disabled{opacity:.65;cursor:wait}
 input{width:100%;min-width:0;margin-top:6px}
 label{display:block;font-size:14px;font-weight:600;margin-top:16px}
 #auth input{font-size:16px;font-weight:400}
@@ -342,12 +343,24 @@ async function refresh() {
 async function perform(action) {
   if (busy) return
   busy = true
+  // Make pending operations visible. A second click on a stale card or
+  // sign-out button must not silently disappear during a refresh.
+  const enabled = document.querySelectorAll('button:enabled')
+  enabled.forEach(button => { button.disabled = true })
+  document.body.setAttribute('aria-busy','true')
   $('alert').textContent = ''
-  try { await action(); await refresh() }
+  let refreshed = false
+  try { await action(); await refresh(); refreshed = true }
   catch (error) {
     $('alert').textContent = error.message
-    try { await refresh() } catch { $('alert').textContent = 'Connection lost. Reload to reconnect.' }
-  } finally { busy = false }
+    try { await refresh(); refreshed = true } catch { $('alert').textContent = 'Connection lost. Reload to reconnect.' }
+  } finally {
+    busy = false
+    document.body.removeAttribute('aria-busy')
+    enabled.forEach(button => {
+      if (button.isConnected && (!refreshed || (button.id !== 'older' && button.id !== 'newer'))) button.disabled = false
+    })
+  }
 }
 function mode(create) {
   registration = create

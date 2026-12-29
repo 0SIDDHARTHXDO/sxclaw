@@ -42,6 +42,8 @@ export const codeAgentStartInputSchema = z.object({
   verifyEdits: z.boolean().optional(),
   workflow: z.enum(['standard', 'map', 'engineering', 'team']).optional(),
   fallbackModelId: z.string().trim().min(1).max(500).optional(),
+  /** Optional provider/model reference for a one-time failover before output. */
+  fallbackModelRef: z.string().trim().min(3).max(600).optional(),
   teamModelRef: z.string().min(3).max(600).optional(),
   resumeCheckpoint: z.boolean().optional(),
   modelRef: z.string().min(3).max(600),

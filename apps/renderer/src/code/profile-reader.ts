@@ -1,3 +1,5 @@
+import { v8Samples } from './v8-profile'
+
 export interface CallNode {
   frame:number
   name:string
@@ -12,7 +14,8 @@ const numberValue = (n:unknown):number => typeof n === 'number' && Number.isFini
 /** Attribute intervals to the leaf frame. Count recursive inclusive time once. */
 export function readProfiles(source:string, treeIndex = -1) {
   if (source.length > 16_777_216) throw new Error('Trace too large. Record a shorter interval.')
-  const data = JSON.parse(source.replace(/^\uFEFF/u,'')) as {
+  const decoded = JSON.parse(source.replace(/^\uFEFF/u,''))
+  const data = (Array.isArray(decoded?.nodes) ? v8Samples(decoded) : decoded) as {
     shared:{frames:{name:string}[]}
     profiles:{name:string;unit:string;startValue:number;endValue:number;type:string
       events:{type:string;at:number;frame:number}[];samples:number[][];weights:number[]}[]

@@ -41,6 +41,22 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('debug-store §31 errors', () => {
+  it('sends gutter edits and removals only to active sessions', async () => {
+    const write = vi.fn().mockResolvedValue({ok:true, data:{...session, state:'running', breakpoints:[]}})
+    Object.assign(window.desktopApi.dap, {setBreakpoints:write})
+    store.setState({sessions:[session, {...session, id:'gone', state:'exited'}]})
+    const actions = store.getState()
+    actions.toggleBreakpoint('abc.js', 5)
+    actions.toggleBreakpoint('abc.js', 6)
+    actions.clearFileBreakpoints('abc.js')
+    actions.toggleBreakpoint('b.js', 2)
+    actions.clearAllBreakpoints()
+    await Promise.resolve()
+    expect(write.mock.calls.map(([input]) => [input.sessionId,input.path,input.breakpoints.length])).toEqual([
+      [session.id,'abc.js',1],[session.id,'abc.js',2],[session.id,'abc.js',0],[session.id,'b.js',1],[session.id,'b.js',0]
+    ])
+    expect(store.getState().sessions[0]?.state).toBe('stopped')
+  })
   it('records a launch failure as op "launch" and clears launching', async () => {
     launch.mockResolvedValueOnce({ ok: false, error: { code: 'DAP_ADAPTER_MISSING', message: 'No debug adapter for .rb files.' } })
     await store.getState().launch('main.rb', false)

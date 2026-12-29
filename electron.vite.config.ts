@@ -39,6 +39,7 @@ const jvmDebugSource = (): Plugin => ({
       }
       this.emitFile({type:'asset',fileName:'mixed-debug/reader.json',source:JSON.stringify(assets)})
     }
+    this.emitFile({type:'asset',fileName:'hosted-agent.yml',source:readFileSync(resolve('apps/desktop/src/main/hosted-agent.yml'),'utf8')})
     for(const file of ['MixedAdapter.cs','StartupHook.cs','SourceMap.cs','Toolbox.cs','FormDesigner.cs','SXCLAW.UI.cs']){
       this.emitFile({type:'asset',fileName:'mixed-debug/'+file,source:readFileSync(resolve('apps/desktop/src/main/mixed-debug',file),'utf8')})
     }
@@ -77,6 +78,8 @@ export default defineConfig({
       externalizeDepsPlugin({
         exclude: [
           '@babel/parser',
+          '@jitl/quickjs-singlefile-cjs-release-sync',
+          'quickjs-emscripten-core',
           'ignore',
           'monaco-editor',
           '@openassist/agent-runtime',
@@ -91,6 +94,7 @@ export default defineConfig({
           '@openassist/sentinel',
           '@openassist/shared-contracts',
           '@openassist/skills',
+          '@openassist/mcp',
           '@openassist/tools'
         ]
       })
@@ -102,6 +106,7 @@ export default defineConfig({
         input: {
           index: resolve('apps/desktop/src/main/index.ts'),
           'refactor-worker': resolve('apps/desktop/src/main/refactor-worker.ts'),
+          'code-example-worker': resolve('apps/desktop/src/main/code-example-worker.ts'),
           'solution-worker': resolve('apps/desktop/src/main/solution-worker.ts'),
           'code-project-worker': resolve('apps/desktop/src/main/code-project-worker.ts'),
           'gateway-utility': resolve('apps/desktop/src/main/gateway-utility.ts'),

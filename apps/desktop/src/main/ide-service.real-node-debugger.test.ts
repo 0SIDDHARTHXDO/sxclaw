@@ -87,6 +87,33 @@ describe('IdeService — real Node.js conditional breakpoints and logpoints', ()
     ''
   ].join('\n')
 
+  it('keeps merged and live breakpoint edits across restart and reports the real exit status', async () => {
+    const root = await workspace({ 'main.js': program + 'process.exitCode = 17\n' })
+    const service = serviceFor(root, () => undefined)
+    const launched = await service.launchDap({
+      adapterId:'node-inspector', program:'main.js', args:[], stopOnEntry:false,
+      breakpoints:[{path:'main.js',items:[item(2)]},{path:'./main.js',items:[item(6)]}]
+    })
+    expect(launched.stackFrames[0]?.line).toBe(2)
+    expect(launched.breakpoints).toHaveLength(2)
+    const replace = (line:number) => service.setDapBreakpoints({ sessionId: launched.id, path:'main.js', breakpoints:[item(line)] })
+    await Promise.all([replace(3), replace(6)])
+    const restarted = await service.controlDap({sessionId:launched.id,action:'restart'})
+    expect(restarted.stackFrames[0]?.line).toBe(6)
+    await service.controlDap({sessionId:restarted.id,action:'continue'})
+    expect(await waitFor(() => service.listDapSessions()[0]?.exitCode ?? null, 5000)).toBe(17)
+  }, 30000)
+
+  it('rejects over-budget launch groups before starting the program', async () => {
+    const root = await workspace({ 'main.js':program })
+    const service = serviceFor(root, () => undefined)
+    await expect(service.launchDap({
+      adapterId:'node-inspector',program:'main.js',args:[],stopOnEntry:false,
+      breakpoints:['a','b','c'].map(path=>({path,items:Array.from({length:180},(_,i)=>item(i+1))}))
+    })).rejects.toMatchObject({code:'DAP_BREAKPOINT_LIMIT'})
+    expect(service.listDapSessions()).toHaveLength(0)
+  })
+
   it('pauses only when a V8-evaluated condition is true', async () => {
     const root = await workspace({ 'main.js': program })
     const service = serviceFor(root, () => undefined)

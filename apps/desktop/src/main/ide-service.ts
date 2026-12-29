@@ -1,4 +1,5 @@
 import { watchScalar } from './managed-watch'
+import { SecretRedactor } from '@openassist/sentinel'
 import { prepareJit, type PortableJit } from './portable-jit'
 import { prepareMixedAdapter } from './mixed-debug'
 /**
@@ -39,6 +40,7 @@ import {
 import { sanitiseEnv } from './process-utils'
 import { netcoredbgLaunchConfig } from './dotnet-debug'
 import { nativeLaunchConfig } from './native-debug'
+import { normalizeDapBreakpointGroups, normalizeDapSourceBreakpoints } from './debug-breakpoints'
 import { configureNativeDap } from './native-dap-handshake'
 import { windowsTaskJobPath } from './windows-task-job'
 import { startJvmDebugAdapter, jvmSourceLaunch } from './jvm-debug-adapter'
@@ -368,7 +370,9 @@ interface DapSessionInternal {
   /** The approved loopback endpoint an attach targeted; null for a launch. */
   readonly endpoint: string | null
   /** The launch request that owns this session, so Restart can genuinely relaunch. */
-  readonly launchInput: DapLaunchInput | null
+  launchInput: DapLaunchInput | null
+  breakpointWrite?: Promise<void>
+  exitCode?: number
   /** MAIN-owned launch context (language, cwd, Flutter device) — never renderer data. */
   readonly launchContext: DapLaunchContext
   breakpoints: {
@@ -1147,7 +1151,9 @@ export class IdeService {
     try {
       const result = await session.client.request('workspace/executeCommand', {
         command, arguments: ['projectInfo', {file: session.uri, needFileNameList: true}]
-      }, {timeoutMs: 5000}) as {body?: {fileNames?: unknown, configFileName?: unknown, languageServiceDisabled?: unknown}}
+      // This is an optimization hint. A busy language server must fall back to
+      // the bounded walk instead of adding seconds to the user's rename.
+      }, {timeoutMs: 200}) as {body?: {fileNames?: unknown, configFileName?: unknown, languageServiceDisabled?: unknown}}
       const {fileNames, configFileName, languageServiceDisabled} = result.body ?? {}
       if (languageServiceDisabled || typeof configFileName !== 'string' || !/\.json$/iu.test(configFileName) ||
           !Array.isArray(fileNames) || fileNames.length > 100_000) return empty
@@ -1194,13 +1200,28 @@ export class IdeService {
     let remainingBytes = 32 * 1024 * 1024
     let incomplete = false
     let indexed = new Set<string>()
+    // Files already owned by tsserver do not need a didOpen round-trip. Keep a
+    // cheap disk stamp for them so the final preview still detects an external
+    // change before applying a rename.
+    const indexedStamps = new Map<string, string>()
     const pendingFiles: string[] = []
+    const fileStamp = (info: { size: number; mtimeMs: number; ctimeMs: number }): string =>
+      [info.size, info.mtimeMs, info.ctimeMs].join(':')
+    const insideWorkspace = (absolute: string): boolean => {
+      const path = relative(root, resolve(absolute))
+      return path.length > 0 && !path.startsWith('..' + sep) && !isAbsolute(path)
+    }
     const openFile = async (absolute: string): Promise<void> => {
       if (absolute === session.sourcePath) return
       if (openedUris.length >= MAX_IDE_RENAME_FILES - 1) { incomplete = true; return }
       try {
         const {size, mtimeMs, ctimeMs} = await stat(absolute)
         if (size > Math.min(remainingBytes, 2 * 1024 * 1024)) { incomplete = true; return }
+        const key = indexedSourceKey(absolute)
+        if (indexed.has(key) && Math.max(mtimeMs, ctimeMs) < session.startedAt) {
+          indexedStamps.set(key, fileStamp({size,mtimeMs,ctimeMs}))
+          return
+        }
         remainingBytes -= size
         const text = await readRenameSource(absolute, 'utf8')
         if (Buffer.byteLength(text) !== size || generation !== this.#workspaceGeneration) { incomplete = true; return }
@@ -1208,13 +1229,11 @@ export class IdeService {
         if (relativePath.length === 0 || relativePath.startsWith('../')) { incomplete = true; return }
         const hash = sourceHash(text)
         snapshots.set(absolute, hash)
-        const key = indexedSourceKey(absolute)
         const buffer = buffers.get(key)
         if (buffer !== undefined) {
           if (buffer !== hash) dirtySibling = true
           return
         }
-        if (indexed.has(key) && Math.max(mtimeMs, ctimeMs) < session.startedAt) return
         const uri = pathToFileUri(absolute)
         this.#extraDocumentVersion += 1
         const extension = absolute.slice(absolute.lastIndexOf('.')).toLowerCase()
@@ -1246,8 +1265,21 @@ export class IdeService {
         }
       }
       try {
-        await walk(root, 0)
-        if (!incomplete && pendingFiles.length >= 32) indexed = await this.#indexedSources(session)
+        // A configured TypeScript project already supplies the authoritative
+        // file set. Use it first to avoid crawling every package and build
+        // artifact. Other languages and inferred projects retain the bounded
+        // directory walk below.
+        indexed = await this.#indexedSources(session)
+        if (indexed.size > 0) {
+          for (const path of indexed) {
+            if (!insideWorkspace(path) || path === session.sourcePath ||
+                !extensions.some(extension => path.toLowerCase().endsWith(extension))) continue
+            if (pendingFiles.length >= MAX_IDE_RENAME_FILES - 1) { incomplete = true; break }
+            pendingFiles.push(path)
+          }
+        } else {
+          await walk(root, 0)
+        }
         await readRenameFiles(pendingFiles, async path => {
           if (!incomplete) await openFile(path)
         })
@@ -1341,6 +1373,13 @@ export class IdeService {
       const snapshot = snapshots.get(absolute)
       if (snapshot !== undefined && snapshot !== baseHash) {
         throw new IdeServiceError('E-RENAME-CONFLICT', file.path + ' changed during analysis. Save your edits and retry.')
+      }
+      const indexedStamp = indexedStamps.get(indexedSourceKey(absolute))
+      if (indexedStamp !== undefined) {
+        const info = await stat(absolute).catch(() => null)
+        if (info === null || fileStamp(info) !== indexedStamp) {
+          throw new IdeServiceError('E-RENAME-CONFLICT', file.path + ' changed during analysis. Save your edits and retry.')
+        }
       }
       let next: string
       try {
@@ -1532,9 +1571,19 @@ export class IdeService {
 
   // --- Debug adapters ------------------------------------------------------
 
+  #debugGroups(groups: DapLaunchInput['breakpoints'], root: string) {
+    const normalized = normalizeDapBreakpointGroups(groups, path => this.#confine(path, root), process.platform === 'win32')
+    if (normalized.length > 64 || normalized.some(group => group.items.length > 200) ||
+        normalized.reduce((count, group) => count + group.items.length, 0) > 500) {
+      throw new IdeServiceError('DAP_BREAKPOINT_LIMIT', 'Use at most 500 breakpoints across 64 files, with up to 200 in one file.')
+    }
+    return normalized
+  }
+
   async launchDap(input: DapLaunchInput, context: DapLaunchContext = {}): Promise<DapSession> {
     const workspaceRoot = this.#requireWorkspace()
     this.#requireTrusted(workspaceRoot)
+    input = { ...input, breakpoints: this.#debugGroups(input.breakpoints, workspaceRoot) }
     const generation = this.#workspaceGeneration
     const program = this.#confine(input.program, workspaceRoot)
     // A built .NET DLL has no editor extension mapping; main supplies 'csharp'.
@@ -2069,6 +2118,7 @@ export class IdeService {
   async attachDap(input: DapAttachInput): Promise<DapSession> {
     const workspaceRoot = this.#requireWorkspace()
     this.#requireTrusted(workspaceRoot)
+    input = { ...input, breakpoints: this.#debugGroups(input.breakpoints, workspaceRoot) }
     const spec = findServerSpec(input.adapterId)
     if (spec !== null && spec.id === 'debugpy' && spec.transport === 'tcp') {
       return await this.#attachDebugpy(workspaceRoot, input, spec)
@@ -2175,27 +2225,40 @@ export class IdeService {
 
   /** Replace the breakpoints for ONE file while the session is live. */
   async setDapBreakpoints(input: DapSetBreakpointsInput): Promise<DapSession> {
+    // A DAP write replaces a complete source. Keep even rapid edits in order.
+    const session = this.#requireDap(input.sessionId)
+    const pending = (session.breakpointWrite ?? Promise.resolve()).then(() => this.#replaceBreakpoints(input))
+    session.breakpointWrite = pending.then(() => undefined, () => undefined)
+    return pending
+  }
+
+  async #replaceBreakpoints(input: DapSetBreakpointsInput): Promise<DapSession> {
     const workspaceRoot = this.#requireWorkspace()
     this.#requireTrusted(workspaceRoot)
     const session = this.#requireDap(input.sessionId)
-    if (!['starting', 'launching', 'running', 'stopped'].includes(session.state)) {
+    if (session.closing || !['running', 'stopped'].includes(session.state)) {
       throw new IdeServiceError('DAP_NOT_LIVE', 'Breakpoints can only be changed while the debug session is live.')
     }
-    const path = this.#confine(input.path, workspaceRoot)
+    const source = this.#confine(input.path, workspaceRoot)
+    const same = (path: string) => relative(source, path) === ''
+    const path = session.breakpoints.find(bp => same(bp.path))?.path ?? source
     if(session.jit && /\.cs$/i.test(path))throw Error('Restart the LLDB JIT session to change C# breakpoints.')
-    const breakpoints = await session.client.setBreakpoints(
-      path,
-      input.breakpoints.map((item): DapSourceBreakpoint => ({
-        line: item.line,
-        condition: item.condition,
-        logMessage: item.logMessage
-      }))
-    )
-    const others = session.breakpoints.filter((breakpoint) => breakpoint.path !== path)
+    const requestedItems = normalizeDapSourceBreakpoints(input.breakpoints)
+    const others = session.breakpoints.filter(bp => !same(bp.path))
+    const next = session.launchInput?.breakpoints.filter(group => !same(group.path)) ?? []
+    if (requestedItems.length) next.push({ path, items: requestedItems })
+    this.#debugGroups(next, workspaceRoot)
+    if (others.length + requestedItems.length > 500) throw new IdeServiceError('DAP_BREAKPOINT_LIMIT', 'Use at most 500 breakpoints.')
+    const breakpoints = await session.client.setBreakpoints(path, requestedItems)
+    if (this.#dap.get(session.id) !== session || this.#getWorkspaceRoot() !== workspaceRoot || session.closing || dapTerminal(session)) {
+      throw new IdeServiceError('DAP_NOT_LIVE', 'The session ended while setting breakpoints.')
+    }
+    if (session.launchInput) session.launchInput = { ...session.launchInput, breakpoints: next }
     session.breakpoints = [
       ...others,
-      ...breakpoints.map((breakpoint) => {
-        const requested = input.breakpoints.find((item) => item.line === breakpoint.line)
+      ...breakpoints.slice(0, requestedItems.length).map((breakpoint, index) => {
+        // DAP response order matches the request even when a line relocates.
+        const requested = requestedItems[index]
         return {
           id: breakpoint.id,
           verified: breakpoint.verified,
@@ -2336,6 +2399,8 @@ export class IdeService {
     // fresh one from the SAME validated config. It needs no thread, and it never
     // applies to an attached (externally owned) process.
     if (input.action === 'restart') {
+      await session.breakpointWrite
+      this.#requireDap(input.sessionId)
       if (session.attached || session.launchInput === null) {
         throw new IdeServiceError(
           'DAP_RESTART_UNSUPPORTED',
@@ -2741,6 +2806,9 @@ export class IdeService {
         // The adapter can outlive the target. Release the debug copy now.
         if(session.jit)void session.jit.cleanup()
         session.sawTermination = true
+        const code = (body as { exitCode?: unknown } | undefined)?.exitCode
+        if (name === 'exited' && typeof code === 'number' && Number.isSafeInteger(code)) session.exitCode = code
+        if (session.state === 'failed' || session.state === 'disconnected') return
         session.state = 'exited'
         this.#recordDap(session.languageId)
         this.#onEvent({ type: 'dap', session: this.#dapContract(session) })
@@ -2794,8 +2862,8 @@ export class IdeService {
           logMessage: item.logMessage
         }))
       )
-      collected.push(...breakpoints.map((breakpoint) => {
-        const requested = group.items.find((item) => item.line === breakpoint.line)
+      collected.push(...breakpoints.slice(0, group.items.length).map((breakpoint, index) => {
+        const requested = group.items[index]
         return {
           id: breakpoint.id,
           verified: breakpoint.verified,
@@ -3045,6 +3113,7 @@ export class IdeService {
       id: session.id,
       adapterId: session.adapterId,
       state: session.state,
+      ...(session.exitCode !== undefined ? { exitCode: session.exitCode } : {}),
       error: session.error,
       startedAt: session.startedAt,
       program: session.program.length === 0 ? null : toDisplayPathOrNull(session.program, this.#getWorkspaceRoot() ?? '') ?? session.program,
@@ -3054,9 +3123,9 @@ export class IdeService {
       breakpoints: session.breakpoints.map((breakpoint) => ({ ...breakpoint, path: breakpoint.path })),
       threads: session.threads.slice(0,100).map(thread => ({id:thread.id,name:(thread.name || 'Thread '+thread.id).slice(0,200)})),
       ...(session.state === 'stopped' && session.threadInspection ? {threadInspection:session.threadInspection} : {}),
-      stackFrames: session.stackFrames.map((frame) => ({ ...frame })),
-      variables: session.variables.map((variable) => ({ ...variable })),
-      scopes: session.scopes.map((scope) => ({ ...scope })),
+      stackFrames: session.stackFrames.slice(0,200).map(frame => ({ ...frame, name: (frame.name || 'Unknown').slice(0,300) })),
+      variables: session.variables.slice(0,500).map(variable => ({ ...variable, name: (variable.name || '?').slice(0,300), value: variable.value.slice(0,4000) })),
+      scopes: session.scopes.slice(0,20).map(scope => ({ ...scope, name: (scope.name || 'Scope').slice(0,120) })),
       output: session.output.map((entry) => ({ ...entry })),
       lastStop: session.lastStop === null ? null : { ...session.lastStop }
     }
@@ -3315,10 +3384,12 @@ function pushTail(lines: string[], chunk: string): void {
  * A server that dies on startup explains itself on stderr; without appending
  * that, the user sees only "closed unexpectedly" and has nothing to act on.
  */
-function describeFailure(error: unknown, stderr: readonly string[]): string {
+const failureRedactor = new SecretRedactor()
+export function describeFailure(error: unknown, stderr: readonly string[]): string {
   const base = error instanceof Error ? error.message : String(error)
   const tail = stderr.join('\n').trim()
-  return tail.length === 0 ? base : `${base}\nLast output from the process:\n${tail}`
+  const message = failureRedactor.redactText(tail.length === 0 ? base : `${base}\nLast output from the process:\n${tail}`)
+  return message.length <= 2000 ? message : message.slice(0, 800) + '\n…\n' + message.slice(-1197)
 }
 
 type Timed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false }

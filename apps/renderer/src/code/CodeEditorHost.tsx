@@ -1890,7 +1890,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
                 aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Compiled preview</button>}
               {/\.counters\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
                 aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Runtime counters</button>}
-              {/\.speedscope\.json$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
+              {/\.(?:speedscope\.json|cpuprofile)$/iu.test(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
                 aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Thread profile</button>}
               {isAndroidLayout(activeTab) && <button type="button" className="code-text-button" disabled={!file || !editorReady}
                 aria-pressed={formPreview === activeTab} onClick={() => setFormPreview(formPreview === activeTab ? null : activeTab)}>Layout</button>}
@@ -2030,7 +2030,7 @@ export function CodeEditorHost({ text }: { text: LocalizedText }): React.JSX.Ele
                 : /\.allocations\.json$/iu.test(activeTab) ? <AllocationView key={activeTab} model={modelsRef.current.get(activeTab)!} />
                 : /\.controls\.json$/iu.test(activeTab) ? <CompiledControls key={activeTab} model={modelsRef.current.get(activeTab)!} />
                 : /\.counters\.json$/iu.test(activeTab) ? <CounterView key={activeTab} model={modelsRef.current.get(activeTab)!} />
-                : /\.speedscope\.json$/iu.test(activeTab) ? <ProfileView key={activeTab} model={modelsRef.current.get(activeTab)!} />
+                : /\.(?:speedscope\.json|cpuprofile)$/iu.test(activeTab) ? <ProfileView key={activeTab} model={modelsRef.current.get(activeTab)!} />
                 : /\.ipynb$/iu.test(activeTab) ? <NotebookPreview key={activeTab} path={activeTab} hash={fileCache[activeTab]?.hash} dirty={!!dirty[activeTab]} model={modelsRef.current.get(activeTab)!} />
                 : /\.xaml$/iu.test(activeTab) ? <WpfLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />
                 : /\.rc$/iu.test(activeTab) ? <ResourceLayout key={activeTab} model={modelsRef.current.get(activeTab)!} />

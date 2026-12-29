@@ -923,6 +923,9 @@ export function CodeDebugPanel({ text }: { text: LocalizedText }): React.JSX.Ele
             </span>
             {session.endpoint !== null && <p className="panel-description code-debug-note">{text.codeDebugEndpoint}: {session.endpoint}</p>}
             {session.error !== null && <div className="inline-error">{session.error}</div>}
+            {session.exitCode !== undefined && <div role="status" className={session.exitCode ? 'inline-error' : 'panel-description'}>
+              Process exited with code {session.exitCode}.{session.exitCode !== 0 && ' Check stderr in the Debug Console and set a breakpoint at the failing line.'}
+            </div>}
 
             <div className="code-debug-controls">
               <button className="code-icon-button" onClick={() => void control(session, 'continue')} disabled={busy !== null || !canStep} title={text.ideResume} aria-label={text.ideResume}><Play size={13} /></button>

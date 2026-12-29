@@ -147,4 +147,35 @@ describe('BuildScheduler', () => {
     expect(run.nodes[0]).toMatchObject({ state: 'failed', exitCode: null })
     expect(run.nodes[0]?.error).toContain('failed')
   })
+
+  it('emits bounded performance metrics without affecting build state', async () => {
+    const metrics: Array<{ taskId: string; projectKind: string; state: string; durationMs: number; cacheHit: boolean }> = []
+    const engine = new BuildScheduler({
+      runTask: async () => ({ ...ok(), reason: 'cache-hit' }),
+      now: (() => { let value = 100; return () => value += 7 })(),
+      onMetric: (metric) => metrics.push(metric)
+    })
+    const run = await engine.start([node('a')], 'debug')
+    expect(run.state).toBe('passed')
+    expect(metrics).toEqual([{ taskId: 'a', projectKind: 'node', configuration: 'debug', state: 'passed', durationMs: 7, cacheHit: true }])
+  })
+})
+
+it('unlocks a reverse-ordered dependency chain of no-op projects without losing a build', async () => {
+  const runner = vi.fn(async () => ok())
+  const engine = scheduler(runner)
+  const chain = Array.from({length: 500}, (_, i) => node(String(i), i ? [String(i-1)] : [], null, 'nothing-to-build'))
+  const result = await engine.start([node('app', ['499']), ...chain.reverse()], 'debug')
+  expect(result.state).toBe('passed')
+  expect(runner).toHaveBeenCalledTimes(1)
+  expect(engine.isBusy()).toBe(false)
+})
+it('does not count a cancelled task as a successful cache hit', async () => {
+  const onMetric = vi.fn()
+  const engine = new BuildScheduler({ onMetric, runTask: async () => ({...ok(),reason:'cache-hit'}) })
+  const run = engine.start([node('a')], 'release')
+  expect(engine.isBusy()).toBe(true)
+  engine.cancel()
+  await run
+  expect(onMetric).toHaveBeenCalledWith(expect.objectContaining({configuration:'release', state:'stopped',cacheHit:false}))
 })

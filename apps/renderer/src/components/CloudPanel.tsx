@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CloudPairingCode, CloudStatus } from '@openassist/shared-contracts'
 import { ErrorAnatomy } from '../errors/ErrorAnatomy'
+import { HostedAgents } from './HostedAgents'
 import { buildErrorChrome } from '../errors/errorStrings'
 import type { en } from '../locales/en'
 
@@ -72,6 +73,7 @@ export function CloudPanel({ text }: { text: LocalizedText }): React.JSX.Element
 
   return (
     <div className="cloud-panel">
+      <HostedAgents />
       <section className="cloud-card">
         <h3>{text.rdpTitle}</h3>
         <ol><li>{text.rdpStepOne}</li><li>{text.rdpStepTwo}</li><li>{text.rdpStepThree}</li></ol>

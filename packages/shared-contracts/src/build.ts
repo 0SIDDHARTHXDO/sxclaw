@@ -49,8 +49,38 @@ export type BuildRun = z.infer<typeof buildRunSchema>
 
 const errorSchema = z.object({ code: z.string().min(1), message: z.string().min(1) }).strict()
 
-export const buildStartInputSchema = z.object({ configuration: buildConfigurationSchema.default('debug') }).strict()
+const buildProjectId = z.string().min(1).max(1024)
+export const buildStartInputSchema = z.object({
+  configuration: buildConfigurationSchema.default('debug'),
+  selection: z.object({
+    project: buildProjectId,
+    includeDependents: z.boolean(),
+    // Echo the project list the developer reviewed. The desktop process
+    // independently recomputes the closure and rejects drift before launch.
+    expected: z.array(buildProjectId).min(1).max(64)
+  }).strict().optional()
+}).strict()
 export type BuildStartInput = z.infer<typeof buildStartInputSchema>
+
+/** Expand downstream first, then add prerequisites. Expanding in the other
+ * order would accidentally build unrelated consumers of a shared library. */
+export function buildSelection(nodes: readonly { id: string; references: readonly string[] }[],
+  project: string, includeDependents: boolean): string[] {
+  const deps = new Map(nodes.map(node => [node.id, node.references]))
+  if (!deps.has(project)) return []
+  const chosen = new Set([project])
+  if (includeDependents) {
+    const consumers = new Map<string, string[]>()
+    for (const node of nodes) for (const ref of node.references) {
+      const users = consumers.get(ref) ?? []
+      users.push(node.id)
+      consumers.set(ref, users)
+    }
+    for (const key of chosen) for (const consumer of consumers.get(key) ?? []) chosen.add(consumer)
+  }
+  for (const key of chosen) for (const dep of deps.get(key) ?? []) chosen.add(dep)
+  return [...chosen].sort()
+}
 
 export const buildStartResultSchema = z.discriminatedUnion('ok', [
   z.object({ ok: z.literal(true), data: buildRunSchema }).strict(),

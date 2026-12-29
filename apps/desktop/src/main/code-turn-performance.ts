@@ -51,6 +51,9 @@ export const focusedInstructions = [
   'Never weaken tests or change project rules. Ask a brief question if intent is ambiguous. Changes require review. You cannot apply files, run commands, browse or verify in this mode.'
 ].join(' ')
 
+type BackupOptions = Pick<ChatRequest, 'model' | 'reasoningCapabilities' | 'contextWindowTokens'>
+type BackupTarget = BackupOptions | { adapter: ModelAdapter; options: BackupOptions }
+
 /** Measures the coordinator stream only. Excludes user approvals, worker
  * requests, local tools and project indexing. Never stores prompts or output. */
 export class TurnPerformance {
@@ -64,27 +67,30 @@ export class TurnPerformance {
   fallbackModel?: string
   private dispatchStart?: number
 
-  /** One explicit, same-provider alternative. Never replay a partial stream or a
-   * later step. The first request must settle before the backup may start. */
+  /** One explicit alternative. Never replay a partial stream or a later step.
+   * The first request must settle before the backup may start. */
   async *route(adapter: ModelAdapter, request: ChatRequest, waiting: () => void,
-    backup?: () => Pick<ChatRequest, 'model' | 'reasoningCapabilities' | 'contextWindowTokens'>,
+    backup?: () => BackupTarget | Promise<BackupTarget>,
     firstEventMs = 20_000) {
-    const retry = () => {
+    const retry = async () => {
       request.signal?.throwIfAborted()
-      const options = backup!()
+      const selected = await backup!()
+      request.signal?.throwIfAborted()
+      const retryAdapter = 'adapter' in selected ? selected.adapter : adapter
+      const options = 'adapter' in selected ? selected.options : selected
       this.fallbackModel = options.model
       const { reasoning, reasoningCapabilities, contextWindowTokens, ...rest } = request
       const effort = editReasoning(this.focused, undefined, options.reasoningCapabilities)
-      return this.stream(adapter, { ...rest, ...options, ...(effort ? {reasoning:effort} : {}) }, waiting)
+      return this.stream(retryAdapter, { ...rest, ...options, ...(effort ? {reasoning:effort} : {}) }, waiting)
     }
-    if (this.fallbackModel && backup) return yield* retry()
+    if (this.fallbackModel && backup) return yield* await retry()
     if (!backup || this.requests > 0) return yield* this.stream(adapter, request, waiting)
     const deadline = new AbortController()
     const signal = request.signal ? AbortSignal.any([request.signal, deadline.signal]) : deadline.signal
     let received = false
     const timer = setTimeout(() => deadline.abort(), firstEventMs)
     try {
-      for await (const event of this.stream(adapter, {...request, signal}, waiting)) {
+      for await (const event of this.stream(adapter, {...request, signal, preferBackup:true}, waiting)) {
         signal.throwIfAborted()
         received = true
         clearTimeout(timer)
@@ -95,16 +101,18 @@ export class TurnPerformance {
     } catch (error) {
       if (received || request.signal?.aborted) throw error
       if (!deadline.signal.aborted && !(error instanceof AdapterError &&
-          (error.code === 'NETWORK_ERROR' || error.code === 'HTTP_ERROR' && [408, 502, 503, 504].includes(error.status ?? 0)))) throw error
+          (error.code === 'NETWORK_ERROR' || error.code === 'RATE_LIMITED' ||
+            error.code === 'HTTP_ERROR' && [408, 429, 500, 502, 503, 504].includes(error.status ?? 0)))) throw error
     } finally {
       clearTimeout(timer)
     }
-    yield* retry()
+    yield* await retry()
   }
 
   elapsed() { return Math.round(performance.now() - this.started) }
 
   async *stream(adapter: ModelAdapter, request: Parameters<ModelAdapter['streamChat']>[0], waiting: () => void) {
+    request.signal?.throwIfAborted()
     this.requests++
     const start = performance.now()
     this.dispatchStart ??= start

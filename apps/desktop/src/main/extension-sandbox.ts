@@ -613,8 +613,8 @@ export function createExtensionSandbox(options: SandboxOptions): Sandbox {
   const configurationEmitter = new EventEmitter<{ affectsConfiguration: (section: string) => boolean }>()
   const configurationChanged = new Set<string>()
   const stateValues: Record<'global' | 'workspace', Record<string, unknown>> = {
-    global: { ...(options.state?.global ?? {}) },
-    workspace: { ...(options.state?.workspace ?? {}) }
+    global: Object.assign(Object.create(null), options.state?.global),
+    workspace: Object.assign(Object.create(null), options.state?.workspace)
   }
   const secretChanges = new EventEmitter<{ key: string }>()
   const stateKey = (key: unknown): string => {
@@ -643,7 +643,7 @@ export function createExtensionSandbox(options: SandboxOptions): Sandbox {
         } catch {
           throw new Error('State values must be JSON-serializable.')
         }
-        if (encoded.length > 64 * 1024) throw new Error('State values are limited to 64 KB.')
+        if (typeof encoded !== 'string' || Buffer.byteLength(encoded) > 64 * 1024) throw new Error('State values are limited to 64 KB.')
         await hooks.stateUpdate?.(scope, normalized, JSON.parse(encoded) as unknown)
         values[normalized] = JSON.parse(encoded) as unknown
       },

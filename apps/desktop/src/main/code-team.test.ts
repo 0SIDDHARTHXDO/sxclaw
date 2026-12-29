@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { localGit, recentChanges } from './code-engineering-git'
-import { parseJobs, runFileTeam, schedule } from './code-team'
+import { parseJobs, runFileTeam, schedule, TeamCheckpoints } from './code-team'
 
 let root: string
 const jobs = [{ path: 'order.ts', task: 'Fix total' }, { path: 'price.ts', task: 'Fix tax' }]
@@ -177,3 +177,33 @@ it('never calls a worker when a selected file contains a detected credential', a
   await expect(runFileTeam({ ...options(), generate: async () => { calls++; return good } })).rejects.toThrow(/sensitive/)
   expect(calls).toBe(0)
 }, 20_000)
+
+it('reuses only checked work after interruption, then clears the successful batch', async () => {
+  const store = new TeamCheckpoints()
+  const batch = {...options(), recovery: {store, scope:'owner/session/model'},
+    jobs:parseJobs({jobs:[jobs[0],{...jobs[1],dependsOn:['order.ts']}]})}
+  await expect(runFileTeam({...batch,generate:async job=>{
+    if (job.path === 'price.ts') throw new Error('provider unavailable')
+    return good
+  }})).rejects.toThrow('provider unavailable')
+  const calls: string[] = []
+  const again = () => runFileTeam({...batch,generate:async job=>{calls.push(job.path);return good}})
+  const result = await again()
+  expect(result.ops).toHaveLength(2)
+  expect(calls).toEqual(['price.ts'])
+  await again()
+  expect(calls).toEqual(['price.ts','order.ts','price.ts'])
+  expect((await read('price.ts')).content).toBe(source)
+}, 30000)
+
+it('expires worker entries, isolates keys and honours explicit clearing', () => {
+  let now = 100
+  const store = new TeamCheckpoints(() => now)
+  store.remember('scope1', good)
+  expect(store.read('scope2')).toBeUndefined()
+  now += 600000
+  expect(store.read('scope1')).toBeUndefined()
+  store.remember('new',good)
+  store.clear()
+  expect(store.read('new')).toBeUndefined()
+})

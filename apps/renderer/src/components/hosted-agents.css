@@ -1,0 +1,39 @@
+.sx-hosted {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.sx-hosted :is(p, ol, h4) { margin: 0; }
+.sx-hosted :is(p, ol, time) { color: var(--text-secondary); line-height: 1.55; font-size: 12.5px; }
+.sx-hosted summary { cursor: pointer; font-weight: 550; }
+.sx-hosted ol { padding: 8px 0 0 20px; }
+.sx-hosted form, .sx-hosted label, .sx-hosted-history, .sx-hosted-job { display: grid; gap: 8px; min-width: 0; }
+.sx-hosted :is(form, .sx-hosted-history, .sx-hosted-job) { padding-top: 10px; border-top: 1px solid var(--line-subtle); }
+.sx-hosted-row, .sx-hosted-repo, .sx-hosted-paths {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.sx-hosted-paths label, .sx-hosted-repo input { flex: 1 1 165px; min-width: 0; }
+.sx-hosted :is(h3, button, .sx-hosted-row span) { display: inline-flex; align-items: center; gap: 7px; }
+.sx-hosted :is(input, textarea, button, pre) {
+  border: 1px solid var(--line-subtle); border-radius: 7px; padding: 8px 10px;
+  font: inherit; color: inherit; background: var(--surface-sunken, rgba(0,0,0,.1));
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.sx-hosted :is(input, textarea) { width: 100%; line-height: 1.45; }
+.sx-hosted textarea { resize: vertical; min-height: 72px; }
+.sx-hosted-paths textarea { font: 12px/1.55 var(--font-mono); }
+.sx-hosted-review { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+.sx-hosted-review summary { padding: 8px 0; }
+.sx-hosted-review details { min-width: 0; border-top: 1px solid var(--line-subtle); }
+.sx-hosted button { cursor: pointer; justify-content: center; font-weight: 550; min-height: 32px; }
+.sx-hosted button:disabled { cursor: default; opacity: .6; }
+.sx-hosted .sx-hosted-run { background: var(--text-primary); color: var(--surface-raised); justify-self: start; }
+.sx-hosted :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sx-hosted [role=alert], .sx-hosted [data-state=failure] { color: var(--state-failed, #ed8888); }
+.sx-hosted [data-state=success] { color: var(--state-completed); }
+.sx-hosted pre { font: 12px/1.6 var(--font-mono); overflow: auto; max-height: 320px; margin: 0; user-select: text; }
+.sx-hosted-history { max-height: 350px; overflow: auto; padding: 10px 6px 4px 2px; }
+@keyframes hosted-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) { .sx-hosted-spin { animation: hosted-rotate 1s linear infinite; } }

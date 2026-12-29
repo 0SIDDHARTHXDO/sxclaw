@@ -9,6 +9,7 @@
  */
 
 import type { ProjectDescriptor, ProjectGraph, ProjectKind } from '@openassist/environment'
+import { buildSelection, type BuildStartInput } from '@openassist/shared-contracts'
 
 export type BuildConfiguration = 'debug' | 'release'
 
@@ -33,16 +34,33 @@ export interface BuildPlanNode {
 }
 
 const normalizeCwd = (value: string | undefined): string =>
-  (value ?? '').replace(/\\/gu, '/').replace(/^\.\//u, '').replace(/\/+$/u, '')
+  (value === '.' ? '' : value ?? '').replace(/\\/gu, '/').replace(/^\.\//u, '').replace(/\/+$/u, '')
+
+export function selectedBuildPlan(plan: BuildPlanNode[], selection: BuildStartInput['selection']): BuildPlanNode[] {
+  if (!selection) return plan
+  const ids = buildSelection(plan.map(node => ({id:node.id, references:node.dependencies})),
+    selection.project, selection.includeDependents)
+  const members = new Set(ids)
+  const selected = plan.filter(node => members.has(node.id))
+  if (!ids.length || ids.length !== selected.length || ids.length !== selection.expected.length ||
+      ids.some((id, index) => id !== selection.expected[index])) {
+    throw new Error('The project list changed. Refresh the build scope before trying again.')
+  }
+  if (!selected.some(node => node.id === selection.project && node.taskId !== null) &&
+      !(selection.includeDependents && selected.some(node => node.taskId !== null))) {
+    throw new Error('No managed build command for this selection. Review the project tasks or include dependents.')
+  }
+  return selected
+}
 
 /** The one build task a project kind exposes, if any (release variants included). */
-const buildTaskFor = (kind: ProjectKind, root: string, tasks: readonly BuildTaskSummary[], configuration: BuildConfiguration): BuildTaskSummary | null => {
-  const candidates = tasks.filter((task) => normalizeCwd(task.cwd) === root)
+const buildTaskFor = (kind: ProjectKind, candidates: readonly BuildTaskSummary[], configuration: BuildConfiguration): BuildTaskSummary | null => {
   const release = configuration === 'release'
   const find = (predicate: (task: BuildTaskSummary) => boolean): BuildTaskSummary | null =>
     candidates.find(predicate) ?? null
   if (kind === 'c' || kind === 'cpp' || kind === 'csharp') {
-    const nativeBuild = find(task => task.id.startsWith('msbuild:') && task.id.endsWith(release ? ':Release' : ':Debug'))
+    const nativeBuild = find(task => task.id.startsWith('msbuild:') && task.id.endsWith(release ? ':Release' : ':Debug') &&
+      !(kind === 'csharp' ? /\.vcxproj"/iu : /\.csproj"/iu).test(task.commandPreview))
     if (nativeBuild) return nativeBuild
   }
   switch (kind) {
@@ -85,21 +103,37 @@ export function planBuilds(
   configuration: BuildConfiguration
 ): BuildPlanNode[] {
   const descriptorById = new Map<string, ProjectDescriptor>()
+  const counts = new Map<string, number>()
   for (const project of projects) {
-    descriptorById.set(project.root.length === 0 ? '.' : project.root, project)
+    const path = normalizeCwd(project.root)
+    counts.set(path, (counts.get(path) ?? 0) + 1)
+  }
+  for (const project of projects) {
+    const path = normalizeCwd(project.root)
+    descriptorById.set((path || '.') + (counts.get(path)! > 1 ? '#' + project.kind : ''), project)
   }
   const dependenciesById = new Map<string, string[]>()
-  for (const node of graph.nodes) {
-    dependenciesById.set(node.id, graph.edges
-      .filter((edge) => edge.kind === 'reference' && edge.from === node.id)
-      .map((edge) => edge.to))
+  for (const edge of graph.edges) {
+    if (edge.kind !== 'reference') continue
+    const list = dependenciesById.get(edge.from) ?? []
+    list.push(edge.to)
+    dependenciesById.set(edge.from, list)
+  }
+  // Preserve task order within each project. Avoid rescanning the entire
+  // workspace task list for every single node in large solutions.
+  const byRoot = new Map<string, BuildTaskSummary[]>()
+  for (const task of tasks) {
+    const root = normalizeCwd(task.cwd)
+    const group = byRoot.get(root) ?? []
+    group.push(task)
+    byRoot.set(root, group)
   }
   const nodes: BuildPlanNode[] = []
   for (const node of graph.nodes) {
     const descriptor = descriptorById.get(node.id)
     if (descriptor === undefined) continue
-    const root = node.id === '.' ? '' : node.id
-    const task = buildTaskFor(descriptor.kind, root, tasks, configuration)
+    const root = normalizeCwd(descriptor.root)
+    const task = buildTaskFor(descriptor.kind, byRoot.get(root) ?? [], configuration)
     const dependencies = (dependenciesById.get(node.id) ?? []).filter((id) => id !== node.id)
     nodes.push({
       id: node.id,

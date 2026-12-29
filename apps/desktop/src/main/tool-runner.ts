@@ -48,6 +48,7 @@ export interface ToolInvocationUpdate {
 export type ToolAuthorize = (input: AuthorizeInput, signal: AbortSignal) => Promise<AuthorizeResult>
 
 export interface ToolRunnerDependencies {
+  readonly integrations?: import('./integration-hub').HubLookup
   readonly registry: ToolRegistry
   readonly approvals: ApprovalGateway
   readonly getWorkspace: () => Workspace | null
@@ -144,6 +145,7 @@ const failureMessage = (error: unknown): string => {
  */
 export class ToolRunner {
   readonly #registry: ToolRegistry
+  readonly #integrations: ToolRunnerDependencies['integrations']
   readonly #approvals: ApprovalGateway
   readonly #getWorkspace: () => Workspace | null
   readonly #getOwnerIdentity: () => string | null
@@ -161,6 +163,7 @@ export class ToolRunner {
 
   constructor(dependencies: ToolRunnerDependencies) {
     this.#registry = dependencies.registry
+    this.#integrations = dependencies.integrations
     this.#approvals = dependencies.approvals
     this.#getWorkspace = dependencies.getWorkspace
     this.#getOwnerIdentity = dependencies.getOwnerIdentity ?? (() => null)
@@ -178,7 +181,11 @@ export class ToolRunner {
   }
 
   definitions(): readonly ToolDefinition[] {
-    return this.#registry.definitions()
+    return [...this.#registry.definitions(), ...(this.#integrations?.()?.definitions() ?? [])]
+  }
+
+  async skillGuidance(task: string): Promise<string> {
+    return this.#integrations?.()?.guidance(task).catch(() => '') ?? ''
   }
 
   /**
@@ -234,6 +241,23 @@ export class ToolRunner {
       })
     }
 
+    if (call.name.startsWith('mcp_')) {
+      category = 'system_change'
+      const hub = this.#integrations?.()
+      if (!hub || options.permissionMode === 'read-only' || options.preAuthorized ||
+          this.#getWorkspaceTrust() !== 'trusted' || (options.mode && !evaluateModeCapability(options.mode, category).allowed)) {
+        report('error', call.name, 'MCP blocked by mode or workspace trust.')
+        return {content: 'MCP requires a trusted workspace, permission to act and individual review.', isError:true}
+      }
+      const owner = this.#getOwnerIdentity()
+      report('streaming', call.name, 'Review the MCP request.')
+      const result = await hub.execute(call.name, call.arguments, options.signal, () => {
+        options.assertScope?.()
+        if (owner !== this.#getOwnerIdentity() || this.#getWorkspaceTrust() !== 'trusted') throw Error('Scope changed.')
+      })
+      report(result.isError ? 'error' : 'completed', call.name, result.isError ? 'MCP request stopped.' : 'MCP result received.')
+      return result
+    }
     const tool = this.#registry.get(call.name)
     if (tool === undefined) {
       report('error', call.name, 'This tool is not available.')
