@@ -40,6 +40,7 @@ interface FileSpec {
 const files: readonly FileSpec[] = [
   { path: 'src/app.ts', content: 'const a = 1\nconst b = 2\nconst c = 3\n' },
   { path: 'src/other.ts', content: 'export const other = true\n' },
+  { path: 'SXCLAW.md', content: 'Use the existing test runner and keep APIs backwards compatible.\n' },
   { path: '.env', content: 'API_KEY=secret\n', secretGuarded: true }
 ]
 
@@ -198,6 +199,14 @@ describe('CodeAIService — context bundle', () => {
     expect(withAll.items.find((item) => item.kind === 'diagnostics')?.content).toContain('Type 42 is not assignable')
     expect(withAll.items.find((item) => item.kind === 'build')?.content).toContain('SyntaxError')
     expect(withAll.items.find((item) => item.kind === 'tests')?.content).toContain('1 failed')
+  })
+
+  it('includes project rules with the repo map for coding actions', async () => {
+    const { service } = harness()
+    const bundle = await service.buildContext(request({ includeProject: true }))
+    const rules = bundle.items.find(item => item.label.startsWith('project rules'))
+    expect(rules?.content).toContain('Use the existing test runner')
+    expect(rules?.kind).toBe('project')
   })
 
   it('packs to the token budget and reports dropped sources honestly', async () => {
