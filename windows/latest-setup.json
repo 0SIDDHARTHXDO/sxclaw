@@ -1,10 +1,10 @@
 {
   "unsigned": true,
-  "releaseNotes": "## SXCLAW 0.1.73 — competition build\n\n- Adds the local records app for repeatable project-memory validation.\n- Adds focused-edit protection, matching-file reuse and stable project-source placement.\n- Adds agent/IDE readiness work with project reports and replayable test evidence.\n- Includes the current charcoal SXCLAW website refresh with updated product screenshots.\n\nThis Windows x64 installer is unsigned. Windows SmartScreen may show a publisher warning until a trusted certificate is applied. Verify the SHA-256 before running it.",
-  "size": 289850599,
-  "sha256": "8d7170c0deb01c41cb2d9f30cbf3b6afc20d04f523e379a1c9245b998fdaf3ed",
-  "filename": "SXCLAW-Setup-0.1.73-x64.exe",
-  "version": "0.1.73",
-  "assetId": 952287546,
-  "sha512": "ofJZJa915umix45T2mmi97IepL+wM4xKMVr0B0JtDr+wOvupD+MIWtHaei5r4gsY1vUZNAfDT8PoVHYOI6rvDQ=="
+  "releaseNotes": "SXCLAW 0.1.78 for Windows\n- Chat history and settings adapt to narrower windows. The project picker, sign-in and account details are easier to read.\n- Review changes across files, see which imports will change and undo a module move with checks for later edits.\n- Ask the coding agent to check JavaScript examples and revisit failing cases before you review its work.\n- Review an optional hosted coding task across up to eight source files. Inspect each patch and test result before applying changes. GitHub Actions usage limits may apply.\n- Find extension commands in trusted projects and see when a VSIX needs the full extension host.\n- Computer Use has a more compact task bar and clearer permission controls. Press F4 to stop a session.\nThis Windows x64 installer is unsigned. Windows may show an unknown publisher warning. Verify the SHA-256 on the download page before installing.",
+  "size": 354155676,
+  "sha256": "92291b1ab4abe02309afcb0a5c3d80597f3e8ed752925ad3c6dd774347cf84bf",
+  "filename": "SXCLAW-Setup-0.1.78-x64.exe",
+  "version": "0.1.78",
+  "assetId": 964786090,
+  "sha512": "Pscm4RpRRKOQlqUhrVCEh6fS0QzlZ8qIo+mn6gE+7tMMjEOszTwq5SYLEpKZQLsV7HVQLyB3tgWOHPj9DKdj3w=="
 }
