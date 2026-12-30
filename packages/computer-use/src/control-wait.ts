@@ -1,5 +1,13 @@
 import type { OperatorLoopInput } from './orchestrator'
-import type { UiElement, WindowInfo } from './types'
+import type { DesktopHost, UiElement, WindowInfo } from './types'
+
+// Poll only the active window. Never substitute a background window when the
+// native focus check returns null during a switch.
+export async function readForeground(host: DesktopHost): Promise<WindowInfo | undefined> {
+  if (!host.foregroundWindow) return (await host.listWindows()).find(w => w.visible && !w.cloaked)
+  const current = await host.foregroundWindow()
+  return current?.visible && !current.cloaked ? current : undefined
+}
 
 export function sameWindow(a: WindowInfo | null | undefined, b: WindowInfo | null | undefined): boolean {
   return !!a && !!b && a.hwnd === b.hwnd && a.pid === b.pid && a.exe.toLowerCase() === b.exe.toLowerCase()
@@ -39,7 +47,7 @@ export async function ensureReviewFocus(input: Context, target: WindowInfo, revi
       await input.host.isWorkstationLocked() || !permitted()) return 'changed'
   const restored = await input.host.focusWindow(target.title, target).catch(() => null)
   if (!restored?.ok || !permitted()) return 'changed'
-  const active = (await input.host.listWindows()).find(w => w.visible && !w.cloaked)
+  const active = await readForeground(input.host)
   return permitted() && match(active) ? 'restored' : 'changed'
 }
 
@@ -138,7 +146,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
       continue
     }
     if (!foreground || foreground.tier === 'blocked' || foreground.elevated) return fail('Focus a permitted window before waiting.')
-    const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+    const active = await readForeground(host)
     if (!active || !sameWindow(active, foreground)) {
       if (!sameWindow(active, obscuredBy) && active) misses = 0
       candidate = ''
@@ -167,7 +175,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
           report('Watching text')
           if ((await host.focusedElement?.())?.isPassword) return fail('Leave the secure field before reading text.')
           const content = await host.readText(undefined, active.hwnd)
-          const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+          const latest = await readForeground(host)
           check()
           if (input.guidanceWaiting?.()) return fail('Read the new user correction before continuing.')
           if (await host.isWorkstationLocked()) return fail('The desktop locked during the check. Verify the target again.')
@@ -203,7 +211,7 @@ export async function waitForDesktop(input: Context, foreground: WindowInfo | nu
         } else {
           report('Watching control')
           const elements = await host.findElements(needle, active.hwnd)
-          const latest = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+          const latest = await readForeground(host)
           check()
           if (input.guidanceWaiting?.()) return fail('Read the new user correction before continuing.')
           if (await host.isWorkstationLocked()) return fail('The desktop locked during the check. Verify the target again.')

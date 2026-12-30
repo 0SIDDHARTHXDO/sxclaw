@@ -1,6 +1,6 @@
 import { Mission, type MissionProgress } from './mission'
 import { planningHistory } from './planning-history'
-import { ensureReviewFocus, sameWindow, waitForDesktop } from './control-wait'
+import { ensureReviewFocus, readForeground, sameWindow, waitForDesktop } from './control-wait'
 import { browserExecutables, chooseVideo, searchYoutube, videoLink, wantsPlayback, youtubePlaying, youtubeResults, youtubeTask } from './browser-playback'
 import { fastDecision, songRequest, strategyHint } from './fast-decisions'
 import { assistedPredicates, assistedSchema, assistedTools, jsonActionAdapter, type OperatorCapabilities } from './operator-compatibility'
@@ -1147,7 +1147,7 @@ export class OperatorLoop {
                 emit({state:'running',currentAction:'Checking playback'})
                 await sleep(ms, input.signal)
                 if (input.isPaused() || revision !== input.pauseRevision?.() || planningSignal?.aborted) break
-                const front = (await input.host.listWindows()).find(w => w.visible && !w.cloaked)
+                const front = await readForeground(input.host)
                 focused = front ? input.acl.applyToWindow(front) : null
                 if (!validTarget()) break
               }
@@ -1677,7 +1677,7 @@ export class OperatorLoop {
         if (pointerAction && parsed.name !== 'drag') input.onPointerTravel?.(true)
         if (parsed.name === 'fill_field') {
           const id = String(parsed.arguments.element_id)
-          if (!sameWindow(observation.focused, (await host.listWindows()).find(w => w.visible && !w.cloaked)) ||
+          if (!sameWindow(observation.focused, await readForeground(host)) ||
               input.isPaused() || ctx.revision !== input.pauseRevision?.())
             return fail(parsed, observation, 'The form lost focus before input. Check the page again.')
           input.signal.throwIfAborted()
@@ -1856,7 +1856,7 @@ export class OperatorLoop {
         if (input.isPaused() || ctx.revision !== input.pauseRevision?.() || input.guidanceWaiting?.()) break
         input.lease.assert(input.sessionId)
         input.assertCaptureScope?.()
-        const front = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+        const front = await readForeground(host)
         const active = front ? input.acl.applyToWindow(front) : null
         if (!sameWindow(active, observation.focused) || active?.tier !== 'full' || active.elevated ||
             youtubeResults(active, parsed.arguments.query) || ms === 2500) {
@@ -1971,7 +1971,7 @@ export class OperatorLoop {
       } else {
         note = fenceUntrusted(await host.readText(undefined, foreground.hwnd), 'window text')
       }
-      const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+      const active = await readForeground(host)
       input.signal.throwIfAborted()
       if (!active || !sameWindow(active,foreground) || active.title !== foreground.title ||
           active.elevated || input.acl.applyToWindow(active).tier === 'blocked' ||
@@ -1990,7 +1990,7 @@ export class OperatorLoop {
       const changed = {ok:false, note:'Focus or task changed. Locate the control again.', usedAccessibility:false}
       if (!foreground) return changed
       const stillFocused = async () => {
-        const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
+        const active = await readForeground(host)
         input.signal.throwIfAborted()
         input.lease.assert(input.sessionId)
         input.assertCaptureScope?.()
@@ -2072,7 +2072,7 @@ export class OperatorLoop {
       if (!foreground || foreground.tier === 'blocked' || foreground.elevated) return { ok: false, note: 'Focus a permitted source window first.', usedAccessibility: false }
       if ((await host.focusedElement?.())?.isPassword) return { ok: false, note: 'Leave the password field before collecting a source.', usedAccessibility: false }
       const content = await host.readText(undefined, foreground.hwnd)
-      const current = (await host.listWindows()).find(window => window.visible && !window.cloaked)
+      const current = await readForeground(host)
       if (!current || current.hwnd !== foreground.hwnd || current.pid !== foreground.pid || current.title !== foreground.title || current.elevated || input.acl.applyToWindow(current).tier === 'blocked') {
         return { ok: false, note: 'The source changed during capture. Inspect the active tab and retry.', usedAccessibility: false }
       }

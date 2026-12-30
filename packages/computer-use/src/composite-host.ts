@@ -7,9 +7,11 @@ export class CompositeDesktopHost implements DesktopHost {
 
   readonly fillField?: NonNullable<DesktopHost['fillField']>
   readonly inspectControls?: NonNullable<DesktopHost['inspectControls']>
+  readonly foregroundWindow?: NonNullable<DesktopHost['foregroundWindow']>
 
   constructor(inner: DesktopHost, capture: (blocked?: readonly Rect[], foreground?: WindowInfo) => Promise<ScreenFrame>) {
     this.#inner = inner
+    if (inner.foregroundWindow) this.foregroundWindow = inner.foregroundWindow.bind(inner)
     if (inner.inspectControls) this.inspectControls = inner.inspectControls.bind(inner)
     if (inner.fillField) this.fillField = inner.fillField.bind(inner)
     this.#capture = capture

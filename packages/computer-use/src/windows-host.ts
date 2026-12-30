@@ -306,6 +306,24 @@ function Convert-Element($el, $owner, $isFileDialog) {
   }
 }
 
+# Fetch labels in one UIA round trip per scan. Do not cache field values,
+# authorization or click geometry. Convert-Element and dispatch read live state.
+function Get-ScanElements($root, $condition, $textOnly) {
+  $cache = New-Object System.Windows.Automation.CacheRequest
+  $cache.Add([System.Windows.Automation.AutomationElement]::NameProperty)
+  $cache.Add([System.Windows.Automation.AutomationElement]::IsPasswordProperty)
+  if (!$textOnly) {
+    $cache.Add([System.Windows.Automation.AutomationElement]::AutomationIdProperty)
+    $cache.Add([System.Windows.Automation.AutomationElement]::ClassNameProperty)
+    $cache.Add([System.Windows.Automation.AutomationElement]::ControlTypeProperty)
+  }
+  $cache.Push()
+  try {
+    $items = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+  } finally { $cache.Pop() }
+  return ,$items
+}
+
 function Invoke-Find($query, $expectedHwnd, $labelsOnly = $false) {
   $handle = [CuNative]::GetForegroundWindow()
   if ($handle -eq [IntPtr]::Zero) { return ,@() }
@@ -313,7 +331,7 @@ function Invoke-Find($query, $expectedHwnd, $labelsOnly = $false) {
   $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
   $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsControlElementProperty), $true
   $isFileDialog = $root.Current.ClassName -eq '#32770'
-  $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+  $found = Get-ScanElements $root $condition $false
   $q = [string]$query
   $out = @()
   $count = 0
@@ -321,10 +339,10 @@ function Invoke-Find($query, $expectedHwnd, $labelsOnly = $false) {
     if ($count -ge 40) { break }
     if ($labelsOnly) {
       try {
-        $kind = $el.Current.ControlType.ProgrammaticName -replace '^ControlType[.]', ''
+        $kind = $el.Cached.ControlType.ProgrammaticName -replace '^ControlType[.]', ''
         if ($kind -notmatch '^(Button|CheckBox|ComboBox|Hyperlink|TabItem|MenuItem|RadioButton|SplitButton|TreeItem|ListItem)$') { continue }
-        if ($el.Current.IsPassword -or $el.Current.IsOffscreen -or !(Test-RectUsable $el.Current.BoundingRectangle)) { continue }
-        $label = [string]$el.Current.Name
+        if ($el.Cached.IsPassword -or $el.Current.IsOffscreen -or !(Test-RectUsable $el.Current.BoundingRectangle)) { continue }
+        $label = [string]$el.Cached.Name
         if (!$label.Trim() -or ($q -and ($kind + ' ' + $label).IndexOf($q, [StringComparison]::OrdinalIgnoreCase) -lt 0)) { continue }
         $out += @{ name = $label.Substring(0, [Math]::Min(120,$label.Length)); role = $kind; enabled = $el.Current.IsEnabled }
         $count++
@@ -336,10 +354,11 @@ function Invoke-Find($query, $expectedHwnd, $labelsOnly = $false) {
       $aid = ''
       $cls = ''
       $role = ''
-      try { $name = Get-ControlName $el $isFileDialog } catch {}
-      try { $aid = $el.Current.AutomationId } catch {}
-      try { $cls = $el.Current.ClassName } catch {}
-      try { $role = $el.Current.ControlType.ProgrammaticName } catch {}
+      try { $name = $el.Cached.Name } catch {}
+      try { $aid = $el.Cached.AutomationId } catch {}
+      try { $cls = $el.Cached.ClassName } catch {}
+      try { $role = $el.Cached.ControlType.ProgrammaticName } catch {}
+      if (!$name -and $isFileDialog -and $aid -eq '1148' -and $cls -eq 'ComboBoxEx32') { $name = 'File name' }
       $blob = ($name + ' ' + $aid + ' ' + $cls + ' ' + $role)
       if (($blob -notmatch [regex]::Escape($q)) -and ($blob.ToLower().IndexOf($q.ToLower()) -lt 0)) { continue }
     }
@@ -461,6 +480,12 @@ while ($true) {
         $blocked = @()
         if ($req.blocked) { $blocked = $req.blocked }
         Out-Json $id $true (Invoke-Capture $blocked) $null
+      }
+      'foregroundWindow' {
+        $handle = [CuNative]::GetForegroundWindow()
+        $front = Convert-Window $handle
+        if ([CuNative]::GetForegroundWindow() -ne $handle) { $front = $null }
+        Out-Json $id $true $front $null
       }
       'listWindows' {
         $windows = @()
@@ -828,12 +853,12 @@ while ($true) {
         Assert-KeyboardTarget $req.expectedHwnd
         $root = [System.Windows.Automation.AutomationElement]::FromHandle($fg)
         $condition = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsOffscreenProperty), $false
-        $controls = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $controls = Get-ScanElements $root $condition $true
         $lines = New-Object 'System.Collections.Generic.List[string]'
         foreach ($el in $controls) {
           try {
-            if ($el.Current.IsPassword) { continue }
-            $label = $el.Current.Name
+            if ($el.Cached.IsPassword) { continue }
+            $label = $el.Cached.Name
             if ($label -and ($lines.Count -eq 0 -or $lines[$lines.Count - 1] -cne $label)) {
               $lines.Add($label.Substring(0, [Math]::Min(600,$label.Length)))
               if ($lines.Count -gt 200) { $lines.RemoveAt(0) }
@@ -907,6 +932,11 @@ export class PowerShellDesktopHost implements DesktopHost {
     const border = this.perimeter?.()
     const data = await this.#request<unknown>('listWindows', border ? {perimeter:border, owner:process.pid} : {})
     return asWindows(data)
+  }
+
+  async foregroundWindow(): Promise<WindowInfo | null> {
+    const current = await this.#request<unknown>('foregroundWindow', {})
+    return asWindows(current)[0] ?? null
   }
 
   async windowFromPoint(point: Point): Promise<WindowInfo | null> {

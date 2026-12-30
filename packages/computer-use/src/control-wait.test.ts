@@ -3,7 +3,7 @@ import type { ModelAdapter } from '@openassist/agent-runtime'
 import { AppAccessControl } from './acl'
 import { AuditChain } from './audit'
 import { FixtureDesktopHost } from './bench-fixture'
-import { ensureReviewFocus, waitForDesktop } from './control-wait'
+import { ensureReviewFocus, readForeground, waitForDesktop } from './control-wait'
 import { CompositeDesktopHost } from './composite-host'
 import { ActuationLease } from './lease'
 import { OperatorLoop } from './orchestrator'
@@ -38,6 +38,21 @@ async function setup() {
   const wait = (args: Record<string, unknown>) => waitForDesktop(input, front, { ms: 3000, ...args }, sleep, progress)
   return { host, input, front, wait, progress, sleep, controller }
 }
+
+it('checks the live foreground without substituting another window during a switch', async () => {
+  const {host,front,input,sleep,progress} = await setup()
+  const list = vi.spyOn(host,'listWindows')
+  const native = vi.fn(async () => front as typeof front | null)
+  const composite = new CompositeDesktopHost(Object.assign(host,{foregroundWindow:native}),async () => host.capturePrimary())
+  const result = await waitForDesktop({...input,host:composite},front,
+    {ms:3000,until_control:field.name},sleep,progress)
+  expect(result.control?.name).toBe(field.name)
+  expect(native.mock.calls.length).toBeGreaterThanOrEqual(4)
+  native.mockResolvedValueOnce(null).mockResolvedValueOnce({...front,cloaked:true})
+  expect(await readForeground(composite)).toBeUndefined()
+  expect(await readForeground(composite)).toBeUndefined()
+  expect(list).not.toHaveBeenCalled()
+})
 
 it('reacts promptly on a long deadline and backs off if the window stays idle', async () => {
   const {host, input, front, sleep, progress} = await setup()

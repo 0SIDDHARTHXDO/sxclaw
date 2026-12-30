@@ -193,6 +193,8 @@ export interface RecoveryDecision {
 export interface DesktopHost {
   capturePrimary(blocked?: readonly Rect[], foreground?: WindowInfo): Promise<ScreenFrame>
   listWindows(): Promise<readonly WindowInfo[]>
+  /** Fresh foreground identity for validation. No enumeration or capture metadata. */
+  foregroundWindow?(): Promise<WindowInfo | null>
   windowFromPoint(point: Point): Promise<WindowInfo | null>
   findElements(query: string, expectedHwnd?: number): Promise<readonly UiElement[]>
   /** Discovery only. Never include field contents or handles that could perform an action. */
