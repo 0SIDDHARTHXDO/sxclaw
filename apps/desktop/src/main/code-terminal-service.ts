@@ -88,7 +88,8 @@ export interface CodeTerminalServiceOptions {
    readonly getChildEnv?: () => Record<string, string> | undefined
 }
 
-import { killProcessTree, sanitiseEnv } from './process-utils'
+import { sanitiseEnv, terminateProcessTree } from './process-utils'
+import { windowsTaskJobPath } from './windows-task-job'
 
 const MAX_SESSIONS = 24
 const EXEC_STDOUT_CAP = 200_000
@@ -166,6 +167,11 @@ export class CodeTerminalService {
   // kill/restart removes the visible row immediately, but ConPTY closes its
   // pipes and native exit callback asynchronously. Keep that ownership separate.
   readonly #ptyExits = new Map<string, Promise<void>>()
+  // Headless exec children are separate from PTY sessions, but they still own
+  // a workspace handle until their whole process tree has exited. Track them
+  // so shutdown and timeout cleanup cannot leave a shell behind on Windows.
+  readonly #execExits = new Map<Promise<void>, () => void>()
+  #closing = false
 
   constructor(options: CodeTerminalServiceOptions) {
     this.#options = options
@@ -217,6 +223,7 @@ export class CodeTerminalService {
   }
 
   create(input: CodeTermCreateInput, createdBy: 'user' | 'agent' = 'user'): CodeTermSession {
+    if (this.#closing) throw new CodeTerminalError('E-TERM-CLOSED', 'The terminal service is shutting down.')
     if (this.#sessions.size >= MAX_SESSIONS) {
       throw new CodeTerminalError('E-TERM-POOL-FULL', `The terminal pool is full (${MAX_SESSIONS} sessions). Kill one first.`)
     }
@@ -388,6 +395,7 @@ export class CodeTerminalService {
    * user the exact command (same trust shape as the approval gateway).
    */
   async exec(input: CodeTermExecInput & { confirmRisk?: boolean | undefined }): Promise<CodeTermExecResult> {
+    if (this.#closing) throw new CodeTerminalError('E-TERM-CLOSED', 'The terminal service is shutting down.')
     const risk = classifyTerminalCommand(input.command)
     if ((risk.level === 'danger' || risk.level === 'caution') && input.confirmRisk !== true) {
       throw new CodeTerminalError(
@@ -401,33 +409,52 @@ export class CodeTerminalService {
     if (shell === undefined || !shell.available) {
       throw new CodeTerminalError('E-TERM-NO-SHELL', 'No usable shell was found on this machine.')
     }
-    const isCmd = shell.id === 'cmd'
-    const args = isCmd
+    const owner = windowsTaskJobPath()
+    if (process.platform === 'win32' && !owner) {
+      throw new CodeTerminalError('E-TERM-SPAWN', 'The Windows task helper is missing. Repair the SXCLAW installation and retry.')
+    }
+    const args = process.platform !== 'win32' ? ['-c', input.command] : shell.id === 'cmd'
       ? ['/d', '/s', '/c', input.command]
       : ['-NoProfile', '-NonInteractive', '-Command', input.command]
     const startedAt = Date.now()
     return await new Promise<CodeTermExecResult>((resolve, reject) => {
       let child
       try {
-        child = spawn(shell.executable, args, {
+        child = spawn(owner ?? shell.executable, owner ? ['--argv', shell.executable, ...args] : args, {
           cwd,
           env: this.#childEnv(),
+          detached: !owner,
+          stdio: [owner ? 'pipe' : 'ignore', 'pipe', 'pipe'],
           windowsHide: true
         })
       } catch (error) {
         reject(new CodeTerminalError('E-TERM-SPAWN', error instanceof Error ? error.message : String(error)))
         return
       }
+      let resolveExit!: () => void
+      const exited = new Promise<void>((done) => { resolveExit = done })
       let stdout = ''
       let stderr = ''
       let truncated = false
       let timedOut = false
       let settled = false
-      const timer = setTimeout(() => {
-        timedOut = true
-        if (child.pid !== undefined) killProcessTree(child.pid)
-      }, input.timeoutMs)
+      let stopping = false
+      const stop = (): void => {
+        if (settled || stopping) return
+        stopping = true
+        clearTimeout(timer)
+        // EOF cancels only the job we own. A PID can be reused after exit.
+        if (owner) child.stdin?.end()
+        else if (child.pid !== undefined) void terminateProcessTree(child.pid).catch(() => {
+          if (!settled) child.kill()
+        })
+      }
+      const timer = setTimeout(() => { timedOut = true; stop() }, input.timeoutMs)
       timer.unref?.()
+      this.#execExits.set(exited, stop)
+      child.stdin?.on('error', () => {
+        if (stopping && !settled) child.kill()
+      })
       child.stdout?.on('data', (chunk: Buffer) => {
         if (stdout.length < EXEC_STDOUT_CAP) stdout += chunk.toString('utf8')
         else truncated = true
@@ -443,6 +470,8 @@ export class CodeTerminalService {
         reject(new CodeTerminalError('E-TERM-SPAWN', error.message))
       })
       child.on('close', (code) => {
+        this.#execExits.delete(exited)
+        resolveExit()
         if (settled) return
         settled = true
         clearTimeout(timer)
@@ -460,10 +489,12 @@ export class CodeTerminalService {
 
   /** Wait for native exits, including PTYs already removed by kill/restart. */
   async shutdown(): Promise<void> {
+    this.#closing = true
+    for (const stop of this.#execExits.values()) stop()
     for (const sessionId of [...this.#sessions.keys()]) {
       this.kill(sessionId)
     }
-    await Promise.all(this.#ptyExits.values())
+    await Promise.all([...this.#ptyExits.values(), ...this.#execExits.keys()])
   }
 }
 

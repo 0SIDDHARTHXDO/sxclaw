@@ -187,12 +187,11 @@ describe('projectTemplateFiles', () => {
 
   it('never embeds the module-statement keyword in template boilerplate (esm-shim hazard)', () => {
     for (const template of ALL_TEMPLATES) {
-      // Flutter is the one template whose generated Dart REQUIRES the keyword; its
-      // template assembles it at runtime so the bundled literal stays safe, and the
-      // production build is the gate for that. Assert its output explicitly below.
+      // The Go and Dart templates assemble required language statements at runtime.
       if (template === 'flutter-app') continue
       for (const file of projectTemplateFiles(template, 'Demo')) {
-        expect(file.content).not.toContain('import')
+        if (template === 'go-mod' && file.path === 'main_test.go') expect(file.content.replace('import "testing"','')).not.toContain('import')
+        else expect(file.content).not.toContain('import')
       }
     }
   })
@@ -269,12 +268,13 @@ describe('projectTemplateFiles', () => {
 
   it('never emits the substring "import" in template boilerplate (esm-shim build hazard fence)', () => {
     // Neutral names (no "import") → any hit came from the author's bundled boilerplate.
-    // Flutter's generated Dart must contain it; see the explicit Flutter test.
+    // Dart imports and Go's testing package are required language statements.
     for (const name of ['Demo', 'sample-app', 'My Project', 'x']) {
       for (const template of ALL_TEMPLATES) {
         for (const file of projectTemplateFiles(template, name)) {
           expect(file.path.includes('import')).toBe(false)
-          if (template !== 'flutter-app') expect(file.content.includes('import')).toBe(false)
+          if (template === 'go-mod' && file.path === 'main_test.go') expect(file.content).toContain('import "testing"')
+          else if (template !== 'flutter-app') expect(file.content.includes('import')).toBe(false)
         }
       }
     }

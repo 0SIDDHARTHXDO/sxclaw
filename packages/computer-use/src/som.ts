@@ -1,4 +1,4 @@
-import { centroid } from './coordinates'
+import { centroid, hasControlPixel } from './coordinates'
 import type { Point, Rect, UiElement } from './types'
 
 export interface SomMark {
@@ -58,7 +58,7 @@ export function resolveSomIndex(annotation: SomAnnotation, index: number): { ok:
 }
 
 function actionabilityOf(element: UiElement): number {
-  if (element.offscreen) return 0
+  if (element.offscreen || !hasControlPixel(element.rect)) return 0
   if (!element.enabled) return 0.1
   if (element.isPassword) return 0
   if (element.name.trim().length > 0) return 0.9
@@ -129,7 +129,7 @@ export class TemplateAnchorStore {
       return { ok: false, code: 'NO_MATCH', message: 'Template resolution needs a non-empty description.' }
     }
     for (const anchor of this.#anchors.values()) {
-      if (anchor.exe !== exe) continue
+      if (anchor.exe !== exe || !hasControlPixel(anchor.rect)) continue
       if (!anchor.description.toLowerCase().includes(needle) && !needle.includes(anchor.description.toLowerCase())) continue
       if (anchor.themeKey !== env.themeKey || anchor.dpiScale !== env.dpiScale) {
         this.#anchors.delete(anchor.id)

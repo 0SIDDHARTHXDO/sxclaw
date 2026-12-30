@@ -70,7 +70,7 @@ export function affectedProjects({paths,folders}:ImpactRequest, consumers:Consum
     if (next.length >= 2000) partial = true
     for (const link of next) {
       if (++scanned > 30_000 || seen.size >= 10_000) { partial = true; break outer }
-      if (link.via !== 'import' || !/\.(?:[cm]?[jt]sx?|py)$/i.test(link.path)) continue
+      if (link.via !== 'import' || !/\.(?:[cm]?[jt]sx?|py|rb|php|dart|rs|c|cc|cpp|cxx|h|hh|hpp|hxx|inl|ipp)$/i.test(link.path)) continue
       const to = owner(link.path)
       // A project outside all known roots has no command to approve.
       if (from !== to && (to !== '.' || folders.includes('.'))) {

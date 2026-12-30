@@ -263,7 +263,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     if (this.protocol === 'responses') {
       const init: RequestInit = { method:'POST', headers, body:JSON.stringify(responsesBody(request)) }
       if (request.signal) init.signal = request.signal
-      const response = await fetchWithRetry(this.baseUrl + '/responses', init, this.dependencies, request.preferBackup ? 0 : 2, request.onRepairWait)
+      const response = await fetchWithRetry(this.baseUrl + '/responses', init, this.dependencies, request.preferBackup || request.callerHandlesRetries ? 0 : 2, request.onRepairWait)
       yield* readResponses(response, request)
       return
     }
@@ -300,7 +300,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
     let receivedJson = false
     for (let attempt = 0; attempt < candidates.length; attempt++) {
       try {
-        response = await fetchWithRetry(candidates[attempt]!, init, this.dependencies, request.preferBackup ? 0 : 2, request.onRepairWait)
+        response = await fetchWithRetry(candidates[attempt]!, init, this.dependencies, request.preferBackup || request.callerHandlesRetries ? 0 : 2, request.onRepairWait)
         if (/text\/event-stream/iu.test(response.headers.get('content-type') ?? '')) {
           this.rememberRoute('/chat/completions', candidates[attempt]!, candidates)
           break

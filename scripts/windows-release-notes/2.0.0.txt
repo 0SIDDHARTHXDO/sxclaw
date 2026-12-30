@@ -1,0 +1,7 @@
+SXCLAW 2.0.0 for Windows
+- Computer Use — When a control is still loading or disabled, SXCLAW briefly checks again before asking the model for another step. This check never repeats a click or form submission.
+- More precise targeting — Exact control names take priority. If the tab changes or a match is ambiguous, the operator stops using the old target. Press F4 to stop a session.
+- Connection recovery — Computer Use can retry a transient provider failure before a response starts. It takes a fresh observation and discards stale control IDs.
+- Project navigation — Follow source links and inspect related files across a project. Use project rules to guide coding tasks.
+- Windows tasks — Stopping a terminal task also closes its child processes so projects can be reopened and rebuilt.
+- Windows x64 — This installer is unsigned. Windows may show an unknown publisher warning. Check the SHA-256 on the download page before installing.

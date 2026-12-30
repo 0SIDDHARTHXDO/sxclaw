@@ -142,6 +142,9 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
         'export function greet(user: User): string {',
         '  return `Hello ${user.name}`',
         '}',
+        'export class Parser {',
+        '  static parse = (n:number) => 2*n',
+        '}',
         ''
       ].join('\n'),
       'utf8'
@@ -155,6 +158,8 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
         'console.log(message)',
         'class Person implements User { name = "Ada"; age = 20 }',
         'function present(user: User) { return greet(user) }',
+        "import { Parser } from './model'",
+        'Parser.parse(12)',
         ''
       ].join('\n'),
       'utf8'
@@ -201,6 +206,8 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
       expect(definition.locations.map((location) => `${location.file}:${location.line}`)).toContain('src/model.ts:1')
       const importDefinition = await service.definition({ sessionId: session.id, line: 0, character: 10 })
       expect(importDefinition.locations.map((location) => `${location.file}:${location.line}`)).toContain('src/model.ts:1')
+      const member = await service.definition({sessionId:session.id,line:7,character:9})
+      expect(member.locations).toContainEqual(expect.objectContaining({file:'src/model.ts',line:5,character:9}))
 
       // References of `greet` from its declaration, including the declaration.
       const modelSession = await service.openLspSession({ serverId: null, filePath: 'src/model.ts' })
@@ -236,6 +243,8 @@ describe.skipIf(!ready)('IdeService real TypeScript server — editor features',
       // A second tab must see the unsaved declaration in the same semantic project.
       const modelText = await readFile(join(workspace, 'src', 'model.ts'), 'utf8')
       service.sendDocumentChange({sessionId:modelSession.id,text:'// unsaved\n'+modelText})
+      const moved = await service.definition({sessionId:session.id,line:7,character:9})
+      expect(moved.locations).toContainEqual(expect.objectContaining({file:'src/model.ts',line:6,character:9}))
       const changed = await service.definition({sessionId:session.id,line:2,character:25})
       expect(changed.locations.map(loc=>[loc.file,loc.line])).toContainEqual(['src/model.ts',2])
       await expect(service.prepareRename({sessionId:session.id,line:2,character:25,newName:'welcome'}))

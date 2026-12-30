@@ -20,6 +20,32 @@ class SxclawJvmDebug {
     private final Map<Integer, ThreadReference> threads = new ConcurrentHashMap<>();
     private final Map<Integer, StackFrame> frames = new ConcurrentHashMap<>();
     private final Map<Integer, Object> values = new ConcurrentHashMap<>();
+    private record ArraySlice(ArrayReference array, int start, int length) {}
+    // Stack, scope and array handles live for the whole stop. A second stack
+    // request (e.g. switching threads) must not invalidate expanded locals.
+    private int handle(Object value) {
+        if (values.size() + frames.size() >= 32768)
+            throw new IllegalStateException("Inspection limit reached. Step or resume before expanding more values.");
+        int id = nextHandle++;
+        values.put(id, value);
+        return id;
+    }
+    private void arrayChildren(ArraySlice slice, List<Object> result) {
+        if (slice.length() <= 200) {
+            int index = slice.start();
+            for (Value value : slice.array().getValues(index, slice.length()))
+                result.add(variable("[" + index++ + "]", value));
+            return;
+        }
+        int width = Math.max(200, 1 + (slice.length() - 1) / 100);
+        int end = slice.start() + slice.length();
+        for (int i = slice.start(); i < end;) {
+            int count = Math.min(width, end - i);
+            result.add(obj("name", "[" + i + "…" + (i + count - 1) + "]", "value", count + " elements",
+                "variablesReference", handle(new ArraySlice(slice.array(), i, count))));
+            i += count;
+        }
+    }
     private final Map<String, List<Integer>> breakpoints = new ConcurrentHashMap<>();
     private List<String> sourceRoots = List.of();
 
@@ -133,27 +159,35 @@ class SxclawJvmDebug {
             case "configurationDone" -> { vm.resume(); reply(request, obj()); }
             case "threads" -> { List<Object> result = new ArrayList<>(); for (ThreadReference thread : vm.allThreads()) result.add(obj("id", threadId(thread), "name", thread.name())); reply(request, obj("threads", result)); }
             case "stackTrace" -> {
-                ThreadReference thread = thread(number(args.get("threadId"))); frames.clear(); values.clear();
+                ThreadReference thread = thread(number(args.get("threadId")));
                 List<Object> result = new ArrayList<>(); int start = Math.max(0, number(args.get("startFrame"))); int levels = Math.min(200, number(args.get("levels")) == 0 ? 100 : number(args.get("levels")));
-                List<StackFrame> all = thread.frames();
-                for (int i = start; i < Math.min(all.size(), start + levels); i++) {
-                    StackFrame frame = all.get(i); int id = nextHandle++; frames.put(id, frame); Location location = frame.location();
+                int total = thread.frameCount();
+                int count = Math.max(0, Math.min(total - start, levels));
+                if (frames.size() + values.size() + count > 32768) throw new IllegalStateException("Inspection limit reached");
+                for (StackFrame frame : count == 0 ? List.<StackFrame>of() : thread.frames(start, count)) {
+                    int id = nextHandle++; frames.put(id, frame); Location location = frame.location();
                     result.add(obj("id", id, "name", location.declaringType().name() + "." + location.method().name(), "line", Math.max(1, location.lineNumber()), "column", 1, "source", obj("path", sourcePath(location))));
                 }
-                reply(request, obj("stackFrames", result, "totalFrames", all.size()));
+                reply(request, obj("stackFrames", result, "totalFrames", total));
             }
             case "scopes" -> {
                 StackFrame frame = frames.get(number(args.get("frameId"))); if (frame == null) throw new IllegalArgumentException("Unknown frame");
-                int ref = nextHandle++; values.put(ref, frame); reply(request, obj("scopes", List.of(obj("name", "Locals", "variablesReference", ref, "expensive", false))));
+                int ref = handle(frame); reply(request, obj("scopes", List.of(obj("name", "Locals", "variablesReference", ref, "expensive", false))));
             }
             case "variables" -> {
                 Object scope = values.get(number(args.get("variablesReference"))); List<Object> result = new ArrayList<>();
                 if (scope instanceof StackFrame frame) {
-                    try { for (LocalVariable local : frame.visibleVariables()) result.add(variable(local.name(), frame.getValue(local))); }
+                    try {
+                        List<LocalVariable> locals = frame.visibleVariables();
+                        Map<LocalVariable,Value> snapshot = frame.getValues(locals);
+                        for (LocalVariable local : locals) result.add(variable(local.name(), snapshot.get(local)));
+                    }
                     catch (AbsentInformationException error) { result.add(obj("name", "<debug info>", "value", "Local variable information absent; compile with debug symbols", "variablesReference", 0)); }
                     if (frame.thisObject() != null) result.add(variable("this", frame.thisObject()));
                 } else if (scope instanceof ArrayReference array) {
-                    int count = Math.min(200, array.length()); for (int i = 0; i < count; i++) result.add(variable("[" + i + "]", array.getValue(i)));
+                    arrayChildren(new ArraySlice(array, 0, array.length()), result);
+                } else if (scope instanceof ArraySlice slice) {
+                    arrayChildren(slice, result);
                 } else if (scope instanceof ObjectReference object) {
                     for (Field field : object.referenceType().allFields().stream().limit(200).toList()) result.add(variable(field.name(), object.getValue(field)));
                 }
@@ -179,7 +213,7 @@ class SxclawJvmDebug {
     private Object variable(String name, Value value) {
         int ref = 0; String display = String.valueOf(value);
         if (value instanceof StringReference string) display = string.value();
-        else if (value instanceof ObjectReference) { ref = nextHandle++; values.put(ref, value); }
+        else if (value instanceof ObjectReference) { ref = handle(value); }
         if (display.length() > 4096) display = display.substring(0, 4096) + "…";
         return obj("name", name, "value", display, "type", value == null ? "null" : value.type().name(), "variablesReference", ref);
     }

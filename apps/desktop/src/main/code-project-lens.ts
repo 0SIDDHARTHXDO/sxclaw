@@ -7,6 +7,7 @@ import { setImmediate } from 'node:timers/promises'
 import { readProjectRules } from './code-project-rules'
 import { parseJsoncLoose } from './extension-jsonc'
 import { WorkspacePackages, workspaceManifest } from './code-workspace-imports'
+import { sourceImports, SourceLinks } from './code-source-links'
 import { affectedProjects, type ImpactRequest } from './code-project-impact'
 import { staticMsbuildReferences } from '@openassist/environment'
 
@@ -14,7 +15,7 @@ const MAX_FILES = 50_000
 const MAX_CACHE_BYTES = 16 * 1024 * 1024
 const MAX_BYTES = 256 * 1024 * 1024
 const skip = /^(?:node_modules|bower_components|__pycache__|vendor|dist|out|target|build|coverage|obj|bin|venv|generated|secrets?|credentials?)$/i
-const source = /\.(?:[cm]?[jt]sx?|py|rb|rs|go|cs|java|kt|swift|php|cpp|cc|cxx|c|h|hpp|sql|prisma|proto|dart|vue|svelte|graphql)$/i
+const source = /\.(?:[cm]?[jt]sx?|py|rb|rs|go|cs|java|kt|swift|php|cpp|cc|cxx|c|h|hh|hpp|hxx|inl|ipp|sql|prisma|proto|dart|vue|svelte|graphql)$/i
 const privateFile = /(?:^|[.\-_])(?:secrets?|credentials?|private[-_]?key|passwords?|tokens?|auth[-_]?keys|id_rsa|min|bundle|generated)(?:[.\-_]|$)/i
 const js = /\.[cm]?[jt]sx?$/i
 const generic = new Set('the and this that add update remove change file create with about from return async for into new all test tests function class export import const default true false null string void public private static get set'.split(' '))
@@ -47,7 +48,7 @@ function expand(keys: Set<string>) {
 }
 type Domains = NonNullable<NonNullable<Awaited<ReturnType<typeof readProjectRules>>>['domains']>
 type Entry = { stamp: string; names: string[]; uses: string[]; imports: string[]; requires?: string[]; signals: string[]; words: string[]; ast: boolean }
-const cacheVersion = 2
+const cacheVersion = 3
 type Mapping = { pattern: string; targets: string[] }
 type Aliases = Map<string, Mapping[]>
 
@@ -227,16 +228,9 @@ function extract(path: string, text: string, stamp: string): Entry {
   if (!ast) {
     for (const m of text.matchAll(/\b(?:class|struct|interface|fn|def|enum|type|func|function|fun|model|const|record|trait|message|void|int|string|bool|double|float)\s+([A-Za-z_]\w*)/g)) names.add(m[1]!)
     for (const m of text.matchAll(/[A-Za-z_]\w{2,}/g)) uses.add(m[0])
-    for (const m of text.matchAll(/(?:^|\n)\s*(?:from|import|using|use|#include)\s+["<]?([\w./:-]+)/g)) imports.add(m[1]!)
-    if (path.endsWith('.py')) {
-      // "from . import utils" names a sibling module rather than the package itself.
-      for (const m of text.matchAll(/^\s*from\s+(\.+)\s+import\s+([\w, \t]+)/gm)) {
-        for (const item of m[2]!.split(',')) {
-          const module = item.trim().split(/\s+/)[0]
-          if (module) imports.add(m[1]! + module)
-        }
-      }
-    }
+    const local = sourceImports(path, text)
+    if (local) for (const spec of local) imports.add(spec)
+    else if (!js.test(path)) for (const m of text.matchAll(/(?:^|\n)\s*(?:from|import|using|use)\s+["<]?([\w./:-]+)/g)) imports.add(m[1]!)
   }
   // Only literal AST calls are evidence for JS. Comments, strings and dynamic
   // expressions must not schedule checks in a separate project.
@@ -264,7 +258,8 @@ function extract(path: string, text: string, stamp: string): Entry {
     words: [...new Set(terms([path, ...defs, ...signalsList].join(' ')))].slice(0, 100) }
 }
 
-async function graph(files: Map<string, Entry>, signal: AbortSignal, aliases: Aliases, packages:WorkspacePackages): Promise<Graph> {
+async function graph(files: Map<string, Entry>, signal: AbortSignal, aliases: Aliases, packages:WorkspacePackages, modules: Map<string,string>): Promise<Graph> {
+  const local = new SourceLinks(files, modules)
   const lookup = new Lookup()
   const packageLinks = new Map<string,PackageLink[]>()
   const dependencies = new Map<string, Link[]>(), consumers = new Map<string, Link[]>()
@@ -291,6 +286,18 @@ async function graph(files: Map<string, Entry>, signal: AbortSignal, aliases: Al
     const packageFiles = new Set<string>()
     const specs = entry.requires ? entry.imports.concat(entry.requires) : entry.imports
     for (const [index,spec] of specs.entries()) {
+      if (!js.test(path)) {
+        const hints = local.hints(path, spec)
+        if (hints) {
+          for (const hint of hints) add(hint, 'package ' + spec)
+          continue
+        }
+        const resolved = local.resolve(path, spec)
+        if (resolved !== undefined) {
+          add(resolved, 'import')
+          continue
+        }
+      }
       let mapped = js.test(path) ? mappedPaths(path, spec, aliases) : undefined
       const mode = index < entry.imports.length ? 'esm' : 'cjs'
       const entrypoint = js.test(path) && !spec.startsWith('.') && !mapped ? packages.resolve(path,spec,mode) : undefined
@@ -324,7 +331,7 @@ async function graph(files: Map<string, Entry>, signal: AbortSignal, aliases: Al
         if (candidates.length === 1) add(candidates[0], 'import')
         continue
       }
-      const local = spec.startsWith('.') || spec.endsWith('.h') || spec.endsWith('.hpp')
+      const relative = spec.startsWith('.')
       const alias = spec.match(/^[@~]\/([\w./-]+)$/)
       if (alias && !alias[1]!.split('/').includes('..')) {
         const base = alias[1]!.replace(/\.[cm]?[jt]sx?$/, '')
@@ -333,11 +340,14 @@ async function graph(files: Map<string, Entry>, signal: AbortSignal, aliases: Al
         continue
       }
       if (js.test(path) && !/^\.{1,2}\//.test(spec)) continue
-      const stem = local ? posix.join(posix.dirname(path), spec) : spec.replace(/\.|::/g, '/')
-      if (files.has(stem)) add(stem, 'import')
+      const stem = relative ? posix.join(posix.dirname(path), spec) : spec.replace(/\.|::/g, '/')
+      if (files.has(stem)) {
+        if (!js.test(path) || js.test(stem)) add(stem, 'import')
+      }
       else {
         const key = stem.replace(/\.[cm]?jsx?$/, '')
-        add(stems.has(key) ? stems.get(key) : stems.get(stem + '/index') ?? stems.get(stem + '/__init__'), 'import')
+        const candidate = stems.has(key) ? stems.get(key) : stems.get(key + '/index')
+        if (candidate && (!js.test(path) || js.test(candidate))) add(candidate, 'import')
       }
     }
     for (const item of entry.signals) for (const other of routes.get(item) ?? []) add(other, item)
@@ -421,7 +431,9 @@ export class ProjectLens {
       for (const [path,entry] of files) {
         const chunk = (chunks.length === 1 ? '' : ',') + JSON.stringify(path) + ':' + JSON.stringify(entry)
         bytes += Buffer.byteLength(chunk)
-        if (bytes > MAX_CACHE_BYTES) return
+        // Preserve a bounded warm start even when the full tree won't fit.
+        // refresh() still walks and checks every file, including uncached ones.
+        if (bytes > MAX_CACHE_BYTES) break
         chunks.push(chunk)
       }
       await mkdir(folder, { recursive: true, mode: 0o700 })
@@ -443,6 +455,7 @@ export class ProjectLens {
     const domains = (await readProjectRules(root))?.domains ?? []
     const files = new Map<string, Entry>()
     const aliases: Aliases = new Map()
+    const modules = new Map<string,string>()
     const manifests = new Map<string,ReturnType<typeof workspaceManifest>>()
     const references = new Map<string,string[]>()
     let manifestBytes = 0
@@ -462,7 +475,7 @@ export class ProjectLens {
       }
       const children: string[] = [], batch: string[] = []
       for (const file of entries) {
-        if (!file.isFile() || file.name.startsWith('.') || !/\.(?:cs|vcx)proj$/iu.test(file.name)) continue
+        if (!file.isFile() || file.name.startsWith('.') || (file.name !== 'go.mod' && !/\.(?:cs|vcx)proj$/iu.test(file.name))) continue
         const path = prefix + file.name
         if (rules.some(rule => rule.rule.ignores(path.slice(rule.prefix.length)))) continue
         try {
@@ -471,7 +484,13 @@ export class ProjectLens {
           if (references.size >= 1024 || info.size > 256_000 || manifestBytes + info.size > 8_000_000) { stats.limited = true; break }
           if (!info.isFile() || info.nlink !== 1 || await realpath(full) !== full) { stats.skipped++; continue }
           manifestBytes += info.size
-          const targets = staticMsbuildReferences(await readFile(full,'utf8'))
+          const contents = await readFile(full,'utf8')
+          if (file.name === 'go.mod') {
+            const name = /^module[ \t]+"?([\w./+-]{1,200})"?(?:\s|$)/m.exec(contents)?.[1]
+            if (name && !name.split('/').includes('..')) modules.set(posix.dirname(path),name)
+            continue
+          }
+          const targets = staticMsbuildReferences(contents)
           if (targets.length > 512) stats.limited = true
           references.set(path,targets.slice(0,512).map(target=>posix.join(prefix,target)))
         } catch { stats.skipped++ }
@@ -549,13 +568,14 @@ export class ProjectLens {
     signal.throwIfAborted()
     if (revision !== this.#revision) throw new Error('A newer project scan superseded this request.')
     const changed = stats.parsed > 0 || files.size !== previous.size
-    const aliasKey = JSON.stringify([[...aliases],[...manifests]])
+    const aliasKey = JSON.stringify([[...aliases],[...manifests],[...modules]])
     if (hydrated || changed || aliasKey !== this.#aliases) {
-      const next = await graph(new Map([...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)), signal, aliases, new WorkspacePackages(manifests))
+      const next = await graph(new Map([...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)), signal, aliases, new WorkspacePackages(manifests), modules)
       signal.throwIfAborted()
       if (revision !== this.#revision) throw new Error('A newer project scan superseded this request.')
       this.#graph = next
       this.#aliases = aliasKey
+      this.#rankings.clear()
     }
     if (hydrated || changed || JSON.stringify(domains) !== JSON.stringify(this.#domains)) this.#rankings.clear()
     this.#domains = domains

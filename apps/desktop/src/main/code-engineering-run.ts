@@ -11,9 +11,11 @@ const savedRun = z.object({
   inFlight: z.array(z.string().max(64)).max(12),
   actions: z.array(z.string().max(90)).max(12),
   checks: z.array(z.string().max(300)).max(16),
-  patches: z.array(z.uuid()).max(100)
+  patches: z.array(z.uuid()).max(100),
+  // Only scoped hashes are persisted, never a failure log or task arguments.
+  failures: z.array(z.tuple([z.string().regex(/^[a-f0-9]{64}$/),z.string().regex(/^[a-f0-9]{64}$/)])).max(10).default([])
 })
-type State = { plan: CodeAgentPlanItem[]; repairAttemptsUsed: number; repairHalted?: boolean; patchIds: string[] }
+type State = { plan: CodeAgentPlanItem[]; repairAttemptsUsed: number; repairHalted?: boolean; patchIds: string[]; verifyFailures?: Map<string,Set<string>> }
 const redact = new SecretRedactor()
 export function runScope(owner: string | null, path: string) {
   return createHash('sha256').update(JSON.stringify([owner, path])).digest('hex')
@@ -52,7 +54,12 @@ export class EngineeringRun {
     turn.repairAttemptsUsed = prior.repairs
     turn.repairHalted = prior.halted
     this.actions.push(...prior.actions)
-    return { ...prior, checks: prior.checks.map(line => 'Historical only · ' + line) }
+    const { failures, ...context } = prior
+    for (const [scope,key] of failures) {
+      const entries = turn.verifyFailures?.get(scope) ?? new Set<string>()
+      turn.verifyFailures?.set(scope,entries.add(key))
+    }
+    return { ...context, checks: prior.checks.map(line => 'Historical only · ' + line) }
   }
 
   snapshot(turn: State) {
@@ -61,6 +68,7 @@ export class EngineeringRun {
       messageId: this.messageId,
       plan: turn.plan.slice(0, 100).map(item => ({ ...item, title: redact.redactText(item.title).slice(0, 300) })),
       repairs: turn.repairAttemptsUsed, halted: !!turn.repairHalted, patches: turn.patchIds.slice(-100),
+      failures: [...(turn.verifyFailures ?? [])].flatMap(([scope,keys]) => [...keys].map(key => [scope,key])).slice(-10),
       inFlight: [...this.pending.values()].slice(-12), actions: this.actions.slice(-12), checks: this.checks.slice(-16)
     })
   }

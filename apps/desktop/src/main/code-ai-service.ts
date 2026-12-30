@@ -106,7 +106,7 @@ const MAX_TAB_CHARS = 60_000
 const MAX_OUTPUT_CHARS = 80_000
 const ACTION_IDLE_TIMEOUT_MS = 120_000
 const ACTION_MAX_TIMEOUT_MS = 600_000
-const SENSITIVE_PATH = /(^|[/\\])(?:\.env(?:\.|$)|[^/\\]+\.(?:pem|key|p12|pfx)|id_(?:rsa|dsa|ecdsa|ed25519)|credentials(?:\.[^/\\]+)?|secrets?\.[^/\\]+)$/iu
+const SENSITIVE_PATH = /(^|[/\\])(?:\.env(?:\.[^/\\]*)?|[^/\\]+\.(?:pem|key|p12|pfx)|id_(?:rsa|dsa|ecdsa|ed25519)|credentials(?:\.[^/\\]+)?|secrets?\.[^/\\]+)$/iu
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex')
 
@@ -343,7 +343,7 @@ export class CodeAIService {
       } catch {
         dropped.push({ kind: 'project', label: 'project map', reason: 'unreadable' })
       }
-      const rules = await collectProjectRules(async path => this.#options.workspaceService.readWorkspaceFile({ path }))
+      const rules = await collectProjectRules(async path => this.#options.workspaceService.readWorkspaceFile({ path }),request.selection?.path ?? request.activeFile)
       if (rules.content.length > 0) {
         add(
           'project',

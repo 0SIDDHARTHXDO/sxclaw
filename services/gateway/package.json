@@ -13,12 +13,12 @@
   "dependencies": {
     "@openassist/database": "*",
     "@openassist/shared-contracts": "*",
-    "cron-parser": "^5.10.0",
+    "cron-parser": "5.12.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.9.0",
     "typescript": "7.0.2",
-    "vitest": "5.0.0"
+    "vitest": "5.0.3"
   }
 }

@@ -5,6 +5,8 @@ import { basename, extname, isAbsolute, join, relative, resolve } from 'node:pat
 
 import { stripSensitiveEnvKeys } from '@openassist/shared-contracts'
 import { ERROR_RULES, matchDiagnostics, type ErrorLanguage } from './error-map'
+import { resolveExecutable } from './server-registry'
+import { windowsTaskJobPath } from './windows-task-job'
 
 export type ProjectKind = 'node' | 'python' | 'dotnet' | 'cpp' | 'java' | 'android' | 'rust' | 'go' | 'flutter' | 'unknown'
 
@@ -292,16 +294,31 @@ export function withOracleEnv(
 
 export function runOracle(oracle: CodingOracle, signal: AbortSignal): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(oracle.command, [...oracle.args], {
+    signal.throwIfAborted()
+    const owner = windowsTaskJobPath()
+    if (process.platform === 'win32' && !owner) throw new Error('The Windows task helper is missing. Repair SXCLAW and retry.')
+    const env = stripSensitiveEnvKeys({ ...process.env, ...(oracle.env ?? {}) })
+    // CreateProcess needs an absolute executable. Honor the selected toolchain
+    // without resolving a same-named file in the project or using a shell.
+    const tool = owner ? resolveExecutable(oracle.command, {env}) : oracle.command
+    if (!tool || (owner && !/\.exe$/iu.test(tool))) throw new Error('Project tool unavailable. Check Project setup and retry.')
+    const child = spawn(owner ?? tool, owner ? ['--argv', tool, ...oracle.args] : [...oracle.args], {
       cwd: oracle.cwd,
       shell: false,
       windowsHide: true,
-      signal,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [owner ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       // Sanitised even without a composed plan: this oracle runs a project's test
       // command, and a test command has no business reading the user's provider keys.
-      env: stripSensitiveEnvKeys({ ...process.env, ...(oracle.env ?? {}) })
+      env
     })
+    // Await close even on cancellation so no child still holds the workspace
+    // when the operator reports completion or starts the next check.
+    const stop = () => {
+      if (owner) child.stdin?.end()
+      else child.kill()
+    }
+    child.stdin?.on('error', () => { if (signal.aborted) child.kill() })
+    signal.addEventListener('abort', stop, { once: true })
     let stdout = ''
     let stderr = ''
     child.stdout?.on('data', (chunk: Buffer) => {
@@ -312,6 +329,8 @@ export function runOracle(oracle: CodingOracle, signal: AbortSignal): Promise<{ 
     })
     child.on('error', reject)
     child.on('close', (code) => {
+      signal.removeEventListener('abort', stop)
+      if (signal.aborted) return reject(signal.reason)
       resolvePromise({ code: code ?? 1, stdout, stderr })
     })
   })

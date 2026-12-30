@@ -560,6 +560,28 @@ describe('CodeAgentService (real subsystems, deterministic transport)', () => {
     expect(adapter.requests).toHaveLength(1)
   })
 
+  it('halts a repair cycle even when two different failed edits alternate', async () => {
+    const proposals: ScriptedTurn[] = [1,2,1,3].map((value,index)=>({
+      kind:'tool', id:'candidate'+index, name:'propose_patch',
+      args:{ops:[{op:'REPLACE_FILE',path:'value.cjs',content:'module.exports = '+value+'\n'}]}
+    }))
+    const adapter = new ScriptedModelAdapter([...proposals,{kind:'finish'}])
+    const {service,patchService,events} = createHarness(adapter,{
+      'value.cjs':'module.exports = 0\n',
+      'package.json':JSON.stringify({name:'loop',private:true,scripts:{test:'node test.cjs'}}),
+      'test.cjs':"console.error('Unexpected value',require('./value.cjs'));process.exitCode=1"
+    },{approvals:{request:async()=>true} as unknown as ApprovalGateway})
+    service.setPermission('execute')
+    const {turnId} = service.start({...startInput('Repair the calculation'),verifyEdits:true,maxRepairAttempts:4})
+    for (let i=0;i<3;i++) {
+      const patchId = await waitFor(() => events.filter(e=>e.type==='proposal')[i]?.patchId, 20_000)
+      expect((await patchService.apply({patchId,dirtyPaths:[]})).status).toBe('applied')
+    }
+    await waitFor(()=>findDone(events,turnId),20_000)
+    expect(events.filter(e=>e.type==='proposal')).toHaveLength(3)
+    expect(JSON.stringify(adapter.requests)).toContain('Repeated failure')
+  },90_000)
+
   it('returns the failed check to the model and reruns it after a second approved repair', async () => {
     const adapter = new ScriptedModelAdapter([
       {kind:'tool', id:'first', name:'propose_patch', args:{ops:[{op:'REPLACE_FILE',path:'total.cjs',content:'module.exports = (a,b) => a-b\n'}]}},

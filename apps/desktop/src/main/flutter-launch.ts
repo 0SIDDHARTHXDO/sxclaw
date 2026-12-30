@@ -4,7 +4,12 @@ import { isAbsolute, join, normalize, delimiter } from 'node:path'
 // run an unrelated pub upgrade before even --version or an offline request.
 // Only use the snapshot for a managed SDK with its own preloaded cache.
 export function flutterInvocation(file: string, args: readonly string[], env: NodeJS.ProcessEnv): { file: string; args: string[] } {
-  const fallback = { file, args: [...args] }
+  // The public CLI checks for a new SDK before handling even "pub get
+  // --offline". Avoid that network round trip for project-local checks too.
+  const offlineCheck = (args[0] === 'pub' && args[1] === 'get' && args.includes('--offline')) ||
+    ((args[0] === 'test' || args[0] === 'analyze') && args.includes('--no-pub'))
+  const fallback = { file, args: offlineCheck && !args.includes('--no-version-check')
+    ? ['--no-version-check', '--suppress-analytics', ...args] : [...args] }
   const home = env.FLUTTER_ROOT
   if (process.platform !== 'win32' || !home || !isAbsolute(home) || env.PUB_CACHE !== join(home, '.sxclaw-pub')) return fallback
   const bin = join(home, 'bin')

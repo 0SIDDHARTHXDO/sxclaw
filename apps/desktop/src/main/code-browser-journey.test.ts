@@ -16,6 +16,19 @@ it('does not click when a control disappears during approval', async () => {
     async () => { ready = false }, vi.fn())).rejects.toThrow(/no longer visible/)
   expect(worker.click).not.toHaveBeenCalled()
 })
+it('requires every requested final result to remain visible together',async () => {
+  let clicked = false
+  let savedChecks = 0
+  const target = 'http://localhost:3001/'
+  const worker = {
+    currentUrl:target, faultCount:0, click:async () => { clicked = true },
+    visible:async (selector:string) => selector === 'button#save' ||
+      (clicked && (selector === '#complete' || (selector === '#saved' && ++savedChecks <= 2)))
+  }
+  const checks = browserJourney.parse([...steps,{action:'visible',id:'complete'}])
+  await expect(runJourney(worker as unknown as BrowserWorker,target,checks,new AbortController().signal,
+    async()=>{},vi.fn())).rejects.toThrow(/Check #saved/)
+})
 it('rejects raw selectors, arbitrary form values and unchecked interactions', () => {
   for (const invalid of [[], steps.slice(0,1), [{action:'fill',id:'field',value:'hello'},steps[1]],
     [{action:'click',id:'button, #other'},steps[1]], [steps[1],steps[1]], [...steps,...steps,...steps,...steps,...steps,...steps]]) {

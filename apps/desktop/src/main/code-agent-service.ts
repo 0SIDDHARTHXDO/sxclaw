@@ -23,7 +23,7 @@ import { setTimeout as delay } from 'node:timers/promises'
  * produced a preview (RULE B). Nothing is animated that is not happening.
  */
 
-import { checksFor, emptyTestRun, verificationOrder as VERIFY_STAGE_ORDER, type VerifyStageName } from './verification-tasks'
+import { checksFor, emptyTestRun, failureKey, verificationOrder as VERIFY_STAGE_ORDER, type VerifyStageName } from './verification-tasks'
 import { createHash, randomUUID } from 'node:crypto'
 import { checkExamples, parseExamples, type Examples, type ExampleResult } from './code-examples'
 import { exampleCalls, exampleRelationships, functionRepair, repairArgumentLists, repairRequest, replaceFailedFunctions, type FunctionRepair } from './code-example-repair'
@@ -173,6 +173,7 @@ interface TurnInternal {
   readonly verifyEdits: boolean
   repairHalted?: boolean
   readonly lastFailures: Map<string, string>
+  readonly verifyFailures: Map<string, Set<string>>
   readonly patchIds: string[]
   reviewReady?: string
   readonly examples: Examples | undefined
@@ -548,6 +549,7 @@ ${brief}`
       repairAttemptsUsed: 0,
       verifyBaselines: new Map(),
       lastFailures: new Map(),
+      verifyFailures: new Map(),
       plan: []
     })
     if (beginLedgerRun(this.#options.database, {
@@ -1974,7 +1976,7 @@ ${brief}`
       return { content: 'Verification stopped. Do not claim success or retry without review.', isError: true }
     }
     if (failed.length === 0) {
-      turn.lastFailures.delete(scope)
+      turn.verifyFailures.delete(createHash('sha256').update(scope).digest('hex'))
       if (!turn.patchIds.length) turn.verifyBaselines.set(scope, [])
       const auditId = this.#audit(turnId, 'verify.result', `Auto-verify: all ${passed.length} stage(s) passed`, {
         outcome: 'passed',
@@ -2024,13 +2026,15 @@ ${brief}`
     }
 
     if (turn.verifyEdits) {
-      const signature = createHash('sha256').update(JSON.stringify(failed.map(f => [f.label, f.stage, f.exitCode, f.output.slice(-2000).replace(/\b\d+(?:\.\d+)?\s*(?:ms|s)\b/g, '<time>')]))).digest('hex')
-      if (signature === turn.lastFailures.get(scope)) {
+      const signature = createHash('sha256').update(failureKey(failed)).digest('hex')
+      const scopeId = createHash('sha256').update(scope).digest('hex')
+      const history = turn.verifyFailures.get(scopeId) ?? new Set<string>()
+      if (history.has(signature)) {
         turn.repairHalted = true
         this.#emitActivity(turnId, 'error', 'Same failure repeated. Repair paused for review.')
         return {content: lines.join('\n') + '\nRepeated failure. Stop and explain the blocker.', isError: true}
       }
-      turn.lastFailures.set(scope, signature)
+      turn.verifyFailures.set(scopeId, history.add(signature))
     }
     turn.repairAttemptsUsed = decision.attempt
     const repairAuditId = this.#audit(turnId, 'verify.result', `Repair attempt ${decision.attempt} of ${turn.maxRepairAttempts}`, {

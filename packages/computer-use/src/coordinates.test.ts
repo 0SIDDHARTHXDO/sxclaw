@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertFrameMatch, centroid, frameFromScreenshot, mapScreenshotPoint } from './coordinates'
+import { assertFrameMatch, centroid, checkedScreenshotPoint, frameFromScreenshot, mapScreenshotPoint } from './coordinates'
 import type { CoordinateFrame, ScreenFrame } from './types'
 
 function makeScreenFrame(width: number, height: number, scaleFactor = 1, frameId = 'frame-1'): ScreenFrame {
@@ -85,6 +85,22 @@ describe('assertFrameMatch', () => {
 })
 
 describe('centroid', () => {
+  it('stays within tiny and fractional rectangles on either side of the primary display', () => {
+    for (const x of [-1920, -1, 0, 1919]) {
+      expect(centroid({x,y:3,width:1,height:1})).toEqual({x,y:3})
+      expect(centroid({x:x-0.25,y:2.75,width:0.5,height:0.5})).toEqual({x,y:3})
+    }
+    expect(() => centroid({x:0,y:0,width:0,height:1})).toThrow()
+  })
+  it('rejects missing and out-of-bounds input rather than snapping to a corner', () => {
+    const frame = {...coordFrame(100,50,200,100),origin:{x:-200,y:80}}
+    expect(checkedScreenshotPoint(frame,0,0)).toEqual({x:-200,y:80})
+    for (const value of [undefined,null,'5',NaN,Infinity,-1,100]) {
+      expect(() => checkedScreenshotPoint(frame,value,0)).toThrow()
+      expect(() => checkedScreenshotPoint(frame,0,value)).toThrow()
+    }
+    expect(() => checkedScreenshotPoint(frame,0,50)).toThrow()
+  })
   it('returns the rounded center of a rectangle', () => {
     expect(centroid({ x: 0, y: 0, width: 100, height: 50 })).toEqual({ x: 50, y: 25 })
   })

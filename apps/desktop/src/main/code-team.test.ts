@@ -33,6 +33,36 @@ afterEach(async () => {
   } finally { await rm(root, { force: true, recursive: true, maxRetries: 4 }) }
 })
 
+it('starts a dependent from a checked edit while an unrelated worker still runs', async () => {
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  let slowFinished = false
+  let overlapped = false
+  const assignments = parseJobs({jobs:[...jobs,
+    {path:'receipt.ts',task:'Use the order',create:true,dependsOn:['order.ts']}
+  ]})
+  const timeout = setTimeout(release, 5000)
+  try {
+    const result = await runFileTeam({...options(),jobs:assignments,generate: async (job,_,signal,inputs) => {
+      if (job.path === 'price.ts') {
+        signal.addEventListener('abort',release,{once:true})
+        await blocked
+        slowFinished = true
+      }
+      if (job.create) {
+        overlapped = !slowFinished
+        release()
+        expect(inputs).toEqual([{path:'order.ts',content:source.replace('10','15')}])
+        return JSON.stringify({content:'export { value } from "./order"'})
+      }
+      return good
+    }})
+    expect(overlapped).toBe(true)
+    expect(result.ops.map(op => op.path)).toEqual(assignments.map(job => job.path))
+    expect((await read('order.ts')).content).toBe(source)
+  } finally { clearTimeout(timeout); release() }
+})
+
 it('rejects a broken import between two otherwise valid worker results', async () => {
   const assignments = parseJobs({jobs:[
     {path:'price.ts',role:'architect',task:'Provide the price contract'},

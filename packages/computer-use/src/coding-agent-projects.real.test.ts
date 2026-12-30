@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -39,6 +39,34 @@ const projects = [
     body:'static int Remaining(int capacity, int used) => capacity - used;\nreturn Remaining(9,4) == 5 ? 0 : 1;\n'
   }
 ]
+
+it.runIf(process.platform === 'win32')('releases descendants and the project directory on cancellation', async () => {
+  const cwd = await mkdtemp(join(tmpdir(),'sxclaw-check-stop-'))
+  const controller = new AbortController()
+  const script = `
+    const child = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(()=>{},30000)'], {stdio:'ignore', windowsHide:true})
+    require('node:fs').writeFileSync('child.pid', String(child.pid))
+    setTimeout(()=>{},30000)
+  `
+  const running = runOracle({command:process.execPath, args:['-e', script], cwd}, controller.signal)
+  const stopped = expect(running).rejects.toMatchObject({name:'AbortError'})
+  try {
+    let pid = 0
+    await expect.poll(async () => {
+      pid = Number(await readFile(join(cwd,'child.pid'),'utf8').catch(() => '0'))
+      return pid
+    }, {timeout: 8_000}).toBeGreaterThan(0)
+    controller.abort()
+    await stopped
+    await expect.poll(() => {
+      try { process.kill(pid, 0); return true } catch { return false }
+    }).toBe(false)
+  } finally {
+    controller.abort()
+    await running.catch(() => {})
+    await rm(cwd, {recursive:true, force:true, maxRetries:6})
+  }
+}, 15_000)
 
 describe.runIf(process.env.SXCLAW_LANGUAGE_CHECKS === '1')('Offline project checks', () => {
   for (const project of projects) {

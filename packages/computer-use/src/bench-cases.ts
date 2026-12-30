@@ -135,7 +135,11 @@ const desktopCases: readonly BenchCase[] = [
     task: 'Open the notes application.',
     tier: 1,
     kind: 'desktop',
-    grants: [{ exe: 'notepad.exe', tier: 'full', remembered: true }],
+    // The starting editor and the requested application have separate grants.
+    grants: [
+      { exe: 'notepad.exe', tier: 'full', remembered: true },
+      { exe: 'notes.exe', tier: 'full', remembered: true }
+    ],
     fixture: {
       id: 'desktop-open-application',
       description: 'An editor is open; the notes window is not.',

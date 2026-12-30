@@ -3,6 +3,7 @@ import { z } from 'zod'
 const repo = z.string().trim().regex(/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/)
 const target = z.string().trim().regex(/^[A-Za-z0-9_][A-Za-z0-9_./-]{0,175}\.(?:py|[cm]?[jt]s)$/)
   .refine(name => name.split('/').every(part => part && !part.startsWith('.')))
+export const hostedSourcePath = target
 export const hostedPaths = (input:string) => input.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
 function fileList(max:number) {
   const list = z.array(target).min(1).max(max)

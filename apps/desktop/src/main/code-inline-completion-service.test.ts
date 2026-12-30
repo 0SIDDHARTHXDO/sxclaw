@@ -22,6 +22,18 @@ it('uses direct imports only and sends bounded export names without private valu
   expect(unseen).not.toHaveBeenCalled()
 })
 
+it('provides open dependency names in C++, Dart and Python without private identifiers', () => {
+  const tabs = new Map([
+    ['core/lib.hpp', () => 'struct Invoice {};\nusing api_key = int;'],
+    ['ui/bill.dart', () => 'class Price {}\nclass _Hidden {}'],
+    ['core/tax.py', () => 'def rate(): pass\ndef _internal(): pass']
+  ])
+  expect(relatedExports('ui/app.cpp','#include "../core/lib.hpp"',tabs)).toEqual(['Invoice'])
+  expect(relatedExports('ui/main.dart',"import 'bill.dart';",tabs)).toEqual(['Price'])
+  expect(relatedExports('core/service/client.py','from ..tax import rate',tabs)).toEqual(['rate'])
+  expect(relatedExports('core/service/client.py','from ....tax import rate',tabs)).toEqual([])
+})
+
 it('keeps multi-line completions but removes echoed source and existing closing text', () => {
   const prefix = 'function sum() {\n  const total = '
   const answer = 'prices.reduce(add)\n  return total'

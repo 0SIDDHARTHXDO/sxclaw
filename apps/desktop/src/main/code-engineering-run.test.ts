@@ -2,6 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { EngineeringRun } from './code-engineering-run'
 
 const state = { plan: [], patchIds: ['one'], repairAttemptsUsed: 0 }
+it('restores failure fingerprints only for the interrupted session and keeps them out of model context', () => {
+  let saved: unknown
+  const settings = {
+    get: (_:string, schema:{parse:(value:unknown)=>unknown}) => schema.parse(saved),
+    set: (_:string,value:unknown) => { saved = value }
+  } as unknown as ConstructorParameters<typeof EngineeringRun>[1]
+  const id = 'edd95e10-e754-4f65-9590-175be8bed706'
+  const previous = new EngineeringRun(true,settings,'local','session',id)
+  const scope = 'a'.repeat(64)
+  const digest = 'b'.repeat(64)
+  previous.snapshot({...state,patchIds:[],verifyFailures:new Map([[scope,new Set([digest])]])})
+  const current = new EngineeringRun(true,settings,'local','session','next')
+  const turn = {...state,verifyFailures:new Map<string,Set<string>>()}
+  expect(current.restore('unrelated',turn)).toBeUndefined()
+  expect(turn.verifyFailures.size).toBe(0)
+  expect(JSON.stringify(current.restore(id,turn))).not.toContain(digest)
+  expect(turn.verifyFailures.get(scope)?.has(digest)).toBe(true)
+})
 function setup() {
   const run = new EngineeringRun(true, {} as ConstructorParameters<typeof EngineeringRun>[1], 'local', 'session', 'current')
   run.proposed(['app/index.ts', 'server/account.ts'])

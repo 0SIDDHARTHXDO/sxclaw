@@ -151,7 +151,8 @@ async function assertNewPath(root: string, path: string, signal: AbortSignal) {
  * gets only its assigned disk snapshot. The live repository receives no writes. */
 export async function runFileTeam(options: TeamOptions) {
   const { root, jobs, signal } = options
-  const waves = schedule(jobs)
+  // Validate the complete dependency graph before allocating worktrees.
+  const order = schedule(jobs).flat()
   await options.guard()
   const realRoot = await realpath(root)
   const tempParent = await realpath(tmpdir())
@@ -237,13 +238,42 @@ export async function runFileTeam(options: TeamOptions) {
         throw error
       }
     }
-    for (const [index,wave] of waves.entries()) {
-      await options.guard()
+    // Start a dependent as soon as its own checked inputs exist. Prefer the
+    // longest remaining chain so independent slow tasks don't block a pipeline.
+    const depth = new Map<string,number>()
+    for (const index of order.slice().reverse()) {
+      const job = jobs[index]!
+      for (const dep of job.dependsOn ?? []) {
+        depth.set(dep, Math.max(depth.get(dep) ?? 0, 1 + (depth.get(job.path) ?? 0)))
+      }
+    }
+    const pending = new Set(order.sort((a,b) => (depth.get(jobs[b]!.path) ?? 0) - (depth.get(jobs[a]!.path) ?? 0)))
+    const active = new Map<number, Promise<void>>()
+    try {
+      while (pending.size || active.size) {
+        if (firstFailure !== undefined) throw firstFailure
+        shared.throwIfAborted()
+        for (const index of pending) {
+          if (active.size === 4) break
+          if (jobs[index]!.dependsOn?.some(path => !checked.has(path))) continue
+          pending.delete(index)
+          const task = runOne(index).catch(() => {
+            // runOne records the original error and signals sibling cancellation.
+          }).finally(() => { active.delete(index) })
+          active.set(index, task)
+        }
+        if (!active.size) throw new Error('No worker can satisfy the remaining dependencies.')
+        await Promise.race(active.values())
+        if (firstFailure !== undefined) throw firstFailure
+        shared.throwIfAborted()
+        options.progress('Checked ' + checked.size + '/' + jobs.length + ' files · ' + active.size + ' active')
+      }
+      if (firstFailure !== undefined) throw firstFailure
       shared.throwIfAborted()
-      options.progress('Stage ' + (index + 1) + '/' + waves.length + ' · ' + wave.length + ' assignments')
-      const results = await Promise.allSettled(wave.map(runOne))
-      if (firstFailure) throw firstFailure
-      if (results.some(row => row.status === 'rejected')) throw new Error('A worker failed. No files were merged.')
+    } finally {
+      // Never delete a worktree while an in-flight worker is using it.
+      if (active.size) stop.abort()
+      await Promise.allSettled(active.values())
     }
     await options.guard()
     checkTeamImports(new Map([...originals].map(([path, file]) => [path, file.content])), checked)

@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { ModelAdapter } from '@openassist/agent-runtime'
-import { AdapterError } from '@openassist/providers'
+import { AdapterError, OpenAICompatibleAdapter } from '@openassist/providers'
 import type { ChatMessage } from '@openassist/providers'
 import { OperatorLoop } from './orchestrator'
 import { ActuationLease } from './lease'
@@ -259,11 +259,134 @@ it.each(['empty', 'persistent', 'partial', 'unauthorized', 'limited'] as const)(
     const result = await run(adapter, 'native', 'Calculate 3 plus 2', {
       onStatus: (s) => states.push(s.currentAction ?? '')
     })
-    expect(attempts).toBe(mode === 'empty' ? 3 : mode === 'persistent' ? 2 : 1)
-    expect(result.status).toBe(mode === 'empty' ? 'completed' : 'failed')
-    expect(states.includes('Reconnecting to the model')).toBe(mode === 'empty' || mode === 'persistent')
+    expect(attempts).toBe(mode === 'empty' || mode === 'persistent' || mode === 'limited' ? 3 : 1)
+    expect(result.status).toBe(mode === 'empty' || mode === 'limited' ? 'completed' : 'failed')
+    expect(states.some(state => state.startsWith('Retrying provider ('))).toBe(mode === 'empty' || mode === 'persistent' || mode === 'limited')
   }
 )
+it.each([
+  [503, '', [500, 1500]],
+  [429, '3', [3000, 3000]],
+  [429, '600', []],
+  [402, '', []]
+] as const)('uses a single retry budget for HTTP %i with Retry-After "%s"', async (status, header, expected) => {
+  const waits: number[] = []
+  const frames: number[] = []
+  let requests = 0
+  const adapter = new OpenAICompatibleAdapter({
+    provider: 'custom', baseUrl: 'https://fixture.invalid/v1', apiKey: 'fixture',
+    fetch: async () => {
+      requests++
+      return new Response('private response', {status, headers: header ? {'retry-after':header} : {}})
+    },
+    sleep: async () => { throw new Error('Unexpected transport retry') }
+  })
+  const result = await run(adapter, 'native', 'Check the total', {
+    sleep: async ms => { waits.push(ms) },
+    recordFrame: async (step, kind) => { if (kind === 'pre') frames.push(step) }
+  })
+  expect(result.status).toBe('failed')
+  expect(result.error).not.toContain('private response')
+  expect(requests).toBe(expected.length + 1)
+  expect(waits).toEqual(expected)
+  expect(frames).toEqual(Array(requests).fill(0))
+})
+it('does not retry a partial JSON action hidden by the compatibility buffer', async () => {
+  let requests = 0
+  const result = await run({...local, async *streamChat() {
+    requests++
+    yield {type:'text_delta', text:'{"name":"left_click"'}
+    throw new AdapterError('NETWORK_ERROR', 'interrupted')
+  }}, 'json', 'Check the total')
+  expect(result.status).toBe('failed')
+  expect(requests).toBe(1)
+})
+it('stops during backoff without taking another screenshot', async () => {
+  const stop = new AbortController()
+  let frames = 0
+  const result = await run({...local, async *streamChat() {
+    throw new AdapterError('NETWORK_ERROR', 'interrupted')
+  }}, 'native', 'Check the total', {
+    signal: stop.signal, recordFrame: async () => { frames++ },
+    sleep: async (_ms, signal) => { stop.abort(); signal?.throwIfAborted() }
+  })
+  expect(result.status).toBe('aborted')
+  expect(frames).toBe(1)
+})
+it.each(['stable', 'covered', 'tab switched', 'provider retry', 'bad coordinates',
+  'delayed', 'disabled', 'replaced', 'ambiguous', 'switched while waiting', 'never ready'] as const)(
+  'dispatches only to a freshly identified control (%s)', async mode => {
+    const control = {
+      id:'report', name:'Open report', role:'Button', automationId:'report', className:'button',
+      rect:{x:19,y:19,width:1,height:1}, enabled:true, isPassword:false, value:''
+    }
+    const win = {
+      pid:73, hwnd:42, exe:mode === 'disabled' ? 'reports.exe' : 'chrome.exe', className:'Chrome_WidgetWin_1', title:'Records',
+      visible:true, cloaked:false, elevated:false, rect:{x:0,y:0,width:20,height:20}, elements:[control]
+    }
+    const host = new FixtureDesktopHost({id:'hard', description:'targeting', width:20, height:20, windows:[win]})
+    const acl = new AppAccessControl([], [win.exe])
+    acl.grant(win.exe, 'full', false)
+    const [original] = await host.listWindows()
+    const [target] = await host.findElements('Open report')
+    const lookup = vi.spyOn(host,'findElements')
+    if (mode === 'delayed') lookup.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+    if (mode === 'disabled' || mode === 'replaced') lookup.mockResolvedValueOnce([{...target!,enabled:false}])
+    if (mode === 'replaced') lookup.mockResolvedValue([{...target!,name:'Open report folder'}])
+    if (mode === 'ambiguous') lookup.mockResolvedValueOnce([target!, {...target!, id:'other'}])
+    if (mode === 'never ready') lookup.mockResolvedValue([])
+    let switched = false
+    if (mode === 'switched while waiting') {
+      lookup.mockResolvedValueOnce([])
+      vi.spyOn(host,'listWindows').mockImplementation(async () =>
+        [switched ? {...original!,title:'New tab'} : original!])
+    }
+    const click = vi.spyOn(host,'invokeElement')
+    const pixel = vi.spyOn(host,'leftClick')
+    const hit = vi.spyOn(host,'windowFromPoint')
+    if (mode === 'covered') hit.mockResolvedValue({...original!, hwnd:43})
+    if (mode === 'tab switched') vi.spyOn(host,'listWindows').mockImplementation(async () =>
+      lookup.mock.calls.length ? [{...original!, title:'Other tab'}] : [original!])
+    let requests = 0
+    const result = await run({...local, async *streamChat() {
+      requests++
+      if (mode === 'provider retry' && requests === 2) throw new AdapterError('NETWORK_ERROR', 'interrupted')
+      const first = requests === 1
+      const name = first ? 'find_element' : mode === 'bad coordinates' ? 'left_click' : 'element_click'
+      const args = first ? {description:'Open report'} : mode === 'bad coordinates' ? {x:20,y:15} : {element_id:'report'}
+      yield {type:'tool_call_delta',index:0,id:'step-'+requests,name,
+        argumentsDelta:JSON.stringify({...args,reasoning:'Review report',expected_state:{summary:'Report',predicates:[]}})}
+      yield {type:'finish',reason:'tool_calls'}
+    }},'native','Click Open report in the current Chrome tab',{
+      host, maxSteps:2, operatorCapabilities:{actions:'native',vision:true},
+      acl,sessionApps:[win.exe],askUser:async ()=>'continue',
+      sleep:async () => { if (lookup.mock.calls.length) switched = true }
+    })
+    expect(lookup,result.summary).toHaveBeenCalled()
+    expect(requests).toBe(mode === 'provider retry' ? 3 : 2)
+    expect(pixel).not.toHaveBeenCalled()
+    expect(click,result.summary).toHaveBeenCalledTimes(['stable','delayed','disabled'].includes(mode) ? 1 : 0)
+    if (mode === 'never ready' || mode === 'replaced') expect(lookup).toHaveBeenCalledTimes(4)
+    if (mode === 'ambiguous' || mode === 'switched while waiting') expect(lookup).toHaveBeenCalledTimes(1)
+    if (mode === 'stable' || mode === 'covered') expect(hit).toHaveBeenCalledWith({x:19,y:19})
+  }
+)
+it.each(['missing', 'read', 'full'] as const)('launch checks the target grant (%s) independently of the current editor', async grant => {
+  const editor = {exe:'notepad.exe', hwnd:1, pid:10, title:'Report', className:'Notepad',
+    rect:{x:0,y:0,width:20,height:20}, visible:true, elevated:false, cloaked:false, elements:[]}
+  const host = new FixtureDesktopHost({id:'hard',description:'launch',width:20,height:20,
+    windows:[editor,{...editor,exe:'notes.exe',title:'Notes',pid:11,hwnd:2,visible:false}]})
+  const open = vi.spyOn(host,'openApplication')
+  const acl = new AppAccessControl()
+  acl.grant(editor.exe,'full',false)
+  if (grant !== 'missing') acl.grant('notes.exe',grant,false)
+  await run({...local,async *streamChat() {
+    yield {type:'tool_call_delta',index:0,id:'start',name:'open_application',
+      argumentsDelta:JSON.stringify({name_or_path:'notes.exe',reasoning:'Launch notes',expected_state:{summary:'Notes',predicates:[]}})}
+    yield {type:'finish',reason:'tool_calls'}
+  }},'native','Open the notes application.',{host,acl,maxSteps:1,operatorCapabilities:{actions:'native',vision:true}})
+  expect(open).toHaveBeenCalledTimes(grant === 'full' ? 1 : 0)
+})
 it('does not describe an unresponsive model as a user stop', async () => {
   const adapter: ModelAdapter = {
     ...local,

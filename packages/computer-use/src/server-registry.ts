@@ -463,7 +463,13 @@ export function resolveNodeModuleFile(moduleName: string, relativeFile: string, 
 
 /** Probe every registered server. Pure filesystem work — spawns nothing. */
 export function probeIdeServers(options: ProbeOptions = {}): readonly IdeServerAvailability[] {
-  return IDE_SERVERS.map((server) => {
+  return probeMatching(IDE_SERVERS,options)
+}
+
+// Select candidates before probing PATH. Opening a TypeScript tab should
+// never have to inspect Java, Python or any other unrelated runtime.
+function probeMatching(servers:readonly IdeServerSpec[], options:ProbeOptions):readonly IdeServerAvailability[] {
+  return servers.map((server) => {
     const resolved = resolveExecutable(server.command, options)
     const notes: string[] = []
     if (server.companionNote !== undefined) notes.push(server.companionNote)
@@ -493,15 +499,15 @@ export function probeIdeServers(options: ProbeOptions = {}): readonly IdeServerA
 }
 
 export function lspServersFor(languageId: string, options: ProbeOptions = {}): readonly IdeServerAvailability[] {
-  return probeIdeServers(options).filter(
+  return probeMatching(IDE_SERVERS.filter(
     (server) => server.kind === 'lsp' && server.languages.includes(languageId)
-  )
+  ),options)
 }
 
 export function dapServersFor(languageId: string, options: ProbeOptions = {}): readonly IdeServerAvailability[] {
-  return probeIdeServers(options).filter(
+  return probeMatching(IDE_SERVERS.filter(
     (server) => server.kind === 'dap' && server.languages.includes(languageId)
-  )
+  ),options)
 }
 
 export function findServerSpec(id: string): IdeServerSpec | null {

@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
-import { hostedAgent, readPatch, type HostedApi } from './hosted-agent'
+import { hostedAgent, patchSummary, readPatch, type HostedApi } from './hosted-agent'
 
 const repo = 'demo/checkout'
 const revision = 'a'.repeat(40)
@@ -9,7 +9,7 @@ const path = '.github/workflows/sxclaw-multi.yml'
 const workflow = 'name: Test worker\n'
 const job = { id:7, event:'workflow_dispatch', head_sha:revision, display_title:'SXCLAW • '+'a'.repeat(32),
   path, status:'completed', conclusion:'success', created_at:'2026-01-01T00:00:00Z' }
-const patch = 'diff --git a/cart.js b/cart.js\n'
+const patch = 'diff --git a/cart.js b/cart.js\nindex 6d4..de7 100644\n--- a/cart.js\n+++ b/cart.js\n@@ -1 +1,2 @@\n-old\n+new\n+more\n'
 const archive = (entry:string, value:string) => Buffer.from(zipSync({[entry]:Buffer.from(value)}))
 function fixture(overrides:Record<string,unknown> = {}) {
   const table: Record<string, unknown> = {
@@ -119,6 +119,12 @@ describe('Hosted coding agent',()=>{
     expect(f.writes()).toHaveLength(0)
     for(const bad of [fixture({'/actions/runs/7':{...job,conclusion:'failure'}}),fixture({'/actions/runs/7/artifacts':{artifacts:[]}})]){
       expect(await bad.call(request)).toMatchObject({ok:false})
+    }
+  })
+  it('reconciles file and line counts and rejects traversal, duplicate files, renames and incomplete hunks',()=>{
+    expect(patchSummary(patch+patch.replaceAll('cart.js','src/bill.py'))).toEqual({files:2,additions:4,deletions:2})
+    for (const value of [patch+patch,patch.replaceAll('cart.js','../outside.js'),patch.replace('+++ b/cart','+++ b/other'),patch.replace('+more\n','')]) {
+      expect(()=>readPatch(archive('changes.patch',value))).toThrow()
     }
   })
   it('rejects invalid, unexpected, binary and over-limit patch contents',()=>{

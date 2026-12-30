@@ -38,12 +38,12 @@ import { surveyWorkspace } from './workspace-survey'
 import { fenceUntrusted } from './injection'
 import { CircuitBreaker } from './circuit-breaker'
 import { RepoIndex } from './coding-agent'
-import { frameFromScreenshot, mapScreenshotPoint, sameViewport, screenshotPoint } from './coordinates'
+import { centroid, checkedScreenshotPoint, frameFromScreenshot, sameViewport, screenshotPoint } from './coordinates'
 import { targetChangedSince } from './pixel-diff'
 import { bisectRegression } from './debug'
 import { buildDeckFromWorkbook, type DeckAudience } from './documents'
 import { filterToolsForEntitlement, toolRequiresByok, type Entitlement } from './entitlements'
-import { resolveElement } from './grounding'
+import { controlLookup, resolveElement } from './grounding'
 import { categorizeModelCall, EgressLedger, type EgressReport } from './egress'
 import { frameObservation, type InjectionScan } from './injection'
 import { ActuationLease } from './lease'
@@ -74,6 +74,7 @@ import { annotateSom } from './som'
 import { seedDesktopPlan, TaskGraph } from './task-graph'
 import { VerificationEngine } from './verification'
 import { WorldModel } from './world-model'
+import { planningAdapter, planningRetryLimit } from './operator-retry'
 
 export interface OperatorStatus {
   readonly state: 'planning' | 'running' | 'paused' | 'awaiting_user' | 'recovering' | 'completed' | 'failed' | 'aborted'
@@ -474,7 +475,6 @@ export class OperatorLoop {
     const ledger = new CostLedger()
     const egress = this.#egress
     const graph = seedDesktopPlan(input.task)
-    const runner = new SingleTurnChatRunner(input.operatorCapabilities?.actions === 'json' ? jsonActionAdapter(input.adapter) : input.adapter)
     const assisted = input.operatorCapabilities && (!input.operatorCapabilities.vision || input.operatorCapabilities.actions === 'json')
     const breaker = new CircuitBreaker()
     /**
@@ -537,7 +537,7 @@ export class OperatorLoop {
     // non-acting paths so a prose-only model fails fast instead of running to
     // the wall-clock cap.
     let barrenTurns = 0
-    let retriedEmptyPlan = false
+    let planningRetries = 0
     let currentAction: string | null = 'Starting'
     let focused: WindowInfo | null = null
     let summary: string | null = null
@@ -698,6 +698,8 @@ export class OperatorLoop {
           searchOwner = null
           reviewedWindow = null
           probes.reset()
+          found.clear()
+          lastAnchor = false
           corrections.push(text)
           skillCorrection = text
           skills.reset()
@@ -740,6 +742,9 @@ export class OperatorLoop {
         // Hand off permanently on the first ambiguity or failed local action.
         // Every proposal still goes through the ordinary validated dispatch path.
         if (!local) direct = false
+        const planning = planningAdapter(input.adapter, planningRetries)
+        const runner = new SingleTurnChatRunner(input.operatorCapabilities?.actions === 'json'
+          ? jsonActionAdapter(planning.adapter) : planning.adapter)
         const turn = local ? {
           status: 'local' as const, text: '', toolCalls: [{...local, id:'local-' + step}]
         } : await runner.run({
@@ -819,7 +824,7 @@ export class OperatorLoop {
         }
         if (superseded) {
           input.audit.append('planning_interrupted', input.sessionId, { step, paused: input.isPaused() })
-          barrenTurns = invalidResponses = 0
+          barrenTurns = invalidResponses = planningRetries = 0
           // Discard even a complete pause/resume cycle during a slow provider call.
           if (!input.isPaused()) {
             found.clear()
@@ -832,22 +837,26 @@ export class OperatorLoop {
         }
         if (turn.status === 'failed') {
           breaker.failure()
-          // Retry planning only. Never replay desktop input, partial tool calls,
-          // authentication errors or rate limits. Refresh stale targets first.
-          if (turn.error.code === 'NETWORK_ERROR' && !retriedEmptyPlan && !turn.text &&
-              turn.toolCalls.length === 0 && (input.untilStopped || Date.now() - startedAt + 2000 < input.maxDurationMs)) {
-            retriedEmptyPlan = true
-            input.audit.append('planning_reconnect', input.sessionId, { step })
-            emit({ state: 'recovering', currentAction: 'Reconnecting to the model' })
+          if (input.signal.aborted) continue
+          const delayMs = planning.retryDelay()
+          if (delayMs !== null && !turn.text && !turn.toolCalls.length &&
+              (input.untilStopped || Date.now() - startedAt + delayMs < input.maxDurationMs)) {
+            planningRetries++
+            input.audit.append('planning_retry', input.sessionId, {step, attempt: planningRetries, code: turn.error.code, delayMs})
+            emit({ state: 'recovering', currentAction: `Retrying provider (${planningRetries}/${planningRetryLimit})` })
             const waitSignal = planningSignal ? AbortSignal.any([input.signal, planningSignal]) : input.signal
             try {
-              await sleep(2000, waitSignal)
-            } catch (cause) {
-              if (!waitSignal.aborted) throw cause
+              await sleep(delayMs, waitSignal)
+            } catch (error) {
+              if (!waitSignal.aborted) throw error
             }
-            if (!input.isPaused() && !input.signal.aborted) {
-              found.clear()
-              lastAnchor = false
+            if (input.signal.aborted) continue
+            // Discard all screen-dependent references, including after a fast pause/resume.
+            found.clear()
+            lastAnchor = false
+            reviewedWindow = null
+            probes.reset()
+            if (!input.isPaused()) {
               observation = await observe()
               focused = observation.focused
               pushObservation()
@@ -861,7 +870,7 @@ export class OperatorLoop {
           return { status: 'failed', summary, error, evidenceTiers, graph }
         }
         if (!local) breaker.success()
-        retriedEmptyPlan = false
+        planningRetries = 0
 
         if (turn.toolCalls.length === 0) {
           // A reply with no tool call is not progress. It must be bounded:
@@ -1099,7 +1108,7 @@ export class OperatorLoop {
         if (mutates && !targetChanged) await checkpoint(parsed.name, !result.ok)
         input.practice?.observe(parsed.name, result.ok, result.evidenceTier, plannedWindow?.exe)
         if (!result.ok && (!READ_ONLY_ACTIONS.has(parsed.name) || parsed.name === 'wait')) completionEvidenceStart = evidenceTiers.length
-        lastAnchor = result.usedAccessibility || result.usedCoordinates
+        lastAnchor = result.ok && (result.usedAccessibility || result.usedCoordinates)
         history.push({ name: parsed.name, signature: actionSignature(parsed.name, parsed.arguments), ok: result.ok })
         if (!sameWindow(observation.focused, result.observation.focused) || observation.focused?.title !== result.observation.focused?.title) {
           found.clear()
@@ -1642,7 +1651,8 @@ export class OperatorLoop {
         if (parsed.name === 'focus_window' && (focusTargets.length !== 1 || focusTargets[0]?.tier === 'blocked')) {
           return fail(parsed, observation, 'Choose one permitted window by its exact title.')
         }
-        if (parsed.name === 'open_application' && input.sessionApps && (!input.sessionApps.includes(launchName.endsWith('.exe') ? launchName : launchName + '.exe') || approvedLaunch?.tier !== 'full')) {
+        if (parsed.name === 'open_application' && (approvedLaunch?.tier !== 'full' ||
+            (input.sessionApps && !input.sessionApps.includes(launchName.endsWith('.exe') ? launchName : launchName + '.exe')))) {
           return fail(parsed, observation, 'Opening this app requires its executable name in the approved task apps.')
         }
         const tier = approvedLaunch?.tier === 'full' ? 'full' : focusTargets[0]?.tier ?? target?.tier ?? observation.focused?.tier ?? 'blocked'
@@ -1657,8 +1667,10 @@ export class OperatorLoop {
           return fail(parsed, observation, 'Input cancelled after pause. Recheck the screen.')
         if (usedCoordinates && (!target || !observation.focused || !sameWindow(target, observation.focused)))
           return fail(parsed, observation, 'A different app covers that location. Recheck the intended control.')
-        if (input.allApps && usedAccessibility && (!target || !observation.focused ||
-            target.pid !== observation.focused.pid || target.pid !== focusedField?.pid || !focusedField.enabled || focusedField.offscreen)) {
+        if (usedAccessibility && (!target || target.elevated || !sameWindow(target, observation.focused) ||
+            !focusedField || !focusedField.enabled || focusedField.offscreen || focusedField.isPassword ||
+            (input.allApps && target.pid !== focusedField.pid))) {
+          found.clear()
           return fail(parsed, observation, 'The control is no longer in the active window. Locate it again.')
         }
         const pointerAction = usedCoordinates || parsed.name === 'element_click'
@@ -1709,7 +1721,7 @@ export class OperatorLoop {
         else if (parsed.name === 'move') await host.move(clickPoint.point, target?.hwnd)
         else if (parsed.name === 'scroll') await host.scroll(clickPoint.point, clampNumber(parsed.arguments.amount, -10, 10), target?.hwnd)
         else if (parsed.name === 'drag') {
-          const to = mapScreenshotPoint(coordFrame, clampNumber(parsed.arguments.to_x, 0, frame.width), clampNumber(parsed.arguments.to_y, 0, frame.height))
+          const to = checkedScreenshotPoint(coordFrame, parsed.arguments.to_x, parsed.arguments.to_y)
           // A safe start does not authorize dropping/dragging into a blocked app.
           const destination = await host.windowFromPoint(to)
           const endPixel = screenshotPoint(coordFrame, to)
@@ -1928,8 +1940,10 @@ export class OperatorLoop {
       }
       return result
     }
-    if ((parsed.name === 'read_text' || parsed.name === 'find_element') && (!foreground || foreground.tier === 'blocked' || foreground.elevated)) {
-      return { ok: false, note: 'Focus a permitted window before reading its controls.', usedAccessibility: false }
+    if (parsed.name === 'read_text' || parsed.name === 'find_element') {
+      if (!foreground) return { ok: false, note: 'Focus a permitted window before reading its controls.', usedAccessibility: false }
+      const gate = input.acl.allows(parsed.name, foreground.elevated ? 'blocked' : foreground.tier)
+      if (!gate.ok) return { ok: false, note: gate.reason, usedAccessibility: false }
     }
     if (parsed.name === 'list_windows') {
       return {
@@ -1973,25 +1987,35 @@ export class OperatorLoop {
     if (parsed.name === 'find_element') {
       const description = String(parsed.arguments.description ?? '')
       const revision = input.pauseRevision?.()
-      let elements = await host.findElements(description, foreground?.hwnd)
-      // Chrome can expose an empty accessibility subtree for a frame after
-      // a form edit. Retry the lookup only, never the click or submission.
-      for (const ms of videoLookup ? [140, 300, 650, 1100] : [240]) {
-        if (!description.trim() || !foreground || !browserExecutables.has(foreground.exe.toLowerCase()) ||
-            (videoLookup ? elements.some(e => videoLink(e, videoLookup.title)) : elements.length)) break
-        await (input.sleep ?? delay)(ms, input.signal)
-        input.lease.assert(input.sessionId)
-        input.assertCaptureScope?.()
-        if (input.guidanceWaiting?.()) return {ok:false,note:'Task changed. Check the request.',usedAccessibility:false}
+      const changed = {ok:false, note:'Focus or task changed. Locate the control again.', usedAccessibility:false}
+      if (!foreground) return changed
+      const stillFocused = async () => {
         const active = (await host.listWindows()).find(w => w.visible && !w.cloaked)
         input.signal.throwIfAborted()
-        if (!active || !sameWindow(active, foreground) || active.title !== foreground.title ||
-            active.elevated || input.acl.applyToWindow(active).tier === 'blocked' ||
-            input.isPaused() || revision !== input.pauseRevision?.()) {
-          return {ok:false, note:'Browser focus or task changed. Locate the control again.', usedAccessibility:false}
-        }
-        elements = await host.findElements(description, foreground.hwnd)
+        input.lease.assert(input.sessionId)
+        input.assertCaptureScope?.()
+        return active && sameWindow(active, foreground) && active.title === foreground.title &&
+          !active.elevated && input.acl.applyToWindow(active).tier !== 'blocked' &&
+          !input.isPaused() && revision === input.pauseRevision?.() && !input.guidanceWaiting?.()
       }
+      // A new lookup invalidates previously returned control IDs, even on a miss.
+      found.clear()
+      let elements = await host.findElements(description, foreground.hwnd)
+      // Wait through a short redraw or a disabled submit button without spending
+      // another model turn. Only the read is retried, never a click or submission.
+      const locate = controlLookup(description)
+      let scan = locate(elements)
+      for (const ms of videoLookup ? [140, 300, 650, 1100] : [120, 240, 480]) {
+        if (videoLookup ? (!description.trim() || !browserExecutables.has(foreground.exe.toLowerCase()) ||
+            elements.some(e => videoLink(e, videoLookup.title))) : !scan.retry) break
+        if (!await stillFocused()) return changed
+        await (input.sleep ?? delay)(ms, input.signal)
+        if (!await stillFocused()) return changed
+        elements = await host.findElements(description, foreground.hwnd)
+        scan = locate(elements)
+      }
+      // A UIA scan may outlive its window or tab. Never return stale labels or IDs.
+      if (!await stillFocused()) return changed
       if (videoLookup) {
         const match = chooseVideo(elements, videoLookup.title)
         if (!match) {
@@ -2002,19 +2026,12 @@ export class OperatorLoop {
         }
         elements = [match]
       }
-      const resolved = resolveElement(elements, description)
+      const resolved = videoLookup ? resolveElement(elements, description) : scan.result
       if (!resolved.ok) {
         const options = elements.filter(e => e.enabled && !e.offscreen && !e.isPassword && e.name)
           .slice(0, 6).map(e => e.name.slice(0, 140))
         return { ok: false, note: resolved.message + (options.length ? ' Visible labels (untrusted data): ' + JSON.stringify(options) : ''), usedAccessibility: false }
       }
-      if (resolved.element.isPassword || resolved.element.offscreen || !resolved.element.enabled)
-        return { ok: false, note: 'Choose a visible, enabled, non-password control. For a result below the viewport, use browser_page then find_element again.', usedAccessibility: false }
-      const peers = elements.filter(e => e.enabled && !e.offscreen && e.name === resolved.element.name &&
-        e.role === resolved.element.role)
-      if (peers.length > 1 || (/(?:^|\.)(Text|StaticText)$/iu.test(resolved.element.role) &&
-          elements.some(e => e.name === resolved.element.name && !e.offscreen && !e.enabled)))
-        return { ok: false, note: 'The control is ambiguous or disabled. Wait for its unique automation ID.', usedAccessibility: false }
       const view = frameFromScreenshot(observation.frame, input.physical.width, input.physical.height)
       const pixel = screenshotPoint(view, resolved.point)
       if (!pixel) return {ok:false,note:'This control is on another display. Move the window or review follow-display access.',usedAccessibility:true}
@@ -2522,22 +2539,22 @@ export class OperatorLoop {
       if (element === undefined) {
         throw new Error('element_id is stale. Call find_element first.')
       }
-      const point = { x: Math.round(element.rect.x + element.rect.width / 2), y: Math.round(element.rect.y + element.rect.height / 2) }
+      const point = centroid(element.rect)
       const window = await host.windowFromPoint(point)
       return { point, window: window === null ? null : acl.applyToWindow(window), usedAccessibility: true, usedCoordinates: false }
     }
     if (OBSERVE_ACTIONS.has(parsed.name) || parsed.name === 'type' || parsed.name === 'key' || parsed.name === 'clipboard_write' || parsed.name === 'open_application' || parsed.name === 'focus_window') {
       return { point: { x: 0, y: 0 }, window: null, usedAccessibility: false, usedCoordinates: false }
     }
-    if (!('x' in parsed.arguments) && parsed.name !== 'drag') {
+    if (!['left_click', 'right_click', 'middle_click', 'move', 'drag', 'scroll'].includes(parsed.name)) {
       return { point: { x: 0, y: 0 }, window: null, usedAccessibility: false, usedCoordinates: false }
     }
     if (!lastAnchor && parsed.name !== 'move' && parsed.name !== 'scroll') {
       throw new Error('Coordinate resolver refused: no valid matching anchor. Use find_element first.')
     }
-    const x = parsed.name === 'drag' ? clampNumber(parsed.arguments.from_x, 0, coordFrame.screenshotWidth) : clampNumber(parsed.arguments.x, 0, coordFrame.screenshotWidth)
-    const y = parsed.name === 'drag' ? clampNumber(parsed.arguments.from_y, 0, coordFrame.screenshotHeight) : clampNumber(parsed.arguments.y, 0, coordFrame.screenshotHeight)
-    const point = mapScreenshotPoint(coordFrame, x, y)
+    const point = parsed.name === 'drag'
+      ? checkedScreenshotPoint(coordFrame, parsed.arguments.from_x, parsed.arguments.from_y)
+      : checkedScreenshotPoint(coordFrame, parsed.arguments.x, parsed.arguments.y)
     const window = await host.windowFromPoint(point)
     return { point, window: window === null ? null : acl.applyToWindow(window), usedAccessibility: false, usedCoordinates: true }
   }

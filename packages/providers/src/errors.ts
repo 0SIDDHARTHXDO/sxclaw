@@ -11,18 +11,20 @@ export type AdapterErrorCode =
 export class AdapterError extends Error {
   readonly code: AdapterErrorCode
   readonly status?: number
+  readonly retryAfterMs?: number
   /**
    * A static, actionable sentence (compiled into the code, never response bytes)
    * that describeAdapterError may show the user alongside the generic kind.
    */
   readonly detail?: string
 
-  constructor(code: AdapterErrorCode, message: string, status?: number, detail?: string) {
+  constructor(code: AdapterErrorCode, message: string, status?: number, detail?: string, retryAfterMs?: number) {
     super(message)
     this.name = 'AdapterError'
     this.code = code
     if (status !== undefined) this.status = status
     if (detail !== undefined) this.detail = detail
+    if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs
   }
 }
 
@@ -30,12 +32,12 @@ export function isAbort(error: unknown, signal?: AbortSignal): boolean {
   return signal?.aborted === true || (error instanceof DOMException && error.name === 'AbortError')
 }
 
-export function httpError(status: number): AdapterError {
+export function httpError(status: number, retryAfterMs?: number): AdapterError {
   if (status === 401 || status === 403) {
     return new AdapterError('AUTHENTICATION_ERROR', 'Provider authentication failed', status)
   }
-  if (status === 429) return new AdapterError('RATE_LIMITED', 'Provider rate limit exceeded', status)
-  return new AdapterError('HTTP_ERROR', `Provider request failed with status ${status}`, status)
+  if (status === 429) return new AdapterError('RATE_LIMITED', 'Provider rate limit exceeded', status, undefined, retryAfterMs)
+  return new AdapterError('HTTP_ERROR', `Provider request failed with status ${status}`, status, undefined, retryAfterMs)
 }
 
 /**

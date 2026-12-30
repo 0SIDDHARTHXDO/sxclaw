@@ -332,7 +332,12 @@ describe('approved native portable probes (no real SDKs)', () => {
     if (process.platform === 'win32') {
       expect(flutterInvocation('flutter', args, env).args).toEqual([join(home, 'bin/cache/flutter_tools.snapshot'), '--no-version-check', '--suppress-analytics', ...args])
     }
-    expect(flutterInvocation('flutter', args, {})).toEqual({ file: 'flutter', args })
+    for (const command of [args, ['analyze', '--no-pub'], ['test','--no-pub','test/sample_test.dart']]) {
+      expect(flutterInvocation('flutter', command, {})).toEqual({
+        file: 'flutter', args:['--no-version-check', '--suppress-analytics', ...command]
+      })
+    }
+    expect(flutterInvocation('flutter', ['pub','get'], {}).args).toEqual(['pub','get'])
     expect(flutterInvocation('user-sdk/flutter.bat', args, env).file).toBe('user-sdk/flutter.bat')
   })
 

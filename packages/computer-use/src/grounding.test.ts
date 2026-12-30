@@ -3,13 +3,6 @@ import { resolveElement, assertCoordinateAnchor } from './grounding'
 import { centroid } from './coordinates'
 import type { UiElement } from './types'
 
-// TEST-ONLY: fences grounding.ts — the UIA element resolver cascade
-// (resolveElement) + the coordinate-anchor gate (assertCoordinateAnchor).
-// No source change. grounding.ts imports only `centroid` (pure, from the
-// already-fenced ./coordinates) and `import type` from ./types => node-safe.
-// centroid is used here as a LIVE collaborator to assert the resolved point,
-// NOT re-fenced (it already has coordinates.test.ts).
-
 function el(overrides: Partial<UiElement> = {}): UiElement {
   return {
     id: 'e1',
@@ -78,13 +71,12 @@ describe('resolveElement — matches across name / automationId / role / classNa
   })
 })
 describe('resolveElement — actionable selection & resolved point', () => {
-  it('prefers the first enabled on-screen match over an earlier disabled one', () => {
+  it('does not substitute a different action for a disabled exact match', () => {
     const r = resolveElement(
       [el({ id: 'off', name: 'Save', enabled: false }), el({ id: 'on', name: 'Save file', enabled: true })],
       'save'
     )
-    expect(r.ok).toBe(true)
-    if (r.ok) expect(r.element.id).toBe('on')
+    expect(r).toMatchObject({ok:false, code:'NO_MATCH'})
   })
 
   it('skips an offscreen match when an on-screen one exists', () => {
@@ -96,13 +88,12 @@ describe('resolveElement — actionable selection & resolved point', () => {
     if (r.ok) expect(r.element.id).toBe('shown')
   })
 
-  it('falls back to the first raw match when none are actionable', () => {
+  it('rejects a list of disabled matches', () => {
     const r = resolveElement(
       [el({ id: 'd1', name: 'Save', enabled: false }), el({ id: 'd2', name: 'Save As', enabled: false })],
       'save'
     )
-    expect(r.ok).toBe(true)
-    if (r.ok) expect(r.element.id).toBe('d1')
+    expect(r).toMatchObject({ok:false, code:'NO_MATCH'})
   })
 
   it('resolves the point via centroid of the chosen rect, method "uia"', () => {
@@ -119,7 +110,7 @@ describe('resolveElement — actionable selection & resolved point', () => {
 describe('resolveElement — GROUNDING_CONFLICT', () => {
   it('conflicts when more than one actionable match have different names', () => {
     const r = resolveElement(
-      [el({ id: 'a', name: 'Save' }), el({ id: 'b', name: 'Save As' })],
+      [el({ id: 'a', name: 'Save all' }), el({ id: 'b', name: 'Save As' })],
       'save'
     )
     expect(r).toEqual({
@@ -129,13 +120,25 @@ describe('resolveElement — GROUNDING_CONFLICT', () => {
     })
   })
 
-  it('does NOT conflict when the actionable matches share one (case-folded) name', () => {
+  it('requires a distinguishing selector for duplicate labels, ignoring case', () => {
     const r = resolveElement(
       [el({ id: 'a', name: 'Save' }), el({ id: 'b', name: 'save' })],
       'save'
     )
-    expect(r.ok).toBe(true)
-    if (r.ok) expect(r.element.id).toBe('a')
+    expect(r).toMatchObject({ok:false, code:'GROUNDING_CONFLICT'})
+  })
+
+  it('disambiguates by exact name or unique automation ID and never treats Resend as Send', () => {
+    const first = el({id:'first', name:'Resend'})
+    const send = el({id:'send', name:'Send', automationId:'submit-message'})
+    expect(resolveElement([first], 'Send').ok).toBe(false)
+    expect(resolveElement([el({name:'Send later'}),send], 'Send')).toMatchObject({ok:true, element:send})
+    expect(resolveElement([el({name:'Send'}),send], 'submit-message')).toMatchObject({ok:true, element:send})
+  })
+
+  it('never selects a static label instead of its disabled field or a control without a pixel', () => {
+    expect(resolveElement([el({role:'Text', name:'Email'}),el({role:'Edit',name:'email',enabled:false})], 'Email').ok).toBe(false)
+    expect(resolveElement([el({rect:{x:1,y:0,width:0,height:10}})], 'Untitled').ok).toBe(false)
   })
 
   it('does NOT conflict when only one candidate is actionable (the other disabled)', () => {
@@ -173,7 +176,7 @@ describe('resolveElement — result-shape invariants', () => {
     const results = [
       resolveElement([el({ name: 'Save' })], ''),
       resolveElement([el({ name: 'Save' })], 'nope'),
-      resolveElement([el({ id: 'a', name: 'Save' }), el({ id: 'b', name: 'Save As' })], 'save')
+      resolveElement([el({ id: 'a', name: 'Save all' }), el({ id: 'b', name: 'Save As' })], 'save')
     ]
     for (const r of results) {
       expect(r.ok).toBe(false)

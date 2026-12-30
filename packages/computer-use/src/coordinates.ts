@@ -48,10 +48,29 @@ export function assertFrameMatch(expected: string, actual: string): void {
   }
 }
 
-export function centroid(rect: { x: number; y: number; width: number; height: number }): Point {
+/** Reject bad model coordinates before mapping. Clamping an invalid command
+ * to the edge could turn a typo into a click on a window control. */
+export function checkedScreenshotPoint(frame: CoordinateFrame, x: unknown, y: unknown): Point {
+  if (typeof x !== 'number' || typeof y !== 'number' ||
+      !(x >= 0 && x < frame.screenshotWidth && y >= 0 && y < frame.screenshotHeight)) {
+    throw new Error('Pointer target is missing or outside the screenshot. Locate the control again.')
+  }
+  return mapScreenshotPoint(frame, x, y)
+}
+
+type ControlRect = { x: number; y: number; width: number; height: number }
+
+export function hasControlPixel(rect: ControlRect): boolean {
+  return [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height].every(Number.isFinite) &&
+    Math.ceil(rect.x) < rect.x + rect.width && Math.ceil(rect.y) < rect.y + rect.height
+}
+
+export function centroid(rect: ControlRect): Point {
+  if (!hasControlPixel(rect)) throw new Error('Control has no usable screen pixel. Locate it again.')
+  // UIA's right and bottom edges are exclusive, even on a 1px control.
   return {
-    x: Math.round(rect.x + rect.width / 2),
-    y: Math.round(rect.y + rect.height / 2)
+    x: clamp(Math.round(rect.x + rect.width / 2), Math.ceil(rect.x), Math.ceil(rect.x + rect.width) - 1),
+    y: clamp(Math.round(rect.y + rect.height / 2), Math.ceil(rect.y), Math.ceil(rect.y + rect.height) - 1)
   }
 }
 

@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CodeTaskError, CodeTaskService, dotnetRuntimeHint, RUN_FILE_INTERPRETERS, type CodeTaskRunConfigStore, type CodeTaskServiceOptions } from './code-task-service'
 import * as msbuild from './msbuild-installation'
 import { ledgerWorkspaceId } from './run-ledger'
+import { projectTemplateFiles } from './code-project-templates'
+import { emptyTestRun } from './verification-tasks'
 
 /**
  * Task detection and execution against a REAL temp workspace — detection
@@ -120,6 +122,37 @@ const expectTaskError = async (promise: Promise<unknown>, code: string): Promise
 }
 
 describe('CodeTaskService — detection', () => {
+  for (const [kind,ids] of [
+    ['go-mod',['go:vet','go:test','go:build']],
+    ['rust-cargo',['cargo:check','cargo:test','cargo:build']],
+    ['flutter-app',['flutter:pub-offline','flutter:analyze','flutter:test']]
+  ] as const) {
+    it.runIf(process.env.SXCLAW_STARTER_BUILD === '1')('checks fresh starter through the task service · '+kind,async () => {
+      const files = projectTemplateFiles(kind,'Orders')
+      const {service} = createFixture(Object.fromEntries(files.map(file=>[file.path,file.content])),{runTimeoutMs:120_000})
+      const {tasks} = await service.detect()
+      for (const id of ids) {
+        expect(tasks.some(t => t.id === id),id).toBe(true)
+        const {run,output} = await service.runToCompletion(id)
+        expect(run.state,id+' '+output.slice(-1500)).toBe('passed')
+        if (id.endsWith(':test')) {
+          expect(emptyTestRun(id,output),output).toBe(false)
+          expect(output).toMatch(/\bok\s+orders|1 passed|All tests passed/i)
+        }
+      }
+    },240_000)
+  }
+  it('exposes local syntax and compiler checks for detected projects', async () => {
+    const cases = [
+      [{'Cargo.toml':'[package]\nname="tiny"\nversion="0.1.0"','src/lib.rs':'pub fn go() {}'},'cargo:check',['cargo','check','--offline','--all-targets']],
+      [{'composer.json':'{}','index.php':'<?php echo 1;'},'php:syntax:index.php',['php','-n','-l','index.php']],
+      [{'Gemfile':'','app.rb':'puts 1'},'ruby:syntax:app.rb',['ruby','--disable-gems','-c','app.rb']]
+    ] as const
+    for (const [files,id,argv] of cases) {
+      const result = await createFixture(files).service.detect()
+      expect(result.tasks.find(task => task.id === id)?.argv,id).toEqual(argv)
+    }
+  })
   it('detects npm scripts from a real package.json', async () => {
     const fixture = createFixture({
       'package.json': JSON.stringify({
@@ -1284,6 +1317,7 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
     expect(flutterTasks.map((task) => task.argv)).toEqual([
       ['flutter', 'pub', 'get'],
       ['flutter', 'pub', 'get', '--offline'],
+      ['flutter', 'analyze', '--no-pub'],
       ['flutter', 'test', '--no-pub'],
       ['flutter', 'build', 'apk', '--debug'],
       ['flutter', 'test', '--no-pub', 'test/other_test.dart'],
@@ -1299,6 +1333,7 @@ describe('CodeTaskService — project-system tasks (adaptive IDE)', () => {
     })
     expect((await dart.service.detect()).tasks.filter((task) => task.source === 'flutter').map((task) => task.argv)).toEqual([
       ['dart', 'pub', 'get'],
+      ['dart', 'analyze'],
       ['dart', 'test'],
       ['dart', 'test', 'test/plain_test.dart']
     ])

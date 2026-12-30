@@ -31,13 +31,28 @@ export interface ProjectRules {
 
 type ReadRule = (path: string) => Promise<{ content: string; secretGuarded?: boolean }>
 
-/** Read only the known root rule files and combine them in stable order. */
-export async function collectProjectRules(read: ReadRule): Promise<ProjectRules> {
+// Project context is opt-in. Limit local guidance to the active source's
+// ancestors so a sibling package cannot contribute unrelated instructions.
+function scopedPaths(active: string | null) {
+  if (!active || active.length > 480) return []
+  const parts = active.replaceAll('\\','/').split('/')
+  if (parts.some(p => !p || p === '..' || p === '.' || /[:\x00-\x1f]/.test(p))) return []
+  parts.pop()
+  const paths: string[] = []
+  while (parts.length && paths.length < 8) {
+    const dir = parts.join('/')
+    paths.push(dir + '/SXCLAW.md',dir + '/AGENTS.md')
+    parts.pop()
+  }
+  return paths
+}
+
+export async function collectProjectRules(read: ReadRule, active: string | null = null): Promise<ProjectRules> {
   const files: ProjectRuleFile[] = []
   let remaining = MAX_RULE_TOTAL_CHARS
   let truncated = false
 
-  for (const path of PROJECT_RULE_PATHS) {
+  for (const path of [...scopedPaths(active), ...PROJECT_RULE_PATHS]) {
     if (remaining <= 0) {
       truncated = true
       break

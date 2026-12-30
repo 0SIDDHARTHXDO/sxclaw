@@ -29,7 +29,7 @@ it.skipIf(!home)('real Java debug session through IdeService without launch.json
 it.skipIf(!home)('real JDI: Java breakpoint, stack, locals, stepping and completion using an explicitly selected JDK', async () => {
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-jdi-real-')); roots.push(root)
   const source = join(root, 'Main.java')
-  await writeFile(source, ['public class Main {', '  public static void main(String[] args) {', '    int answer = 42;', '    System.out.println(answer);', '    answer++;', '    System.out.println(answer);', '  }', '}', ''].join('\n'))
+  await writeFile(source, ['public class Main {', '  public static void main(String[] args) {', '    int answer = 42; int[] prices = new int[50001]; prices[50000] = answer;', '    System.out.println(answer);', '    answer++;', '    System.out.println(answer);', '  }', '}', ''].join('\n'))
   const classes = join(root, 'classes'); await mkdir(classes)
   const env = { JAVA_HOME: home!, PATH: join(home!, 'bin'), SystemRoot: process.env.SystemRoot ?? 'C:\\Windows' }
   const compiled = await spawnTool(join(home!, 'bin', process.platform === 'win32' ? 'javac.exe' : 'javac'), ['-g', '-proc:none', '-d', classes, source], 30_000, env, undefined, root)
@@ -57,6 +57,14 @@ it.skipIf(!home)('real JDI: Java breakpoint, stack, locals, stepping and complet
     const scopes = await client.scopes(frames[0]!.id)
     const variables = await client.variables(scopes[0]!.variablesReference)
     expect(variables).toContainEqual(expect.objectContaining({ name: 'answer', value: '42' }))
+    await client.stackTrace(stop.threadId!)
+    const array = variables.find(v => v.name === 'prices')!
+    const groups = await client.variables(array.variablesReference)
+    expect(groups.length).toBeLessThanOrEqual(100)
+    const subgroups = await client.variables(groups.at(-1)!.variablesReference)
+    const tail = await client.variables(subgroups.at(-1)!.variablesReference)
+    expect(tail).toContainEqual(expect.objectContaining({ name:'[50000]',value:'42' }))
+    expect(await client.variables(scopes[0]!.variablesReference)).toContainEqual(expect.objectContaining({name:'answer',value:'42'}))
     const next = client.waitForStop()
     await client.stepOver(stop.threadId!)
     expect((await next).reason).toBe('step')

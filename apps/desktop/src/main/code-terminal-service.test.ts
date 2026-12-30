@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -25,7 +25,7 @@ interface Fixture {
   readonly events: CodeTermEvent[]
 }
 
-const createFixture = (withWorkspace = true): Fixture => {
+const createFixture = (withWorkspace = true, baseEnv: NodeJS.ProcessEnv = process.env): Fixture => {
   const directory = mkdtempSync(join(tmpdir(), 'sxclaw-term-test-'))
   temporaryDirectories.push(directory)
   const root = join(directory, 'workspace')
@@ -33,6 +33,7 @@ const createFixture = (withWorkspace = true): Fixture => {
   writeFileSync(join(root, 'marker.txt'), 'hello-terminal\n')
   const events: CodeTermEvent[] = []
   const service = new CodeTerminalService({
+    baseEnv,
     getWorkspaceRoot: () => (withWorkspace ? root : null),
     onEvent: (event) => events.push(event)
   })
@@ -85,6 +86,23 @@ const expectTermError = async (fn: () => unknown, code: string): Promise<void> =
 }
 
 describe('CodeTerminalService — teardown ownership', () => {
+  it('stops an active command on shutdown and releases the workspace without waiting for its timeout', async () => {
+    const { service, root } = createFixture()
+    const running = service.exec({
+      command: process.platform === 'win32'
+        ? 'Set-Content -Path ready.txt -Value ready; Start-Sleep -Seconds 60'
+        : 'echo ready > ready.txt && sleep 60',
+      cwd: '', timeoutMs: 45_000
+    })
+    await expect.poll(() => existsSync(join(root, 'ready.txt')), { timeout: 8_000 }).toBe(true)
+    await Promise.all([service.shutdown(), service.shutdown()])
+    const result = await running
+    expect(result.timedOut).toBe(false)
+    expect(result.exitCode).not.toBe(0)
+    await expectTermError(() => service.exec({command: 'echo late', cwd: '', timeoutMs: 5_000}), 'E-TERM-CLOSED')
+    await expectTermError(() => service.create({cwd: '', cols: 80, rows: 24}), 'E-TERM-CLOSED')
+  }, 15_000)
+
   it('waits for real PTY exits after kill/restart removes sessions from the visible pool', async () => {
     // Deterministically withhold native exit notifications: an empty UI pool is
     // not proof that ConPTY has released its pipes/native callbacks.
@@ -228,10 +246,11 @@ describe('CodeTerminalService — agent exec gating', () => {
 
   it('honors recorded consent for gated commands', async () => {
     const fixture = createFixture()
-    // Consent does not bypass anything for a safe command; it unblocks
-    // classified ones. A benign echo proves the flag flows through.
+    // Exercise the same caution classification without installing anything.
+    const command = 'echo "npm install consent-granted"'
+    await expectTermError(() => fixture.service.exec({command, cwd: '', timeoutMs: 5_000}), 'E-TERM-CAUTION-CONFIRM')
     const consented = await fixture.service.exec({
-      command: 'echo consent-granted',
+      command,
       cwd: '',
       timeoutMs: 15_000,
       confirmRisk: true
@@ -243,7 +262,7 @@ describe('CodeTerminalService — agent exec gating', () => {
   it('times out honestly and reports it', async () => {
     const fixture = createFixture()
     const result = await fixture.service.exec({
-      command: 'powershell -NoProfile -Command "Start-Sleep -Seconds 30"',
+      command: process.platform === 'win32' ? 'powershell -NoProfile -Command "Start-Sleep -Seconds 30"' : 'sleep 30',
       cwd: '',
       timeoutMs: 1_500
     })
@@ -251,19 +270,17 @@ describe('CodeTerminalService — agent exec gating', () => {
   }, 30_000)
 
   it('never leaks provider-shaped env into spawned shells', async () => {
-    const fixture = createFixture()
+    const fixture = createFixture(true, { ...process.env, OPENAI_API_KEY: 'fake-openai',
+      ANTHROPIC_API_KEY: 'fake-anthropic', SXCLAW_TEST_MARKER: 'visible' })
     const result = await fixture.service.exec({
-      command: 'echo %OPENAI_API_KEY%|%ANTHROPIC_API_KEY%',
+      command: process.platform === 'win32'
+        ? 'Write-Output ("marker=" + $env:SXCLAW_TEST_MARKER + "," + $env:OPENAI_API_KEY + "," + $env:ANTHROPIC_API_KEY)'
+        : 'echo "marker=$SXCLAW_TEST_MARKER,$OPENAI_API_KEY,$ANTHROPIC_API_KEY"',
       cwd: '',
       timeoutMs: 15_000
     })
-    // cmd echoes the literal %VAR% text when the variable is absent — proof
-    // the scrub worked is that the REAL values (if set in this environment)
-    // never reach the child's view.
-    const openAiKey = process.env.OPENAI_API_KEY
-    const anthropicKey = process.env.ANTHROPIC_API_KEY
-    if (openAiKey !== undefined && openAiKey.length > 0) expect(result.stdout).not.toContain(openAiKey)
-    if (anthropicKey !== undefined && anthropicKey.length > 0) expect(result.stdout).not.toContain(anthropicKey)
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout.trim()).toBe('marker=visible,,')
   }, 30_000)
 })
 

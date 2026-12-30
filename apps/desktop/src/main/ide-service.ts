@@ -329,6 +329,8 @@ interface LspSession {
   documentVersion: number
   fixDiagnostics: ReturnType<LspClient['diagnosticsFor']>
   documentHash: string
+  /** Only small JS/TS documents are retained for member-call navigation. */
+  navigationText?: string | undefined
   /** True while the server still has this document open (didOpen without didClose). */
   documentOpen: boolean
   readonly client: LspClient
@@ -470,6 +472,30 @@ async function readRenameFiles<T, U>(items: readonly T[], read: (item: T) => Pro
 }
 // Use one completion per file instead of a promise per open/read/close.
 const readRenameSource = promisify(readSource)
+
+const navigationText = (server:string, text:string):string|undefined =>
+  server === 'typescript-language-server' && text.length <= 1024*1024 ? text : undefined
+
+function memberCallAt(text:string|undefined, {line, character}:IdePosition):string|undefined {
+  if (!text || character>8192) return
+  const row = sourceLine(text,line)
+  if (!row || row.length>8192) return
+  for (const match of row.matchAll(/\.\s*([$_\p{ID_Start}][$_\p{ID_Continue}]*)\s*(?:\?\.)?\(/gu)) {
+    const start = match.index + match[0].indexOf(match[1]!)
+    if (character >= start && character < start + match[1]!.length) return match[1]
+  }
+  return
+}
+
+function sourceLine(text:string, line:number):string|undefined {
+  let start=0
+  for (let n=0;n<line;n++) {
+    start=text.indexOf('\n',start)+1
+    if (!start) return
+  }
+  const end=text.indexOf('\n',start)
+  return text.slice(start,end<0 ? undefined : end)
+}
 
 export class IdeService {
   readonly #noteSelfWrites: IdeServiceOptions['noteSelfWrites']
@@ -663,6 +689,7 @@ export class IdeService {
         if (existing.host.editing) throw new IdeServiceError('E-RENAME-BUSY', 'Retry after the rename preview is ready.')
         existing.host.revision++
         existing.documentHash = sourceHash(text)
+        existing.navigationText = navigationText(spec.id,text)
         existing.documentVersion += 1
         existing.client.openDocument(existing.uri, languageId, text, existing.documentVersion)
         existing.documentOpen = true
@@ -682,8 +709,12 @@ export class IdeService {
     const launchSpec = shimSpawn(executable, configuration?.args ?? spec.args)
     // One semantic TS project can serve many buffers. Keep different launch
     // environments, workspaces and per-project server configurations isolated.
+    // Composed environments can be rebuilt in a different insertion order.
+    // Compare the effective values passed to spawn, including shim overrides.
+    const childEnvironment = { ...environment, ...launchSpec.env }
     const hostKey = spec.id === 'typescript-language-server' && !configuration
-      ? sourceHash(JSON.stringify([workspaceRoot, generation, epoch, executable, launchSpec, environment]))
+      ? sourceHash(JSON.stringify([workspaceRoot, generation, epoch, executable, launchSpec,
+          Object.keys(childEnvironment).sort().map(key => [key, childEnvironment[key]])]))
       : null
     const peer = hostKey && [...this.#lsp.values()].find(s =>
       s.host.key === hostKey && !s.host.editing && s.state === 'ready' && !s.closing &&
@@ -698,7 +729,7 @@ export class IdeService {
       // The same composed environment the server was RESOLVED against. A language
       // server that is found on one PATH and started on another is the exact
       // disagreement E2's main rule exists to prevent.
-      env: { ...environment, ...launchSpec.env }
+      env: childEnvironment
     })
     const stderr: string[] = peer?.stderr ?? []
     if (!peer) child.stderr?.on('data', (chunk: Buffer) => {
@@ -730,6 +761,7 @@ export class IdeService {
       documentVersion: 1,
       fixDiagnostics: [],
       documentHash: createHash('sha256').update(text).digest('hex'),
+      navigationText: navigationText(spec.id,text),
       documentOpen: false,
       stderr,
       child,
@@ -925,6 +957,7 @@ export class IdeService {
     if (hash === session.documentHash) return this.#lspContract(session)
     session.fixDiagnostics = []
     session.documentHash = hash
+    session.navigationText = navigationText(session.serverId,input.text)
     session.documentVersion += 1
     session.host.revision++
     session.client.changeDocument(session.uri, input.text, session.documentVersion)
@@ -945,6 +978,7 @@ export class IdeService {
     session.host.revision++
     session.client.closeDocument(session.uri)
     session.documentOpen = false
+    session.navigationText = undefined
     // A closed document is no longer analysed: do not keep showing diagnostics
     // that describe text nobody has open.
     session.diagnostics = []
@@ -1002,9 +1036,10 @@ export class IdeService {
 
   async hover(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
+    const revision = session.host.revision
     const result = await this.#query(session, input.requestId, (signal) =>
       session.client.hover(session.uri, { line: input.line, character: input.character }, this.#semanticQueryOptions(session, signal)))
-    return { hover: result, locations: [], symbols: [] }
+    return { hover: session.documentOpen && session.host.revision === revision ? result : null, locations: [], symbols: [] }
   }
 
   async definition(input: IdePosition): Promise<IdeQueryData> {
@@ -1018,7 +1053,46 @@ export class IdeService {
       ? session.client.navigate(input.navigation, session.uri, position, this.#semanticQueryOptions(session, signal))
       : session.client.definition(session.uri, position, this.#semanticQueryOptions(session, signal)))
     if (!session.documentOpen || session.host.revision !== revision) return {hover:null, symbols:[], locations:[]}
-    return { hover: null, symbols: [], locations: this.#locationContracts(locations) }
+    const targets = this.#locationContracts(locations)
+    const first = targets[0]
+    if (!input.navigation && targets.length===1 && first?.file && first.character>=4) {
+      const name=memberCallAt(session.navigationText,input)
+      if (name) {
+        const column=await this.#memberColumn(session,first.file,first.line,first.character,name)
+        if (!session.documentOpen || session.closing || revision!==session.host.revision) return {hover:null,symbols:[],locations:[]}
+        if (column!==undefined) return {hover:null,symbols:[],locations:[{...first,character:column}]}
+      }
+    }
+    return {hover:null,symbols:[],locations:targets}
+  }
+
+  // TypeScript sometimes returns the start of an arrow initializer instead
+  // of its field. Keep the exact file and line. Only adjust an unambiguous
+  // member with the same spelling as the call, preferring the unsaved tab.
+  async #memberColumn(session:LspSession,file:string,line:number,column:number,name:string):Promise<number|undefined> {
+    if (column>8192 || !/\.(?:[cm]?[jt]s|[jt]sx)$/iu.test(file) || file.split('/').includes('node_modules')) return
+    try {
+      const open=[...session.host.sessions].find(s=>s.documentOpen && s.displayPath===file)
+      let text=open?.navigationText
+      if (!open) {
+        const root=session.workspaceRoot
+        const path=this.#confine(file,root)
+        const absolute=await this.#confinedAbsolute(root,file)
+        if (absolute!==path) return
+        const info=await stat(absolute)
+        if (!info.isFile() || info.size>1024*1024) return
+        text=await readFile(absolute,'utf8')
+      }
+      if (!text) return
+      const row=sourceLine(text,line)
+      if (!row || row[column]!=='(') return
+      const match=/^\s*(?:(?:public|private|protected|static|override|readonly)\s+)*([$_\p{ID_Start}][$_\p{ID_Continue}]*)\s*=\s*(?:async\s+)?$/u.exec(row.slice(0,column))
+      if (match?.[1]!==name) return
+      return match[0].slice(0,match[0].indexOf('=')).trimEnd().length-name.length
+    } catch {
+      // An unreadable, missing or aliased target keeps the server's location.
+      return
+    }
   }
 
   async editorHelp(input: IdePosition, kind: 'codeAction' | 'signatureHelp'): Promise<IdeQueryData> {
@@ -1026,6 +1100,7 @@ export class IdeService {
     const result: IdeQueryData = { hover: null, locations: [], symbols: [] }
     if (!session.documentOpen || !session.capabilities[kind + 'Provider']) return result
     const version = session.documentVersion
+    const revision = session.host.revision
     const position = { line: input.line, character: input.character }
     const diagnostics = session.fixDiagnostics.filter(d => d.line === input.line && d.character <= input.character && (!d.end || d.end.line > input.line || d.end.character >= input.character)).slice(0, 30).map(d => {
       const point = { line: d.line, character: d.character }
@@ -1036,15 +1111,17 @@ export class IdeService {
       textDocument: { uri: session.uri },
       ...(kind === 'signatureHelp' ? { position } : { range: diagnostics[0]?.range ?? { start: position, end: position }, context: { diagnostics, only: ['quickfix'] } })
     }, this.#semanticQueryOptions(session, signal)))
-    if (!session.documentOpen || session.documentVersion !== version) return result
+    if (!session.documentOpen || session.documentVersion !== version || session.host.revision !== revision) return result
     if (kind === 'signatureHelp') return { ...result, signatures: signatureHelp(raw) }
     return { ...result, fixes: { hash: session.documentHash, actions: localFixes(raw, uri => sameDocumentUri(uri, session.uri), version) } }
   }
 
   async references(input: IdePosition): Promise<IdeQueryData> {
     const session = this.#requireLsp(input.sessionId)
+    const revision = session.host.revision
     const locations = await this.#query(session, input.requestId, (signal) =>
       session.client.references(session.uri, { line: input.line, character: input.character }, true, this.#semanticQueryOptions(session, signal)))
+    if (!session.documentOpen || session.host.revision !== revision) return {hover:null, symbols:[], locations:[]}
     if (locations.length > MAX_IDE_LOCATIONS) {
       throw new IdeServiceError('IDE_TOO_MANY_REFERENCES', 'More than 8,192 matches. Open a smaller workspace to review all references.')
     }
@@ -1053,7 +1130,9 @@ export class IdeService {
 
   async symbols(sessionId: string): Promise<IdeQueryData> {
     const session = this.#requireLsp(sessionId)
+    const revision = session.host.revision
     const symbols = await this.#query(session, undefined, (signal) => session.client.documentSymbols(session.uri, this.#semanticQueryOptions(session, signal)))
+    if (!session.documentOpen || session.host.revision !== revision) return {hover:null, symbols:[], locations:[]}
     return { hover: null, locations: [], symbols: symbols.map((symbol) => ({ ...symbol })) }
   }
 
@@ -1072,6 +1151,7 @@ export class IdeService {
         `${session.serverId} did not advertise completion, so SXCLAW will not invent suggestions.`
       )
     }
+    const revision = session.host.revision
     const raw = await this.#query(session, input.requestId, (signal) =>
       session.client.request('textDocument/completion', {
         textDocument: { uri: session.uri },
@@ -1080,6 +1160,7 @@ export class IdeService {
           ? {}
           : { context: { triggerKind: input.triggerKind ?? 2, triggerCharacter: input.triggerCharacter } })
       }, this.#semanticQueryOptions(session, signal)))
+    if (!session.documentOpen || revision !== session.host.revision) return {items:[],isIncomplete:true}
     const normalized = normalizeCompletion(raw)
     return { items: [...normalized.items], isIncomplete: normalized.isIncomplete }
   }
@@ -1218,7 +1299,9 @@ export class IdeService {
         const {size, mtimeMs, ctimeMs} = await stat(absolute)
         if (size > Math.min(remainingBytes, 2 * 1024 * 1024)) { incomplete = true; return }
         const key = indexedSourceKey(absolute)
-        if (indexed.has(key) && Math.max(mtimeMs, ctimeMs) < session.startedAt) {
+        // An old disk timestamp says nothing about an unsaved editor buffer.
+        // Compare open siblings before considering the fast path for closed files.
+        if (!buffers.has(key) && indexed.has(key) && Math.max(mtimeMs, ctimeMs) < session.startedAt) {
           indexedStamps.set(key, fileStamp({size,mtimeMs,ctimeMs}))
           return
         }
@@ -3219,9 +3302,15 @@ export class IdeService {
   ): Promise<T> {
     const controller = new AbortController()
     const key = requestId === undefined ? null : `${session.id}:${requestId}`
-    if (key !== null) this.#queries.set(key, controller)
+    if (key !== null) {
+      // Reusing an editor request ID supersedes the previous invocation.
+      // Its finally block must leave the replacement's cancellation handle intact.
+      this.#queries.get(key)?.abort()
+      this.#queries.set(key, controller)
+    }
     try {
       const result = await run(controller.signal)
+      if (controller.signal.aborted) throw new IdeServiceError('IDE_QUERY_CANCELLED', 'Request superseded or cancelled.')
       session.requestsSent += requestCount
       this.#onEvent({ type: 'lsp', session: this.#lspContract(session) })
       return result

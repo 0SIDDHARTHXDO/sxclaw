@@ -50,11 +50,15 @@ export async function runJourney(worker: BrowserWorker, target: string, steps: J
     else if (step.action === 'fill') await worker.type(selector, sample)
     check()
   }
-  // A transient success toast or a late failure must not certify the journey.
+  // All assertions after the last action must hold together. A spinner that
+  // vanishes as another element becomes visible cannot certify the journey.
+  const required = new Set(steps.slice(lastAction + 1).map(step => '#' + step.id))
   for (let sampleIndex = 0; sampleIndex < 3; sampleIndex++) {
     await delay(100, undefined, {signal})
     check()
-    if (!await worker.visible(finalSelector)) throw new Error('The result disappeared during verification.')
-    check()
+    for (const selector of required) {
+      if (!await worker.visible(selector)) throw new Error('The result disappeared during verification. Check ' + selector + '.')
+      check()
+    }
   }
 }

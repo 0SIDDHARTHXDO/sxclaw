@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   hash TEXT PRIMARY KEY, account INTEGER NOT NULL REFERENCES accounts(id), expires INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS tasks (
-  id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES accounts(id),
+  id INTEGER PRIMARY KEY AUTOINCREMENT, owner INTEGER NOT NULL REFERENCES accounts(id),
   title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 160),
   stage INTEGER NOT NULL DEFAULT 0 CHECK(stage BETWEEN 0 AND 2),
   version INTEGER NOT NULL DEFAULT 1
@@ -147,11 +147,15 @@ function application(file = process.env.BOARD_DB || join(__dirname, 'data', 'boa
       const match = /^\/api\/tasks\/(\d+)$/.exec(path)
       if (match && (method === 'PATCH' || method === 'DELETE')) {
         const {stage,version} = body
-        if (!Number.isSafeInteger(version) || version < 1 || (method === 'PATCH' && ![0,1,2].includes(stage)))
+        const rename = method === 'PATCH' && Object.hasOwn(body,'title')
+        const title = typeof body.title === 'string' ? body.title.trim() : ''
+        if (!Number.isSafeInteger(version) || version < 1 ||
+            (method === 'PATCH' && (rename ? !title || title.length > 160 || stage !== undefined : ![0,1,2].includes(stage))))
           return send(400,{error:'Invalid change'})
         const args = [match[1],user.id,version]
         const row = method === 'DELETE'
           ? db.prepare('DELETE FROM tasks WHERE id=? AND owner=? AND version=?').run(...args)
+          : rename ? db.prepare('UPDATE tasks SET title=?,version=version+1 WHERE id=? AND owner=? AND version=?').run(title,...args)
           : db.prepare('UPDATE tasks SET stage=?,version=version+1 WHERE id=? AND owner=? AND version=?').run(stage,...args)
         return row.changes ? send(200,{saved:true}) : send(409,{error:'Task unavailable or changed. Reload and try again.'})
       }
@@ -326,6 +330,29 @@ async function refresh() {
       const change = next => api('/api/tasks/'+task.id,{stage:next,version:task.version},'PATCH')
       if (stage > 0) actions.append(button('Back',()=>change(stage-1)))
       if (stage < 2) actions.append(button(stage ? 'Finish' : 'Start',()=>change(stage+1)))
+      const edit = document.createElement('button')
+      edit.textContent = 'Edit'
+      edit.onclick = () => {
+        const field = document.createElement('input')
+        field.setAttribute('aria-label','Edit task title')
+        field.value = task.title
+        field.maxLength = 160
+        const cancel = document.createElement('button')
+        cancel.textContent = 'Cancel'
+        const original = [...actions.children]
+        cancel.onclick = () => { title.textContent = task.title; actions.replaceChildren(...original); edit.focus() }
+        const save = button('Save',()=>api('/api/tasks/'+task.id,{title:field.value,version:task.version},'PATCH'))
+        field.oninput = () => { save.disabled = !field.value.trim() }
+        field.onkeydown = event => {
+          if (event.isComposing) return
+          if (event.key === 'Enter') save.click()
+          if (event.key === 'Escape') cancel.click()
+        }
+        title.replaceChildren(field)
+        actions.replaceChildren(save,cancel)
+        field.select()
+      }
+      actions.append(edit)
       const remove = document.createElement('button')
       remove.textContent = 'Delete'
       remove.onclick = () => {
@@ -461,6 +488,13 @@ test('sessions, account boundaries, concurrent changes, restart and deletion', a
     const {tasks} = await (await send('/api/tasks',undefined,c)).json()
     assert.deepEqual(tasks,[{id,title:'Deploy',stage:1,version:2}])
     assert.equal((await send('/api/tasks/'+id,{version:2},c,'DELETE')).status,200)
+    const next = (await (await send('/api/tasks',{title:'New task'},c)).json()).id
+    assert.notEqual(next,id)
+    const updated = '/api/tasks/'+next
+    assert.equal((await send(updated,{title:' ',version:1},c,'PATCH')).status,400)
+    assert.equal((await send(updated,{title:'Edited',version:1},c,'PATCH')).status,200)
+    assert.equal((await send(updated,{title:'Outdated',version:1},c,'PATCH')).status,409)
+    assert.equal((await (await send('/api/tasks',undefined,c)).json()).tasks[0].title,'Edited')
   })
   const newer = openStore(db)
   newer.exec('PRAGMA user_version=2')

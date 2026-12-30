@@ -187,6 +187,23 @@ describe('IdeService language-server lifecycle', () => {
     expect(log.split('\n')).toContain('initialize')
   })
 
+  it('reuses equivalent environments regardless of key order and isolates changed values', async () => {
+    const {root,logPath}=await makeWorkspace()
+    let env = {...process.env, SCRIPTED_LSP_LOG:logPath, TOOL_PROFILE:'one'} as Record<string,string>
+    const service = new IdeService({getWorkspaceRoot:()=>root, getWorkspaceTrust:()=>'trusted',onEvent:()=>{},getChildEnv:()=>env})
+    try {
+      const a = await service.openLspSession({serverId:null,filePath:'src/a.ts'})
+      env = Object.fromEntries(Object.entries(env).reverse())
+      const b = await service.openLspSession({serverId:null,filePath:'src/b.ts'})
+      expect(a.requestsSent).toBe(1)
+      expect(b.requestsSent).toBe(0)
+      await service.closeLspSession(b.id)
+      env.TOOL_PROFILE = 'two'
+      const restarted = await service.openLspSession({serverId:null,filePath:'src/b.ts'})
+      expect(restarted.requestsSent).toBe(1)
+    } finally { await service.shutdown() }
+  })
+
   it('shares the first handshake across restored TypeScript tabs and keeps diagnostics on identical text', async () => {
     const { root, logPath } = await makeWorkspace()
     const service = serviceFor(root)
@@ -372,14 +389,14 @@ process.stdin.on('data', (chunk) => {
     } else if (message.method === '$/cancelRequest') {
       log('cancelRequest ' + JSON.stringify(message.params))
     } else if (message.method === 'textDocument/hover') {
-      if (line === 7) return // never answers — the cancellation/timeout path
+      if (line === 7) continue // Ignore only this frame, even if several requests share the chunk.
       reply(line > 100 ? null : { contents: { kind: 'markdown', value: 'hover:' + line } })
     } else if (message.method === 'textDocument/definition') {
       reply(line === 0
         ? [{ uri: 'untitled:Untitled-1', range: { start: { line: 5, character: 2 }, end: { line: 5, character: 8 } } }]
         : [])
     } else if (message.method === 'textDocument/references') {
-      reply([])
+      reply(line === 5 ? [{uri:'untitled:Old',range:{start:{line:1,character:0},end:{line:1,character:2}}}] : [])
     } else if (message.method === 'textDocument/documentSymbol') {
       reply([])
     } else if (message.method === 'shutdown') {
@@ -394,6 +411,35 @@ process.stdin.on('data', (chunk) => {
 `
 
 describe('IdeService editor features (scripted server)', () => {
+  it('drops stale hover and references after an unsaved edit and accepts a fresh lookup', async () => {
+    const { root } = await makeWorkspace(FEATURE_SERVER_SOURCE)
+    const service = serviceFor(root)
+    try {
+      const {id:sessionId} = await service.openLspSession({serverId:null,filePath:'src/a.ts'})
+      const pos = {sessionId,line:5,character:0}
+      const hover = service.hover(pos)
+      const refs = service.references(pos)
+      service.sendDocumentChange({sessionId,text:'export const renamed = true'})
+      expect((await hover).hover).toBeNull()
+      expect((await refs).locations).toHaveLength(0)
+      expect((await service.references(pos)).locations).toHaveLength(1)
+      expect((await service.hover(pos)).hover).toBe('hover:5')
+    } finally { await service.shutdown() }
+  })
+
+  it('supersedes an unfinished request when the editor reuses an ID', async () => {
+    const { root } = await makeWorkspace(FEATURE_SERVER_SOURCE)
+    const service = serviceFor(root)
+    try {
+      const {id:sessionId} = await service.openLspSession({serverId:null,filePath:'src/a.ts'})
+      const input = {sessionId,character:0,requestId:'same-id'}
+      const cancelled = expect(service.hover({...input,line:7})).rejects.toMatchObject({code:'IDE_QUERY_CANCELLED'})
+      const replacement = service.hover({...input,line:2})
+      await cancelled
+      expect((await replacement).hover).toBe('hover:2')
+    } finally { await service.shutdown() }
+  })
+
   it('refuses a query the server never advertised', async () => {
     const { root } = await makeWorkspace()
     const service = serviceFor(root)

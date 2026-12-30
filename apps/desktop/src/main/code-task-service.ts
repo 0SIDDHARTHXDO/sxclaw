@@ -652,6 +652,7 @@ export class CodeTaskService {
     }
     if (existsSync(join(root, 'Cargo.toml'))) {
       tasks.push(
+        { id: 'cargo:check', label: 'Check Rust targets (offline)', argv: ['cargo','check','--offline','--all-targets'], commandPreview: 'cargo check --offline --all-targets', source: 'cargo' },
         { id: 'cargo:build', label: 'cargo build', argv: ['cargo', 'build'], commandPreview: 'cargo build', source: 'cargo' },
         { id: 'cargo:build-release', label: 'cargo build --release', argv: ['cargo', 'build', '--release'], commandPreview: 'cargo build --release', source: 'cargo' },
         { id: 'cargo:test', label: 'cargo test', argv: ['cargo', 'test'], commandPreview: 'cargo test', source: 'cargo' }
@@ -751,6 +752,19 @@ export class CodeTaskService {
           ...task,
           ...(cwd === undefined ? {} : { cwd })
         })
+        if (project.kind === 'php' || project.kind === 'ruby') {
+          const php = project.kind === 'php'
+          const runtime = php ? 'php' : 'ruby'
+          const folder = join(root,project.root)
+          for (const entry of php ? ['index.php','main.php','public/index.php','src/index.php'] : ['main.rb','app.rb','config.ru','lib/app.rb']) {
+            const file = join(folder,entry)
+            const info = await lstat(file).catch(() => null)
+            if (!info?.isFile() || info.nlink !== 1 || await realpath(file).catch(() => '') !== file) continue
+            const argv = php ? ['php','-n','-l',entry] : ['ruby','--disable-gems','-c',entry]
+            tasks.push(withCwd({id:runtime + ':syntax:' + entry.replace('/','-') + suffix,
+              label:'Check syntax · ' + entry, argv, commandPreview:argv.join(' '), source:'compiler'}))
+          }
+        }
         if (project.kind === 'php' && existsSync(join(root, project.root, 'composer.json'))) {
           tasks.push(withCwd({id:'composer:install' + suffix, label:'Restore Composer dependencies', argv:['composer','install'], commandPreview:'composer install', source:'composer', network:true}))
         }
@@ -1126,6 +1140,7 @@ export class CodeTaskService {
         if (project.kind === 'rust' && project.root.length > 0) {
           tasks.push(
             withCwd({ id: `cargo:fetch${suffix}`.slice(0, 120), label: 'cargo fetch', argv: ['cargo', 'fetch'], commandPreview: 'cargo fetch', source: 'cargo', network: true }),
+            withCwd({ id: ('cargo:check' + suffix).slice(0,120), label: 'Check Rust targets (offline)', argv: ['cargo','check','--offline','--all-targets'], commandPreview:'cargo check --offline --all-targets', source:'cargo' }),
             withCwd({ id: `cargo:build${suffix}`.slice(0, 120), label: 'cargo build', argv: ['cargo', 'build'], commandPreview: 'cargo build', source: 'cargo' }),
             withCwd({ id: `cargo:build-release${suffix}`.slice(0, 120), label: 'cargo build --release', argv: ['cargo', 'build', '--release'], commandPreview: 'cargo build --release', source: 'cargo' }),
             withCwd({ id: `cargo:test${suffix}`.slice(0, 120), label: 'cargo test', argv: ['cargo', 'test'], commandPreview: 'cargo test', source: 'cargo' })
@@ -1236,6 +1251,7 @@ export class CodeTaskService {
             tasks.push(
               withCwd({ id: `flutter:pub${suffix}`.slice(0, 120), label: 'flutter pub get', argv: ['flutter', 'pub', 'get'], commandPreview: 'flutter pub get', source: 'flutter', network: true }),
               withCwd({ id: `flutter:pub-offline${suffix}`.slice(0, 120), label: 'Restore Flutter packages from cache', argv: ['flutter', 'pub', 'get', '--offline'], commandPreview: 'flutter pub get --offline', source: 'flutter' }),
+              withCwd({ id: ('flutter:analyze' + suffix).slice(0,120), label: 'Analyze Flutter project', argv: ['flutter','analyze','--no-pub'], commandPreview:'flutter analyze --no-pub', source:'flutter' }),
               withCwd({ id: `flutter:test${suffix}`.slice(0, 120), label: 'flutter test', argv: ['flutter', 'test', '--no-pub'], commandPreview: 'flutter test --no-pub', source: 'flutter' }),
               withCwd({ id: `flutter:build-apk${suffix}`.slice(0, 120), label: 'flutter build apk (debug)', argv: ['flutter', 'build', 'apk', '--debug'], commandPreview: 'flutter build apk --debug', source: 'flutter', network: true })
             )
@@ -1250,6 +1266,7 @@ export class CodeTaskService {
           } else if (flutterProject !== null) {
             tasks.push(
               withCwd({ id: `dart:pub${suffix}`.slice(0, 120), label: 'dart pub get', argv: ['dart', 'pub', 'get'], commandPreview: 'dart pub get', source: 'flutter', network: true }),
+              withCwd({ id: ('dart:analyze' + suffix).slice(0,120), label: 'Analyze Dart project', argv:['dart','analyze'], commandPreview:'dart analyze', source:'flutter' }),
               withCwd({ id: `dart:test${suffix}`.slice(0, 120), label: 'dart test', argv: ['dart', 'test'], commandPreview: 'dart test', source: 'flutter' })
             )
             const testFiles = flutterProject.dartFiles
@@ -2388,8 +2405,8 @@ export class CodeTaskService {
         }
       }
     }
-    const flutter = requested === 'flutter' && selected === undefined
-      ? flutterInvocation(requested, launchArgv.slice(1), launchEnv) : null
+    const flutter = requested === 'flutter'
+      ? flutterInvocation(selected ?? requested, launchArgv.slice(1), launchEnv) : null
     const wrapped = spec.shellCommand === undefined
       ? shellWrap(flutter ? [flutter.file, ...flutter.args] : launchArgv)
       : this.#shellInvocation(spec.shellCommand)

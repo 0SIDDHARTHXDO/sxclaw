@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { IDE_SERVERS, languageIdForPath, lspServersFor } from './server-registry'
+import { IDE_SERVERS, languageIdForPath, lspServersFor, dapServersFor, probeIdeServers } from './server-registry'
+
+it('probes only relevant servers and preserves registry order and availability', () => {
+  const options={env:{},workspaceRoot:null}
+  const all=probeIdeServers(options)
+  for(const lang of new Set(IDE_SERVERS.flatMap(s=>s.languages))) {
+    expect(lspServersFor(lang,options)).toEqual(all.filter(s=>s.kind==='lsp' && s.languages.includes(lang)))
+    expect(dapServersFor(lang,options)).toEqual(all.filter(s=>s.kind==='dap' && s.languages.includes(lang)))
+  }
+  const unused = {get env():never {throw Error('unrelated environment probe')}}
+  expect(lspServersFor('unknown-language',unused)).toEqual([])
+  expect(dapServersFor('unknown-language',unused)).toEqual([])
+})
 
 /**
  * The compiled-language adapters are REGISTRY entries: they let SXCLAW resolve and

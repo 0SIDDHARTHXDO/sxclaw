@@ -300,10 +300,20 @@ const goModFiles = (projectName: string): TemplateFile[] => {
       content: text(
         'package main',
         '',
+        'func greet(name string) string { return "Hello from " + name }',
+        '',
         'func main() {',
-        `	println("Hello from ${projectName.replace(/["\\]/g, '')}")`,
+        '	println(greet(' + JSON.stringify(projectName) + '))',
         '}'
       )
+    },
+    {
+      path: 'main_test.go',
+      content: text('package main', '', ['im','port "testing"'].join(''), '',
+        'func TestGreet(t *testing.T) {',
+        '	if got := greet("World"); got != "Hello from World" {',
+        '		t.Fatalf("unexpected greeting: %q", got)',
+        '	}', '}')
     },
     { path: 'README.md', content: text('# ' + projectName, '', 'A Go module scaffolded by SXCLAW. Build with `go build ./...`, test with `go test ./...`.') },
     { path: '.gitignore', content: text('*.exe', '*.test', '*.out', '.DS_Store') }
@@ -319,7 +329,9 @@ const rustCargoFiles = (projectName: string): TemplateFile[] => {
     },
     {
       path: 'src/main.rs',
-      content: text('fn main() {', `    println!("Hello from ${projectName.replace(/["\\]/g, '')}");`, '}')
+      content: text('fn greet(name: &str) -> String {', '    format!("Hello from {name}")', '}', '',
+        'fn main() {', '    println!("{}", greet(' + JSON.stringify(projectName) + '));', '}', '',
+        '#[test]', 'fn greets_by_name() {', '    assert_eq!(greet("World"), "Hello from World");', '}')
     },
     { path: 'README.md', content: text('# ' + projectName, '', 'A Rust project scaffolded by SXCLAW. Build with `cargo build`, test with `cargo test`.') },
     { path: '.gitignore', content: text('/target', 'Cargo.lock', '.DS_Store') }

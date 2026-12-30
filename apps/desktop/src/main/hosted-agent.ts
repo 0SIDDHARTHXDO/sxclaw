@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { z } from 'zod'
-import { hostedPaths, hostedInfoSchema, hostedRequestSchema, type HostedInfo, type HostedResult } from '@openassist/shared-contracts'
+import { hostedPaths, hostedInfoSchema, hostedRequestSchema, hostedSourcePath, type HostedInfo, type HostedResult } from '@openassist/shared-contracts'
 
 export type HostedApi = (route:string, method?:'POST', body?:object) => Promise<Buffer>
 type Controls = {
@@ -54,7 +54,42 @@ export const githubApi:HostedApi = async (route, method, body) => {
   })
 }
 
-export function readPatch(bytes:Buffer) {
+// The hosted workflow edits existing tracked source files. Reject unexpected
+// archive contents before displaying a patch, even after a successful run.
+export function patchSummary(patch:string) {
+  const files = new Set<string>()
+  let additions=0, deletions=0
+  const invalid = () => new HostError('Expected text edits to at most eight distinct source files. Review the original run on GitHub.')
+  const parts=patch.replace(/\r\n/g,'\n').split(/^diff --git /m)
+  if (parts.shift() !== '' || !parts.length || parts.length>8) throw invalid()
+  for (const part of parts) {
+    const lines=part.split('\n')
+    const file=/^a\/(\S+) b\/\1$/.exec(lines[0] ?? '')?.[1]
+    if (!file || !hostedSourcePath.safeParse(file).success || files.has(file)) throw invalid()
+    files.add(file)
+    let index=1
+    if (lines[index]?.startsWith('index ')) index++
+    if (lines[index++] !== '--- a/'+file || lines[index++] !== '+++ b/'+file) throw invalid()
+    let changes=0, old=0, next=0
+    for (const line of lines.slice(index)) {
+      if (!line || line === '\\ No newline at end of file') continue
+      const hunk=/^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line)
+      if (hunk) {
+        if (old || next) throw invalid()
+        old=Number(hunk[1] ?? 1)
+        next=Number(hunk[2] ?? 1)
+      } else if (line.startsWith('+')) { additions++; changes++; next-- }
+      else if (line.startsWith('-')) { deletions++; changes++; old-- }
+      else if (line.startsWith(' ')) { old--; next-- }
+      else throw invalid()
+      if (old<0 || next<0) throw invalid()
+    }
+    if (!changes || old || next) throw invalid()
+  }
+  return {files:files.size,additions,deletions}
+}
+
+function reviewedArchive(bytes:Buffer) {
   if(bytes.length > 512 * 1024) throw new HostError('Patch archive exceeds the review limit.')
   let count=0
   const files=unzipSync(bytes,{filter:entry=>{
@@ -65,8 +100,10 @@ export function readPatch(bytes:Buffer) {
   const patch=new TextDecoder('utf-8',{fatal:true}).decode(files['changes.patch'])
   if(!patch.startsWith('diff --git ') || patch.includes('\0') || patch.length>262144)
     throw new HostError('The result is not a readable text patch.')
-  return patch
+  return {patch,...patchSummary(patch)}
 }
+
+export const readPatch = (bytes:Buffer) => reviewedArchive(bytes).patch
 
 export async function hostedAgent(raw:unknown, ui:Controls, api:HostedApi=githubApi):Promise<HostedResult> {
   const parsed=hostedRequestSchema.safeParse(raw)
@@ -148,13 +185,13 @@ export async function hostedAgent(raw:unknown, ui:Controls, api:HostedApi=github
       await api(root+path+'/cancel','POST')
       return success({message:'Cancellation requested. Refresh to confirm.'})
     }
-    if(current.conclusion!=='success') throw new HostError('Only completed, passing runs can supply patches.')
+    if(current.status!=='completed' || current.conclusion!=='success') throw new HostError('Only completed, passing runs can supply patches.')
     const list=z.object({artifacts:z.array(z.object({name:z.string(),id:z.number().positive().int().safe(),expired:z.boolean(),size_in_bytes:z.number()}))})
       .parse(await get(path+'/artifacts'))
     const artifact=list.artifacts.find(item=>item.name==='sxclaw-patch' && !item.expired && item.size_in_bytes<=524288)
     if(!artifact) throw new HostError('No current patch is available. GitHub retains patches for three days.')
-    const patch=readPatch(await api(root+'/actions/artifacts/'+artifact.id+'/zip'))
-    return success({message:'Review only · #'+req.run+' · '+current.head_sha.slice(0,12),patch})
+    const {patch,files,additions,deletions}=reviewedArchive(await api(root+'/actions/artifacts/'+artifact.id+'/zip'))
+    return success({message:'Review only · #'+req.run+' · '+current.head_sha.slice(0,12)+' · '+files+' file(s) · +'+additions+' −'+deletions,patch})
   } catch (error) {
     return {ok:false,error:{code:'E-HOSTED',message:error instanceof HostError ? error.message :
       'Unexpected GitHub response. Check file paths, size limits and run history before retrying.'}}
