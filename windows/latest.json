@@ -1,9 +1,9 @@
 {
-  "version": "0.1.78",
-  "assetId": 964786090,
-  "filename": "SXCLAW-Setup-0.1.78-x64.exe",
-  "size": 354155676,
-  "sha512": "Pscm4RpRRKOQlqUhrVCEh6fS0QzlZ8qIo+mn6gE+7tMMjEOszTwq5SYLEpKZQLsV7HVQLyB3tgWOHPj9DKdj3w==",
-  "sha256": "92291b1ab4abe02309afcb0a5c3d80597f3e8ed752925ad3c6dd774347cf84bf",
-  "unsigned": true
+  "version": "2.0.0",
+  "filename": "SXCLAW-Setup-2.0.0-x64.exe",
+  "size": 292277816,
+  "sha256": "aa807c7aa6604963b0778c7c4a4b54965ffcc07750c24f4ed1de9344289880c4",
+  "sha512": "fbKuRq9IjR4Etje+XjYf7bTEAY5YLgQCwRX8/DnxNo/5fqQgVrxJIcIDC+62UKKMWU9KJ8SH7k4Iu9KjrNuuRA==",
+  "unsigned": true,
+  "assetId": 971643273
 }

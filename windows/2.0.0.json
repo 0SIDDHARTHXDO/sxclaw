@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "filename": "SXCLAW-Setup-2.0.0-x64.exe",
+  "size": 292277816,
+  "sha256": "aa807c7aa6604963b0778c7c4a4b54965ffcc07750c24f4ed1de9344289880c4",
+  "sha512": "fbKuRq9IjR4Etje+XjYf7bTEAY5YLgQCwRX8/DnxNo/5fqQgVrxJIcIDC+62UKKMWU9KJ8SH7k4Iu9KjrNuuRA==",
+  "unsigned": true,
+  "releaseNotes": "SXCLAW 2.0.0 for Windows\n- Computer Use — When a control is still loading or disabled, SXCLAW briefly checks again before asking the model for another step. This check never repeats a click or form submission.\n- More precise targeting — Exact control names take priority. If the tab changes or a match is ambiguous, the operator stops using the old target. Press F4 to stop a session.\n- Connection recovery — Computer Use can retry a transient provider failure before a response starts. It takes a fresh observation and discards stale control IDs.\n- Project navigation — Follow source links and inspect related files across a project. Use project rules to guide coding tasks.\n- Windows tasks — Stopping a terminal task also closes its child processes so projects can be reopened and rebuilt.\n- Windows x64 — This installer is unsigned. Windows may show an unknown publisher warning. Check the SHA-256 on the download page before installing.",
+  "assetId": 971643273
+}
