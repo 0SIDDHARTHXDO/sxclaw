@@ -1,8 +1,29 @@
+import { statSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { commitRename, sourceHash } from './rename-transaction'
+
+it('renews staging markers between disk operations and marks the destination only at publication', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sx-notify-'))
+  try {
+    const absolute = join(root, 'main.ts')
+    const file = { path: 'main.ts', absolute, baseHash: sourceHash('old'), next: 'new' }
+    await writeFile(absolute, 'old')
+    const stages: (number | undefined)[] = []
+    const targets: string[] = []
+    await commitRename([file], async () => undefined, () => undefined, (...paths) => {
+      if (paths.includes(absolute)) targets.push(absolute)
+      else for (const path of paths) stages.push(statSync(path, { throwIfNoEntry: false })?.size)
+    })
+    expect(stages).toEqual([undefined, 0, Buffer.byteLength(file.next)])
+    expect(targets).toEqual([absolute])
+    expect(await readFile(absolute, 'utf8')).toBe(file.next)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 it.each([true, false])('rolls back a mid-commit conflict, preserving concurrent edits (%s)', async edited => {
   const root = await mkdtemp(join(tmpdir(), 'sx-rollback-'))

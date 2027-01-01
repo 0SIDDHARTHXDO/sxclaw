@@ -29,13 +29,19 @@ async function stage(file: Change, text: string, note: NoteWrite): Promise<strin
   const handle = await open(temporary, 'wx', mode)
   try {
     try {
+      // Creation, content and permission changes may arrive in separate
+      // watcher bursts on a busy volume. Each burst consumes its marker.
+      // Only refresh the private staging path, never the destination.
+      note(temporary)
       await handle.writeFile(text, 'utf8')
+      note(temporary)
       await handle.chmod(mode)
     } finally {
       await handle.close()
     }
     return temporary
   } catch (error) {
+    note(temporary)
     await unlink(temporary).catch(() => undefined)
     throw error
   }
