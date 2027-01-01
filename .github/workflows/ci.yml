@@ -57,6 +57,9 @@ jobs:
           $help | Select-Object -First 5
       - run: npm test
       - run: npm run build
+        env:
+          # Rollup's renderer bundle exceeds the macOS runner's 2 GiB default.
+          NODE_OPTIONS: --max-old-space-size=4096
       # §47.9 / §48: the redaction gate fails the build if any credential-shaped
       # value survives into the shipped bundles. Runs after build because it
       # scans out/. Self-tests its detector against canaries before trusting a
