@@ -64,6 +64,21 @@ describe('MemoryStore', () => {
     await expect(store.undo('USER')).rejects.toMatchObject({ code: 'NO_HISTORY' })
   })
 
+  it('undoes rapid edits in order across restart, clock rollback and history pruning', async () => {
+    const root = createRoot()
+    let time = 1000
+    const store = new MemoryStore(root, { now: () => time })
+    await store.initialize()
+    for (let i = 0; i < 55; i++) {
+      if (i === 30) time = 999
+      await store.write('USER', String(i))
+    }
+    const restored = new MemoryStore(root)
+    expect((await restored.read('USER')).revisions).toBe(50)
+    for (let i = 53; i >= 4; i--) expect((await restored.undo('USER')).content).toBe(String(i))
+    await expect(restored.undo('USER')).rejects.toMatchObject({ code: 'NO_HISTORY' })
+  })
+
   it('rejects oversize writes and oversize daily notes', async () => {
     const store = new MemoryStore(createRoot())
     await store.initialize()

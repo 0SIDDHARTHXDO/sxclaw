@@ -130,6 +130,13 @@ const writeAtomic = async (path: string, directory: string, content: string): Pr
   }
 }
 
+// Both <ms>.md and <ms>-<sequence>.md exist on disk. A string sort puts
+// the unsuffixed revision last and puts -10 ahead of -2.
+const snapshotOrder = (name: string): [number, number] => {
+  const match = /^(\d+)(?:-(\d+))?\.md$/.exec(name)
+  return match ? [Number(match[1]), Number(match[2] ?? 0)] : [-1, 0]
+}
+
 /**
  * Owns the five canonical memory files, their local snapshot history, and the daily notes.
  *
@@ -286,23 +293,23 @@ export class MemoryStore {
     const directory = join(this.#historyRoot, fileName)
     await mkdir(directory, { recursive: true })
     const snapshots = await this.#listSnapshots(fileName)
+    const [latest, sequence] = snapshotOrder(snapshots.at(-1) ?? '')
+    const now = this.#now()
+    const name = now > latest ? `${now}.md` : `${latest}-${sequence + 1}.md`
+    await writeAtomic(join(directory, name), directory, content)
     for (const stale of snapshots.slice(0, Math.max(0, snapshots.length - (MAX_REVISIONS - 1)))) {
       await rm(join(directory, stale), { force: true })
     }
-
-    let name = `${this.#now()}.md`
-    let attempt = 0
-    while (snapshots.includes(name)) {
-      attempt += 1
-      name = `${this.#now()}-${attempt}.md`
-    }
-    await writeAtomic(join(directory, name), directory, content)
   }
 
   async #listSnapshots(fileName: string): Promise<string[]> {
     try {
       const entries = await readdir(join(this.#historyRoot, fileName))
-      return entries.filter((entry) => entry.endsWith('.md')).sort()
+      return entries.filter((entry) => entry.endsWith('.md')).sort((left, right) => {
+        const [a, i] = snapshotOrder(left)
+        const [b, j] = snapshotOrder(right)
+        return a - b || i - j
+      })
     } catch {
       return []
     }
