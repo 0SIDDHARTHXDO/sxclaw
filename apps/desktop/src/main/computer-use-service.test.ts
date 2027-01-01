@@ -70,13 +70,27 @@ const waitFor = async <T>(read: () => T | undefined, timeoutMs = 5_000): Promise
   }
 }
 
-const forceWindows = (): void => {
-  Object.defineProperty(process, 'platform', { configurable: true, value: 'win32' })
+const originalPlatform = process.platform
+const setPlatform = (value: NodeJS.Platform): void => {
+  Object.defineProperty(process, 'platform', { configurable: true, value })
+}
+const forceWindows = (): void => setPlatform('win32')
+
+// better-sqlite3 selects its native binary on first open. Only the desktop
+// service should see the simulated Windows platform, never the SQLite loader.
+const openFixtureDatabase = (directory: string): OpenAssistDatabase => {
+  const platform = process.platform
+  setPlatform(originalPlatform)
+  try {
+    return openDatabase(join(directory, 'data.sqlite'))
+  } finally {
+    setPlatform(platform)
+  }
 }
 
 const createDatabase = (): { database: OpenAssistDatabase; directory: string } => {
   const directory = mkdtempSync(join(tmpdir(), 'computer-use-ledger-'))
-  const database = openDatabase(join(directory, 'data.sqlite'))
+  const database = openFixtureDatabase(directory)
   // operatorModel is set: without it start() now refuses BEFORE createAdapter (the
   // reported 'model can't see the screen' fix), so tests that exercise the adapter
   // path pick a dedicated operator model explicitly.
@@ -84,13 +98,11 @@ const createDatabase = (): { database: OpenAssistDatabase; directory: string } =
   return { database, directory }
 }
 
-let originalPlatform: NodeJS.Platform
 let ComputerUseService: typeof import('./computer-use-service').ComputerUseService
 const databases: OpenAssistDatabase[] = []
 const directories: string[] = []
 
 beforeAll(async () => {
-  originalPlatform = process.platform
   forceWindows()
   ;({ ComputerUseService } = await import('./computer-use-service'))
 })
@@ -104,7 +116,7 @@ afterEach(() => {
 })
 
 afterAll(() => {
-  Object.defineProperty(process, 'platform', { configurable: true, value: originalPlatform })
+  setPlatform(originalPlatform)
 })
 
 describe('Computer Use durable Run Ledger producer', () => {
@@ -344,7 +356,7 @@ describe('Computer Use — explicit screen preview and live guidance (AH)', () =
     forceWindows()
     const directory = mkdtempSync(join(tmpdir(), 'computer-use-preview-'))
     directories.push(directory)
-    const database = openDatabase(join(directory, 'data.sqlite'))
+    const database = openFixtureDatabase(directory)
     databases.push(database)
     const service = new ComputerUseService({
       database,
