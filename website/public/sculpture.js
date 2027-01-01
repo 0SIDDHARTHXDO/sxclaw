@@ -128,7 +128,7 @@ function geometry() {
   return new Float32Array(vertices);
 }
 
-// Studio lighting in object space. The highlights sweep across the surface as it rotates.
+// Mix a reflection of the landscape with broad studio lights on the brushed face.
 const vertex = `
 attribute vec3 position, normal;
 attribute float finish;
@@ -157,35 +157,37 @@ precision highp float;
 varying vec3 p, n;
 varying float layer;
 uniform vec3 angles;
+uniform sampler2D landscape;
 float lamp(float x,float width){ return exp(-x*x/(width*width)); }
 void main(){
   vec3 N=normalize(n);
   vec3 R=reflect(normalize(vec3(p.xy*.006,-1.)),N);
-  vec3 lilac=vec3(.63,.49,1.), frost=vec3(.94,.96,1.);
+  vec3 lilac=vec3(.67,.61,1.), frost=vec3(.94,.96,1.);
+  vec2 uv=vec2(.66+.18*R.x+.009*p.x,.62+.24*R.y-.008*p.y);
+  vec3 sky=texture2D(landscape,clamp(uv,.01,.99)).rgb;
   float u=p.x*.021+p.y*.012+angles.y*.68;
   float line=u+.04*sin(p.y*.16);
   float v=R.y*.67+R.x*.36+R.z*.17+line*.24;
   float spec=lamp(v-.13,.08)+lamp(v+.50,.11)+lamp(v-.66,.045);
+  float grain=fract(sin(dot(floor(p.xy*vec2(1.3,24.)),vec2(42.31,65.93)))*14768.)-.5;
   vec3 color;
   if (layer<.5){
-    float a=clamp(.67+.30*sin(line*6.3+.15)+p.y*.008+.30*lamp(line+.4,.21),0.,1.);
-    color=mix(vec3(.29,.25,.48),frost,a);
-    color+=.26*lamp(line+.01,.15)+.35*lamp(line-.54,.06)*lilac;
-    color+=.18*lamp(line-.70,.20)*lilac;
-    color+=vec3(.12,.08,.22)*(1.-smoothstep(-18.,4.,p.y));
+    float a=.50+.22*sin(line*7.5+.4)+.19*lamp(line+.42,.22);
+    color=mix(vec3(.20,.23,.38),frost,a)+sky*.20;
+    color+=.28*lamp(line+.13,.18)+.16*lamp(line-.46,.09)*lilac;
+    color+=vec3(.18,.12,.08)*lamp(p.y+16.,4.)+.025*grain;
   } else if (layer<1.5){
-    color=mix(vec3(.29,.07,1.),vec3(.96,.81,1.),clamp((p.y-1.)*.053,0.,1.));
+    color=mix(vec3(.28,.19,.78),vec3(1.,.81,.90),clamp((p.y-1.)*.06,0.,1.));
     color+=.25*lamp(line-.88,.035);
   } else if(layer<2.5){
-    color=mix(vec3(.20,.12,.45),frost,.48+.41*sin(v*21.));
-    color+=spec*.65+lamp(v,.07)*.45;
+    color=mix(vec3(.12,.14,.27),frost,.42+.41*sin(v*21.));
+    color+=spec*.68+lamp(v,.07)*.45+.32*sky;
   } else if(layer<3.5){
     float glint=lamp(fract(p.z*.29+.5)-.5,.20);
-    color=vec3(.065,.038,.16)+lilac*(glint*.27+.1*sin(v*16.)+.35*spec);
-    color+=lilac*(.30*lamp(line-.09,.048)+.48*lamp(line-.62,.024));
-    color+=vec3(.2,.06,.41)*(1.-smoothstep(-5.,2.,p.z));
+    color=vec3(.036,.04,.09)+lilac*(glint*.17+.075*sin(v*16.)+.35*spec);
+    color+=.48*sky+lilac*(.30*lamp(line-.09,.048)+.48*lamp(line-.62,.024));
   } else {
-    color=mix(vec3(.42,.14,1.),vec3(.95,.83,1.),.48+.38*cos(line*10.));
+    color=mix(vec3(.34,.28,.92),vec3(.99,.89,1.),.48+.38*cos(line*10.));
   }
   gl_FragColor=vec4(color,1.);
 }`;
@@ -220,6 +222,20 @@ function setup(gl) {
   }
   const angles = gl.getUniformLocation(program, "angles");
   const travel = gl.getUniformLocation(program, "travel");
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([84, 91, 142, 255]));
+  const landscape = new Image();
+  landscape.onload = () => {
+    if (!gl.isTexture(texture)) return;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, landscape);
+    requestDraw();
+  };
+  landscape.src = "/assets/first-light.webp";
   gl.enable(gl.DEPTH_TEST);
   return (x, y, z, progress) => {
     gl.uniform1f(travel, progress);
@@ -234,8 +250,9 @@ const canvas = document.querySelector(".sculpture canvas");
 const mark = canvas.parentElement;
 const scene = mark.closest(".universe");
 const still = mark.querySelector("img");
-const rings = scene.querySelector(".orbits");
-const toggle = scene.querySelector(".logo-motion");
+const toggle = document.querySelector(".logo-motion");
+const pause = document.querySelector(".pause-motion");
+let paused = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const preferenceKey = "sxclaw.logo.fullMotion";
 let optedIn = false;
@@ -251,7 +268,7 @@ let distance = 1, target = 0, side = 640, drift = 0;
 let tx = 0, ty = 0, x = 0, y = 0, last = 0, time = 0;
 
 function requestDraw() {
-  if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
+  if (!frame && visible && !document.hidden && !paused) frame = requestAnimationFrame(tick);
 }
 
 function trackScroll() {
@@ -310,19 +327,18 @@ function tick(now) {
   if (Math.abs(target - progress) < 0.0005) progress = target;
   const arc = Math.sin(progress * Math.PI);
   const turn = Math.sin(progress * 2.14);
-  const lift = draw ? 1.2 * Math.sin(time * 0.9) : 0;
+  const lift = draw ? 0.85 * Math.sin(time * 0.9) : 0;
   // Translate independently of the renderer so the S visibly follows the
   // first wheel or touch gesture, even without GPU or scroll-timeline support.
   mark.style.transform = `translate3d(${-6 * arc}%, ${drift * progress + lift}%, 0) rotate(${-16 * arc + 6 * progress}deg)`;
-  rings.style.transform = `perspective(1100px) rotateX(${32 * progress}deg) rotate(${-23 - 29 * progress}deg) scale(${1 + 0.12 * arc})`;
   if (draw) {
     const ease = 1 - Math.exp(-elapsed / 160);
     x += (tx - x) * ease;
     y += (ty - y) * ease;
     if (side !== canvas.width) canvas.width = canvas.height = side;
     draw(
-      0.36 + 0.065 * Math.sin(time * 0.74) + 0.16 * y - 0.78 * progress,
-      -0.48 + 0.065 * Math.sin(time * 0.51) + 0.25 * x + 1.5 * turn,
+      0.27 + 0.045 * Math.sin(time * 0.74) + 0.16 * y - 0.78 * progress,
+      -0.36 + 0.055 * Math.sin(time * 0.51) + 0.25 * x + 1.37 * turn,
       0.09 + 0.035 * Math.sin(time * 0.59) - 0.12 * progress,
       progress,
     );
@@ -343,14 +359,31 @@ function activate() {
 
 function configureMotion() {
   fullMotion = !reduced.matches || optedIn;
+  setPaused(false);
+  pause.hidden = reduced.matches;
   toggle.hidden = !reduced.matches;
   toggle.setAttribute("aria-pressed", String(fullMotion));
   toggle.querySelector("span").textContent = fullMotion ? "Reduce motion" : "Enable 3D motion";
-  mark.style.transform = rings.style.transform = still.style.transform = "";
+  mark.style.transform = still.style.transform = "";
   if (!fullMotion) renderCanvas(false);
   measureScene();
   activate();
 }
+
+function setPaused(value) {
+  paused = value;
+  pause.title = paused ? "Resume logo animation" : "Pause logo animation";
+  pause.setAttribute("aria-label", pause.title);
+  pause.querySelector("use").setAttribute("href", paused ? "#play" : "#pause");
+  if (paused) {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  } else {
+    last = performance.now();
+    requestDraw();
+  }
+}
+pause.addEventListener("click", () => setPaused(!paused));
 
 toggle.addEventListener("click", () => {
   optedIn = !optedIn;

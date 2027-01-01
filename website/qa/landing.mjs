@@ -45,6 +45,18 @@ async function verifyLogoScroll(page, width) {
   assert.equal(await button.getAttribute("aria-pressed"), "false");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await button.waitFor({ state: "hidden" });
+  const pause = page.locator(".pause-motion");
+  await pause.click();
+  const transform = () => page.locator(".sculpture").evaluate((node) => node.style.transform);
+  const beforeScroll = await transform();
+  await page.mouse.wheel(0, wheel);
+  await page.waitForFunction(() => window.scrollY > 0);
+  assert.equal(await transform(), beforeScroll);
+  await pause.click();
+  await expectTurn(".sculpture", 0.1);
+  await page.mouse.wheel(0, -1000);
+  await expectTurn(".sculpture", 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   await page.mouse.wheel(0, wheel);
   await expectTurn(".sculpture", 0.1);
   await page.mouse.wheel(0, -1000);
@@ -114,6 +126,15 @@ try {
       }
     }
     if (width === 390 || width === 1440) await verifyLogoScroll(page, width);
+    await page.locator("#open-tour").click();
+    await page.locator("#viewer[open] img").evaluate((image) => image.decode());
+    assert.equal(await page.locator("#tour-count").textContent(), "01 / 06");
+    assert.match(await page.locator(".tour-copy p").textContent(), /TypeScript/);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator("#tour-count").textContent(), "02 / 06");
+    assert.match(await page.locator(".tour-copy p").textContent(), /CMake/);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "open-tour");
     await page.getByText("New in SXCLAW v1.2.3").click();
     assert.equal(await page.locator("#digest").textContent(), "ac".repeat(32));
     assert.equal(await page.locator(".checksum").isVisible(), true);
@@ -162,7 +183,10 @@ try {
     if (await page.locator(".menu").isVisible()) await page.locator(".menu").click();
     await page.locator('nav a[href="#developer"]').click();
     assert(page.url().endsWith("#developer"));
-    assert.equal(await page.locator("#developer-title").innerText(), "Hi, I’m Siddharth.");
+    assert.equal(await page.locator("#developer-title").innerText(), "Siddharth");
+    assert.equal(await page.locator("#developer .kicker").textContent(), "Founder & Developer");
+    await page.locator("#developer img").evaluate((image) => image.decode());
+    assert.match(await page.locator(".founder-quote blockquote").innerText(), /run it yourself/);
     assert(await page.locator("#developer a").isVisible());
     assert.equal(
       await page.locator(".sculpture img").evaluate((element) => getComputedStyle(element).visibility),

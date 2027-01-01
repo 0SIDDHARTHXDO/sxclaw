@@ -209,6 +209,14 @@ const previews = {
   operator: ["operator-78.png", "Reviewing permissions for a Computer Use task", "Computer Use · Task settings", "0.1.78"],
   about: ["about-78.png", "About SXCLAW with founder information, update check and privacy policy", "About · Founder and developer", "0.1.78"],
 };
+const tourDetails = {
+  review: "Trace the data behind a TypeScript project. Select a function in the editor to ask your model about that specific code.",
+  desktop: "Open the C++ route planner, check for CMake and a compiler in Project setup, then build and run the project.",
+  mobile: "Explore Kotlin source and project files together. Choose a connected device or a configured emulator to run the app.",
+  refactor: "Move a module and inspect the affected imports across files before you apply the changes.",
+  operator: "Set the approval level before your model works in another Windows app. You can stop a session with F4.",
+  about: "Check your installed version, review update details and find the privacy policy in Settings.",
+};
 const viewButtons = [...all("[data-mode]")];
 const viewer = $("#viewer");
 let activeSlide = 0;
@@ -228,7 +236,10 @@ function showFullImage() {
   const image = viewer.querySelector("img");
   viewer.querySelector("a").href = image.src = $("#preview").src;
   image.alt = $("#preview").alt;
-  viewer.querySelector("p").textContent = $("#caption").textContent;
+  $("#tour-count").textContent = String(activeSlide + 1).padStart(2, "0") + " / " + String(viewButtons.length).padStart(2, "0");
+  viewer.querySelector("h3").textContent = $("#caption").textContent;
+  viewer.querySelector("p").textContent = tourDetails[viewButtons[activeSlide].dataset.mode];
+  fade(image);
 }
 viewButtons.forEach((button, index) => button.addEventListener("click", () => selectSlide(index)));
 for (const button of all("[data-step]")) {
@@ -247,12 +258,16 @@ for (const button of all("[data-guide]")) {
     for (const list of all(".guide ol")) list.hidden = list.id !== mode;
   });
 }
-$("#preview-link").addEventListener("click", (event) => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || !viewer.showModal) return;
+function openTour(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !viewer.showModal) return;
   event.preventDefault();
+  if (event.currentTarget.id === "open-tour") selectSlide(0);
   showFullImage();
   viewer.showModal();
-});
+  viewer.scrollTop = 0;
+}
+$("#open-tour").addEventListener("click", openTour);
+$("#preview-link").addEventListener("click", openTour);
 for (const dialog of all("dialog")) {
   dialog.querySelector(".dismiss").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
