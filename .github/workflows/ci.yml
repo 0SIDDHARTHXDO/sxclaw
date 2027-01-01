@@ -25,22 +25,36 @@ jobs:
       - run: npm run typecheck
       - name: Verify and stage the pinned installer runtime for the manifest tests
         run: node scripts/prepare-bundled-runtime.mjs --version 24.22.1 --platform win-x64
-      # LLDB on Windows needs the native Python runtime in its child PATH.
-      - uses: actions/setup-python@v6
-        if: runner.os == 'Windows'
-        with:
-          python-version: '3.13'
-          architecture: x64
-      - name: Select the Windows native debugging toolchain
+      # Resolve the Python DLL imported by this runner's LLVM build. For
+      # example, LLVM 20 uses python310.dll even on hosts with newer Python.
+      - name: Identify the Windows debugger runtime
+        id: lldb
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $llvm = Join-Path $env:ProgramFiles 'LLVM\bin'
           $dap = Join-Path $llvm 'lldb-dap.exe'
-          if (-not (Test-Path -LiteralPath $dap)) { throw 'The runner must include LLVM with LLDB-DAP.' }
+          $lib = Join-Path $llvm 'liblldb.dll'
+          $imports = & "$llvm\llvm-readobj.exe" --coff-imports $dap $lib
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the Windows LLDB dependencies.' }
+          $libraries = $imports | Select-String '^\s*Name: .*\.dll$' | ForEach-Object { $_.Line.Trim() }
+          $libraries | Sort-Object -Unique
+          $version = '3.13'
+          if (($libraries -join ' ') -match '\bpython3(\d+)\.dll\b') { $version = '3.' + $Matches[1] }
+          "python=$version" >> $env:GITHUB_OUTPUT
           $llvm >> $env:GITHUB_PATH
-          $env:Path = "$llvm;$env:Path"
-          node -e "const cp = require('node:child_process'); for (const flag of ['--version', '--help']) {const r=cp.spawnSync('lldb-dap.exe',[flag],{timeout:15000,encoding:'utf8'}); console.log(flag, r.status, r.error?.code, r.stdout?.slice(0,180), r.stderr?.slice(0,180))}"
+      - uses: actions/setup-python@v6
+        if: runner.os == 'Windows'
+        with:
+          python-version: ${{ steps.lldb.outputs.python }}
+          architecture: x64
+      - name: Check Windows debugger startup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $help = & lldb-dap.exe --help
+          if ($LASTEXITCODE -ne 0) { throw "LLDB-DAP could not start (exit $LASTEXITCODE)" }
+          $help | Select-Object -First 5
       - run: npm test
       - run: npm run build
       # §47.9 / §48: the redaction gate fails the build if any credential-shaped
