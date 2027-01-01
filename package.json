@@ -84,10 +84,13 @@
       "semver": "7.8.6"
     },
     "app-builder-lib": {
-      "semver@~7.7.3": "7.8.6"
+      "semver@~7.7.3": "7.8.6",
+      "tar": "8.2.4"
     },
-    "tar@7": "8.2.3",
-    "minimatch@9 || 10": "11.0.28"
+    "minimatch@9 || 10": "11.0.28",
+    "@electron/rebuild@4": {
+      "node-gyp": "13.2.0"
+    }
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",
@@ -106,6 +109,6 @@
     "vitest": "5.0.3"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   }
 }
