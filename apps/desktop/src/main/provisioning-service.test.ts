@@ -498,7 +498,7 @@ describe('ProvisioningService bundled hydration (offline, no catalog)', () => {
     const archive = buildZip([
       { name: 'runtime/', data: Buffer.alloc(0) },
       { name: 'bin/', data: Buffer.alloc(0) },
-      { name: 'bin/node.exe', data: readFileSync(process.execPath), mode: 0o755 },
+      { name: process.platform === 'win32' ? 'bin/node.exe' : 'bin/node', data: readFileSync(process.execPath), mode: 0o755 },
       { name: 'version', data: Buffer.from('0.0.0-fixture\n') }
     ])
     writeFileSync(join(resourcesDir, artifactName), archive)
@@ -672,7 +672,7 @@ describe('bundled hydration — official vendor layout (single nested directory)
     mkdirSync(storeRoot, { recursive: true })
     const archive = buildZip([
       { name: 'node-v24.22.1-win-x64/', data: Buffer.alloc(0) },
-      { name: 'node-v24.22.1-win-x64/node.exe', data: readFileSync(process.execPath), mode: 0o755 },
+      { name: 'node-v24.22.1-win-x64/' + (process.platform === 'win32' ? 'node.exe' : 'bin/node'), data: readFileSync(process.execPath), mode: 0o755 },
       { name: 'node-v24.22.1-win-x64/npm.cmd', data: Buffer.from('@echo off\n') }
     ])
     writeFileSync(join(resourcesDir, 'official.zip'), archive)

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { LintService, type LintServiceDependencies } from './lint-service'
 
-const eslintJson = (messages: unknown[], filePath = 'C:/workspace/src/app.ts'): string =>
+const fixtureRoot = process.platform === 'win32' ? 'C:/workspace' : '/workspace'
+const eslintJson = (messages: unknown[], filePath = fixtureRoot + '/src/app.ts'): string =>
   JSON.stringify([{ filePath, messages }])
 
 const make = (overrides: Partial<LintServiceDependencies> = {}) => {
   const runs: { args: readonly string[]; input: string; cwd: string }[] = []
   const service = new LintService({
-    getWorkspaceRoot: () => 'C:/workspace',
+    getWorkspaceRoot: () => fixtureRoot,
     getWorkspaceTrust: () => 'trusted',
     resolve: () => 'C:/bin/eslint',
     run: async (_file, args, input, cwd) => {
@@ -59,7 +60,7 @@ describe('LintService — ESLint JSON to structured diagnostics', () => {
         code: 1,
         stdout: eslintJson([
           { severity: 2, message: 'outside', line: 1, column: 1 }
-        ], 'C:/elsewhere/secret.ts'),
+        ], fixtureRoot + '/../elsewhere/secret.ts'),
         stderr: ''
       })
     })

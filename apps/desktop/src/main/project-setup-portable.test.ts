@@ -157,10 +157,10 @@ describe('approved native portable probes (no real SDKs)', () => {
     run.mockResolvedValueOnce(success('v24.22.1\n')).mockResolvedValueOnce(success('11.6.2\n'))
     expect(await probePortableTool(manifest('node'), stage, { NODE_OPTIONS: '--require evil', PATH: 'workspace' }, scratch, signal())).toMatchObject({ tool: 'node', home, executable: node, version: '24.22.1' })
     expect(run.mock.calls.map((call) => call[1])).toEqual([['--version'], [npm, '--version']])
-    for (const call of run.mock.calls) { expect(call[3]?.NODE_OPTIONS).toBeUndefined(); expect(call[5]).toBe(scratch); expect(call[3]?.PATH).toBe(home) }
+    for (const call of run.mock.calls) { expect(call[3]?.NODE_OPTIONS).toBeUndefined(); expect(call[5]).toBe(scratch); expect(call[3]?.PATH).toBe(dirname(node)) }
   })
   it('does not mark Node ready when npm is missing or version only contains the expected substring', async () => {
-    const stage = await root(); const scratch = await root(); await file(join(stage, nativeName('node')))
+    const stage = await root(); const scratch = await root(); await file(join(stage, process.platform === 'win32' ? '' : 'bin', nativeName('node')))
     run.mockResolvedValueOnce(success('v24.22.1'))
     await expect(probePortableTool(manifest('node'), stage, {}, scratch, signal())).rejects.toThrow()
     run.mockResolvedValueOnce(success('not actually v24.22.1'))
@@ -226,7 +226,7 @@ describe('approved native portable probes (no real SDKs)', () => {
 
   it('probes a staged PHP tree through the real php.exe', async () => {
     const stage = await root(); const scratch = await root()
-    await file(join(stage, 'php.exe')); await file(join(stage, 'ext', 'placeholder')); await file(join(stage, 'dev', 'placeholder'))
+    await file(join(stage, nativeName('php'))); await file(join(stage, 'ext', 'placeholder')); await file(join(stage, 'dev', 'placeholder'))
     run.mockResolvedValueOnce(success('8.4.27'))
     expect(await probePortableTool(manifestRow('php'), stage, {}, scratch, signal())).toMatchObject({ tool: 'php', version: '8.4.27' })
     expect(run.mock.calls[0]?.[1]).toEqual(['-n', '-r', 'echo PHP_VERSION;'])
@@ -353,7 +353,7 @@ describe('approved native portable probes (no real SDKs)', () => {
   it('probes Flutter offline through the bundled Dart SDK cache and refuses an empty cache', async () => {
     const stage = await root(); const scratch = await root()
     const home = join(stage, 'flutter')
-    await file(join(home, 'bin', 'flutter.bat')); await file(join(home, 'bin', 'cache', 'dart-sdk', 'bin', nativeName('dart')))
+    await file(join(home, 'bin', process.platform === 'win32' ? 'flutter.bat' : 'flutter')); await file(join(home, 'bin', 'cache', 'dart-sdk', 'bin', nativeName('dart')))
     await file(join(home, 'bin', 'mingit', 'cmd', 'git.exe'))
     await file(join(home, '.git', 'HEAD'))
     await file(join(home, 'bin', 'cache', 'flutter_tools.snapshot'))
@@ -366,7 +366,7 @@ describe('approved native portable probes (no real SDKs)', () => {
     await writeFile(metadata, JSON.stringify({ frameworkVersion: '3.0.0' }))
     run.mockResolvedValueOnce(success('Dart SDK version: 3.10.0\n'))
     await expect(probePortableTool(manifestRow('flutter'), stage, {}, scratch, signal())).rejects.toThrow(/framework version/)
-    const withoutCache = await root(); await file(join(withoutCache, 'flutter', 'bin', 'flutter.bat'))
+    const withoutCache = await root(); await file(join(withoutCache, 'flutter', 'bin', process.platform === 'win32' ? 'flutter.bat' : 'flutter'))
     await expect(probePortableTool(manifestRow('flutter'), withoutCache, {}, scratch, signal())).rejects.toThrow(/Dart SDK cache/u)
   })
 })

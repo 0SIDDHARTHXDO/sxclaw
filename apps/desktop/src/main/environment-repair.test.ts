@@ -282,9 +282,9 @@ describe('E18 environment repair — generated shims', () => {
 describe('E18 environment repair — path helpers', () => {
   it('derives the layout root only from the exact tool/version/os/arch segment', () => {
     const manifest = { tool: 'node' as const, version: '22.11.0', os: 'win32', arch: 'x64' }
-    expect(storeToolchainRoot('C:\\s\\toolchains\\node\\22.11.0-win32-x64\\bin\\node.exe', manifest))
-      .toBe('C:\\s\\toolchains\\node\\22.11.0-win32-x64')
-    expect(storeToolchainRoot('C:\\s\\elsewhere\\node.exe', manifest)).toBeNull()
+    const location = join(tmpdir(), 'toolchains', 'node', '22.11.0-win32-x64')
+    expect(storeToolchainRoot(join(location, 'bin', 'node.exe'), manifest)).toBe(location)
+    expect(storeToolchainRoot(join(tmpdir(), 'elsewhere', 'node.exe'), manifest)).toBeNull()
   })
 
   it('recognises only marker-owned POSIX shims', () => {

@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseVscodeLaunch } from './vscode-launch'
 
-const ROOT = 'C:/work/project'
+const ROOT = resolve('work', 'project')
 const document = (configurations: string): string => `{
   "version": "0.2.0",
   "configurations": [${configurations},]
@@ -27,9 +27,9 @@ describe('parseVscodeLaunch', () => {
       type: 'node',
       request: 'launch',
       language: 'node',
-      program: resolve('C:/work/project', 'src/app.js'),
+      program: resolve(ROOT, 'src/app.js'),
       args: ['--flag'],
-      cwd: resolve('C:/work/project'),
+      cwd: resolve(ROOT),
       env: { APP_MODE: 'debug' },
       stopOnEntry: true,
       preLaunchTask: 'Build fixture'
@@ -53,10 +53,10 @@ describe('parseVscodeLaunch', () => {
       name: 'Debug Python',
       language: 'python',
       request: 'launch',
-      program: resolve('C:/work/project', 'src/app.py'),
+      program: resolve(ROOT, 'src/app.py'),
       args: ['--mode', 'test'],
-      cwd: resolve('C:/work/project', 'src'),
-      pythonPath: resolve('C:/work/project', '.venv/Scripts/python.exe'),
+      cwd: resolve(ROOT, 'src'),
+      pythonPath: resolve(ROOT, '.venv/Scripts/python.exe'),
       justMyCode: false,
       preLaunchTask: 'Build fixture'
     })

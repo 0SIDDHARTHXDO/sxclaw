@@ -471,9 +471,15 @@ describe('CodeTaskService — supervised lifetimes (real OS processes)', () => {
 
     // The Windows npm shim routes through cmd.exe, so it refuses tokens it cannot quote
     // safely. That refusal is the security boundary, not a profile bypass.
-    await expect(fixture.service.runToCompletion('npm:probe', undefined, {
-      extraArgs: ['two words']
-    })).rejects.toMatchObject({ code: 'E-TASK-UNSAFE-ARG' })
+    const spaced = fixture.service.runToCompletion('npm:probe', undefined, { extraArgs: ['two words'] })
+    if (process.platform === 'win32') {
+      await expect(spaced).rejects.toMatchObject({ code: 'E-TASK-UNSAFE-ARG' })
+    } else {
+      // A direct POSIX spawn preserves this as one argv entry.
+      const completed = await spaced
+      expect(completed.run.state).toBe('passed')
+      expect(completed.output).toContain('"args":["two words"]')
+    }
   })
 
   it('times out a live process tree with a distinct reason and no surviving fixture PIDs', async () => {

@@ -11,6 +11,7 @@ import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 
 const roots: string[] = []
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
+const jdkBinary = (name: 'java' | 'javac') => join('jdk', 'bin', process.platform === 'win32' ? name + '.exe' : name)
 async function fixture(languages: ('java' | 'node' | 'python' | 'ruby' | 'rust')[] = ['java']) {
   const root = await mkdtemp(join(tmpdir(), 'sxclaw-setup-test-')); roots.push(root)
   let scope: ProjectSetupScope = { workspacePath: root, ownerId: 'window-a', userId: 'user-a', trusted: true }
@@ -18,10 +19,10 @@ async function fixture(languages: ('java' | 'node' | 'python' | 'ruby' | 'rust')
   const installProjectTool = vi.fn(async (input: Parameters<import('./provisioning-service').ProvisioningService['installProjectTool']>[0]) => {
     await input.assertApproved()
     await mkdir(join(root, 'jdk/bin'), { recursive: true })
-    await writeFile(join(root, 'jdk/bin/java.exe'), 'fixture java, never executed')
-    await writeFile(join(root, 'jdk/bin/javac.exe'), 'fixture javac, never executed')
+    await writeFile(join(root, jdkBinary('java')), 'fixture java, never executed')
+    await writeFile(join(root, jdkBinary('javac')), 'fixture javac, never executed')
     await writeFile(join(root, 'jdk/release'), 'JAVA_VERSION="21.0.13"')
-    return { tool: 'jdk' as const, home: join(root, 'jdk'), executable: join(root, 'jdk/bin/java.exe'), version: '21.0.13' }
+    return { tool: 'jdk' as const, home: join(root, 'jdk'), executable: join(root, jdkBinary('java')), version: '21.0.13' }
   })
   const options = { storeRoot: join(root, 'store'), currentScope: () => scope, recordDecision, provisioning: { installProjectTool }, detect: () => languages, discoverExisting: () => null, platform: 'win32-x64' }
   const service = new ProjectSetupService(options)
@@ -176,7 +177,7 @@ describe('project setup consent and isolation', () => {
     await f.service.approve(f.scope(), approval(plan))
     expect((await settle(f.service, f.scope(), plan)).state).toBe('completed')
     expect(f.service.environmentSnapshot(f.scope()).JAVA_HOME).toBe(join(f.root, 'jdk'))
-    await writeFile(join(f.root, 'jdk/bin/javac.exe'), 'changed compiler bytes')
+    await writeFile(join(f.root, jdkBinary('javac')), 'changed compiler bytes')
     expect(f.service.environmentSnapshot(f.scope())).toEqual({})
     const next = await f.service.plan(f.scope(), { workspacePath: f.root })
     expect(next.entries[0]?.state).not.toBe('ready')

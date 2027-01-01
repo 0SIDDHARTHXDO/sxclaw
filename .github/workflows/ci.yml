@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: node scripts/check-sqlite.mjs
       - run: npm run typecheck
+      - name: Verify and stage the pinned installer runtime for the manifest tests
+        run: node scripts/prepare-bundled-runtime.mjs --version 24.22.1 --platform win-x64
       - run: npm test
       - run: npm run build
       # §47.9 / §48: the redaction gate fails the build if any credential-shaped

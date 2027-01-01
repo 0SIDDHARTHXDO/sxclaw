@@ -21,6 +21,7 @@
     "build": "node scripts/prepare-code-workbench.mjs --sync-existing && node scripts/build-windows-task-job.mjs && npm run typecheck && electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p apps/renderer/tsconfig.json && npm run typecheck --workspace @openassist/sentinel && npm run typecheck --workspace @openassist/database && npm run typecheck --workspace @openassist/secure-storage && npm run typecheck --workspace @openassist/providers && npm run typecheck --workspace @openassist/agent-runtime && npm run typecheck --workspace @openassist/computer-use && npm run typecheck --workspace @openassist/tools && npm run typecheck --workspace @openassist/environment && npm run typecheck --workspace @openassist/memory && npm run typecheck --workspace @openassist/browser && npm run typecheck --workspace @openassist/skills && npm run typecheck --workspace @openassist/mcp && npm run typecheck --workspace @openassist/gateway",
+    "pretest": "node scripts/prepare-tests.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "redaction-gate": "node scripts/redaction-gate.mjs",

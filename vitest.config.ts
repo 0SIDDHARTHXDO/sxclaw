@@ -1,4 +1,12 @@
+import { realpathSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { defineConfig } from 'vitest/config'
+
+// Fixture paths must match what the OS returns from realpath. Hosted runners
+// may supply an 8.3 alias on Windows or /var instead of /private/var on macOS.
+// Set this before workers (and their child tools) create any test directories.
+const testTemp = realpathSync.native(tmpdir())
+process.env.TMPDIR = process.env.TMP = process.env.TEMP = testTemp
 
 export default defineConfig({
   test: {

@@ -1,6 +1,6 @@
 import { createReadStream, createWriteStream } from 'node:fs'
 import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises'
-import { basename, extname, join, relative, resolve, sep } from 'node:path'
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { OpenAssistDatabase } from '@openassist/database'
@@ -124,7 +124,7 @@ const extensionForMediaType = (mediaType: string): readonly string[] => {
 
 const isWithin = (root: string, candidate: string): boolean => {
   const path = relative(root, candidate)
-  return path === '' || (!path.startsWith(`..${sep}`) && path !== '..' && !resolve(path).startsWith(sep))
+  return path === '' || (!path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path))
 }
 
 export const sanitizeAttachmentFilename = (name: string): string => {

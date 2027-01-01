@@ -372,8 +372,9 @@ describe('E7 workspace requirement analysis', () => {
 describe('E9.2 Python dependency honesty', () => {
   const makeVenv = (distributions: string[]): void => {
     const venv = join(root, '.venv')
-    mkdirSync(join(venv, 'Scripts'), { recursive: true })
-    writeFileSync(join(venv, 'Scripts', 'python.exe'), '')
+    const scripts = join(venv, process.platform === 'win32' ? 'Scripts' : 'bin')
+    mkdirSync(scripts, { recursive: true })
+    writeFileSync(join(scripts, process.platform === 'win32' ? 'python.exe' : 'python'), '')
     const sitePackages = process.platform === 'win32'
       ? join(venv, 'Lib', 'site-packages')
       : join(venv, 'lib', 'python3.13', 'site-packages')

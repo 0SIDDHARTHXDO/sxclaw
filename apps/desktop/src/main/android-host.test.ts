@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   MIN_HOST_RAM_BYTES,
@@ -274,7 +275,7 @@ describe('probeAndroidHost (injected commands)', () => {
 describe('resolveAvdRoot', () => {
   it('prefers ANDROID_AVD_HOME, then ANDROID_USER_HOME/avd, then ~/.android/avd', () => {
     expect(resolveAvdRoot({ env: { ANDROID_AVD_HOME: 'D:\\avd' }, userHome: 'C:\\Users\\demo' })).toBe('D:\\avd')
-    expect(resolveAvdRoot({ env: { ANDROID_USER_HOME: 'D:\\android' }, userHome: 'C:\\Users\\demo' })).toBe('D:\\android\\avd')
-    expect(resolveAvdRoot({ env: {}, userHome: 'C:\\Users\\demo' })).toBe('C:\\Users\\demo\\.android\\avd')
+    expect(resolveAvdRoot({ env: { ANDROID_USER_HOME: 'D:\\android' }, userHome: 'C:\\Users\\demo' })).toBe(join('D:\\android', 'avd'))
+    expect(resolveAvdRoot({ env: {}, userHome: 'C:\\Users\\demo' })).toBe(join('C:\\Users\\demo', '.android', 'avd'))
   })
 })

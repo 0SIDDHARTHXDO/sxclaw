@@ -170,7 +170,7 @@ describe('probe engine (E5.3)', () => {
         // With the candidate pointing at the JRE's java launcher, the derived
         // java.exe ('java.exe') answers; the candidate itself ('java', the JRE's
         // non-existent javac sibling) ENOENTs — exactly the JRE shape.
-        if (argv.includes('-version') && launcher === 'java.exe') {
+        if (argv.includes('-version') && launcher === (process.platform === 'win32' ? 'java.exe' : 'java')) {
           return outcome({ argv, stderr: 'openjdk version "21.0.1" 2024-01-16' })
         }
         return outcome({ argv, spawnError: Object.assign(new Error('not found'), { code: 'ENOENT' }) })

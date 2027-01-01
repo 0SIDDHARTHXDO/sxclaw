@@ -158,7 +158,8 @@ describe('CodeTerminalService — shells and sessions', () => {
     const cmd = state.shells.find((shell) => shell.id === 'cmd')
     const powershell = state.shells.find((shell) => shell.id === 'powershell')
     expect(cmd?.available).toBe(true)
-    expect(powershell?.available).toBe(true)
+    if (process.platform === 'win32') expect(powershell?.available).toBe(true)
+    else expect(cmd?.executable).toBe(process.env.SHELL ?? '/bin/bash')
     for (const shell of state.shells) {
       if (!shell.available) expect(shell.note).not.toBeNull()
     }
