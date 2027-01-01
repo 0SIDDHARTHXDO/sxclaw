@@ -161,15 +161,11 @@ describe('probe engine (E5.3)', () => {
   })
 
   it('reports a JRE without javac as incompatible, not merely broken', async () => {
-    const result = await probeToolchain(candidate({ tool: 'jdk', path: 'java' }), {
+    const result = await probeToolchain(candidate({ tool: 'jdk', path: process.platform === 'win32' ? 'javac.exe' : 'javac' }), {
       env: {},
       run: async (argv) => {
-        // The rc43 probe spawns the DISCOVERED javac.exe beside java.exe, so the
-        // ENOENT javac mock keys on the FILE NAME, not the argv position.
+        // Only the runtime exists beside the expected compiler.
         const launcher = String(argv[0] ?? '')
-        // With the candidate pointing at the JRE's java launcher, the derived
-        // java.exe ('java.exe') answers; the candidate itself ('java', the JRE's
-        // non-existent javac sibling) ENOENTs — exactly the JRE shape.
         if (argv.includes('-version') && launcher === (process.platform === 'win32' ? 'java.exe' : 'java')) {
           return outcome({ argv, stderr: 'openjdk version "21.0.1" 2024-01-16' })
         }

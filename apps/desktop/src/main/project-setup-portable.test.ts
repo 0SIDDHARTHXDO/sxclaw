@@ -160,9 +160,11 @@ describe('approved native portable probes (no real SDKs)', () => {
     for (const call of run.mock.calls) { expect(call[3]?.NODE_OPTIONS).toBeUndefined(); expect(call[5]).toBe(scratch); expect(call[3]?.PATH).toBe(dirname(node)) }
   })
   it('does not mark Node ready when npm is missing or version only contains the expected substring', async () => {
-    const stage = await root(); const scratch = await root(); await file(join(stage, process.platform === 'win32' ? '' : 'bin', nativeName('node')))
+    const stage = await root(); const scratch = await root()
+    // Preserve the archive root during single-directory unwrapping.
+    await file(join(stage, 'node-distribution', process.platform === 'win32' ? '' : 'bin', nativeName('node')))
     run.mockResolvedValueOnce(success('v24.22.1'))
-    await expect(probePortableTool(manifest('node'), stage, {}, scratch, signal())).rejects.toThrow()
+    await expect(probePortableTool(manifest('node'), stage, {}, scratch, signal())).rejects.toThrow(/npm-cli\.js/u)
     run.mockResolvedValueOnce(success('not actually v24.22.1'))
     await expect(probePortableTool(manifest('node'), stage, {}, scratch, signal())).rejects.toThrow(/unexpected native version/u)
   })

@@ -53,6 +53,7 @@ describe('AndroidVirtualManager status composition', () => {
       getLayout: () => layout,
       getEnvironment: () => environment,
       userHome: root,
+      hostArch: HOST.arch,
       onEmulatorEvent: () => undefined,
       onFlutterEvent: () => undefined,
       probeHost: async () => { probes += 1; return HOST },

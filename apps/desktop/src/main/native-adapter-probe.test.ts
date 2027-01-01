@@ -180,6 +180,14 @@ describe('initialize-only adapter probe (protocol fakes, not native runtime acce
     expect(JSON.stringify(nativeCalls().map((call) => call[2]))).not.toContain('hidden')
     expect(fakeChildren.every((child) => child.ended && child.stdin.destroyed && child.stdout.destroyed && child.stderr.destroyed)).toBe(true)
   })
+  it('recognizes a multi-line LLVM banner and still verifies the DAP transport', async () => {
+    spawnBehavior = (_file, args) => args[0] === '--version'
+      ? identity('lldb-dap: LLVM (http://llvm.org/):\r\n  LLVM version 23.1.7\r\n  Optimized build.')
+      : dap()
+    const result = await probe.probeNativeAdapter('lldb-dap', binary(), {})
+    expect(result).toMatchObject({ identityValid: true, version: '23.1.7', transportVerified: true })
+    expect(nativeCalls().map(([, args]) => args)).toEqual([['--version'], []])
+  })
   it('accepts LLDB 18 help identity when --version is unsupported, keeping version null', async () => {
     const path = binary()
     spawnBehavior = (_file, args) => args[0] === '--version' ? identity('unknown argument --version PRIVATE_CREDENTIAL', 1)

@@ -21,6 +21,7 @@ import { inspectAndroidArchive } from './android-archive'
  */
 
 import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { createHash, randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -110,6 +111,19 @@ export type TemplateWriter = (
   mode: 'create' | 'resume'
 ) => Promise<void>
 
+// Never let a workspace or a machine-specific PATH supply the default search
+// executable. Electron must launch the real unpacked copy outside the ASAR.
+export function resolveRipgrepBinary(): string | null {
+  try {
+    const {rgPath} = createRequire(import.meta.url)('@vscode/ripgrep') as {rgPath?: unknown}
+    if (typeof rgPath === 'string' && isAbsolute(rgPath)) {
+      const binary = rgPath.replace(/\bapp\.asar([\\/])/u,'app.asar.unpacked$1')
+      if (existsSync(binary)) return binary
+    }
+  } catch { /* The in-process scanner is available on unsupported hosts. */ }
+  return null
+}
+
 export interface CodeWorkspaceServiceOptions {
   readonly database: OpenAssistDatabase
   /** The shared workspace pointer (settings row), same one the tools read. */
@@ -122,12 +136,11 @@ export interface CodeWorkspaceServiceOptions {
   readonly trashItem: (absolutePath: string) => Promise<void>
   readonly onEvent: (event: CodeEvent) => void
   /**
-   * Ripgrep binary for streaming search. A path string uses that binary; `'rg'`
-   * (the default when omitted) resolves rg from PATH; `null` disables ripgrep so
-   * the in-process walker always runs. An unavailable or failing rg always falls
-   * back to the walker, so this only chooses the *preferred* backend.
+   * Omit to use packaged ripgrep. Pass null to always walk files in process.
    */
   readonly ripgrepPath?: string | null
+  /** Allows tests to drive a hung or partially responsive child without sleeping. */
+  readonly spawnSearch?: typeof spawn
   /** Test seam for failure recovery; production uses the built-in `wx` writer. */
   readonly templateWriter?: TemplateWriter
   /**
@@ -1021,8 +1034,8 @@ ${stdout}`
 
   async #runSearch(root: string, input: CodeFsSearchInput, signal: AbortSignal): Promise<CodeSearchData> {
     // `null` disables ripgrep outright; anything else names the binary (default
-    // `'rg'` resolves from PATH). rg still falls back to the walker on failure.
-    const binary = this.#options.ripgrepPath === undefined ? 'rg' : this.#options.ripgrepPath
+    // the bundled executable). A failure falls back to the in-process walker.
+    const binary = this.#options.ripgrepPath === undefined ? resolveRipgrepBinary() : this.#options.ripgrepPath
     if (binary !== null) {
       const viaRipgrep = await this.#searchWithRipgrep(binary, root, input, signal)
       if (viaRipgrep !== null) return viaRipgrep
@@ -1040,7 +1053,7 @@ ${stdout}`
     return new Promise<CodeSearchData | null>((resolveResult) => {
       const startedAt = Date.now()
       const args = [
-        '--json', '--fixed-strings', '--no-messages', '--no-ignore', '--hidden',
+        '--no-config', '--json', '--fixed-strings', '--no-messages', '--no-ignore', '--hidden',
         `--max-filesize=${CODE_MAX_SEARCH_FILE_BYTES}`
       ]
       if (!input.matchCase) args.push('--ignore-case')
@@ -1054,7 +1067,9 @@ ${stdout}`
         // The bundled absolute rg executable is owned until its entire job
         // exits, including when a result cap cancels an active search.
         const job = isAbsolute(binary) ? windowsTaskJobPath() : null
-        child = spawn(job ?? binary, job === null ? args : ['--argv', binary, ...args], { cwd: root, windowsHide: true, env: this.#childEnv(root) })
+        // The Windows job treats EOF on its input pipe as cancellation.
+        child = (this.#options.spawnSearch ?? spawn)(job ?? binary, job === null ? args : ['--argv', binary, ...args],
+          { cwd: root, windowsHide: true, env: this.#childEnv(root) })
       } catch {
         resolveResult(null)
         return
@@ -1062,11 +1077,19 @@ ${stdout}`
 
       const hits: CodeSearchHit[] = []
       let searchedFiles = 0
+      let sawSummary = false
       let truncated = false
       let settled = false
+      // Reset on progress so a large, active search has no fixed total limit.
+      const watchdog = setTimeout(() => {
+        if (settled) return
+        finish(truncated ? {hits, truncated, searchedFiles, durationMs:Date.now()-startedAt} : null)
+        child.kill()
+      }, 10_000)
       const finish = (value: CodeSearchData | null): void => {
         if (settled) return
         settled = true
+        clearTimeout(watchdog)
         signal.removeEventListener('abort', cancel)
         resolveResult(value)
       }
@@ -1078,7 +1101,7 @@ ${stdout}`
       signal.addEventListener('abort', cancel, { once: true })
       child.on('error', () => finish(null)) // rg not on PATH → fall back to walker.
       const stdout = child.stdout
-      if (stdout === null) { finish(null); return }
+      if (stdout === null) { cancel(); return }
       child.stderr?.resume() // Drain stderr so the pipe never stalls the child.
 
       // A single generated line may yield millions of submatches in rg JSON.
@@ -1097,6 +1120,7 @@ ${stdout}`
           return
         }
         if (event.type === 'summary') {
+          sawSummary = true
           const searches = event.data?.stats?.searches
           if (typeof searches === 'number' && Number.isSafeInteger(searches)) searchedFiles = Math.max(searchedFiles, searches)
           return
@@ -1115,6 +1139,7 @@ ${stdout}`
       stdout.setEncoding('utf8')
       stdout.on('data', (chunk:string) => {
         if (settled || truncated) return
+        watchdog.refresh()
         const block = pending + chunk
         let start = 0
         for (let end=block.indexOf('\n'); end>=0; end=block.indexOf('\n',start)) {
@@ -1132,7 +1157,9 @@ ${stdout}`
         if (pending && !settled && !truncated) consume(pending)
         // Fall back only on a hard error with nothing salvaged; a cap-triggered
         // kill (truncated) is a successful early stop, not a failure.
-        if (!truncated && code !== 0 && code !== 1) { finish(null); return }
+        // The job can also exit 1 on cancellation. An incomplete stream without
+        // a summary cannot prove a negative search result.
+        if (!truncated && (!sawSummary || (code !== 0 && code !== 1))) { finish(null); return }
         finish({ hits, truncated, searchedFiles, durationMs: Date.now() - startedAt })
       })
     })

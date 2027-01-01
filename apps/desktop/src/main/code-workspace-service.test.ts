@@ -1,14 +1,16 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type spawn } from 'node:child_process'
+import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
 import { rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { openDatabase, type OpenAssistDatabase } from '@openassist/database'
 import { sxclawProjectMetadataSchema, type CodeEvent, type Workspace } from '@openassist/shared-contracts'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { commitRename, sourceHash } from './rename-transaction'
-import { CodeServiceError, CodeWorkspaceService, type CodeWorkspaceServiceOptions } from './code-workspace-service'
+import { CodeServiceError, CodeWorkspaceService, resolveRipgrepBinary, type CodeWorkspaceServiceOptions } from './code-workspace-service'
 
 /**
  * The service is tested against a REAL temporary workspace and a REAL
@@ -78,7 +80,7 @@ const createFixture = (ripgrepPath?: string | null, extra: Partial<CodeWorkspace
     },
     onEvent: (event) => events.push(event),
     // Only forward the seam when a caller pins it, so default fixtures keep the
-    // production default (`'rg'` from PATH → walker fallback on this machine).
+    // production default (bundled ripgrep with in-process fallback).
     ...(ripgrepPath === undefined ? {} : { ripgrepPath }),
     ...extra
   })
@@ -700,6 +702,39 @@ describe('CodeWorkspaceService — search and UI state', () => {
 })
 
 describe('CodeWorkspaceService — ripgrep backend selection', () => {
+  it('resolves the shipped executable without relying on the workspace PATH',()=>{
+    expect(resolveRipgrepBinary()).toBe(bundledRipgrep)
+  })
+  it('rechecks the project when a job exits with no result summary',async()=>{
+    const stdout=new PassThrough()
+    const child=Object.assign(new EventEmitter(),{stdout,kill:vi.fn()})
+    const fixture=createFixture('incomplete-stream',{spawnSearch:(()=>child) as unknown as typeof spawn})
+    await fixture.open()
+    const pending=fixture.service.searchText({query:'answer',matchCase:false,showIgnored:false,maxResults:10})
+    child.emit('close',1)
+    expect((await pending).hits[0]).toMatchObject({file:'src/index.ts',line:1})
+    stdout.destroy()
+  })
+  it('does not strand searches when the external process stops responding', async()=>{
+    const stdout=new PassThrough(), kill=vi.fn()
+    const child=Object.assign(new EventEmitter(),{stdout,kill})
+    const fixture=createFixture('silent-search-test',{spawnSearch:(()=>child) as unknown as typeof spawn})
+    await fixture.open()
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
+    try {
+      const pending=fixture.service.searchText({query:'answer',matchCase:false,showIgnored:false,maxResults:10})
+      await vi.advanceTimersByTimeAsync(6000)
+      stdout.write('{"type":"begin"}\n')
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(kill).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(4100)
+      expect(kill).toHaveBeenCalledOnce()
+      expect((await pending).hits[0]).toMatchObject({file:'src/index.ts',line:1})
+    } finally {
+      vi.useRealTimers()
+      stdout.destroy()
+    }
+  })
   // Drives the streaming rg backend against the REAL bundled ripgrep binary.
   // Skipped (not passed) where @vscode/ripgrep ships no binary for the host.
   it.skipIf(bundledRipgrep === null)(

@@ -291,7 +291,10 @@ async function runAdapterProbe(base: NativeAdapterProbe, env: Record<string, str
   const versionResponse = await runBoundedToolProbe(base.path, ['--version'], env, deadline)
   let timedOut = versionResponse.timedOut
   const gdbBanner = /^\s*GNU gdb\b[^\r\n]*/imu.exec(versionResponse.text)?.[0]
-  const lldbBanner = /^\s*lldb(?:-dap| DAP)?\b[^\r\n]*/imu.exec(versionResponse.text)?.[0]
+  // Recent LLVM builds put the version on a second line and include the
+  // liblldb version after it. Only accept the LLVM line under an LLDB heading.
+  const lldbBanner = /^[ \t]*lldb-dap:[ \t]*LLVM\b[^\r\n]*\r?\n[ \t]*LLVM version[ \t]+\d+\.\d+(?:\.\d+)?/imu.exec(versionResponse.text)?.[0]
+    ?? /^\s*lldb(?:-dap| DAP)?\b[^\r\n]*/imu.exec(versionResponse.text)?.[0]
   const banner = base.adapterId === 'gdb' ? gdbBanner : lldbBanner
   const version = versionResponse.code === 0 && banner !== undefined ? /\b\d+\.\d+(?:\.\d+)?\b/u.exec(banner)?.[0] ?? null : null
   let identityValid = versionResponse.code === 0 && banner !== undefined && version !== null
